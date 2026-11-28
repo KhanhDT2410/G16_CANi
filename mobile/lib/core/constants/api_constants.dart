@@ -2,10 +2,15 @@ import 'package:flutter/foundation.dart';
 
 /// API configuration constants.
 ///
-/// In release mode, secrets must be passed via `--dart-define`.
-/// In debug mode (development), fallback sandbox values are provided for local testing.
+/// In release mode, `API_BASE_URL` must be passed via `--dart-define`.
+/// In debug/profile mode (development), fallback sandbox values are provided for local testing.
 class ApiConstants {
   ApiConstants._();
+
+  static const String _envApiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: '',
+  );
 
   static String get defaultBaseUrl {
     // Trên Web: localhost trỏ tới máy chủ đang chạy web
@@ -16,12 +21,89 @@ class ApiConstants {
     return 'http://127.0.0.1:8080';
   }
 
-  static final String baseUrl = const String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: '',
-  ).isEmpty
-      ? defaultBaseUrl
-      : const String.fromEnvironment('API_BASE_URL');
+  /// Validates and normalizes `API_BASE_URL` for release builds.
+  static String validateReleaseBaseUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) {
+      throw StateError(
+        'Bản phát hành (Release) bắt buộc truyền API_BASE_URL qua --dart-define.',
+      );
+    }
+
+    final uri = Uri.tryParse(trimmed);
+    final scheme = uri?.scheme.toLowerCase();
+    final host = uri?.host.toLowerCase() ?? '';
+    if (uri == null ||
+        (scheme != 'http' && scheme != 'https') ||
+        !uri.hasAuthority ||
+        host.isEmpty) {
+      throw StateError(
+        'API_BASE_URL không hợp lệ cho bản phát hành (Release): "$trimmed".',
+      );
+    }
+
+    if (_isDisallowedReleaseHost(host)) {
+      throw StateError(
+        'API_BASE_URL không được trỏ tới localhost hoặc IP mạng nội bộ trong bản phát hành (Release): "$host".',
+      );
+    }
+
+    return _stripTrailingSlashes(trimmed);
+  }
+
+  /// Resolves the effective API base URL for the current build mode and platform.
+  static String resolveBaseUrl({
+    required bool isRelease,
+    required bool isWeb,
+    required String envUrl,
+  }) {
+    if (isRelease) {
+      return validateReleaseBaseUrl(envUrl);
+    }
+
+    final trimmed = envUrl.trim();
+    if (trimmed.isNotEmpty) {
+      return _stripTrailingSlashes(trimmed);
+    }
+
+    return isWeb ? 'http://localhost:8080' : 'http://127.0.0.1:8080';
+  }
+
+  static bool _isDisallowedReleaseHost(String host) {
+    if (host == 'localhost' ||
+        host.endsWith('.localhost') ||
+        host.contains('localhost') ||
+        host == '127.0.0.1' ||
+        host == '::1' ||
+        host == '0.0.0.0' ||
+        host == '10.0.2.2' ||
+        host.startsWith('127.') ||
+        host.startsWith('192.168.') ||
+        host.startsWith('10.')) {
+      return true;
+    }
+
+    if (host.startsWith('172.')) {
+      final segments = host.split('.');
+      if (segments.length == 4) {
+        final secondOctet = int.tryParse(segments[1]);
+        if (secondOctet != null && secondOctet >= 16 && secondOctet <= 31) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  static String _stripTrailingSlashes(String url) =>
+      url.replaceFirst(RegExp(r'/+$'), '');
+
+  static final String baseUrl = resolveBaseUrl(
+    isRelease: kReleaseMode,
+    isWeb: kIsWeb,
+    envUrl: _envApiBaseUrl,
+  );
 
   static const String apiPath = '/api';
 

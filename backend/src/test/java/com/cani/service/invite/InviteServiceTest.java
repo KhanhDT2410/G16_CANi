@@ -268,4 +268,27 @@ class InviteServiceTest {
                         && entry.getNewValues().contains("Đã kiểm tra tay nghề trực tiếp")
         ));
     }
+
+    @Test
+    @DisplayName("InviteService dùng frontendBaseUrl tùy chỉnh (cắt dấu '/' cuối) và fallback localhost khi null/blank")
+    void generateShiftInvite_UsesConfiguredFrontendBaseUrlAndTrimsTrailingSlash() {
+        ReflectionTestUtils.setField(inviteService, "frontendBaseUrl", "https://app.cani.vn/");
+
+        when(eventOrganizerRepository.findByUser_UserId(eoUserId)).thenReturn(Optional.of(eo));
+        when(shiftRepository.findById(inviteShift.getShiftId())).thenReturn(Optional.of(inviteShift));
+        when(inviteRepository.findFirstByShift_ShiftIdAndIsActiveTrueOrderByCreatedAtDesc(inviteShift.getShiftId()))
+                .thenReturn(Optional.empty());
+        when(inviteRepository.save(any(Invite.class))).thenAnswer(i -> {
+            Invite inv = i.getArgument(0);
+            inv.setInviteId(UUID.randomUUID());
+            return inv;
+        });
+
+        InviteResponseDto prodDto = inviteService.generateShiftInvite(eoUserId, inviteShift.getShiftId(), new CreateInviteRequestDto());
+        assertEquals("https://app.cani.vn/join?code=" + prodDto.getCode(), prodDto.getShareLink());
+
+        ReflectionTestUtils.setField(inviteService, "frontendBaseUrl", null);
+        InviteResponseDto fallbackDto = inviteService.generateShiftInvite(eoUserId, inviteShift.getShiftId(), new CreateInviteRequestDto());
+        assertEquals("http://localhost:5173/join?code=" + fallbackDto.getCode(), fallbackDto.getShareLink());
+    }
 }

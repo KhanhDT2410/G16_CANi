@@ -1,11 +1,40 @@
 import 'dart:async';
 import 'dart:io' show Socket;
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/core/constants/api_constants.dart';
 import 'package:cani/core/network/auth_interceptor.dart';
+
+const _safeLanFallbackMethods = <String>{'GET', 'HEAD'};
+
+/// Determines whether Dio should attempt local LAN host fallback on connection failure.
+///
+/// Restricted strictly to non-web debug builds and idempotent safe methods (`GET`, `HEAD`).
+bool shouldAttemptDebugLanFallback({
+  required bool isDebugMode,
+  required bool isWeb,
+  required DioException error,
+}) {
+  if (!isDebugMode || isWeb) {
+    return false;
+  }
+
+  final isConnectionFailure =
+      error.type == DioExceptionType.connectionError ||
+      error.type == DioExceptionType.connectionTimeout;
+  if (!isConnectionFailure) {
+    return false;
+  }
+
+  if (error.requestOptions.extra['retried_lan'] != null) {
+    return false;
+  }
+
+  final method = error.requestOptions.method.trim().toUpperCase();
+  return _safeLanFallbackMethods.contains(method);
+}
 
 /// Global Dio instance provider.
 ///
@@ -35,10 +64,12 @@ final dioProvider = Provider<Dio>((ref) {
         return handler.next(options);
       },
       onError: (error, handler) async {
-        // Tự động fallback nếu kết nối thất bại (ưu tiên 127.0.0.1 / localhost / IP LAN / Emulator 10.0.2.2)
-        if ((error.type == DioExceptionType.connectionError ||
-                error.type == DioExceptionType.connectionTimeout) &&
-            error.requestOptions.extra['retried_lan'] == null) {
+        // Chỉ fallback LAN trong debug non-web cho HTTP method an toàn (GET/HEAD)
+        if (shouldAttemptDebugLanFallback(
+          isDebugMode: kDebugMode,
+          isWeb: kIsWeb,
+          error: error,
+        )) {
           error.requestOptions.extra['retried_lan'] = true;
 
           final fallbackHosts = [
@@ -71,7 +102,7 @@ final dioProvider = Provider<Dio>((ref) {
               .toList();
 
           String? reachableHost;
-          if (!kIsWeb && candidates.isNotEmpty) {
+          if (candidates.isNotEmpty) {
             final completer = Completer<String?>();
             var remaining = candidates.length;
             for (final host in candidates) {
@@ -98,13 +129,15 @@ final dioProvider = Provider<Dio>((ref) {
               RegExp(r'(127\.0\.0\.1|localhost|192\.168\.\d+\.\d+|10\.0\.2\.2):8080'),
               reachableHost,
             );
-            try {
-              final retryData = rawData is FormData ? rawData.clone() : rawData;
-              final fallbackDio = Dio(BaseOptions(
+            final fallbackDio = Dio(
+              BaseOptions(
                 baseUrl: fallbackBaseUrl,
                 connectTimeout: const Duration(seconds: 3),
                 receiveTimeout: ApiConstants.receiveTimeout,
-              ));
+              ),
+            )..interceptors.add(AuthInterceptor());
+            try {
+              final retryData = rawData is FormData ? rawData.clone() : rawData;
               final response = await fallbackDio.request(
                 error.requestOptions.path,
                 data: retryData,
@@ -115,6 +148,8 @@ final dioProvider = Provider<Dio>((ref) {
               return handler.resolve(response);
             } catch (_) {
               // Fall through to handler.next(error)
+            } finally {
+              fallbackDio.close();
             }
           }
         }

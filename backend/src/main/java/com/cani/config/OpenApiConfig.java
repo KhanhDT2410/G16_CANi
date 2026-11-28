@@ -8,6 +8,7 @@ import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +18,12 @@ import java.util.List;
 public class OpenApiConfig {
 
     public static final String SECURITY_SCHEME_NAME = "Bearer Authentication";
+
+    @Value("${cani.openapi.server-url:http://localhost:8080}")
+    private String serverUrl;
+
+    @Value("${cani.openapi.server-description:CANi API Server}")
+    private String serverDescription;
 
     @Bean
     public OpenAPI customOpenAPI() {
@@ -28,8 +35,7 @@ public class OpenApiConfig {
                         .contact(new Contact().name("Đội ngũ Kỹ nghệ CANi (G16)").email("support@cani.vn"))
                         .license(new License().name("Apache 2.0").url("https://springdoc.org")))
                 .servers(List.of(
-                        new Server().url("http://localhost:8080").description("Local Development Server"),
-                        new Server().url("https://api.cani.vn").description("Staging / Production Server")
+                        new Server().url(serverUrl).description(serverDescription)
                 ))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
                 .components(new Components()

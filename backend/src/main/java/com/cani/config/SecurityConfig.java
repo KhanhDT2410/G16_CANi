@@ -7,7 +7,9 @@ import com.cani.service.ekyc.storage.EkycImageAccessTokenService;
 import com.cani.service.skill.DocumentAccessTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,12 +28,14 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 @RequiredArgsConstructor
+@Slf4j
 public class SecurityConfig {
 
     private final UserAuthorityFilter userAuthorityFilter;
@@ -39,6 +43,9 @@ public class SecurityConfig {
     private final RestAccessDeniedHandler accessDeniedHandler;
     private final ObjectProvider<DocumentAccessTokenService> documentAccessTokenServiceProvider;
     private final ObjectProvider<EkycImageAccessTokenService> ekycImageAccessTokenServiceProvider;
+
+    @Value("${cani.security.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*}")
+    private String corsAllowedOriginsRaw;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -170,7 +177,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
+        configuration.setAllowedOriginPatterns(parseAllowedOriginPatterns(corsAllowedOriginsRaw));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
@@ -179,5 +186,24 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    static List<String> parseAllowedOriginPatterns(String rawOrigins) {
+        if (rawOrigins == null || rawOrigins.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(rawOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> {
+                    if (origin.isEmpty()) {
+                        return false;
+                    }
+                    if ("*".equals(origin)) {
+                        log.warn("Từ chối CORS origin wildcard '*' khi allowCredentials=true");
+                        return false;
+                    }
+                    return true;
+                })
+                .toList();
     }
 }

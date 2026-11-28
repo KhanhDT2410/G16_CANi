@@ -398,4 +398,28 @@ class SubscriptionBillingSecurityTest {
         assertThat(seqResp1.getOrderCode()).isEqualTo(1000000001L);
         assertThat(seqResp2.getOrderCode()).isEqualTo(1000000002L);
     }
+
+    @Test
+    @DisplayName("PROD-SEC-001: Ở profile 'prod', demoEnabled=true vẫn bị chặn trong confirmPayOSPaymentForUser và simulatePurchaseDemo")
+    void prodProfile_BlocksDemoFallbackEvenIfDemoEnabledTrue() {
+        org.springframework.mock.env.MockEnvironment prodEnv = new org.springframework.mock.env.MockEnvironment();
+        prodEnv.setActiveProfiles("prod");
+        ReflectionTestUtils.setField(subscriptionService, "environment", prodEnv);
+        ReflectionTestUtils.setField(subscriptionService, "demoEnabled", true);
+
+        long orderCode = 909090909L;
+        seedPendingOrder(orderCode, sampleEoId, PlanType.MATCHING_PLUS);
+        when(eventOrganizerRepository.findByUser_UserId(sampleUserId)).thenReturn(Optional.of(sampleEo));
+        when(payOSService.getPaymentStatus(orderCode)).thenReturn("PENDING");
+
+        assertThatThrownBy(() -> subscriptionService.confirmPayOSPaymentForUser(sampleUserId, orderCode))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Giao dịch chưa hoàn tất thanh toán");
+
+        assertThatThrownBy(() -> subscriptionService.simulatePurchaseDemo(sampleUserId, PlanType.MATCHING_PLUS))
+                .isInstanceOf(com.cani.exception.AppException.class)
+                .hasMessageContaining("vô hiệu hóa");
+
+        verify(subscriptionRepository, never()).save(any());
+    }
 }

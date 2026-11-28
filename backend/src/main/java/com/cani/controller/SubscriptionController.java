@@ -6,11 +6,16 @@ import com.cani.dto.subscription.PurchaseSubscriptionRequestDto;
 import com.cani.dto.subscription.SubscriptionPlanDto;
 import com.cani.dto.subscription.SubscriptionResponseDto;
 import com.cani.entity.enums.PlanType;
+import com.cani.exception.AppException;
 import com.cani.security.SecurityUtils;
 import com.cani.service.SubscriptionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +34,10 @@ import java.util.UUID;
 public class SubscriptionController {
 
     private final SubscriptionService subscriptionService;
+    private final Environment environment;
+
+    @Value("${cani.subscription.demo-enabled:false}")
+    private boolean demoEnabled;
 
     /**
      * UC-10: Xem danh mục gói cước có sẵn (Invite Mode 50k & Matching Mode 80k)
@@ -105,6 +114,9 @@ public class SubscriptionController {
             @RequestParam(value = "planType", defaultValue = "MATCHING_PLUS") PlanType planType,
             Authentication authentication
     ) {
+        if (environment.acceptsProfiles(Profiles.of("prod")) || !demoEnabled) {
+            throw new AppException("Chức năng mô phỏng thanh toán bị vô hiệu hóa trên môi trường này.", HttpStatus.FORBIDDEN);
+        }
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         SubscriptionResponseDto result = subscriptionService.simulatePurchaseDemo(userId, planType);
         return ResponseEntity.ok(ApiResponse.ok(result, "Kích hoạt Gói dịch vụ (Mô phỏng Sandbox) thành công!"));

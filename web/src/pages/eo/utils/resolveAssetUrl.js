@@ -1,24 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
-
-/**
- * Chuẩn hóa URL ảnh chứng từ / sự kiện (tương đối /api/..., Data URI, hoặc URL tuyệt đối).
- */
-export function resolveAssetUrl(url) {
-  if (!url) return '';
-  const trimmed = String(url).trim();
-  if (
-    trimmed.startsWith('data:') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('blob:')
-  ) {
-    return trimmed;
-  }
-  if (trimmed.startsWith('/api/')) {
-    return `${API_BASE_URL}${trimmed}`;
-  }
-  return `${API_BASE_URL}/${trimmed.replace(/^\/+/, '')}`;
-}
+export { resolveAssetUrl } from '../../../utils/assetUrl.js';
 
 /**
  * Tạo URL VietQR Napas 247 chuẩn từ thông tin tài khoản của Worker.

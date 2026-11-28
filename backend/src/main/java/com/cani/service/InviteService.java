@@ -14,6 +14,7 @@ import com.cani.exception.ResourceNotFoundException;
 import com.cani.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,6 +64,19 @@ public class InviteService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AuditLogService auditLogService;
+
+    @Value("${cani.frontend-base-url:http://localhost:5173}")
+    private String frontendBaseUrl;
+
+    private String resolveFrontendBaseUrl() {
+        String base = (frontendBaseUrl == null || frontendBaseUrl.isBlank())
+                ? "http://localhost:5173"
+                : frontendBaseUrl.trim();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base.isEmpty() ? "http://localhost:5173" : base;
+    }
 
     private WorkerShiftEligibilityService getEligibilityService() {
         if (workerShiftEligibilityService != null) {
@@ -353,7 +367,7 @@ public class InviteService {
         Shift shift = inv.getShift();
         Event event = inv.getEvent();
 
-        String shareLink = "http://localhost:5173/join?code=" + inv.getCode();
+        String shareLink = resolveFrontendBaseUrl() + "/join?code=" + inv.getCode();
         String qrContent = "CANI_INVITE:" + inv.getCode();
 
         int max = inv.getMaxUses() != null ? inv.getMaxUses() : 1;

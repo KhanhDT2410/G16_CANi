@@ -25,6 +25,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,11 +62,21 @@ public class SubscriptionService {
     @Autowired(required = false)
     private PayOSOrderRepository payOSOrderRepository;
 
+    @Autowired(required = false)
+    private Environment environment;
+
     @Value("${cani.subscription.strict:false}")
     private boolean strictQuotaEnforcement;
 
     @Value("${cani.subscription.demo-enabled:false}")
     private boolean demoEnabled;
+
+    private boolean isDemoAllowed() {
+        if (!demoEnabled) {
+            return false;
+        }
+        return environment == null || !environment.acceptsProfiles(Profiles.of("prod"));
+    }
 
     // Bộ nhớ đệm lưu thông tin giao dịch chờ đối soát PayOS (TxnRef -> OrderData)
     private final Map<String, PendingOrder> pendingOrders = new ConcurrentHashMap<>();
@@ -189,7 +201,7 @@ public class SubscriptionService {
     // =========================================================================
     @Transactional
     public SubscriptionResponseDto simulatePurchaseDemo(UUID userId, PlanType planType) {
-        if (!demoEnabled) {
+        if (!isDemoAllowed()) {
             throw new AppException("Chức năng mô phỏng thanh toán bị vô hiệu hóa trên môi trường này.", HttpStatus.FORBIDDEN);
         }
         EventOrganizer eo = getEoOrThrow(userId);
@@ -511,8 +523,8 @@ public class SubscriptionService {
             }
         }
 
-        // 5. Khi Gateway báo PAID (hoặc demoEnabled) và order hợp lệ của chính EO này -> Đối soát số tiền, khóa PAID và kích hoạt đúng 1 lần
-        if (orderPlanType != null && (isRealPaid || demoEnabled)) {
+        // 5. Khi Gateway báo PAID (hoặc demoEnabled trên non-prod) và order hợp lệ của chính EO này -> Đối soát số tiền, khóa PAID và kích hoạt đúng 1 lần
+        if (orderPlanType != null && (isRealPaid || isDemoAllowed())) {
             BigDecimal requiredAmount = resolveExpectedPlanPrice(orderPlanType, expectedOrderAmount);
             if (isRealPaid && payOsOrderDetails != null && payOsOrderDetails.get("amount") != null) {
                 BigDecimal gatewayAmount = parseAmount(payOsOrderDetails.get("amount"));

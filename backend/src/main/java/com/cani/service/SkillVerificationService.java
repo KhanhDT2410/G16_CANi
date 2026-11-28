@@ -222,7 +222,7 @@ public class SkillVerificationService {
             String notes
     ) {
         Worker worker = workerRepository.findById(workerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Worker với ID: " + workerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Nhân sự với mã: " + workerId));
 
         // 1. Kiểm tra bảo mật tệp (Magic Bytes, Size <= 5MB, chống extension spoofing, tính SHA-256)
         FileSecurityValidator.ValidatedDocument validatedDoc = fileSecurityValidator.validate(file);
@@ -329,7 +329,7 @@ public class SkillVerificationService {
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu thẩm định với ID: " + verificationId));
 
             if (!existing.getWorker().getWorkerId().equals(workerId)) {
-                throw new AppException("Bạn không có quyền bổ sung tài liệu cho hồ sơ của Worker khác.", HttpStatus.FORBIDDEN);
+                throw new AppException("Bạn không có quyền bổ sung tài liệu cho hồ sơ của Nhân sự khác.", HttpStatus.FORBIDDEN);
             }
             if (existing.getStatus() == SkillVerificationStatus.APPROVED
                     || existing.getStatus() == SkillVerificationStatus.REVOKED) {
@@ -409,10 +409,10 @@ public class SkillVerificationService {
             SkillVerificationRequest req = verificationRequestRepository.findById(verificationId)
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu thẩm định với ID: " + verificationId));
             if (!req.getWorker().getWorkerId().equals(workerId)) {
-                throw new AppException("Bạn không có quyền thử lại hồ sơ của Worker khác.", HttpStatus.FORBIDDEN);
+                throw new AppException("Bạn không có quyền thử lại hồ sơ của Nhân sự khác.", HttpStatus.FORBIDDEN);
             }
             if (req.getStatus() != SkillVerificationStatus.VERIFICATION_FAILED) {
-                throw new BadRequestException("Chỉ có thể thử lại khi hồ sơ đang gặp lỗi tạm thời (VERIFICATION_FAILED).");
+                throw new BadRequestException("Chỉ có thể thử lại khi hồ sơ đang gặp lỗi xác minh tạm thời.");
             }
             String wName = req.getWorker() != null ? resolveVerifiedEkycFullName(req.getWorker()).orElse("") : "";
             UUID reqSkillId = req.getSkill() != null ? req.getSkill().getSkillId() : null;
@@ -460,7 +460,7 @@ public class SkillVerificationService {
             SkillVerificationRequest req = verificationRequestRepository.findById(verificationId)
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu thẩm định với ID: " + verificationId));
             if (!req.getWorker().getWorkerId().equals(workerId)) {
-                throw new AppException("Bạn không có quyền thử lại hồ sơ của Worker khác.", HttpStatus.FORBIDDEN);
+                throw new AppException("Bạn không có quyền thử lại hồ sơ của Nhân sự khác.", HttpStatus.FORBIDDEN);
             }
             if (req.getStatus() != SkillVerificationStatus.VERIFICATION_FAILED) {
                 throw new BadRequestException("Trạng thái hồ sơ đã thay đổi, không thể thử lại.");
@@ -565,7 +565,7 @@ public class SkillVerificationService {
         }
 
         Worker worker = workerRepository.findById(workerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Worker not found: " + workerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Nhân sự: " + workerId));
 
         String resolvedJobType = (requestedSkill != null && requestedSkill.getName() != null && !requestedSkill.getName().isBlank())
                 ? requestedSkill.getName()
@@ -626,7 +626,7 @@ public class SkillVerificationService {
         SkillVerificationRequest req = verificationRequestRepository.findById(verificationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu: " + verificationId));
         if (!req.getWorker().getWorkerId().equals(workerId)) {
-            throw new AppException("Bạn không có quyền bổ sung tài liệu cho hồ sơ của Worker khác.", HttpStatus.FORBIDDEN);
+            throw new AppException("Bạn không có quyền bổ sung tài liệu cho hồ sơ của Nhân sự khác.", HttpStatus.FORBIDDEN);
         }
         if (req.getStatus() == SkillVerificationStatus.APPROVED
                 || req.getStatus() == SkillVerificationStatus.REVOKED) {
@@ -828,7 +828,7 @@ public class SkillVerificationService {
             req.setStatus(SkillVerificationStatus.REJECTED);
             req.setRoutingDecision(RoutingDecision.REJECT);
             req.setFailureReason(null);
-            req.setRoutingReason("Tài liệu tải lên bị hỏng hoặc không đọc được, chưa thể cấp điểm SP. Vui lòng nộp lại tệp chứng chỉ rõ nét.");
+            req.setRoutingReason("Tài liệu tải lên bị hỏng hoặc không đọc được, chưa thể cấp điểm kỹ năng. Vui lòng nộp lại tệp chứng chỉ rõ nét.");
             req.setIssuerVerificationStatus(IssuerVerificationStatus.UNVERIFIED);
             req.setIdentityVerificationStatus(IdentityVerificationStatus.UNVERIFIED);
             req.setDocumentAuthenticityStatus(DocumentAuthenticityStatus.UNREADABLE);
@@ -842,7 +842,7 @@ public class SkillVerificationService {
             req.setStatus(SkillVerificationStatus.REJECTED);
             req.setRoutingDecision(RoutingDecision.REJECT);
             req.setFailureReason(null);
-            req.setRoutingReason("Tài liệu là CV tự khai (có thể chứa kỹ năng tự khai) nhưng bản thân CV chưa xác nhận chứng chỉ nên chưa thể cấp điểm SP. Vui lòng nộp lại chứng chỉ chính thức.");
+            req.setRoutingReason("Tài liệu là CV tự khai (có thể chứa kỹ năng tự khai) nhưng bản thân CV chưa xác nhận chứng chỉ nên chưa thể cấp điểm kỹ năng. Vui lòng nộp lại chứng chỉ chính thức.");
             req.setIssuerVerificationStatus(IssuerVerificationStatus.UNVERIFIED);
             req.setIdentityVerificationStatus(IdentityVerificationStatus.UNVERIFIED);
             req.setDocumentAuthenticityStatus(DocumentAuthenticityStatus.UNVERIFIED);
@@ -874,7 +874,7 @@ public class SkillVerificationService {
             req.setFailureReason(null);
             req.setRoutingReason(result.getReason() != null && !result.getReason().isBlank()
                     ? result.getReason()
-                    : "Thông tin từ nguồn tra cứu chứng chỉ không khớp với hồ sơ Worker.");
+                    : "Thông tin từ nguồn tra cứu chứng chỉ không khớp với hồ sơ Nhân sự.");
             req.setIssuerVerificationStatus(IssuerVerificationStatus.UNVERIFIED);
             req.setIdentityVerificationStatus(IdentityVerificationStatus.MISMATCH);
             req.setDocumentAuthenticityStatus(DocumentAuthenticityStatus.UNVERIFIED);
@@ -888,7 +888,7 @@ public class SkillVerificationService {
             req.setStatus(SkillVerificationStatus.REJECTED);
             req.setRoutingDecision(RoutingDecision.REJECT);
             req.setFailureReason(null);
-            req.setRoutingReason("Thiếu danh tính eKYC đã xác thực: Worker cần hoàn tất eKYC trước khi đối soát người nhận chứng chỉ và nhận điểm SP.");
+            req.setRoutingReason("Thiếu xác thực danh tính: Nhân sự cần hoàn tất xác thực danh tính trước khi đối soát người nhận chứng chỉ và nhận điểm kỹ năng.");
             req.setIssuerVerificationStatus(IssuerVerificationStatus.VERIFIED_ONLINE);
             req.setIdentityVerificationStatus(IdentityVerificationStatus.UNVERIFIED);
             req.setDocumentAuthenticityStatus(DocumentAuthenticityStatus.LIKELY_GENUINE_FORMAT);
@@ -902,7 +902,7 @@ public class SkillVerificationService {
             req.setRoutingDecision(RoutingDecision.REJECT);
             req.setFailureReason(null);
             req.setRoutingReason("Tên người nhận trên nguồn tra cứu chứng chỉ (" + result.getRecipientName()
-                    + ") không khớp với danh tính eKYC đã xác thực (" + verifiedEkycName + ").");
+                    + ") không khớp với danh tính đã xác thực (" + verifiedEkycName + ").");
             req.setIssuerVerificationStatus(IssuerVerificationStatus.VERIFIED_ONLINE);
             req.setIdentityVerificationStatus(IdentityVerificationStatus.MISMATCH);
             req.setDocumentAuthenticityStatus(DocumentAuthenticityStatus.LIKELY_GENUINE_FORMAT);
@@ -918,7 +918,7 @@ public class SkillVerificationService {
                 req.setStatus(SkillVerificationStatus.REJECTED);
                 req.setRoutingDecision(RoutingDecision.REJECT);
                 req.setFailureReason(null);
-                req.setRoutingReason("Hạn hiệu lực từ nguồn tra cứu đang để trống trong khi nguồn chưa xác nhận chứng chỉ vô thời hạn (giữ 0 SP).");
+                req.setRoutingReason("Hạn hiệu lực từ nguồn tra cứu đang để trống trong khi nguồn chưa xác nhận chứng chỉ vô thời hạn (giữ 0 điểm kỹ năng).");
                 req.setIssuerVerificationStatus(IssuerVerificationStatus.VERIFIED_ONLINE);
                 req.setIdentityVerificationStatus(IdentityVerificationStatus.EXACT_MATCH);
                 req.setDocumentAuthenticityStatus(DocumentAuthenticityStatus.LIKELY_GENUINE_FORMAT);
@@ -929,7 +929,7 @@ public class SkillVerificationService {
                 req.setStatus(SkillVerificationStatus.REJECTED);
                 req.setRoutingDecision(RoutingDecision.REJECT);
                 req.setFailureReason(null);
-                req.setRoutingReason("Chứng chỉ ghi vô thời hạn nhưng chưa có xác nhận rõ từ nguồn tra cứu chính thức (giữ 0 SP).");
+                req.setRoutingReason("Chứng chỉ ghi vô thời hạn nhưng chưa có xác nhận rõ từ nguồn tra cứu chính thức (giữ 0 điểm kỹ năng).");
                 req.setIssuerVerificationStatus(IssuerVerificationStatus.VERIFIED_ONLINE);
                 req.setIdentityVerificationStatus(IdentityVerificationStatus.EXACT_MATCH);
                 req.setDocumentAuthenticityStatus(DocumentAuthenticityStatus.LIKELY_GENUINE_FORMAT);
@@ -941,7 +941,7 @@ public class SkillVerificationService {
                 req.setStatus(SkillVerificationStatus.REJECTED);
                 req.setRoutingDecision(RoutingDecision.REJECT);
                 req.setFailureReason(null);
-                req.setRoutingReason("Ngày hết hạn từ nguồn tra cứu chứng chỉ không đọc được hoặc sai định dạng theo chế độ STRICT ("
+                req.setRoutingReason("Ngày hết hạn từ nguồn tra cứu chứng chỉ không đọc được hoặc sai định dạng theo chế độ nghiêm ngặt (STRICT) ("
                         + result.getExpiryDate() + ").");
                 req.setIssuerVerificationStatus(IssuerVerificationStatus.VERIFIED_ONLINE);
                 req.setIdentityVerificationStatus(IdentityVerificationStatus.EXACT_MATCH);
@@ -1083,7 +1083,7 @@ public class SkillVerificationService {
     @Transactional
     public List<WorkerSkillResponseDto> declareSkills(UUID workerId, DeclareSkillRequestDto request) {
         Worker worker = workerRepository.findById(workerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Worker với ID: " + workerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Nhân sự với mã: " + workerId));
 
         if (request.getSkills() == null || request.getSkills().isEmpty()) {
             throw new BadRequestException("Danh sách kỹ năng khai báo không được để trống.");
@@ -1162,7 +1162,7 @@ public class SkillVerificationService {
                     ? req.getWorker().getUser().getUserId()
                     : null;
             if (!currentUser.getUserId().equals(ownerUserId)) {
-                throw new AppException("Bạn không có quyền xem hồ sơ xác minh của Worker khác.", HttpStatus.FORBIDDEN);
+                throw new AppException("Bạn không có quyền xem hồ sơ xác minh của Nhân sự khác.", HttpStatus.FORBIDDEN);
             }
         }
 
@@ -1224,7 +1224,7 @@ public class SkillVerificationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu thẩm định với ID: " + verificationId));
 
         if (req.getStatus() != SkillVerificationStatus.APPROVED) {
-            throw new BadRequestException("Chỉ có thể thu hồi hồ sơ đang ở trạng thái APPROVED (hiện tại: " + req.getStatus() + ").");
+            throw new BadRequestException("Chỉ có thể thu hồi hồ sơ đang ở trạng thái Đã duyệt (hiện tại: " + req.getStatus() + ").");
         }
 
         Worker worker = req.getWorker();
@@ -1327,7 +1327,7 @@ public class SkillVerificationService {
         req.setHumanReviewed(true);
         req.setReviewedBy(adminUserId);
         req.setReviewedAt(Instant.now());
-        req.setReviewNotes("THU HỒI BỞI ADMIN: " + (reason != null && !reason.isBlank()
+        req.setReviewNotes("THU HỒI BỞI QUẢN TRỊ VIÊN: " + (reason != null && !reason.isBlank()
                 ? reason.trim()
                 : "Phát hiện chứng chỉ không hợp lệ"));
         req.setSpAwarded(0);
@@ -1851,7 +1851,7 @@ public class SkillVerificationService {
         Skill proposalSkill = Skill.builder()
                 .name(trimmedName)
                 .category(category)
-                .description("Đề xuất kỹ năng mới do EO/Worker nhập - chờ chuẩn hóa vào danh mục")
+                .description("Đề xuất kỹ năng mới do Ban tổ chức/Nhân sự nhập - chờ chuẩn hóa vào danh mục")
                 .isActive(false)
                 .build();
 
@@ -1933,9 +1933,9 @@ public class SkillVerificationService {
             return explicitWorkerId;
         }
         Worker worker = workerRepository.findByUser_UserId(user.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Người dùng chưa có hồ sơ Worker trên hệ thống"));
+                .orElseThrow(() -> new ResourceNotFoundException("Người dùng chưa có hồ sơ Nhân sự trên hệ thống"));
         if (explicitWorkerId != null && !worker.getWorkerId().equals(explicitWorkerId)) {
-            throw new AppException("Không có quyền thao tác thay cho Worker khác", HttpStatus.FORBIDDEN);
+            throw new AppException("Không có quyền thao tác thay cho Nhân sự khác", HttpStatus.FORBIDDEN);
         }
         return worker.getWorkerId();
     }

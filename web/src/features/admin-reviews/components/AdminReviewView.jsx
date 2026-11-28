@@ -64,7 +64,7 @@ export const AdminReviewView = () => {
     try {
       if (moderateModal.type === 'HIDE') {
         await adminReviewApi.hideReview(reviewId, reason);
-        setMessage({ type: 'success', text: 'Đã ẩn đánh giá và tự động tính lại điểm số matching thành công!' });
+        setMessage({ type: 'success', text: 'Đã ẩn đánh giá và tự động tính lại điểm phù hợp thành công!' });
       } else {
         await adminReviewApi.flagReview(reviewId, reason);
         setMessage({ type: 'success', text: 'Đã gắn cờ cảnh báo đánh giá thành công!' });
@@ -80,7 +80,7 @@ export const AdminReviewView = () => {
   };
 
   const handleUnhide = async (reviewId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn khôi phục hiển thị cho đánh giá này? Điểm matching sẽ được tính toán lại.')) return;
+    if (!window.confirm('Bạn có chắc chắn muốn khôi phục hiển thị cho đánh giá này? Điểm phù hợp sẽ được tính toán lại.')) return;
     try {
       await adminReviewApi.unhideReview(reviewId);
       setMessage({ type: 'success', text: 'Đã khôi phục hiển thị đánh giá thành công!' });

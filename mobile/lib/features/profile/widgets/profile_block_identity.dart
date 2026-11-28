@@ -19,6 +19,16 @@ class ProfileIdentityHeader extends StatefulWidget {
 class _ProfileIdentityHeaderState extends State<ProfileIdentityHeader> {
   bool _showEmail = false;
 
+  String _roleDisplayLabel(String role) {
+    return switch (role.toUpperCase()) {
+      'WORKER' => 'Nhân sự',
+      'EVENT_ORGANIZER' => 'Ban tổ chức',
+      'ADMIN' => 'Quản trị viên',
+      'CUSTOMER_CARE' => 'Chăm sóc khách hàng',
+      _ => role,
+    };
+  }
+
   String _maskEmail(String email) {
     if (email.isEmpty) return '';
     final parts = email.split('@');
@@ -81,7 +91,7 @@ class _ProfileIdentityHeaderState extends State<ProfileIdentityHeader> {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                user.role,
+                                _roleDisplayLabel(user.role),
                                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                       color: t.accentDeep,
                                       fontWeight: FontWeight.w700,

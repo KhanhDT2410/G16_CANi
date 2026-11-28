@@ -37,7 +37,7 @@ export const ACCOUNT_APPEAL_STATUS_CONFIG = {
     color: '#b45309',
     bg: '#fffbeb',
     border: '#fde68a',
-    desc: 'Đơn giải trình đã gửi thành công và đang chờ Admin tiếp nhận.',
+    desc: 'Đơn giải trình đã gửi thành công và đang chờ Quản trị viên tiếp nhận.',
   },
   UNDER_REVIEW: {
     label: 'Đang Thẩm Định',

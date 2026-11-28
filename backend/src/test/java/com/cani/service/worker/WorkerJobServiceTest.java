@@ -217,7 +217,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.setOnlineStatus(userId, dto))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Không tìm thấy thông tin Worker");
+                .hasMessageContaining("Không tìm thấy thông tin Nhân sự");
     }
 
     @Test
@@ -247,7 +247,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.setOnlineStatus(userId, dto))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("chưa hoàn tất định danh eKYC");
+                .hasMessageContaining("chưa hoàn tất xác thực danh tính");
     }
 
     // =========================================================================
@@ -447,7 +447,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.acceptProposal(userId, pendingProposal.getProposalId()))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("chưa hoàn tất định danh eKYC");
+                .hasMessageContaining("chưa hoàn tất xác thực danh tính");
     }
 
     @Test
@@ -644,7 +644,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.checkinAssignment(userId, assignmentId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Đây là mã QR Check-out");
+                .hasMessageContaining("Đây là mã QR Điểm danh kết ca");
     }
 
     @Test
@@ -729,7 +729,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.checkinAssignment(userId, assignmentId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Chỉ có thể check-in cho ca làm việc ở trạng thái CONFIRMED");
+                .hasMessageContaining("Chỉ có thể điểm danh vào ca cho ca làm việc đã xác nhận");
     }
 
     @Test
@@ -846,7 +846,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.checkoutAssignment(userId, assignmentId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Đây là mã QR Check-in");
+                .hasMessageContaining("Đây là mã QR Điểm danh vào ca");
     }
 
     @Test
@@ -863,7 +863,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.checkoutAssignment(userId, assignmentId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Bạn chưa check-in vào ca");
+                .hasMessageContaining("Bạn chưa điểm danh vào ca");
     }
 
     @Test
@@ -882,7 +882,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.checkoutAssignment(userId, assignmentId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Bạn đã check-out hoàn thành ca");
+                .hasMessageContaining("Bạn đã điểm danh kết ca hoàn thành ca");
     }
 
 
@@ -899,7 +899,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.checkoutAssignment(userId, assignmentId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Chỉ có thể check-out cho ca làm việc đang ở trạng thái CHECKED_IN");
+                .hasMessageContaining("Chỉ có thể điểm danh kết ca cho ca làm việc đang ở trạng thái đã vào ca");
     }
 
     // =========================================================================
@@ -1232,7 +1232,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.applyForShift(userId, activeShift.getShiftId()))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("chưa hoàn tất định danh eKYC");
+                .hasMessageContaining("chưa hoàn tất xác thực danh tính");
     }
 
     @Test
@@ -1627,7 +1627,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.updateShiftChecklist(userId, assignmentId, UpdateChecklistRequestDto.builder().build()))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Bạn phải check-in vào ca trước khi tích chọn đầu việc");
+                .hasMessageContaining("Bạn phải điểm danh vào ca trước khi tích chọn đầu việc");
     }
 
     @Test
@@ -1957,7 +1957,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.updateBankAccount(userId, request))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Không tìm thấy thông tin Worker");
+                .hasMessageContaining("Không tìm thấy thông tin Nhân sự");
     }
 
     @Test
@@ -2069,7 +2069,7 @@ class WorkerJobServiceTest {
 
         assertThatThrownBy(() -> workerJobService.getAssignmentHistory(userId, null, pageable))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Không tìm thấy thông tin Worker");
+                .hasMessageContaining("Không tìm thấy thông tin Nhân sự");
     }
 
     // =========================================================================

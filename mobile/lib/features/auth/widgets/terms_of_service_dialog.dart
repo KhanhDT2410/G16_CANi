@@ -125,15 +125,15 @@ class _TermsOfServiceDialogState extends State<TermsOfServiceDialog> {
                         ),
                         _buildSection(
                           '2. Cam kết thực hiện ca làm việc & Chống bỏ ca',
-                          '• Khi đã bấm "Xác nhận nhận việc", bạn có nghĩa vụ có mặt đúng giờ, mặc trang phục theo quy định và hoàn thành đầy đủ thời gian ca làm việc.\n• Trường hợp bất khả kháng cần hủy ca, phải thông báo qua ứng dụng tối thiểu trước 12 tiếng.\n• Hành vi bỏ ca không lý do sẽ bị trừ 30-50 điểm SP uy tín và tạm khóa quyền nhận việc theo quy chế.',
+                          '• Khi đã bấm "Xác nhận nhận việc", bạn có nghĩa vụ có mặt đúng giờ, mặc trang phục theo quy định và hoàn thành đầy đủ thời gian ca làm việc.\n• Trường hợp bất khả kháng cần hủy ca, phải thông báo qua ứng dụng tối thiểu trước 12 tiếng.\n• Hành vi bỏ ca không lý do sẽ bị trừ 30-50 điểm uy tín và tạm khóa quyền nhận việc theo quy chế.',
                         ),
                         _buildSection(
-                          '3. Tiêu chuẩn Định danh eKYC & Giấy tờ Căn cước',
-                          '• Mỗi Worker chỉ được liên kết DUY NHẤT một Căn cước công dân (CCCD) chính chủ.\n• Nghiêm cấm mượn danh tính, tải lên giấy tờ giả mạo hoặc thuê người khác đi làm thay tài khoản của mình.',
+                          '3. Tiêu chuẩn Xác thực danh tính & Giấy tờ Căn cước',
+                          '• Mỗi Nhân sự chỉ được liên kết DUY NHẤT một Căn cước công dân (CCCD) chính chủ.\n• Nghiêm cấm mượn danh tính, tải lên giấy tờ giả mạo hoặc thuê người khác đi làm thay tài khoản của mình.',
                         ),
                         _buildSection(
                           '4. Thù lao & Bảo đảm tài chính',
-                          '• Tiền công ca làm việc được tính theo mức thù lao đã thỏa thuận và tự động giải ngân sau khi Nhà tổ chức nghiệm thu ca làm việc.\n• Mọi tranh chấp về công việc và chấm công sẽ được đội ngũ CSKH CANi hỗ trợ hòa giải theo nhật trình Check-in/Check-out GPS.',
+                          '• Tiền công ca làm việc được tính theo mức thù lao đã thỏa thuận và tự động giải ngân sau khi Ban tổ chức nghiệm thu ca làm việc.\n• Mọi tranh chấp về công việc và chấm công sẽ được đội ngũ Chăm sóc khách hàng CANi hỗ trợ hòa giải theo nhật trình điểm danh vào ca / kết ca GPS.',
                         ),
                         _buildSection(
                           '5. Bảo vệ Dữ liệu Cá nhân (Nghị định 13/2023/NĐ-CP)',

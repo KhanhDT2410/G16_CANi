@@ -152,8 +152,8 @@ const PaymentDeclarationModal = ({
                 setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })
               }
             >
-              <option value="BANK_TRANSFER">Chuyển Khoản Ngân Hàng (VietQR 247 / Bank Transfer)</option>
-              <option value="CASH">Tiền Mặt Trực Tiếp (Cash)</option>
+              <option value="BANK_TRANSFER">Chuyển Khoản Ngân Hàng (VietQR 247)</option>
+              <option value="CASH">Tiền Mặt Trực Tiếp</option>
             </select>
           </div>
 
@@ -199,7 +199,7 @@ const PaymentDeclarationModal = ({
                         style={{ width: '135px', height: '135px', objectFit: 'contain', display: 'block' }}
                       />
                       <span style={{ fontSize: '0.65rem', color: '#64748b', display: 'block', marginTop: 4 }}>
-                        Quét app ngân hàng
+                        Quét ứng dụng ngân hàng
                       </span>
                     </div>
 
@@ -211,7 +211,7 @@ const PaymentDeclarationModal = ({
                           <strong style={{ color: '#0f172a' }}>{bankCode}</strong>
                         </div>
                         <span style={{ fontSize: '0.68rem', color: '#166534', background: '#dcfce7', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
-                          Mã hóa FLE
+                          Bảo mật mã hóa
                         </span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '2px 0' }}>
@@ -252,7 +252,7 @@ const PaymentDeclarationModal = ({
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', padding: '0.85rem', color: '#64748b', fontSize: '0.82rem' }}>
-                  <strong style={{ color: '#b45309' }}>Worker thiếu thông tin ngân hàng</strong>
+                  <strong style={{ color: '#b45309' }}>Nhân sự thiếu thông tin ngân hàng</strong>
                   <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 4, lineHeight: 1.45 }}>
                     Nhân sự này chưa cập nhật tài khoản nhận lương trên ứng dụng di động CANi. Hệ thống đã ẩn mã QR chuyển khoản.
                     Vui lòng chọn hình thức <strong>Tiền Mặt Trực Tiếp</strong> bên trên để chi trả.
@@ -391,7 +391,7 @@ const PaymentDeclarationModal = ({
               margin: '0.75rem 0',
             }}
           >
-            <strong>Quy trình đối soát 2 bên:</strong> Sau khi Ban tổ chức bấm <strong>{paymentForm.paymentMethod === 'BANK_TRANSFER' ? '"Xác nhận đã thanh toán"' : '"Xác nhận đã trả tiền mặt"'}</strong>, hệ thống sẽ gửi thông báo đến ứng dụng của Worker để Worker kiểm tra và xác nhận hoàn tất.
+            <strong>Quy trình đối soát 2 bên:</strong> Sau khi Ban tổ chức bấm <strong>{paymentForm.paymentMethod === 'BANK_TRANSFER' ? '"Xác nhận đã thanh toán"' : '"Xác nhận đã trả tiền mặt"'}</strong>, hệ thống sẽ gửi thông báo đến ứng dụng của Nhân sự để Nhân sự kiểm tra và xác nhận hoàn tất.
           </div>
 
           <div className="eo-modal-footer">

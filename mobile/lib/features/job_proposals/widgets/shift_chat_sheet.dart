@@ -26,8 +26,8 @@ class _ShiftChatSheetState extends ConsumerState<ShiftChatSheet> {
 
   static const List<String> _quickTemplates = [
     'Tôi đã có mặt tại điểm tập kết sự kiện',
-    'Nhờ BTC mở mã QR Check-in cho tôi vào ca',
-    'Tôi đã hoàn tất checklist, nhờ BTC nghiệm thu & thanh toán',
+    'Nhờ ban tổ chức mở mã QR vào ca cho tôi',
+    'Tôi đã hoàn tất danh sách đầu việc, nhờ ban tổ chức nghiệm thu & thanh toán',
     'Cần hỗ trợ xử lý tình huống tại khu vực trực',
   ];
 
@@ -179,7 +179,7 @@ class _ShiftChatSheetState extends ConsumerState<ShiftChatSheet> {
                             children: [
                               const Flexible(
                                 child: Text(
-                                  'Chat Ca Làm (BTC & CSKH)',
+                                  'Chat với ban tổ chức',
                                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -267,7 +267,7 @@ class _ShiftChatSheetState extends ConsumerState<ShiftChatSheet> {
                               Icon(Icons.mark_chat_unread_outlined, size: 48, color: Colors.blueGrey.shade300),
                               const SizedBox(height: 12),
                               Text(
-                                'Bắt đầu trao đổi với Ban tổ chức & CSKH',
+                                'Bắt đầu trao đổi với ban tổ chức',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14.5,
@@ -277,7 +277,7 @@ class _ShiftChatSheetState extends ConsumerState<ShiftChatSheet> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Mọi tin nhắn trong ca ($_shiftCode) sẽ được đồng bộ trực tiếp tới Ban tổ chức sự kiện và bộ phận điều phối CANi.',
+                                'Mọi tin nhắn trong ca ($_shiftCode) sẽ được đồng bộ trực tiếp tới Ban tổ chức sự kiện.',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
@@ -301,7 +301,7 @@ class _ShiftChatSheetState extends ConsumerState<ShiftChatSheet> {
 
                           final roleBadgeText = isMe
                               ? 'Bạn'
-                              : (isEo ? 'Ban Tổ Chức • ${m.senderName}' : 'CSKH CANi • ${m.senderName}');
+                              : (isEo ? 'Ban tổ chức • ${m.senderName}' : 'Chăm sóc khách hàng CANi • ${m.senderName}');
 
                           final bubbleBg = isMe
                               ? const Color(0xFF0066FF)
@@ -403,7 +403,7 @@ class _ShiftChatSheetState extends ConsumerState<ShiftChatSheet> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _sendMessage(),
                       decoration: InputDecoration(
-                        hintText: 'Nhập tin nhắn gửi BTC / CSKH...',
+                        hintText: 'Nhập tin nhắn gửi ban tổ chức...',
                         hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),

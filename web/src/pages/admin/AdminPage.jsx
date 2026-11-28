@@ -76,8 +76,8 @@ const TAB_METADATA = {
     subtitle: 'Tra cứu thông tin sự kiện, ca làm việc thực tế và đối soát nhân sự tham gia',
   },
   reviews: {
-    title: 'Kiểm Duyệt Đánh Giá & Matching',
-    subtitle: 'Quản trị đánh giá hai chiều, phát hiện gian lận bơm/kéo điểm và gỡ bỏ review sai lệch',
+    title: 'Kiểm Duyệt Đánh Giá & Ghép Ca Tự Động',
+    subtitle: 'Quản trị đánh giá hai chiều, phát hiện gian lận bơm/kéo điểm và gỡ bỏ đánh giá sai lệch',
   },
   noshows: {
     title: 'Xử Lý Vi Phạm Vắng Mặt',
@@ -85,11 +85,11 @@ const TAB_METADATA = {
   },
   appeals: {
     title: 'Kháng Cáo Điểm Uy Tín',
-    subtitle: 'Thẩm định bằng chứng và xét duyệt khiếu nại hoàn trả điểm uy tín cho người lao động',
+    subtitle: 'Thẩm định bằng chứng và xét duyệt khiếu nại hoàn trả điểm uy tín cho nhân sự',
   },
   account_appeals: {
     title: 'Giải Trình Khóa Tài Khoản',
-    subtitle: 'Thẩm định hồ sơ giải trình và chứng từ khắc phục từ Nhà tổ chức hoặc Người lao động bị khóa',
+    subtitle: 'Thẩm định hồ sơ giải trình và chứng từ khắc phục từ Ban tổ chức hoặc Nhân sự bị khóa',
   },
   tickets: {
     title: 'Phiếu Hỗ Trợ Khách Hàng',
@@ -108,7 +108,7 @@ const TAB_METADATA = {
     subtitle: 'Quản lý kho tri thức trợ giúp, kiểm soát trạng thái xuất bản và đo lường giảm tải',
   },
   config_matching: {
-    title: 'Thuật Toán Ghép Nối & Matching',
+    title: 'Thuật Toán Ghép Ca Tự Động',
     subtitle: 'Tinh chỉnh trọng số khoảng cách, đánh giá sao, kinh nghiệm và công thức phân phối đề xuất ca',
   },
   config_operation: {
@@ -121,7 +121,7 @@ const TAB_METADATA = {
   },
   plans: {
     title: 'Thiết Lập Giá & Hạn Mức Gói Dịch Vụ',
-    subtitle: 'Quy định đơn giá (VNĐ), hạn mức sự kiện, ca làm, nhân sự và tính năng Matching cho Ban tổ chức sự kiện',
+    subtitle: 'Quy định đơn giá (VNĐ), hạn mức sự kiện, ca làm, nhân sự và tính năng Ghép ca tự động cho Ban tổ chức sự kiện',
   },
   wage_matrix: {
     title: 'Biểu Ma Trận Thù Lao Chuẩn',
@@ -208,7 +208,7 @@ const AdminPage = () => {
     if (activeTab === 'tickets' && ticketFilter === 'CHAT') {
       return {
         title: 'Tin Nhắn Trực Tiếp',
-        subtitle: 'Hộp thư hội thoại trực tiếp với Nhà tổ chức sự kiện và Nhân viên',
+        subtitle: 'Hộp thư hội thoại trực tiếp với Ban tổ chức và Nhân sự',
       };
     }
     return TAB_METADATA[activeTab] || {

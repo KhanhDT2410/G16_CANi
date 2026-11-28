@@ -62,8 +62,8 @@ export default function EmergencyDispatchConfirmModal({
       const appliedRadius = Number(result?.effectiveRadiusKm || radiusKm);
 
       const msg = dispatched > 0
-        ? `Đã kích hoạt điều phối khẩn cấp (${appliedRadius} km): Gửi ${dispatched} đề xuất đến Worker phù hợp.`
-        : `Đã mở rộng phạm vi điều phối (${appliedRadius} km) · Chưa tìm được Worker phù hợp.`;
+        ? `Đã kích hoạt điều phối khẩn cấp (${appliedRadius} km): Gửi ${dispatched} đề xuất đến Nhân sự phù hợp.`
+        : `Đã mở rộng phạm vi điều phối (${appliedRadius} km) · Chưa tìm được Nhân sự phù hợp.`;
       showToast(msg, dispatched > 0 ? 'success' : 'info');
 
       onSuccess?.(shift.shiftId, result);
@@ -137,10 +137,10 @@ export default function EmergencyDispatchConfirmModal({
                 marginBottom: '0.45rem',
               }}
             >
-              {isAutoPrompt ? 'CẢNH BÁO HỆ QUẢ • TỰ ĐỘNG ĐỀ XUẤT' : 'CẢNH BÁO HỆ QUẢ • EMERGENCY DISPATCH'}
+              {isAutoPrompt ? 'CẢNH BÁO HỆ QUẢ • TỰ ĐỘNG ĐỀ XUẤT' : 'CẢNH BÁO HỆ QUẢ • ĐIỀU PHỐI KHẨN CẤP'}
             </span>
             <h3 id="emergency-warning-title" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
-              Cảnh Báo Hệ Quả Khi Kích Hoạt Emergency Dispatch
+              Cảnh Báo Hệ Quả Khi Kích Hoạt Điều Phối Khẩn Cấp
             </h3>
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.84rem', color: '#64748b' }}>
               Việc mở rộng tìm kiếm khẩn cấp có thể thay đổi phạm vi địa lý và tiêu chí ứng viên.

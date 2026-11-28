@@ -28,10 +28,10 @@ public final class EkycConsentAndAgeHelper {
     public static final String CONSENT_TITLE =
             "Thông báo xử lý dữ liệu cá nhân & sinh trắc học (Nghị định 13/2023/NĐ-CP)";
     public static final String CONSENT_SUMMARY =
-            "CANi chỉ sử dụng ảnh CCCD và ảnh chân dung selfie để xác thực danh tính qua nhà cung cấp VNPT eKYC, "
+            "CANi chỉ sử dụng ảnh CCCD và ảnh chân dung để xác thực danh tính qua dịch vụ định danh điện tử VNPT, "
                     + "kiểm tra điều kiện tuổi tối thiểu và phòng chống trùng lặp tài khoản. "
                     + "Ảnh đối soát đã hoàn tất sẽ bị xóa tự động theo chính sách lưu trữ; "
-                    + "trường hợp cần CSKH kiểm tra thủ công sẽ được lưu tạm tối đa 14 ngày.";
+                    + "trường hợp cần Bộ phận Chăm sóc khách hàng kiểm tra thủ công sẽ được lưu tạm tối đa 14 ngày.";
 
     private EkycConsentAndAgeHelper() {
     }
@@ -63,12 +63,12 @@ public final class EkycConsentAndAgeHelper {
         }
         if (!Boolean.TRUE.equals(consentAccepted)) {
             throw new BadRequestException(
-                    "Bạn cần xác nhận đồng ý Thông báo xử lý dữ liệu cá nhân & sinh trắc học (Nghị định 13/2023/NĐ-CP) trước khi gửi hồ sơ eKYC.");
+                    "Bạn cần xác nhận đồng ý Thông báo xử lý dữ liệu cá nhân & sinh trắc học (Nghị định 13/2023/NĐ-CP) trước khi gửi hồ sơ xác thực danh tính.");
         }
         if (submittedNoticeVersion != null && !submittedNoticeVersion.isBlank()
                 && !effectiveRequiredVersion.equals(submittedNoticeVersion.trim())) {
             throw new BadRequestException(
-                    "Phiên bản thông báo đồng ý xử lý dữ liệu eKYC không khớp ("
+                    "Phiên bản thông báo đồng ý xử lý dữ liệu xác thực danh tính không khớp ("
                             + submittedNoticeVersion.trim()
                             + "). Vui lòng tải lại thông báo mới nhất: " + effectiveRequiredVersion);
         }

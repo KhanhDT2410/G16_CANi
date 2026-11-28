@@ -174,7 +174,7 @@ public class EoEventService {
 
         if (eo.getVerificationStatus() != VerificationStatus.APPROVED) {
             throw new BadRequestException(
-                    "Tài khoản của bạn chưa hoàn tất định danh eKYC. Vui lòng xác thực eKYC trước khi tạo sự kiện và tuyển dụng nhân sự trên CANi.");
+                    "Tài khoản của bạn chưa hoàn tất xác thực danh tính. Vui lòng xác thực danh tính trước khi tạo sự kiện và tuyển dụng nhân sự trên CANi.");
         }
 
         validateEventDetails(dto.getName(), dto.getDescription(), dto.getVenueAddress(), dto.getStartTime(),
@@ -713,7 +713,7 @@ public class EoEventService {
 
         Optional<AttendanceLog> attOpt = attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId);
         if (attOpt.isEmpty() || attOpt.get().getCheckinTime() == null) {
-            throw new BadRequestException("Nhân sự chưa check-in vào ca làm việc nên không thể duyệt công.");
+            throw new BadRequestException("Nhân sự chưa điểm danh vào ca làm việc nên không thể duyệt công.");
         }
 
         Shift shift = sa.getShift();
@@ -930,13 +930,13 @@ public class EoEventService {
         ShiftAssignment sa = getOwnedAssignmentOrThrow(assignmentId, eo.getEoId());
 
         if (noShowService == null) {
-            throw new BadRequestException("Hệ thống xử lý vi phạm No-show đang tạm bảo trì");
+            throw new BadRequestException("Hệ thống xử lý vi phạm vắng mặt không báo trước đang tạm bảo trì");
         }
 
         Shift shift = sa.getShift();
         if (shift != null && shift.getStartTime() != null) {
             if (Instant.now().isBefore(shift.getStartTime())) {
-                throw new BadRequestException("Ca làm việc chưa đến giờ bắt đầu, chưa thể báo cáo vắng mặt (No-show).");
+                throw new BadRequestException("Ca làm việc chưa đến giờ bắt đầu, chưa thể báo cáo vắng mặt không báo trước.");
             }
         }
 
@@ -958,7 +958,7 @@ public class EoEventService {
         UUID eoUserId = resolveEoUserId(eo, userId);
 
         if (reviewRepository.findByAssignmentIdAndReviewerId(assignmentId, eoUserId).isPresent()) {
-            throw new BadRequestException("Bạn đã gửi đánh giá cho Worker này trong ca làm việc rồi.");
+            throw new BadRequestException("Bạn đã gửi đánh giá cho Nhân sự này trong ca làm việc rồi.");
         }
 
         Optional<AttendanceLog> attOpt = attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId);
@@ -966,7 +966,7 @@ public class EoEventService {
                 || sa.getStatus() == AssignmentStatus.COMPLETED;
         if (!hasCheckedOut) {
             throw new BadRequestException(
-                    "Chỉ có thể đánh giá nhân sự sau khi nhân sự đã hoàn thành Check-out ca làm việc.");
+                    "Chỉ có thể đánh giá nhân sự sau khi nhân sự đã hoàn thành điểm danh kết ca.");
         }
 
         if (disputeRepository != null && disputeRepository.existsByAssignmentIdAndStatusIn(
@@ -977,7 +977,7 @@ public class EoEventService {
 
         Worker worker = sa.getWorker();
         if (worker == null || worker.getUser() == null) {
-            throw new BadRequestException("Không tìm thấy thông tin Worker để đánh giá.");
+            throw new BadRequestException("Không tìm thấy thông tin Nhân sự để đánh giá.");
         }
 
         Review review = Review.builder()
@@ -1089,7 +1089,7 @@ public class EoEventService {
             if (alreadyReviewed) {
                 blockReason = "Đã đánh giá";
             } else if (!hasCheckedOut) {
-                blockReason = "Chờ nhân sự hoàn thành Check-out ca làm việc";
+                blockReason = "Chờ nhân sự hoàn thành điểm danh kết ca";
             } else if (hasOpenDispute) {
                 blockReason = "Đang có tranh chấp mở";
             }
@@ -2101,7 +2101,7 @@ public class EoEventService {
         boolean checklistDone = isChecklistFullyCompleted(shift != null ? shift.getChecklist() : null,
                 sa.getChecklistProgress());
 
-        String defaultName = "Worker #"
+        String defaultName = "Nhân sự #"
                 + (worker != null && worker.getWorkerId() != null ? worker.getWorkerId().toString().substring(0, 8)
                         : "");
 

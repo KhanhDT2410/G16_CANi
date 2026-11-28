@@ -236,7 +236,7 @@ class DynamicSkillMatrix extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '$totalSp / $nextThreshold SP · $shiftsCount ca hoàn thành',
+                '$totalSp / $nextThreshold điểm kỹ năng · $shiftsCount ca hoàn thành',
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: SkillHubColors.textSecondary),
               ),
               Text(
@@ -279,7 +279,7 @@ class DynamicSkillMatrix extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '$devLabel · ${sp.totalSp} SP · ${sp.totalShiftsCompleted} ca hoàn thành',
+                  '$devLabel · ${sp.totalSp} điểm kỹ năng · ${sp.totalShiftsCompleted} ca hoàn thành',
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: devColor),
                 ),
               ],
@@ -360,10 +360,10 @@ class DynamicSkillMatrix extends StatelessWidget {
             const SizedBox(height: 12),
             _detailRow('Mức phát triển:', devLabel),
             _detailRow('Mức xác minh:', skill.tierBadgeLabel),
-            _detailRow('Tổng điểm kỹ năng:', '$totalSp SP'),
-            _detailRow('• Điểm xác minh:', '$spVerify SP'),
-            _detailRow('• Điểm kinh nghiệm:', '$spExp SP ($completed ca hoàn thành, +20 SP/ca)'),
-            _detailRow('• Điểm đánh giá:', '$spRate SP'),
+            _detailRow('Tổng điểm kỹ năng:', '$totalSp điểm'),
+            _detailRow('• Điểm xác minh:', '$spVerify điểm'),
+            _detailRow('• Điểm kinh nghiệm:', '$spExp điểm ($completed ca hoàn thành, +20 điểm/ca)'),
+            _detailRow('• Điểm đánh giá:', '$spRate điểm'),
             _detailRow('Đánh giá thực tế:', ratingLabel),
             if (skill.expiresAt != null)
               _detailRow('Hạn chứng chỉ:', skill.expiresAt!.split('T').first),

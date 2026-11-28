@@ -103,7 +103,7 @@ export const TicketDetailModal = ({
         <div className="ticket-modal-body">
           {ticket.slaAtRisk && ticket.status !== 'CLOSED' && (
             <div style={{ background: '#fef2f2', border: '1px solid #ef4444', padding: '0.65rem 1rem', borderRadius: '6px', color: '#b91c1c', fontSize: '0.85rem', fontWeight: 600 }}>
-              CẢNH BÁO SLA: Phiếu này đang có nguy cơ vi phạm thời gian cam kết xử lý (hạn chót: {formatDateTime(ticket.slaDeadline)}).
+              CẢNH BÁO QUÁ HẠN: Phiếu này đang có nguy cơ vi phạm thời hạn xử lý (hạn chót: {formatDateTime(ticket.slaDeadline)}).
             </div>
           )}
 

@@ -333,11 +333,11 @@ public class RevenueService {
             if (planType == PlanType.FREE_TRIAL) {
                 name = "Gói Trải Nghiệm (Miễn Phí)";
             } else if (planType == PlanType.INVITE_ONLY) {
-                name = "Gói Cơ Bản (Invite Mode)";
+                name = "Gói Cơ Bản (Mời trực tiếp)";
             } else if (planType == PlanType.MATCHING_PLUS) {
-                name = "Gói Tiêu Chuẩn (Standard Matching)";
+                name = "Gói Tiêu Chuẩn (Ghép ca tự động)";
             } else {
-                name = "Gói Chuyên Nghiệp (Enterprise)";
+                name = "Gói Chuyên Nghiệp (Doanh nghiệp)";
             }
 
             result.add(PackageTypeRevenueDto.builder()
@@ -371,8 +371,8 @@ public class RevenueService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             String modeName = (mode == EventMode.MATCHING)
-                    ? "Ghép ca làm việc (Matching)"
-                    : "Mời đích danh (Invite)";
+                    ? "Ghép ca làm việc tự động"
+                    : "Mời trực tiếp";
 
             result.add(EventModeRevenueDto.builder()
                     .mode(mode)
@@ -517,7 +517,7 @@ public class RevenueService {
         boolean flagged = (p.getStatus() == PaymentStatus.DISPUTED || p.getStatus() == PaymentStatus.UNVERIFIED);
         String flagReason = null;
         if (p.getStatus() == PaymentStatus.DISPUTED) {
-            flagReason = "Giao dịch đang có tranh chấp giữa Worker và Nhà tổ chức";
+            flagReason = "Giao dịch đang có tranh chấp giữa Nhân sự và Ban tổ chức";
         } else if (p.getStatus() == PaymentStatus.UNVERIFIED) {
             flagReason = "Giao dịch chưa được xác minh đối soát";
         }

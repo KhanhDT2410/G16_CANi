@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 
 const QUICK_REASONS = [
-  'Đánh giá oan uổng / sai sự thật gây tổn hại chỉ số matching',
+  'Đánh giá oan uổng / sai sự thật gây tổn hại điểm phù hợp',
   'Ngôn từ xúc phạm, thô tục hoặc công kích cá nhân',
-  'Spam đánh giá chéo giữa các tài khoản để kéo điểm ảo',
+  'Lạm dụng đánh giá chéo giữa các tài khoản để kéo điểm ảo',
   'Tranh chấp ca làm việc đã có quyết định phân xử chính thức',
 ];
 
@@ -38,7 +38,7 @@ const AdminReviewModerateModal = ({ actionType, review, onClose, onSubmit, loadi
             {isHide && (
               <div className="admin-review-notice-box">
                 <p>
-                  <strong>Lưu ý hệ thống:</strong> Khi gỡ đánh giá này, hệ thống sẽ <strong>tự động tính lại điểm trung bình</strong> cho đối tượng nhận và <strong>hoàn trả điểm Uy tín (RS)</strong> nếu là review 1-2★.
+                  <strong>Lưu ý hệ thống:</strong> Khi gỡ đánh giá này, hệ thống sẽ <strong>tự động tính lại điểm trung bình</strong> cho đối tượng nhận và <strong>hoàn trả Điểm uy tín</strong> nếu là đánh giá 1-2★.
                 </p>
               </div>
             )}

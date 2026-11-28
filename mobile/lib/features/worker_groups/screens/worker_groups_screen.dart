@@ -431,7 +431,7 @@ class _WorkerGroupsScreenState extends ConsumerState<WorkerGroupsScreen>
               const Icon(Icons.shield_outlined, size: 15, color: Color(0xFF0D9488)),
               const SizedBox(width: 3),
               Text(
-                '${group.reliabilityScore} RS',
+                '${group.reliabilityScore} điểm uy tín',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -579,7 +579,7 @@ class _WorkerGroupsScreenState extends ConsumerState<WorkerGroupsScreen>
                 Icon(Icons.shield_outlined, size: 15, color: colorScheme.primary),
                 const SizedBox(width: 3),
                 Text(
-                  '${group.reliabilityScore} RS',
+                  '${group.reliabilityScore} điểm uy tín',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,

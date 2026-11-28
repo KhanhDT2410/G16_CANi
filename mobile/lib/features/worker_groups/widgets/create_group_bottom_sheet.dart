@@ -79,11 +79,11 @@ class _CreateGroupBottomSheetState
         ? skillNames
         : const [
             'Phục vụ bàn',
-            'Pha chế (Bartender)',
+            'Pha chế',
             'Bếp / Phụ bếp',
-            'Lễ tân / Check-in',
+            'Đón khách / Lễ tân',
             'Điều phối âm thanh ánh sáng',
-            'Hậu cần / Setup',
+            'Dựng sân khấu / Hậu cần',
             'Thu ngân',
             'PG / PB',
             'Bảo vệ / An ninh',
@@ -162,7 +162,7 @@ class _CreateGroupBottomSheetState
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(
-                  hintText: 'VD: Đội Tiệc Cưới Sài Gòn Pro',
+                  hintText: 'VD: Đội Tiệc Cưới Sài Gòn Chuyên Nghiệp',
                   hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

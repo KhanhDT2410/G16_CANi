@@ -110,7 +110,7 @@ class _CreateDisputeSheetState extends State<CreateDisputeSheet> {
     }
     if (desc.length < 50) {
       setState(() {
-        _modalError = 'Mô tả chi tiết phải có ít nhất 50 ký tự để CSKH đủ thông tin phân xử.';
+        _modalError = 'Mô tả chi tiết phải có ít nhất 50 ký tự để Chăm sóc khách hàng đủ thông tin phân xử.';
       });
       return;
     }
@@ -203,7 +203,7 @@ class _CreateDisputeSheetState extends State<CreateDisputeSheet> {
                         ),
                       ),
                       Text(
-                        'Gửi CSKH xem xét trong thời hạn 14 ngày',
+                        'Gửi Chăm sóc khách hàng xem xét trong thời hạn 14 ngày',
                         style: TextStyle(fontSize: 12, color: cani.textMuted),
                       ),
                     ],
@@ -318,7 +318,7 @@ class _CreateDisputeSheetState extends State<CreateDisputeSheet> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: 'Mô tả chi tiết vụ việc (*)',
-                hintText: 'Trình bày rõ thời gian, thỏa thuận với BTC và vấn đề phát sinh (tối thiểu 50 ký tự)...',
+                hintText: 'Trình bày rõ thời gian, thỏa thuận với Ban tổ chức và vấn đề phát sinh (tối thiểu 50 ký tự)...',
                 filled: true,
                 fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
                 border: OutlineInputBorder(

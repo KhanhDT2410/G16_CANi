@@ -35,7 +35,7 @@ export const TicketInfoGrid = ({
         </span>
       </div>
       <div className="ticket-info-item">
-        <span className="label">Hạn cam kết SLA</span>
+        <span className="label">Thời hạn xử lý</span>
         <span className="val">{formatDateTime(slaDeadline)}</span>
       </div>
       <div className="ticket-info-item">

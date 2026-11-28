@@ -61,7 +61,7 @@ public class AccountAppealService {
                 List.of(AccountAppealStatus.SUBMITTED, AccountAppealStatus.UNDER_REVIEW)
         );
         if (hasPending) {
-            throw new BadRequestException("Tài khoản của bạn đã có đơn giải trình đang chờ Admin xét duyệt. Vui lòng kiên nhẫn chờ phản hồi từ Ban Quản trị.");
+            throw new BadRequestException("Tài khoản của bạn đã có đơn giải trình đang chờ Quản trị viên xét duyệt. Vui lòng kiên nhẫn chờ phản hồi từ Ban Quản trị.");
         }
 
         String lockReason = findLatestLockReason(user.getUserId());
@@ -219,7 +219,7 @@ public class AccountAppealService {
             log.info("Admin {} đã TỪ CHỐI đơn giải trình {} của tài khoản {}",
                     adminUserId, appealId, targetUser.getUserId());
         } else {
-            throw new BadRequestException("Quyết định chỉ chấp nhận APPROVED hoặc REJECTED");
+            throw new BadRequestException("Quyết định chỉ chấp nhận Đã duyệt hoặc Từ chối");
         }
 
         AccountAppeal updated = accountAppealRepository.save(appeal);

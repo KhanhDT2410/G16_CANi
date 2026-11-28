@@ -26,14 +26,14 @@ void showJobRadarEkycRequiredDialog(BuildContext context, WidgetRef ref) {
           const SizedBox(width: 12),
           const Expanded(
             child: Text(
-              'Yêu Cầu Xác Thực eKYC',
+              'Yêu Cầu Xác Thực Danh Tính',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),
         ],
       ),
       content: const Text(
-        'Để bật trạng thái nhận việc và quét các ca làm gần bạn trên Job Radar, bạn cần hoàn tất xác thực danh tính (CCCD) theo quy định an toàn của CANi.',
+        'Để bật trạng thái nhận việc và quét các ca làm quanh bạn trên Bản đồ việc làm, bạn cần hoàn tất xác thực danh tính (CCCD) theo quy định an toàn của CANi.',
         style: TextStyle(fontSize: 13.5, height: 1.4),
       ),
       actions: [
@@ -116,12 +116,12 @@ class JobRadarEkycWarningBanner extends ConsumerWidget {
             : (isRejected ? cani.danger : const Color(0xFFD97706)));
 
     final String message = isPending
-        ? 'Hồ sơ eKYC đang được xét duyệt. Radar sẽ mở khóa ngay khi hoàn tất.'
+        ? 'Hồ sơ xác thực danh tính đang được xét duyệt. Bản đồ việc làm sẽ mở khóa ngay khi hoàn tất.'
         : (isTechnicalFailure
-            ? 'Xác minh eKYC gặp lỗi kết nối tạm thời. Vui lòng mở để thử lại.'
+            ? 'Xác thực danh tính gặp lỗi kết nối tạm thời. Vui lòng mở để thử lại.'
             : (isRejected
-                ? 'Hồ sơ eKYC trước đó bị từ chối. Vui lòng xác thực lại.'
-                : 'Chưa xác thực CCCD: Hoàn tất eKYC để bật nhận việc & mở khóa Radar.'));
+                ? 'Hồ sơ xác thực danh tính trước đó bị từ chối. Vui lòng xác thực lại.'
+                : 'Chưa xác thực CCCD: Hoàn tất xác thực danh tính để bật nhận việc & mở khóa Tìm việc quanh đây.'));
 
     final String ctaLabel = isPending
         ? 'Chi tiết'
@@ -247,7 +247,7 @@ class JobRadarEkycLockedState extends ConsumerWidget {
               Text(
                 isPending
                     ? 'Hồ Sơ Đang Chờ Phê Duyệt'
-                    : (isRejected ? 'Định Danh eKYC Bị Từ Chối' : 'Tính Năng Radar Tìm Việc Đang Khóa'),
+                    : (isRejected ? 'Xác Thực Danh Tính Bị Từ Chối' : 'Tính Năng Tìm Việc Quanh Đây Đang Khóa'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 17,
@@ -259,10 +259,10 @@ class JobRadarEkycLockedState extends ConsumerWidget {
               const SizedBox(height: 10),
               Text(
                 isPending
-                    ? 'Hồ sơ CCCD của bạn đã được gửi thành công và đang được hệ thống đối soát tự động. Ngay khi được phê duyệt, tính năng Radar tìm việc sẽ tự động kích hoạt.'
+                    ? 'Hồ sơ CCCD của bạn đã được gửi thành công và đang được hệ thống đối soát tự động. Ngay khi được phê duyệt, tính năng Tìm việc quanh đây sẽ tự động kích hoạt.'
                     : (isRejected
                         ? 'Hồ sơ xác thực CCCD trước đó không đạt yêu cầu: ${routingReason ?? "Hình ảnh mờ hoặc thông tin không trùng khớp"}. Vui lòng tiến hành chụp lại.'
-                        : 'Theo quy chuẩn bảo vệ quyền lợi và an toàn ca làm việc tại CANi, tài khoản cần xác thực căn cước công dân (eKYC) trước khi có thể tìm và nhận việc gần bạn.'),
+                        : 'Theo quy chuẩn bảo vệ quyền lợi và an toàn ca làm việc tại CANi, tài khoản cần xác thực căn cước công dân (CCCD) trước khi có thể tìm và nhận việc quanh bạn.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -285,7 +285,7 @@ class JobRadarEkycLockedState extends ConsumerWidget {
                     _buildBenefitRow(
                       context: context,
                       icon: Icons.radar_rounded,
-                      title: 'Mở khóa bản đồ Job Radar & quét việc làm quanh bạn',
+                      title: 'Mở khóa Bản đồ việc làm & quét việc làm quanh bạn',
                       isDark: isDark,
                     ),
                     const SizedBox(height: 8),

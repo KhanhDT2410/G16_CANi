@@ -44,7 +44,7 @@ export const HeaderUserMenu = ({
           Đăng nhập
         </Link>
         <Link to="/register" className="btn-register-link">
-          Đăng ký EO
+          Đăng ký Ban tổ chức
         </Link>
       </div>
     );
@@ -91,7 +91,7 @@ export const HeaderUserMenu = ({
             {userAvatar ? (
               <img
                 src={userAvatar}
-                alt="Avatar"
+                alt="Ảnh đại diện"
                 style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
               />
             ) : (

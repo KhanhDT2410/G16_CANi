@@ -105,7 +105,7 @@ class _PaymentConfirmDialogState extends State<PaymentConfirmDialog> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('BTC đã khai báo:', style: TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                          const Text('Ban tổ chức đã khai báo:', style: TextStyle(fontSize: 12, color: Color(0xFF475569))),
                           Text(
                             _formatCurrency(declaredAmount),
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
@@ -164,7 +164,7 @@ class _PaymentConfirmDialogState extends State<PaymentConfirmDialog> {
                   cani,
                   status: 'NOT_RECEIVED',
                   title: 'Chưa nhận được tiền',
-                  subtitle: 'Chưa nhận được hoặc sai lệch hoàn toàn (CSKH hỗ trợ)',
+                  subtitle: 'Chưa nhận được hoặc sai lệch hoàn toàn (Chăm sóc khách hàng hỗ trợ)',
                   color: cani.danger,
                   icon: Icons.error_outline,
                 ),
@@ -188,7 +188,7 @@ class _PaymentConfirmDialogState extends State<PaymentConfirmDialog> {
                   ),
                   validator: (val) {
                     if (_selectedStatus != 'CONFIRMED_FULL' && (val == null || val.trim().length < 4)) {
-                      return 'Vui lòng nhập lý do cụ thể để CSKH hỗ trợ đối soát';
+                      return 'Vui lòng nhập lý do cụ thể để Chăm sóc khách hàng hỗ trợ đối soát';
                     }
                     return null;
                   },

@@ -15,7 +15,7 @@ export const NoShowTable = ({ items, loading, onSelectDetail }) => {
   }
 
   if (!items || items.length === 0) {
-    return <div className="empty-state">Không có ca vi phạm No-show nào trong danh sách.</div>;
+    return <div className="empty-state">Không có ca vi phạm vắng mặt không báo trước nào trong danh sách.</div>;
   }
 
   return (
@@ -24,9 +24,9 @@ export const NoShowTable = ({ items, loading, onSelectDetail }) => {
         <thead>
           <tr>
             <th>Nhân Sự</th>
-            <th>Sự Kiện & Ca Trực</th>
+            <th>Sự Kiện &amp; Ca Trực</th>
             <th>Thời Gian Ca</th>
-            <th>Mức Phạt RS</th>
+            <th>Mức Phạt Điểm Uy Tín</th>
             <th>Nguồn Phát Hiện</th>
             <th>Kháng Cáo</th>
             <th style={{ textAlign: 'center' }}>Thao Tác</th>
@@ -56,12 +56,12 @@ export const NoShowTable = ({ items, loading, onSelectDetail }) => {
               </td>
               <td>
                 <div style={{ fontSize: '0.8125rem' }}>
-                  {item.shiftStartTime ? new Date(item.shiftStartTime).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : 'N/A'}
+                  {item.shiftStartTime ? new Date(item.shiftStartTime).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : 'Chưa có'}
                 </div>
               </td>
               <td>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="penalty-tag">-{item.penaltyAmount || 25} RS</span>
+                  <span className="penalty-tag">-{item.penaltyAmount || 25} điểm uy tín</span>
                   {item.isAccountLocked && <span className="badge-lock">Khóa tài khoản</span>}
                 </div>
                 <div className="rs-score-change">

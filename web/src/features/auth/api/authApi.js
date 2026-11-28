@@ -8,7 +8,7 @@ export const authApi = {
       return response.data.data;
     } catch (error) {
       if (!error.response) {
-        throw new Error('Không thể kết nối đến máy chủ Backend.');
+        throw new Error('Không thể kết nối đến máy chủ hệ thống.');
       }
       const message = error.response.data?.message || 'Đăng nhập thất bại. Vui lòng thử lại.';
       throw new Error(message);
@@ -21,7 +21,7 @@ export const authApi = {
       return response.data;
     } catch (error) {
       if (!error.response) {
-        throw new Error('Không thể kết nối đến máy chủ Backend.');
+        throw new Error('Không thể kết nối đến máy chủ hệ thống.');
       }
       const message = error.response.data?.message || 'Không thể gửi mã xác thực OTP. Vui lòng thử lại.';
       throw new Error(message);
@@ -34,7 +34,7 @@ export const authApi = {
       return response.data.data;
     } catch (error) {
       if (!error.response) {
-        throw new Error('Không thể kết nối đến máy chủ Backend.');
+        throw new Error('Không thể kết nối đến máy chủ hệ thống.');
       }
       const message = error.response.data?.message || 'Đăng ký không thành công. Vui lòng thử lại.';
       throw new Error(message);
@@ -69,7 +69,7 @@ export const authApi = {
       return response.data;
     } catch (error) {
       if (!error.response) {
-        throw new Error('Không thể kết nối đến máy chủ Backend.');
+        throw new Error('Không thể kết nối đến máy chủ hệ thống.');
       }
       const message = error.response.data?.message || 'Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.';
       throw new Error(message);
@@ -82,7 +82,7 @@ export const authApi = {
       return response.data;
     } catch (error) {
       if (!error.response) {
-        throw new Error('Không thể kết nối đến máy chủ Backend.');
+        throw new Error('Không thể kết nối đến máy chủ hệ thống.');
       }
       const message = error.response.data?.message || 'Không thể đặt lại mật khẩu. Vui lòng kiểm tra mã OTP.';
       throw new Error(message);

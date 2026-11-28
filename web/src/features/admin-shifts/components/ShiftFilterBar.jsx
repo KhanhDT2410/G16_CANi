@@ -42,7 +42,7 @@ export const ShiftFilterBar = ({
           <input
             type="text"
             className="tickets-search-input"
-            placeholder="Tìm theo mã ca, tên sự kiện, EO..."
+            placeholder="Tìm theo mã ca, tên sự kiện, ban tổ chức..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
           />

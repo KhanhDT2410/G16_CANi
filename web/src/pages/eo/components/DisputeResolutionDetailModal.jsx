@@ -142,11 +142,11 @@ export default function DisputeResolutionDetailModal({
                 ĐANG XỬ LÝ
               </span>
               <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#c2410c' }}>
-                Hồ sơ đang điều tra đối soát (SLA 7 ngày)
+                Hồ sơ đang điều tra đối soát (Thời hạn xử lý 7 ngày)
               </span>
             </div>
             <p style={{ margin: 0, fontSize: '0.84rem', color: '#431407', lineHeight: 1.5 }}>
-              Bộ phận Chăm sóc khách hàng đang thu thập bằng chứng check-in GPS QR và giải trình thù lao từ hai bên.
+              Bộ phận Chăm sóc khách hàng đang thu thập bằng chứng điểm danh vào ca bằng GPS QR và giải trình thù lao từ hai bên.
             </p>
           </div>
         )}
@@ -179,7 +179,7 @@ export default function DisputeResolutionDetailModal({
             style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 8, padding: '0.55rem 1.15rem', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}
             onClick={() => { onClose(); if (onNavigateToDisputes) onNavigateToDisputes(payment.disputeId); }}
           >
-            Đến Trung Tâm Tranh Chấp (Disputes) &rarr;
+            Đến Trung Tâm Tranh Chấp &rarr;
           </button>
 
           <button

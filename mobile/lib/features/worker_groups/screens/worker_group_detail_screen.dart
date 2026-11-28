@@ -314,7 +314,7 @@ class _WorkerGroupDetailScreenState
                 border: Border.all(color: const Color(0xFFCCFBF1)),
               ),
               child: Text(
-                'Toàn bộ $packSize thành viên ACTIVE sẽ nhận ca cùng nhau. 1 người vướng → cả đội không nhận được.',
+                'Toàn bộ $packSize thành viên đang hoạt động sẽ nhận ca cùng nhau. 1 người vướng → cả đội không nhận được.',
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F766E)),
               ),
             ),
@@ -434,7 +434,7 @@ class _WorkerGroupDetailScreenState
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  'Còn ${p.remainingWorkers ?? 0} slot',
+                  'Còn ${p.remainingWorkers ?? 0} chỗ',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -531,7 +531,7 @@ class _WorkerGroupDetailScreenState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Toàn bộ ${p.claimableSlots ?? p.eligibleMembers.length} thành viên ACTIVE sẽ nhận ca cùng nhau. 1 người vướng → cả đội không nhận được.',
+                    'Toàn bộ ${p.claimableSlots ?? p.eligibleMembers.length} thành viên đang hoạt động sẽ nhận ca cùng nhau. 1 người vướng → cả đội không nhận được.',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -731,7 +731,7 @@ class _WorkerGroupDetailScreenState
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Không có thành viên ACTIVE nào khác',
+                  'Không có thành viên đang hoạt động nào khác',
                   style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
                 ),
               )
@@ -932,7 +932,7 @@ class _WorkerGroupDetailScreenState
                             color: Colors.amberAccent, size: 16),
                         const SizedBox(width: 4),
                         Text(
-                          '${widget.group.reliabilityScore} RS',
+                          '${widget.group.reliabilityScore} điểm uy tín',
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,

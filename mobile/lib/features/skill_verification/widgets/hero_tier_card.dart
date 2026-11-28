@@ -133,7 +133,7 @@ class HeroTierCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '$totalSp / $nextThreshold SP',
+                '$totalSp / $nextThreshold điểm kỹ năng',
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,

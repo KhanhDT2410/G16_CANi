@@ -165,11 +165,11 @@ const PublishEventModal = ({
                   CHẾ ĐỘ MỜI TRỰC TIẾP (MIỄN PHÍ)
                 </span>
                 <span style={{ fontSize: '0.85rem', color: '#15803d', fontWeight: 600 }}>
-                  Không tiêu hao Quota
+                  Không trừ lượt sự kiện
                 </span>
               </div>
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#374151', lineHeight: 1.5 }}>
-                Sự kiện này được xuất bản ở chế độ <strong>Mời trực tiếp (Invite)</strong>. Bạn có thể tự do tìm kiếm ứng viên và gửi lời mời mà <strong>hoàn toàn không mất phí và không trừ hạn mức gói</strong>.
+                Sự kiện này được xuất bản ở chế độ <strong>Mời trực tiếp</strong>. Bạn có thể tự do tìm kiếm ứng viên và gửi lời mời mà <strong>hoàn toàn không mất phí và không trừ hạn mức gói</strong>.
               </p>
               <div style={{ marginTop: '0.5rem', fontSize: '0.775rem', color: '#16a34a', fontWeight: 600 }}>
                 Miễn phí tìm kiếm và mời nhân sự không giới hạn.
@@ -204,10 +204,10 @@ const PublishEventModal = ({
                 </span>
               </div>
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#374151', lineHeight: 1.5 }}>
-                Khi xác nhận, hệ thống sẽ <strong>trừ 1 lượt sự kiện</strong> trong gói cước của bạn và tự động kích hoạt Matching Engine để kết nối các Worker phù hợp nhất trong bán kính 15km.
+                Khi xác nhận, hệ thống sẽ <strong>trừ 1 lượt sự kiện</strong> trong gói cước của bạn và tự động kích hoạt Hệ thống ghép ca tự động để kết nối các Nhân sự phù hợp nhất trong bán kính 15km.
               </p>
               <div style={{ marginTop: '0.5rem', fontSize: '0.775rem', color: '#16a34a', fontWeight: 600 }}>
-                Bao gồm Matching Engine, Job Radar di động, FCM Push & Hỗ trợ biến động ca làm.
+                Bao gồm Hệ thống ghép ca tự động, Bản đồ việc làm di động, thông báo đẩy & Hỗ trợ biến động ca làm.
               </div>
             </div>
           ) : isOutOfQuota ? (
@@ -226,7 +226,7 @@ const PublishEventModal = ({
                 </span>
               </div>
               <p style={{ margin: '0.25rem 0 0.5rem', fontSize: '0.85rem', color: '#92400e', lineHeight: 1.5 }}>
-                Bạn đã sử dụng hết số lượt tạo sự kiện của gói dịch vụ ({currentSub?.eventsUsed || 0}/{currentSub?.maxEvents || 0} sự kiện). Vui lòng nâng cấp gói tại mục <strong>Gói Dịch Vụ</strong> để tiếp tục xuất bản sự kiện có Matching Engine.
+                Bạn đã sử dụng hết số lượt tạo sự kiện của gói dịch vụ ({currentSub?.eventsUsed || 0}/{currentSub?.maxEvents || 0} sự kiện). Vui lòng nâng cấp gói tại mục <strong>Gói Dịch Vụ</strong> để tiếp tục xuất bản sự kiện có Hệ thống ghép ca tự động.
               </p>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #fcd34d' }}>
                 <span style={{ fontSize: '0.8rem', color: '#78350f' }}>
@@ -250,11 +250,11 @@ const PublishEventModal = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                 <strong>Nhắc nhở:</strong>
                 <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e40af' }}>
-                  YÊU CẦU GÓI DỊCH VỤ MATCHING ENGINE
+                  YÊU CẦU GÓI DỊCH VỤ GHÉP CA TỰ ĐỘNG
                 </span>
               </div>
               <p style={{ margin: '0.25rem 0 0.5rem', fontSize: '0.85rem', color: '#334155', lineHeight: 1.5 }}>
-                Sự kiện này đang chọn chế độ <strong>Ghép đôi tự động (Matching Engine)</strong>. Bạn cần kích hoạt một gói dịch vụ để thuật toán tự động kết nối và đề xuất ứng viên phù hợp.
+                Sự kiện này đang chọn chế độ <strong>Hệ thống ghép ca tự động</strong>. Bạn cần kích hoạt một gói dịch vụ để thuật toán tự động kết nối và đề xuất ứng viên phù hợp.
               </p>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #cbd5e1' }}>
                 <span style={{ fontSize: '0.8rem', color: '#64748b' }}>

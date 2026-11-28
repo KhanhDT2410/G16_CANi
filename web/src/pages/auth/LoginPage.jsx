@@ -31,7 +31,7 @@ const LoginPage = () => {
           </h1>
 
           <p className="login-hero-subtitle">
-            Giải pháp toàn diện cho doanh nghiệp, agency và đơn vị tổ chức sự kiện.
+            Giải pháp toàn diện cho doanh nghiệp, đơn vị tổ chức và ban tổ chức sự kiện.
           </p>
 
           <div className="login-feature-pills">
@@ -53,7 +53,7 @@ const LoginPage = () => {
         <div className="login-hero-staff-container">
           <img
             src="/assets/event-coordinator.jpg"
-            alt="CANi Event Staff Coordinator"
+            alt="Điều phối viên sự kiện CANi"
             className="login-staff-image"
           />
         </div>

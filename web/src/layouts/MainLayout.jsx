@@ -128,7 +128,7 @@ const MainLayout = () => {
           <Link
             to={isAdmin ? '/admin' : isCustomerCare ? '/customer-care' : '/eo'}
             className="main-logo-group"
-            title="CANi EVENT PLATFORM - Cần Ai, Có CANi"
+            title="Nền tảng Điều phối Nhân sự Sự kiện CANi - Cần Ai, Có CANi"
             onClick={() => {
               if (isAdmin) {
                 window.dispatchEvent(new CustomEvent('cani_admin_navigate_home'));
@@ -233,7 +233,7 @@ const MainLayout = () => {
 
       <footer className="main-footer">
         <div className="main-footer-inner">
-          <span>CANi Event Staffing Platform — Portal Dành Cho Ban Tổ Chức & Quản Trị</span>
+          <span>Nền tảng Điều phối Nhân sự Sự kiện CANi — Cổng Dành Cho Ban Tổ Chức & Quản Trị</span>
         </div>
       </footer>
 

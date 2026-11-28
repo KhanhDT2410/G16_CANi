@@ -361,7 +361,7 @@ export default function SettlementVoucherModal({
               - Tổng số tiền thanh toán (bằng chữ): <em>{amountInWords}</em>
             </div>
             <div style={{ fontSize: '10pt', color: '#475569', marginTop: '0.4rem', fontStyle: 'italic' }}>
-              * Chứng từ kèm theo: Dữ liệu điểm danh GPS Check-in & Check-out qua QR Code hợp lệ trên nền tảng CANi Platform.
+              * Chứng từ kèm theo: Dữ liệu điểm danh GPS Vào ca & Kết ca qua mã QR hợp lệ trên nền tảng CANi.
               Hai bên đã đối soát hoàn tất và không có khiếu nại phát sinh.
             </div>
           </div>

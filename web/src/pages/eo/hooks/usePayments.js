@@ -122,7 +122,7 @@ export function usePayments() {
       showToast(
         movedNext
           ? 'Đã lưu! Đã chuyển sang nhân sự tiếp theo trong hàng đợi.'
-          : 'Khai báo thanh toán thành công! Hệ thống đã gửi thông báo & email chứng từ đến Worker.',
+          : 'Khai báo thanh toán thành công! Hệ thống đã gửi thông báo & email chứng từ đến Nhân sự.',
         'success'
       );
     } catch (error) {

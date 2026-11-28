@@ -139,12 +139,12 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
 
       if (dispatched > 0) {
         showToast(
-          `Đã kích hoạt điều phối khẩn cấp (${appliedRadius} km): Gửi ${dispatched} đề xuất đến Worker phù hợp theo Preference.`,
+          `Đã kích hoạt điều phối khẩn cấp (${appliedRadius} km): Gửi ${dispatched} đề xuất đến Nhân sự phù hợp theo Tiêu chí ưu tiên đã chọn.`,
           'success'
         );
       } else {
         showToast(
-          `Đã mở rộng phạm vi điều phối (${appliedRadius} km) · Chưa tìm được Worker phù hợp ngay lúc này.`,
+          `Đã mở rộng phạm vi điều phối (${appliedRadius} km) · Chưa tìm được Nhân sự phù hợp ngay lúc này.`,
           'info'
         );
       }

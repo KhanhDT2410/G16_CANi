@@ -65,7 +65,7 @@ const SystemConfigCard = ({
   const getCategoryLabel = (category) => {
     switch (category) {
       case 'MATCHING':
-        return 'Ghép nối';
+        return 'Ghép ca tự động';
       case 'FINANCIAL':
         return 'Tài chính';
       case 'OPERATION':

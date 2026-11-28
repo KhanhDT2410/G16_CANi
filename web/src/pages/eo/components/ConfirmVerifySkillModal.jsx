@@ -132,14 +132,14 @@ const ConfirmVerifySkillModal = ({
 
         <div className="eo-form-group" style={{ marginBottom: '1rem' }}>
           <label style={{ display: 'block', fontWeight: 600, fontSize: '0.84rem', color: '#1e293b', marginBottom: 6 }}>
-            Kỹ năng thực hiện chính để ghi nhận điểm kinh nghiệm (+20 SP/ca)
+            Kỹ năng thực hiện chính để ghi nhận điểm kinh nghiệm (+20 Điểm kỹ năng/ca)
           </label>
           <select
             className="eo-form-input"
             value={selectedSkillId}
             onChange={(e) => setSelectedSkillId(e.target.value)}
           >
-            <option value="">-- Chưa chọn kỹ năng cụ thể (giữ SP chờ xác nhận sau) --</option>
+            <option value="">-- Chưa chọn kỹ năng cụ thể (giữ Điểm kỹ năng chờ xác nhận sau) --</option>
             {activeSkills.map((sk) => (
               <option key={sk.skillId} value={sk.skillId}>
                 {sk.name}
@@ -148,8 +148,8 @@ const ConfirmVerifySkillModal = ({
           </select>
           <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 6, lineHeight: 1.4 }}>
             {selectedSkill
-              ? `Sau khi hoàn thành ca hợp lệ, hệ thống sẽ cộng +20 SP kinh nghiệm duy nhất cho kỹ năng "${selectedSkill.name}".`
-              : 'Nếu ca cũ chưa chọn kỹ năng chính, việc duyệt công và thanh toán vẫn diễn ra bình thường; điểm SP sẽ ở trạng thái chờ xác nhận.'}
+              ? `Sau khi hoàn thành ca hợp lệ, hệ thống sẽ cộng +20 Điểm kỹ năng kinh nghiệm duy nhất cho kỹ năng "${selectedSkill.name}".`
+              : 'Nếu ca cũ chưa chọn kỹ năng chính, việc duyệt công và thanh toán vẫn diễn ra bình thường; Điểm kỹ năng sẽ ở trạng thái chờ xác nhận.'}
           </div>
         </div>
 

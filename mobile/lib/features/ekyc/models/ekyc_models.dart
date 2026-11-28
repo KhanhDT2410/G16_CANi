@@ -16,7 +16,7 @@ class EkycConsentPolicy {
     noticeVersion: '2026.11-nd13-v1',
     title: 'Thông báo xử lý dữ liệu cá nhân & sinh trắc học (Nghị định 13/2023/NĐ-CP)',
     summary:
-        'CANi chỉ sử dụng ảnh CCCD và chân dung selfie để xác thực danh tính qua VNPT eKYC, kiểm tra độ tuổi tối thiểu và phòng chống trùng lặp tài khoản.',
+        'CANi chỉ sử dụng ảnh CCCD và ảnh chân dung để xác thực danh tính qua hệ thống VNPT, kiểm tra độ tuổi tối thiểu và phòng chống trùng lặp tài khoản.',
   );
 
   factory EkycConsentPolicy.fromJson(Map<String, dynamic> json) {

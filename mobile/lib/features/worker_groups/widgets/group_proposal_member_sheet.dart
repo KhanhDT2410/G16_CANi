@@ -108,7 +108,7 @@ class _GroupProposalMemberSheetState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Toàn bộ $packSize thành viên ACTIVE sẽ nhận ca cùng nhau. 1 người vướng → cả đội không nhận được.',
+                    'Toàn bộ $packSize thành viên đang hoạt động sẽ nhận ca cùng nhau. 1 người vướng → cả đội không nhận được.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurface,
                       fontWeight: FontWeight.w500,
@@ -187,7 +187,7 @@ class _GroupProposalMemberSheetState
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            m.eligible ? 'Sẵn sàng' : 'Chưa đủ ĐK',
+                            m.eligible ? 'Sẵn sàng' : 'Chưa đủ điều kiện',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,

@@ -297,7 +297,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             AuthTextField(
               controller: _emailCtrl,
               label: 'Địa chỉ email',
-              hintText: 'worker@cani.vn',
+              hintText: 'nhansu@cani.vn',
               readOnly: widget.isChangePassword && (widget.initialEmail?.isNotEmpty ?? false),
               keyboardType: TextInputType.emailAddress,
               prefixIcon: const Icon(

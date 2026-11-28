@@ -76,7 +76,7 @@ public class WorkerGroupService {
         Worker leader = getWorkerByUserId(userId);
 
         if (workerGroupRepository.existsByNameIgnoreCase(request.getName().trim())) {
-            throw new BadRequestException("Tên nhóm thợ này đã tồn tại, vui lòng chọn tên khác");
+            throw new BadRequestException("Tên nhóm nhân sự này đã tồn tại, vui lòng chọn tên khác");
         }
 
         WorkerGroup group = WorkerGroup.builder()
@@ -374,7 +374,7 @@ public class WorkerGroupService {
                 groupId, candidate.getWorkerId());
         if (existing.isPresent()) {
             if (existing.get().getStatus() == MembershipStatus.ACTIVE) {
-                throw new BadRequestException("Thợ này đã là thành viên chính thức của nhóm");
+                throw new BadRequestException("Nhân sự này đã là thành viên chính thức của nhóm");
             }
             if (existing.get().getStatus() == MembershipStatus.PENDING) {
                 throw new BadRequestException("Lời mời gia nhập nhóm đã được gửi trước đó và đang chờ phản hồi");
@@ -654,19 +654,19 @@ public class WorkerGroupService {
         // Parse breakdown snapshot
         String breakdown = proposal.getScoreBreakdown();
         if (breakdown == null || breakdown.isBlank()) {
-            throw new BadRequestException("Đề xuất này không có snapshot đội, vui lòng chờ dispatch lại");
+            throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
         }
         List<UUID> snapshotWorkerIds = new ArrayList<>();
         int snapshotPackSize;
         try {
             JsonNode node = objectMapper.readTree(breakdown);
             if (!node.hasNonNull("packWorkerIds") || !node.hasNonNull("packSize")) {
-                throw new BadRequestException("Đề xuất này không có snapshot đội, vui lòng chờ dispatch lại");
+                throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
             }
             snapshotPackSize = node.get("packSize").asInt();
             JsonNode idsNode = node.get("packWorkerIds");
             if (!idsNode.isArray()) {
-                throw new BadRequestException("Đề xuất này không có snapshot đội, vui lòng chờ dispatch lại");
+                throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
             }
             for (JsonNode idNode : idsNode) {
                 snapshotWorkerIds.add(UUID.fromString(idNode.asText()));
@@ -674,11 +674,11 @@ public class WorkerGroupService {
         } catch (BadRequestException e) {
             throw e;
         } catch (Exception e) {
-            throw new BadRequestException("Đề xuất này không có snapshot đội, vui lòng chờ dispatch lại");
+            throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
         }
 
         if (snapshotWorkerIds.size() != snapshotPackSize) {
-            throw new BadRequestException("Đề xuất này không có snapshot đội, vui lòng chờ dispatch lại");
+            throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
         }
 
         List<WorkerGroupMembership> activeMembers = membershipRepository
@@ -694,7 +694,7 @@ public class WorkerGroupService {
         Set<UUID> currentActiveIds = activeByWorker.keySet();
         Set<UUID> snapshotIdSet = new HashSet<>(snapshotWorkerIds);
         if (!currentActiveIds.equals(snapshotIdSet)) {
-            throw new AppException("Đội đã thay đổi kể từ khi nhận đề xuất, vui lòng chờ hệ thống dispatch lại",
+            throw new AppException("Đội đã thay đổi kể từ khi nhận đề xuất, vui lòng chờ hệ thống điều phối lại",
                     HttpStatus.CONFLICT);
         }
 
@@ -707,7 +707,7 @@ public class WorkerGroupService {
         if (memberWorkerIds != null && !memberWorkerIds.isEmpty()) {
             Set<UUID> requestedSet = new HashSet<>(memberWorkerIds);
             if (!requestedSet.equals(snapshotIdSet)) {
-                throw new BadRequestException("Group proposal chỉ hỗ trợ nhận ca trọn đội");
+                throw new BadRequestException("Đề xuất theo nhóm chỉ hỗ trợ nhận ca trọn đội");
             }
         }
 
@@ -716,12 +716,12 @@ public class WorkerGroupService {
         for (UUID workerId : snapshotWorkerIds) {
             WorkerGroupMembership m = activeByWorker.get(workerId);
             if (m == null || m.getWorker() == null) {
-                throw new AppException("Đội đã thay đổi kể từ khi nhận đề xuất, vui lòng chờ hệ thống dispatch lại",
+                throw new AppException("Đội đã thay đổi kể từ khi nhận đề xuất, vui lòng chờ hệ thống điều phối lại",
                         HttpStatus.CONFLICT);
             }
             String reason = matchingDispatchService.groupMemberEligibilityReason(m.getWorker(), shift);
             if (reason != null) {
-                throw new BadRequestException("Member " + workerId + " không đủ điều kiện cho ca này (" + reason + ")");
+                throw new BadRequestException("Thành viên " + workerId + " không đủ điều kiện cho ca này (" + reason + ")");
             }
         }
 
@@ -1014,7 +1014,7 @@ public class WorkerGroupService {
                 .findByWorkerGroup_GroupIdAndWorker_WorkerId(groupId, newLeaderWorkerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Thành viên", "workerId", newLeaderWorkerId));
         if (newLeaderMembership.getStatus() != MembershipStatus.ACTIVE) {
-            throw new BadRequestException("Người tiếp quản phải là thành viên ACTIVE của nhóm");
+            throw new BadRequestException("Người tiếp quản phải là thành viên đang hoạt động của nhóm");
         }
 
         // ATOMIC: 3 nguồn sự thật đổi cùng transaction — nếu một nguồn lệch,
@@ -1055,7 +1055,7 @@ public class WorkerGroupService {
 
     private Worker getWorkerByUserId(UUID userId) {
         return workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new BadRequestException("Tài khoản chưa được kích hoạt hồ sơ Worker"));
+                .orElseThrow(() -> new BadRequestException("Tài khoản chưa được kích hoạt hồ sơ Nhân sự"));
     }
 
     private WorkerGroupResponseDto mapToGroupDto(WorkerGroup g, String leaderName) {

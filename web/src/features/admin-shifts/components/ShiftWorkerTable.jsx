@@ -15,7 +15,7 @@ export const ShiftWorkerTable = ({ workers = [], templateChecklist = [] }) => {
   if (!workers || workers.length === 0) {
     return (
       <div className="shift-workers-empty">
-        Chưa có nhân viên nào được duyệt vào ca này.
+        Chưa có nhân sự nào được duyệt vào ca này.
       </div>
     );
   }
@@ -26,12 +26,12 @@ export const ShiftWorkerTable = ({ workers = [], templateChecklist = [] }) => {
         <table className="tickets-table" style={{ margin: 0, minWidth: '860px', width: '100%' }}>
           <thead>
             <tr>
-              <th style={{ minWidth: '180px' }}>Nhân Viên</th>
+              <th style={{ minWidth: '180px' }}>Nhân Sự</th>
               <th style={{ width: '120px', minWidth: '120px' }}>SĐT</th>
               <th style={{ width: '120px', minWidth: '120px' }}>Trạng Thái</th>
               <th style={{ width: '180px', minWidth: '180px' }}>Tiến Độ Việc</th>
               <th style={{ minWidth: '180px' }}>Điểm Danh QR</th>
-              <th style={{ width: '110px', minWidth: '110px' }}>EO Duyệt</th>
+              <th style={{ width: '110px', minWidth: '110px' }}>BTC Duyệt</th>
             </tr>
           </thead>
           <tbody>
@@ -80,7 +80,7 @@ export const ShiftWorkerTable = ({ workers = [], templateChecklist = [] }) => {
                           </span>
                         </div>
                       ) : (
-                        <span className="text-muted-sm">Chưa có checklist</span>
+                        <span className="text-muted-sm">Chưa có danh sách đầu việc</span>
                       )}
                     </td>
                     <td>
@@ -93,11 +93,11 @@ export const ShiftWorkerTable = ({ workers = [], templateChecklist = [] }) => {
                             className="proof-img-link"
                             onClick={() => setPreviewImage({
                               url: w.proofImageUrl,
-                              title: `Ảnh điểm danh QR check-in - ${w.workerName}`,
+                              title: `Ảnh điểm danh vào ca QR - ${w.workerName}`,
                               time: w.checkinTime,
                             })}
                           >
-                            Xem ảnh check-in
+                            Xem ảnh điểm danh vào ca
                           </button>
                         )}
                       </div>

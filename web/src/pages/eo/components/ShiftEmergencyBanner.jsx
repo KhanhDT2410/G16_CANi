@@ -60,7 +60,7 @@ export default function ShiftEmergencyBanner({
 
   const emergencyStatusLabel = resolvedHasCandidates
     ? 'Đang điều phối khẩn cấp'
-    : 'Đã bật điều phối · Chưa tìm được Worker phù hợp';
+    : 'Đã bật điều phối · Chưa tìm được Nhân sự phù hợp';
 
   return (
     <div

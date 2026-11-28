@@ -85,7 +85,7 @@ class JobRadarRepository {
           e.type == DioExceptionType.connectionError) {
         throw Exception('Không kết nối được tới máy chủ CANi.');
       }
-      throw Exception('Không thể tải dữ liệu radar ($statusCode).');
+      throw Exception('Không thể tải dữ liệu tìm việc ($statusCode).');
     }
   }
 

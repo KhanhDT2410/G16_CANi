@@ -94,7 +94,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
               <input
                 type="text"
                 className="form-input"
-                placeholder="VD: Gói Tiêu Chuẩn (Standard)"
+                placeholder="VD: Gói Tiêu Chuẩn"
                 value={formData.planName}
                 onChange={(e) => setFormData({ ...formData, planName: e.target.value })}
                 required
@@ -108,7 +108,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
                 onChange={(e) => setFormData({ ...formData, planType: e.target.value })}
               >
                 {PLAN_TYPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label} ({opt.value})</option>
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>
             </div>
@@ -142,7 +142,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
 
           <div className="form-grid-4">
             <div className="form-group">
-              <label className="form-label">Max Sự Kiện <span className="req">*</span></label>
+              <label className="form-label">Số sự kiện tối đa <span className="req">*</span></label>
               <input
                 type="number"
                 min="1"
@@ -153,7 +153,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Max Ca Làm</label>
+              <label className="form-label">Số ca tối đa</label>
               <input
                 type="number"
                 min="0"
@@ -163,7 +163,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Max Nhân Sự</label>
+              <label className="form-label">Số nhân sự tối đa</label>
               <input
                 type="number"
                 min="0"
@@ -173,7 +173,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Lượt Matching</label>
+              <label className="form-label">Lượt ghép ca tự động</label>
               <input
                 type="number"
                 min="0"
@@ -184,7 +184,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
             </div>
           </div>
 
-          <div className="form-section-title">4 Tính năng Cốt Lõi (Kích hoạt tiêu Quota gói):</div>
+          <div className="form-section-title">4 Tính năng cốt lõi (Kích hoạt tiêu hạn mức gói):</div>
           <CoreFeaturesChecklist
             selectedFeatures={formData.selectedCoreFeatures}
             onToggleFeature={handleToggleCoreFeature}
@@ -195,7 +195,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
             <textarea
               rows={2}
               className="form-textarea"
-              placeholder="VD: Mở khóa Gọi Nhân Sự Khẩn Cấp (Emergency Dispatch)&#10;Kênh CSKH riêng 24/7"
+              placeholder="VD: Mở khóa Điều phối khẩn cấp&#10;Kênh CSKH riêng 24/7"
               value={formData.extendedFeaturesText}
               onChange={(e) => setFormData({ ...formData, extendedFeaturesText: e.target.value })}
             />

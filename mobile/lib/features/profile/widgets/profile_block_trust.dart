@@ -115,7 +115,7 @@ class ProfileTrustSkillStrip extends StatelessWidget {
                             children: [
                               Flexible(
                                 child: Text(
-                                  '$totalSp SP',
+                                  '$totalSp điểm kỹ năng',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context)
@@ -151,8 +151,8 @@ class ProfileTrustSkillStrip extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             totalSp >= nextThreshold
-                                ? 'Đã đạt mốc tối đa $nextTierLabel ($totalSp SP)'
-                                : 'Cần ${nextThreshold - totalSp} SP để lên $nextTierLabel',
+                                ? 'Đã đạt mốc tối đa $nextTierLabel ($totalSp điểm kỹ năng)'
+                                : 'Cần ${nextThreshold - totalSp} điểm kỹ năng để lên $nextTierLabel',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: t.muted),
                           ),
                         ],

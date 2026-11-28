@@ -94,11 +94,11 @@ export const ShiftDetailModal = ({
               <ShiftInfoGrid shift={shift} />
 
               <div className="shift-task-assignment-section">
-                <div className="section-title-sm">Nhiệm Vụ & Đầu Việc EO Đã Giao:</div>
+                <div className="section-title-sm">Nhiệm Vụ &amp; Đầu Việc Ban Tổ Chức Đã Giao:</div>
                 {shift.description && <div className="shift-description-box">{shift.description}</div>}
                 {templateChecklist.length > 0 ? (
                   <div className="shift-checklist-template-box">
-                    <div className="checklist-subhead">Checklist đầu việc chuẩn ({templateChecklist.length} mục):</div>
+                    <div className="checklist-subhead">Danh sách đầu việc chuẩn ({templateChecklist.length} mục):</div>
                     <div className="checklist-chips">
                       {templateChecklist.map((task, idx) => (
                         <div key={task.id} className="checklist-chip-item">
@@ -114,13 +114,13 @@ export const ShiftDetailModal = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="text-muted-box">Ca làm này không thiết lập danh sách checklist nhiệm vụ.</div>
+                  <div className="text-muted-box">Ca làm này không thiết lập danh sách đầu việc nhiệm vụ.</div>
                 )}
               </div>
 
               <div className="shift-workers-section">
                 <div className="section-title-md">
-                  <span>Tiến Độ Nhân Viên Nhận Ca ({shift.workers?.length || 0})</span>
+                  <span>Tiến Độ Nhân Sự Nhận Ca ({shift.workers?.length || 0})</span>
                   <span className="sub-helper">Bấm vào thanh tiến độ để kiểm tra chi tiết từng đầu việc</span>
                 </div>
                 <ShiftWorkerTable workers={shift.workers} templateChecklist={templateChecklist} />
@@ -135,9 +135,9 @@ export const ShiftDetailModal = ({
             className="ticket-btn ticket-btn-secondary"
             onClick={() => setActiveAction('WARN')}
             disabled={actionLoading}
-            title="Gửi cảnh báo hoặc yêu cầu chấn chỉnh trực tiếp tới Nhà tổ chức"
+            title="Gửi cảnh báo hoặc yêu cầu chấn chỉnh trực tiếp tới Ban tổ chức"
           >
-            Cảnh Báo EO
+            Cảnh Báo Ban Tổ Chức
           </button>
           <button
             type="button"

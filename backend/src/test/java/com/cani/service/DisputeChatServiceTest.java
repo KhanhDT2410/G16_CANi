@@ -192,7 +192,7 @@ class DisputeChatServiceTest {
 
         assertThatThrownBy(() -> disputeChatService.sendMessage(disputeId, adminUserId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("FINAL_RESOLVED");
+                .hasMessageContaining("phán quyết cuối cùng");
     }
 
     @Test

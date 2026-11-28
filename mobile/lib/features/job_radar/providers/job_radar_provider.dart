@@ -471,12 +471,12 @@ class JobRadarNotifier extends StateNotifier<JobRadarState> {
       if (clean.startsWith('Exception: ')) {
         clean = clean.substring(11).trim();
       } else if (clean.startsWith('DioException')) {
-        clean = 'Không thể kết nối đến máy chủ radar.';
+        clean = 'Không thể kết nối đến máy chủ tìm việc.';
       }
       state = state.copyWith(
         isLoading: false,
         hasLoadedShifts: true,
-        radarLoadError: clean.isNotEmpty ? clean : 'Không thể kết nối đến máy chủ radar.',
+        radarLoadError: clean.isNotEmpty ? clean : 'Không thể kết nối đến máy chủ tìm việc.',
       );
     } finally {
       if (_inFlightScanKey == reqKey && mySeq == _scanRequestSeq) {

@@ -272,7 +272,7 @@ export function useEvents() {
     try {
       await eoService.publishEvent(eventId);
       loadEvents();
-      showToast('Xuất bản thành công! Đã kích hoạt Matching Engine tìm ứng viên.', 'success');
+      showToast('Xuất bản thành công! Đã kích hoạt Hệ thống ghép ca tự động tìm ứng viên.', 'success');
     } catch (err) {
       showToast('Lỗi: ' + (err.response?.data?.message || err.message), 'error');
     }

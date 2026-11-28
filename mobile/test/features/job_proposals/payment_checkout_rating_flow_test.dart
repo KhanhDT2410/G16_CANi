@@ -136,8 +136,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Quét QR Check-out (Bước 5)'), findsOneWidget);
-    await tester.tap(find.text('Quét QR Check-out (Bước 5)'));
+    expect(find.text('Quét QR Kết ca (Bước 5)'), findsOneWidget);
+    await tester.tap(find.text('Quét QR Kết ca (Bước 5)'));
     expect(qrTapped, isTrue);
   });
 
@@ -164,8 +164,8 @@ void main() {
 
     expect(find.text('Thanh toán thù lao · Bước 4/6'), findsOneWidget);
     expect(find.text('Trạng thái xác nhận 2 bên'), findsOneWidget);
-    expect(find.text('Chứng từ thanh toán từ BTC'), findsOneWidget);
-    expect(find.text('TIẾP TỤC: QUÉT QR CHECK-OUT (BƯỚC 5)'), findsOneWidget);
+    expect(find.text('Chứng từ thanh toán từ Ban tổ chức'), findsOneWidget);
+    expect(find.text('TIẾP TỤC: QUÉT QR KẾT CA (BƯỚC 5)'), findsOneWidget);
   });
 
   testWidgets('RateEoScreen renders dedicated Step 6 rating page', (tester) async {

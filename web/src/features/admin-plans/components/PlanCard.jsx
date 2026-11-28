@@ -23,13 +23,13 @@ export default function PlanCard({ plan, onEdit, onDelete, isDeleting }) {
   const getPlanTypeBadge = (type) => {
     switch (type) {
       case 'ENTERPRISE':
-        return { label: 'Doanh nghiệp', cls: 'badge-enterprise' };
+        return { label: 'Doanh nghiệp', fullName: 'Gói doanh nghiệp', cls: 'badge-enterprise' };
       case 'FREE_TRIAL':
-        return { label: 'Dùng thử', cls: 'badge-trial' };
+        return { label: 'Dùng thử', fullName: 'Gói dùng thử', cls: 'badge-trial' };
       case 'INVITE_ONLY':
-        return { label: 'Mời trực tiếp', cls: 'badge-invite' };
+        return { label: 'Mời trực tiếp', fullName: 'Gói mời trực tiếp', cls: 'badge-invite' };
       default:
-        return { label: 'Tiêu chuẩn', cls: 'badge-matching' };
+        return { label: 'Tiêu chuẩn', fullName: 'Gói tiêu chuẩn', cls: 'badge-matching' };
     }
   };
 
@@ -40,7 +40,7 @@ export default function PlanCard({ plan, onEdit, onDelete, isDeleting }) {
       <div className="plan-card-header">
         <div className="plan-header-top">
           <span className={`plan-type-pill ${badgeInfo.cls}`}>{badgeInfo.label}</span>
-          <span className="plan-id-code">{plan.planType}</span>
+          <span className="plan-id-code">{badgeInfo.fullName}</span>
         </div>
         <h3 className="plan-name">{plan.planName}</h3>
         <div className="plan-price-row">
@@ -70,7 +70,7 @@ export default function PlanCard({ plan, onEdit, onDelete, isDeleting }) {
           <strong className="quota-val">{plan.maxWorkers || 0} người</strong>
         </div>
         <div className="quota-row">
-          <span className="quota-label">Matching Radar:</span>
+          <span className="quota-label">Ghép ca tự động:</span>
           <strong className="quota-val highlight-blue">
             {plan.baseMatchingQuota || plan.maxEvents} lượt
           </strong>

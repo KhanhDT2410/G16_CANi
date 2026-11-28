@@ -244,7 +244,7 @@ class _ShiftNavigationSheetState extends State<ShiftNavigationSheet> {
                               )
                             else if (_currentPosition != null)
                               Text(
-                                'Lat: ${_currentPosition!.latitude.toStringAsFixed(4)}, Lng: ${_currentPosition!.longitude.toStringAsFixed(4)}',
+                                'Vĩ độ: ${_currentPosition!.latitude.toStringAsFixed(4)}, Kinh độ: ${_currentPosition!.longitude.toStringAsFixed(4)}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark ? const Color(0xFFCBD5E1) : Colors.black87,

@@ -591,7 +591,7 @@ export default function ShiftWorkspacePage({
               setShowQrModal(true);
             }}
           >
-            Mở QR Check-in
+            Mở QR Vào ca
           </button>
 
           <button
@@ -603,7 +603,7 @@ export default function ShiftWorkspacePage({
               setShowQrModal(true);
             }}
           >
-            Mở QR Check-out
+            Mở QR Kết ca
           </button>
 
           {shift.emergency && staffingSummary.missing > 0 ? (
@@ -906,7 +906,7 @@ export default function ShiftWorkspacePage({
                   )}
                   <th style={{ width: showBulkCheckboxColumn ? '24%' : '26%' }}>Nhân sự</th>
                   <th style={{ width: '19%' }}>Điểm danh</th>
-                  <th style={{ width: '19%' }}>Checklist &amp; Ảnh</th>
+                  <th style={{ width: '19%' }}>Đầu việc &amp; Ảnh</th>
                   <th style={{ width: '18%' }}>Thanh toán</th>
                   <th style={{ width: showBulkCheckboxColumn ? '16%' : '18%', textAlign: 'right' }}>Thao tác</th>
                 </tr>
@@ -1116,7 +1116,7 @@ export default function ShiftWorkspacePage({
                                 opacity: !canVerify || verifyingId === item.assignmentId ? 0.45 : 1,
                                 cursor: !canVerify || verifyingId === item.assignmentId ? 'not-allowed' : 'pointer',
                               }}
-                              title={canVerify ? 'Duyệt công nhân sự' : 'Cần đủ check-in, đầu việc và ảnh minh chứng'}
+                              title={canVerify ? 'Duyệt công nhân sự' : 'Cần đủ điểm danh vào ca, đầu việc và ảnh minh chứng'}
                             >
                               {verifyingId === item.assignmentId ? 'Đang duyệt...' : 'Duyệt công'}
                             </button>
@@ -1244,7 +1244,7 @@ export default function ShiftWorkspacePage({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
-                  {isCheckin ? 'Mã QR Check-in (Vào ca)' : 'Mã QR Check-out (Kết ca)'} — {shift.jobType}
+                  {isCheckin ? 'Mã QR Điểm danh vào ca' : 'Mã QR Điểm danh kết ca'} — {shift.jobType}
                 </h3>
                 <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 2 }}>
                   Khung giờ: {formatTimeShort(shift.startTime)} - {formatTimeShort(shift.endTime)} • Đã vào ca: {checkedInCount}/{shiftConfirmed}

@@ -19,7 +19,7 @@ export const RevenueMetricsCards = ({ currentPeriod, growth }) => {
           {formatCurrency(currentPeriod.totalPackageRevenue)}
         </div>
         <div className="rev-card-sub">
-          {currentPeriod.totalPackageSales} gói đã được Nhà tổ chức thanh toán
+          {currentPeriod.totalPackageSales} gói đã được Ban tổ chức thanh toán
         </div>
       </div>
 

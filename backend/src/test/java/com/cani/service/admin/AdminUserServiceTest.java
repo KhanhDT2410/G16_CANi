@@ -393,7 +393,7 @@ class AdminUserServiceTest {
 
                 assertThatThrownBy(() -> adminUserService.adjustReliabilityScore(workerUserId, adminUserId, request))
                                 .isInstanceOf(ResourceNotFoundException.class)
-                                .hasMessageContaining("Hồ sơ nhân sự (Worker)");
+                                .hasMessageContaining("Hồ sơ Nhân sự");
 
                 verify(workerRepository, never()).save(any());
                 verify(reliabilityLogRepository, never()).save(any());

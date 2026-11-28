@@ -11,7 +11,7 @@ const formatShiftTime = (start, end) => {
 };
 
 const formatRoleLabel = (role) => {
-  if (role === 'EVENT_ORGANIZER') return 'Nhà tổ chức';
+  if (role === 'EVENT_ORGANIZER') return 'Ban tổ chức';
   if (role === 'WORKER') return 'Nhân sự';
   if (role === 'CUSTOMER_CARE') return 'CSKH';
   if (role === 'ADMIN') return 'Quản trị viên';
@@ -53,7 +53,7 @@ export const DisputeSidebarInfo = ({ dispute, copiedCode, onCopyId }) => {
                 {dispute.jobType && <div className="text-muted text-sm">{dispute.jobType}</div>}
               </>
             ) : (
-              <span className="font-semibold">{dispute.jobType || `Ca #${dispute.assignmentId ? dispute.assignmentId.slice(0, 8).toUpperCase() : 'N/A'}`}</span>
+              <span className="font-semibold">{dispute.jobType || `Ca #${dispute.assignmentId ? dispute.assignmentId.slice(0, 8).toUpperCase() : 'Không rõ'}`}</span>
             )}
           </div>
           {dispute.shiftStartTime && (

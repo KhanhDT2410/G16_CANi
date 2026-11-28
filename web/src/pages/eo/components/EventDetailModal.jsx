@@ -679,7 +679,7 @@ export default function EventDetailModal({
                               )}
                               {skillNames(shift) && (
                                 <span
-                                  title="Kỹ năng bắt buộc (matching lọc cứng theo kỹ năng)"
+                                  title="Kỹ năng bắt buộc (lọc chính xác theo kỹ năng)"
                                   style={{
                                     fontSize: '0.72rem',
                                     color: '#1d4ed8',
@@ -771,7 +771,7 @@ export default function EventDetailModal({
                                       fontWeight: 700,
                                     }}
                                   >
-                                    {hasCandidates ? 'Đang điều phối khẩn cấp' : 'Đã bật điều phối · Chưa tìm được Worker phù hợp'}
+                                    {hasCandidates ? 'Đang điều phối khẩn cấp' : 'Đã bật điều phối · Chưa tìm được Nhân sự phù hợp'}
                                   </span>
                                 );
                               })() : (
@@ -1186,7 +1186,7 @@ export default function EventDetailModal({
                               fontSize: '0.78rem',
                               fontWeight: 500,
                             }}>
-                              Đã nhận ca (Chờ check-in)
+                              Đã nhận ca (Chờ vào ca)
                             </span>
                           ) : (
                             <span style={{
@@ -1199,7 +1199,18 @@ export default function EventDetailModal({
                               fontSize: '0.78rem',
                               fontWeight: 500,
                             }}>
-                              {w.assignmentStatus || 'Đã phân công'}
+                              {{
+                                CONFIRMED: 'Đã nhận ca',
+                                ACCEPTED: 'Đã nhận ca',
+                                PENDING: 'Chờ xác nhận',
+                                INVITED: 'Đã gửi lời mời',
+                                CHECKED_IN: 'Đã vào ca',
+                                CHECKED_OUT: 'Đã kết ca',
+                                COMPLETED: 'Đã hoàn thành',
+                                NO_SHOW: 'Vắng mặt không báo trước',
+                                CANCELLED: 'Đã hủy',
+                                REJECTED: 'Đã từ chối',
+                              }[w.assignmentStatus] || 'Đã phân công'}
                             </span>
                           )}
 

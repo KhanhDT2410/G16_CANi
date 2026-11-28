@@ -483,7 +483,7 @@ class _JobProposalInviteCardState extends State<JobProposalInviteCard> {
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 120),
                           child: Text(
-                            p.eoName ?? 'Hồ sơ BTC',
+                            p.eoName ?? 'Hồ sơ Ban tổ chức',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: cani.brand),

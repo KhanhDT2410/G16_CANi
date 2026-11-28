@@ -6,7 +6,7 @@
 
 export const CONFIG_CATEGORIES = {
   ALL: { key: 'ALL', label: 'Tất cả' },
-  MATCHING: { key: 'MATCHING', label: 'Thuật toán Ghép nối & Matching' },
+  MATCHING: { key: 'MATCHING', label: 'Thuật toán Ghép ca tự động' },
   OPERATION: { key: 'OPERATION', label: 'Vận hành & Điểm uy tín' },
   FINANCIAL: { key: 'FINANCIAL', label: 'Tài chính & Hoa hồng' },
   GENERAL: { key: 'GENERAL', label: 'Hệ thống & Tài khoản' },
@@ -15,7 +15,7 @@ export const CONFIG_CATEGORIES = {
 export const SYSTEM_CONFIG_METAS = {
   // === 1. THUẬT TOÁN GHÉP NỐI & MATCHING (ADM-09) ===
   matching_weight_distance: {
-    label: 'Trọng số Khoảng cách địa lý (W_dist)',
+    label: 'Trọng số Khoảng cách địa lý',
     category: 'MATCHING',
     unit: 'hệ số',
     defaultValue: '0.40',
@@ -26,7 +26,7 @@ export const SYSTEM_CONFIG_METAS = {
     hint: 'Trọng số ưu tiên ứng viên ở gần địa điểm sự kiện (Mặc định 0.40 tương đương 40%)',
   },
   matching_weight_rating: {
-    label: 'Trọng số Điểm đánh giá sao (W_rating)',
+    label: 'Trọng số Điểm đánh giá sao',
     category: 'MATCHING',
     unit: 'hệ số',
     defaultValue: '0.30',
@@ -37,7 +37,7 @@ export const SYSTEM_CONFIG_METAS = {
     hint: 'Trọng số ưu tiên nhân sự có điểm đánh giá trung bình cao từ các sự kiện trước (Mặc định 0.30)',
   },
   matching_weight_experience: {
-    label: 'Trọng số Kinh nghiệm ca làm (W_exp)',
+    label: 'Trọng số Kinh nghiệm ca làm',
     category: 'MATCHING',
     unit: 'hệ số',
     defaultValue: '0.20',
@@ -48,7 +48,7 @@ export const SYSTEM_CONFIG_METAS = {
     hint: 'Trọng số ưu tiên số lượng ca làm việc đã hoàn thành thành công (Mặc định 0.20)',
   },
   matching_weight_reliability: {
-    label: 'Trọng số Điểm uy tín sàn (W_rs)',
+    label: 'Trọng số Điểm uy tín',
     category: 'MATCHING',
     unit: 'hệ số',
     defaultValue: '0.10',
@@ -115,7 +115,7 @@ export const SYSTEM_CONFIG_METAS = {
     unit: 'điểm',
     defaultValue: '25',
     type: 'number',
-    hint: 'Số điểm uy tín bị tự động trừ khi nhân sự xác nhận vi phạm No-show trong ca làm',
+    hint: 'Số điểm uy tín bị tự động trừ khi nhân sự xác nhận vi phạm vắng mặt không báo trước trong ca làm',
   },
   noshow_lock_threshold_rs: {
     label: 'Ngưỡng điểm uy tín tự động khóa tài khoản',
@@ -131,27 +131,27 @@ export const SYSTEM_CONFIG_METAS = {
     unit: 'ngày',
     defaultValue: '7',
     type: 'number',
-    hint: 'Số ngày tối đa EO và Worker có thể chấm điểm sao và nhận xét lẫn nhau sau ca làm',
+    hint: 'Số ngày tối đa Ban tổ chức và Nhân sự có thể chấm điểm sao và nhận xét lẫn nhau sau ca làm',
   },
   skill_verify_sp_ai_document: {
-    label: 'Điểm SP thưởng xác minh chứng chỉ AI',
+    label: 'Điểm kỹ năng thưởng xác minh chứng chỉ AI',
     category: 'OPERATION',
-    unit: 'SP',
+    unit: 'điểm',
     defaultValue: '25',
     type: 'number',
     step: '5',
     min: 0,
-    hint: 'Số điểm kỹ năng cộng cho Worker khi vượt qua xác thực chứng chỉ hoặc bằng cấp',
+    hint: 'Số điểm kỹ năng cộng cho Nhân sự khi vượt qua xác thực chứng chỉ hoặc bằng cấp',
   },
   skill_verify_sp_platform_proven: {
-    label: 'Điểm SP thưởng bảo chứng thực chiến',
+    label: 'Điểm kỹ năng thưởng bảo chứng thực chiến',
     category: 'OPERATION',
-    unit: 'SP',
+    unit: 'điểm',
     defaultValue: '50',
     type: 'number',
     step: '5',
     min: 0,
-    hint: 'Số điểm kỹ năng cộng cho Worker khi hoàn thành xuất sắc các ca làm thực tế trên sàn',
+    hint: 'Số điểm kỹ năng cộng cho Nhân sự khi hoàn thành xuất sắc các ca làm thực tế trên sàn',
   },
 
   // === 3. TÀI CHÍNH & HOA HỒNG (FINANCIAL) ===
@@ -162,7 +162,7 @@ export const SYSTEM_CONFIG_METAS = {
     defaultValue: '0.00',
     type: 'number',
     step: '0.01',
-    hint: 'Tỷ lệ % hoa hồng CANi thu trên tổng giá trị ca làm (VD: 0.00 là 0% cho giai đoạn MVP)',
+    hint: 'Tỷ lệ % hoa hồng CANi thu trên tổng giá trị ca làm (VD: 0.00 là 0% cho giai đoạn thử nghiệm)',
   },
   direct_payment_confirm_window_hours: {
     label: 'Thời hạn đối soát thanh toán trực tiếp',
@@ -170,7 +170,7 @@ export const SYSTEM_CONFIG_METAS = {
     unit: 'giờ',
     defaultValue: '48',
     type: 'number',
-    hint: 'Thời gian tối đa để EO hoàn tất chuyển khoản và xác nhận thù lao trực tiếp cho Worker (Non-Escrow)',
+    hint: 'Thời gian tối đa để Ban tổ chức hoàn tất chuyển khoản và xác nhận thù lao trực tiếp cho Nhân sự (Thanh toán trực tiếp - không giữ cọc)',
   },
 
   // === 4. HỆ THỐNG & TÀI KHOẢN (GENERAL) ===
@@ -185,7 +185,7 @@ export const SYSTEM_CONFIG_METAS = {
   app_version: {
     label: 'Phiên bản ứng dụng tối thiểu bắt buộc',
     category: 'GENERAL',
-    unit: 'version',
+    unit: 'phiên bản',
     defaultValue: '1.0.0',
     type: 'text',
     hint: 'Phiên bản ứng dụng di động tối thiểu được phép đăng nhập và nhận ca',

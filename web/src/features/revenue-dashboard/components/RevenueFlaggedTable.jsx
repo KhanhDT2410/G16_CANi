@@ -18,7 +18,7 @@ export const RevenueFlaggedTable = ({ flaggedTransactions }) => {
             Giao Dịch Cần Theo Dõi (Rủi Ro & Khiếu Nại)
           </h3>
           <p className="rev-panel-desc">
-            Danh sách các giao dịch thanh toán đang bị tranh chấp (DISPUTED) hoặc chưa xác minh (UNVERIFIED)
+            Danh sách các giao dịch thanh toán đang bị tranh chấp hoặc chưa xác minh
           </p>
         </div>
         <span className="rev-flagged-count">{flaggedTransactions.length} giao dịch</span>
@@ -29,7 +29,7 @@ export const RevenueFlaggedTable = ({ flaggedTransactions }) => {
           <thead>
             <tr>
               <th>Thời Gian</th>
-              <th>Bên Tổ Chức</th>
+              <th>Ban Tổ Chức</th>
               <th>Nhân Sự</th>
               <th>Số Tiền</th>
               <th>Phương Thức</th>

@@ -133,7 +133,7 @@ class ShiftAssignmentCard extends StatelessWidget {
                                     ? 'ĐÃ HOÀN THÀNH'
                                     : (isOverdueCheckout
                                         ? 'QUÁ GIỜ · CHỜ KẾT CA'
-                                        : (isCheckedIn ? 'ĐANG TRONG CA' : 'CHỜ CHECK-IN'))),
+                                        : (isCheckedIn ? 'ĐANG TRONG CA' : 'CHỜ VÀO CA'))),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
@@ -295,7 +295,7 @@ class ShiftAssignmentCard extends StatelessWidget {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         child: const Text(
-                          'Chi tiết & Checklist công việc',
+                          'Chi tiết & Đầu việc ca làm',
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
@@ -307,7 +307,7 @@ class ShiftAssignmentCard extends StatelessWidget {
                   ),
                 ],
 
-                // Hàng nút phụ: Quét QR Check-in / Thanh toán / Check-out (hoặc Chi tiết nếu đã kết thúc/hết hạn), Hủy nhận ca, Đánh giá BTC
+                // Hàng nút phụ: Quét QR Vào ca / Thanh toán / Kết ca (hoặc Chi tiết nếu đã kết thúc/hết hạn), Hủy nhận ca, Đánh giá Ban tổ chức
                 if ((!isCompleted && !isExpired) ||
                     ((isCompleted || isExpired) && onOpenChecklist != null) ||
                     (isNotStarted && onCancelAssignment != null) ||
@@ -330,12 +330,12 @@ class ShiftAssignmentCard extends StatelessWidget {
                             ),
                             child: Text(
                               !isCheckedIn
-                                  ? 'Quét QR Check-in'
+                                  ? 'Quét QR Vào ca'
                                   : (!a.eoConfirmed
-                                      ? 'Chờ BTC duyệt công'
+                                      ? 'Chờ Ban tổ chức duyệt công'
                                       : (!isPaymentConfirmed
                                           ? 'Thanh toán thù lao (Bước 4)'
-                                          : 'Quét QR Check-out (Bước 5)')),
+                                          : 'Quét QR Kết ca (Bước 5)')),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cani.brand),
@@ -392,7 +392,7 @@ class ShiftAssignmentCard extends StatelessWidget {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                             child: const Text(
-                              'Đánh giá BTC',
+                              'Đánh giá Ban tổ chức',
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD97706)),
                             ),
                           ),
@@ -424,8 +424,8 @@ class ShiftAssignmentCard extends StatelessWidget {
                           TextSpan(
                             text: isDeclared
                                 ? (a.declaredAmount > 0 && a.declaredAmount < a.totalPay
-                                    ? 'BTC khai báo: '
-                                    : 'BTC đã thanh toán: ')
+                                    ? 'Ban tổ chức khai báo: '
+                                    : 'Ban tổ chức đã thanh toán: ')
                                 : 'Thù lao: ',
                             style: TextStyle(fontSize: 11.5, color: cani.textMuted, fontWeight: FontWeight.w600),
                             children: [

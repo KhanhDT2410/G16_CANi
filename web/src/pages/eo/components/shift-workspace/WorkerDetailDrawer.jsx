@@ -341,7 +341,7 @@ export default function WorkerDetailDrawer({
                       cursor: 'pointer',
                     }}
                   >
-                    Báo vắng (No-Show)
+                    Báo vắng mặt không báo trước
                   </button>
                 )}
 
@@ -455,7 +455,7 @@ export default function WorkerDetailDrawer({
                   </div>
                 ) : (
                   <div style={{ fontSize: '0.8rem', color: '#64748b', fontStyle: 'italic' }}>
-                    Ca làm việc không cấu hình checklist mẫu.
+                    Ca làm việc không cấu hình danh sách đầu việc mẫu.
                   </div>
                 )}
 
@@ -505,7 +505,7 @@ export default function WorkerDetailDrawer({
                     )}
                     {!canVerify && (
                       <span style={{ fontSize: '0.74rem', color: '#64748b', alignSelf: 'center' }}>
-                        {!isCheckedIn ? 'Cần check-in trước khi duyệt' : 'Cần đủ đầu việc & ảnh minh chứng'}
+                        {!isCheckedIn ? 'Cần điểm danh vào ca trước khi duyệt' : 'Cần đủ đầu việc & ảnh minh chứng'}
                       </span>
                     )}
                   </div>
@@ -547,13 +547,13 @@ export default function WorkerDetailDrawer({
 
                 {item.workerConfirmStatus === 'RECEIVED_PARTIAL' && (
                   <div style={{ marginTop: 8, background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '6px 8px', borderRadius: 6, fontSize: '0.76rem' }}>
-                    <strong>Worker nhận thiếu:</strong> {item.workerComment || 'Chưa ghi chú'}
+                    <strong>Nhân sự nhận thiếu:</strong> {item.workerComment || 'Chưa ghi chú'}
                   </div>
                 )}
 
                 {item.workerConfirmStatus === 'NOT_RECEIVED' && (
                   <div style={{ marginTop: 8, background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', padding: '6px 8px', borderRadius: 6, fontSize: '0.76rem' }}>
-                    <strong>Worker chưa nhận được:</strong> {item.workerComment || 'Chưa ghi chú'}
+                    <strong>Nhân sự chưa nhận được:</strong> {item.workerComment || 'Chưa ghi chú'}
                   </div>
                 )}
 

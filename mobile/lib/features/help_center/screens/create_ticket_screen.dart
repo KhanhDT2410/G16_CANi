@@ -20,7 +20,7 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
 
   static const List<Map<String, String>> _categories = [
     {'key': 'GENERAL', 'label': 'Thắc mắc chung'},
-    {'key': 'ACCOUNT', 'label': 'Tài khoản & Xác thực eKYC'},
+    {'key': 'ACCOUNT', 'label': 'Tài khoản & Xác thực danh tính'},
     {'key': 'BILLING', 'label': 'Thù lao & Thanh toán'},
     {'key': 'TECHNICAL', 'label': 'Lỗi ứng dụng hoặc GPS'},
     {'key': 'OTHER', 'label': 'Vấn đề khác'},
@@ -174,7 +174,7 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
               maxLines: 6,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'Vui lòng mô tả rõ sự cố, thời gian, tên sự kiện, mã ca làm việc liên quan để bộ phận CSKH hỗ trợ nhanh nhất...',
+                hintText: 'Vui lòng mô tả rõ sự cố, thời gian, tên sự kiện, mã ca làm việc liên quan để bộ phận Chăm sóc khách hàng hỗ trợ nhanh nhất...',
                 hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
                 filled: true,
                 fillColor: Colors.white,

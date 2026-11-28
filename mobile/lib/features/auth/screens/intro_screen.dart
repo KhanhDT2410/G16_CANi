@@ -167,7 +167,7 @@ class IntroScreen extends StatelessWidget {
 
                         // 4. Footer Keywords
                         const Text(
-                          'Vào việc nhanh  ·  Check-in QR  ·  Nhận lương minh bạch',
+                          'Vào việc nhanh  ·  Điểm danh QR  ·  Nhận lương minh bạch',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,

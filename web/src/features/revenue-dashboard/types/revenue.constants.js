@@ -6,7 +6,7 @@ export const TRANSACTION_STATUS_LABELS = {
   ACTIVE: 'Hoạt động',
   CONFIRMED_FULL: 'Xác nhận đủ',
   CONFIRMED_PARTIAL: 'Xác nhận một phần',
-  DECLARED_PENDING_WORKER: 'Chờ Worker duyệt',
+  DECLARED_PENDING_WORKER: 'Chờ Nhân sự duyệt',
   DISPUTED: 'Đang tranh chấp',
   UNVERIFIED: 'Chưa xác minh',
   CANCELLED: 'Đã hủy',

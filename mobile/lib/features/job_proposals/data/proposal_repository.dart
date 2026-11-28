@@ -173,10 +173,10 @@ class ProposalRepository {
       }
       return AttendanceCheckResult(
         assignmentId: assignmentId,
-        message: 'Điểm danh Check-in thành công!',
+        message: 'Điểm danh vào ca thành công!',
       );
     } catch (e) {
-      throw RepositoryException(_extractErrorMessage(e, 'Điểm danh Check-in thất bại. Vui lòng quét lại mã QR.'), e);
+      throw RepositoryException(_extractErrorMessage(e, 'Điểm danh vào ca thất bại. Vui lòng quét lại mã QR.'), e);
     }
   }
 
@@ -208,10 +208,10 @@ class ProposalRepository {
       }
       return AttendanceCheckResult(
         assignmentId: assignmentId,
-        message: 'Điểm danh Check-out thành công!',
+        message: 'Điểm danh kết ca thành công!',
       );
     } catch (e) {
-      throw RepositoryException(_extractErrorMessage(e, 'Điểm danh Check-out thất bại. Vui lòng quét lại mã QR.'), e);
+      throw RepositoryException(_extractErrorMessage(e, 'Điểm danh kết ca thất bại. Vui lòng quét lại mã QR.'), e);
     }
   }
 
@@ -329,7 +329,7 @@ class ProposalRepository {
       }
       return const [];
     } catch (e) {
-      throw RepositoryException(_extractErrorMessage(e, 'Không thể tải checklist ca làm việc.'), e);
+      throw RepositoryException(_extractErrorMessage(e, 'Không thể tải danh sách đầu việc ca làm.'), e);
     }
   }
 
@@ -346,7 +346,7 @@ class ProposalRepository {
       );
       return response.statusCode == 200;
     } catch (e) {
-      throw RepositoryException(_extractErrorMessage(e, 'Cập nhật Checklist thất bại.'), e);
+      throw RepositoryException(_extractErrorMessage(e, 'Cập nhật danh sách đầu việc thất bại.'), e);
     }
   }
 

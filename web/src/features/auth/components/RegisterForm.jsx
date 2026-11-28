@@ -32,7 +32,7 @@ export const RegisterForm = () => {
         <CaniLogo variant="full" height={52} className="auth-logo-center" />
         <h2 className="auth-title" style={{ marginTop: '0.85rem' }}>Đăng Ký Nhà Tổ Chức</h2>
         <p className="auth-subtitle">
-          Tạo tài khoản dành riêng cho Nhà Tổ Chức Sự Kiện trên CANi Web Portal
+          Tạo tài khoản dành riêng cho Đơn vị Tổ chức Sự kiện trên Cổng Web CANi
         </p>
       </div>
 
@@ -71,7 +71,7 @@ export const RegisterForm = () => {
               <span>Quy định tạo sự kiện & tuyển dụng:</span>
             </div>
             <div style={{ fontSize: '0.825rem', marginTop: '0.15rem' }}>
-              Sau khi đăng ký, bạn cần <strong>hoàn tất định danh eKYC</strong> để tạo sự kiện và tuyển dụng nhân sự.
+              Sau khi đăng ký, bạn cần <strong>hoàn tất xác thực danh tính</strong> để tạo sự kiện và tuyển dụng nhân sự.
             </div>
           </div>
 
@@ -116,7 +116,7 @@ export const RegisterForm = () => {
                 d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"
               />
             </svg>
-            Đăng ký nhanh bằng Google (Dành cho EO)
+            Đăng ký nhanh bằng Google (Dành cho Ban tổ chức)
           </button>
 
           <div className="auth-divider" style={{ margin: '1rem 0' }}>
@@ -380,7 +380,7 @@ export const RegisterForm = () => {
 
       <div className="auth-footer" style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #f3f4f6' }}>
         <div>
-          Bạn là <strong>Nhân sự sự kiện</strong>? Hãy tải ứng dụng <strong>CANi Mobile (Android APK)</strong> trên điện thoại để nhận ca làm linh hoạt.
+          Bạn là <strong>Nhân sự sự kiện</strong>? Hãy tải <strong>ứng dụng di động CANi (Android APK)</strong> trên điện thoại để nhận ca làm linh hoạt.
         </div>
         <div style={{ marginTop: '0.5rem' }}>
           Đã có tài khoản? <Link to="/login">Đăng nhập tại đây</Link>

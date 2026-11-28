@@ -104,7 +104,7 @@ class CertificateVaultSheet extends ConsumerWidget {
         ? SkillHubColors.successText
         : ((isFailed || isNeedsInfo || isLegacyPending) ? SkillHubColors.warningText : SkillHubColors.dangerText);
     final statusText = isApproved
-        ? 'Đã xác minh (+${item.spAwarded} SP)'
+        ? 'Đã xác minh (+${item.spAwarded} điểm)'
         : (isRevoked
             ? 'Đã thu hồi'
             : (isExpired
@@ -117,7 +117,7 @@ class CertificateVaultSheet extends ConsumerWidget {
                             ? 'Chưa xác minh tự động'
                             : (isUnsupported
                                 ? 'Chưa hỗ trợ đơn vị cấp'
-                                : (item.isSelfDeclaredCv ? 'CV tự khai (0 SP)' : 'Không hợp lệ')))))));
+                                : (item.isSelfDeclaredCv ? 'CV tự khai (0 điểm)' : 'Không hợp lệ')))))));
 
     return Container(
       padding: const EdgeInsets.all(14),

@@ -249,7 +249,7 @@ class JobRadarShiftCard extends ConsumerWidget {
                       child: Text(
                         shift.isConflicting
                             ? 'Bạn đã có ca nhận rồi'
-                            : (shift.emergency ? 'Khẩn cấp (Mở ứng tuyển)' : 'Chờ lời mời (Matching)'),
+                            : (shift.emergency ? 'Khẩn cấp (Mở ứng tuyển)' : 'Chờ lời mời (Đang ghép ca)'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

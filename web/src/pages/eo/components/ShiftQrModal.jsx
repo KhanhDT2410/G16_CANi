@@ -61,7 +61,7 @@ const ShiftQrModal = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <h3 style={{ margin: 0, textAlign: 'left', fontSize: '1.15rem', fontWeight: 700, color: '#1e293b' }}>
-              Mã QR Điểm Danh Động (Dynamic QR)
+              Mã QR Điểm Danh Động (Tự động làm mới)
             </h3>
           </div>
           <button
@@ -98,7 +98,7 @@ const ShiftQrModal = ({
               transition: 'all 0.2s',
             }}
           >
-            Check-in (Vào ca)
+            Điểm danh vào ca
           </button>
           <button
             type="button"
@@ -116,7 +116,7 @@ const ShiftQrModal = ({
               transition: 'all 0.2s',
             }}
           >
-            Check-out (Tan ca)
+            Điểm danh kết ca
           </button>
         </div>
 
@@ -226,7 +226,7 @@ const ShiftQrModal = ({
                 <span>Không hỗ trợ in ra giấy & chống chụp ảnh:</span>
               </div>
               <div>
-                Để triệt tiêu gian lận check-in hộ từ xa, mã QR này <strong>chỉ có hiệu lực quét trực tiếp trên màn hình thiết bị điều phối</strong> tại sự kiện kết hợp bán kính định vị Geofence GPS 200m. Mã sẽ tự vô hiệu hóa sau thời gian làm mới.
+                Để triệt tiêu gian lận điểm danh vào ca hộ từ xa, mã QR này <strong>chỉ có hiệu lực quét trực tiếp trên màn hình thiết bị điều phối</strong> tại sự kiện kết hợp Định vị GPS tại điểm tổ chức (bán kính 200m). Mã sẽ tự vô hiệu hóa sau thời gian làm mới.
               </div>
             </div>
           </div>

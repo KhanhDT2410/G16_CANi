@@ -109,7 +109,7 @@ export default function EOPaymentsTab({
     }
     if (isDisputeActive) return <span className="payment-status-badge badge-disputed">Đang tranh chấp</span>;
     if (p.status === 'CONFIRMED_FULL') return <span className="payment-status-badge badge-confirmed">Đã hoàn tất</span>;
-    if (p.status === 'DECLARED_PENDING_WORKER') return <span className="payment-status-badge badge-pending">Chờ Worker xác nhận</span>;
+    if (p.status === 'DECLARED_PENDING_WORKER') return <span className="payment-status-badge badge-pending">Chờ Nhân sự xác nhận</span>;
     if (p.status === 'CONFIRMED_PARTIAL') return <span className="payment-status-badge badge-partial">Xác nhận một phần</span>;
     if (p.status === 'UNVERIFIED') return <span className="payment-status-badge badge-unverified">Chưa xác minh</span>;
     return <span className="payment-status-badge badge-unpaid">Chưa khai báo</span>;
@@ -193,7 +193,7 @@ export default function EOPaymentsTab({
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="NOT_DECLARED">Chưa khai báo</option>
-            <option value="DECLARED_PENDING_WORKER">Chờ Worker xác nhận</option>
+            <option value="DECLARED_PENDING_WORKER">Chờ Nhân sự xác nhận</option>
             <option value="CONFIRMED_FULL">Đã hoàn tất</option>
             <option value="CONFIRMED_PARTIAL">Xác nhận một phần</option>
             <option value="DISPUTED">Đang tranh chấp</option>
@@ -311,7 +311,7 @@ export default function EOPaymentsTab({
                   </div>
                   <div style={{ fontSize: '0.84rem' }}>
                     {payments.length === 0
-                      ? 'Khoản thanh toán sẽ tự động được tạo khi Worker xác nhận nhận ca hoặc điểm danh làm việc.'
+                      ? 'Khoản thanh toán sẽ tự động được tạo khi Nhân sự xác nhận nhận ca hoặc điểm danh làm việc.'
                       : 'Thử chọn lại sự kiện hoặc trạng thái khác để xem các khoản thanh toán hiện có.'}
                   </div>
                 </td>
@@ -356,7 +356,7 @@ export default function EOPaymentsTab({
                     <td style={{ color: p.declaredAmount > 0 ? '#059669' : '#9ca3af', fontWeight: 600 }}>
                       {p.declaredAmount > 0 ? `${(p.declaredAmount || 0).toLocaleString()} đ` : 'Chưa trả'}
                     </td>
-                    <td>{p.paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản' : p.paymentMethod === 'CASH' ? 'Tiền mặt' : (p.paymentMethod || '—')}</td>
+                    <td>{p.paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản' : p.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chưa xác định'}</td>
                     <td style={{ fontSize: '0.82rem', color: '#475569' }}>
                       <div>{p.externalRef || 'Chưa có'}</div>
                       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>

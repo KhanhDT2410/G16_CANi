@@ -87,7 +87,7 @@ class _SkillPointPolicyDialogState extends State<SkillPointPolicyDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Quy Chế Điểm Kỹ Năng (SP)',
+                          'Quy Chế Điểm Kỹ Năng',
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -122,36 +122,36 @@ class _SkillPointPolicyDialogState extends State<SkillPointPolicyDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildSection(
-                          '1. Điểm Kỹ Năng (SP) là gì?',
-                          'Điểm Kỹ Năng (Skill Points - SP) định lượng năng lực chuyên môn và độ tin cậy của bạn trên nền tảng CANi. Điểm SP trực tiếp quyết định cấp bậc hạng tài khoản và quyền ưu tiên nhận các ca sự kiện có thù lao cao.',
+                          '1. Điểm Kỹ Năng là gì?',
+                          'Điểm kỹ năng định lượng năng lực chuyên môn và độ tin cậy của bạn trên nền tảng CANi. Điểm kỹ năng trực tiếp quyết định cấp bậc hạng tài khoản và quyền ưu tiên nhận các ca sự kiện có thù lao cao.',
                         ),
                         _buildSection(
                           '2. Cơ Chế Tính Điểm Minh Bạch Theo Từng Kỹ Năng',
-                          'Tổng SP kỹ năng = SP Xác minh + SP Kinh nghiệm + SP Đánh giá\n\n'
-                          '• SP Xác minh: +25 SP khi chứng chỉ hợp lệ được xác minh tự động qua nguồn tra cứu chính thức và khớp hồ sơ; nâng lên +50 SP khi kỹ năng được chứng minh qua ca làm thực tế.\n'
-                          '• SP Kinh nghiệm (+20 SP/ca): Tự động tích lũy cho đúng kỹ năng thực hiện chính sau mỗi ca hoàn thành và được Ban tổ chức xác nhận.\n'
-                          '• SP Đánh giá (+15 SP cho 5 sao, +5 SP cho 4 sao): Chỉ tính từ đánh giá thật do Ban tổ chức gửi sau ca làm.',
+                          'Tổng điểm kỹ năng = Điểm xác minh + Điểm kinh nghiệm + Điểm đánh giá\n\n'
+                          '• Điểm xác minh: +25 điểm kỹ năng khi chứng chỉ hợp lệ được xác minh tự động qua nguồn tra cứu chính thức và khớp hồ sơ; nâng lên +50 điểm kỹ năng khi kỹ năng được chứng minh qua ca làm thực tế.\n'
+                          '• Điểm kinh nghiệm (+20 điểm kỹ năng/ca): Tự động tích lũy cho đúng kỹ năng thực hiện chính sau mỗi ca hoàn thành và được Ban tổ chức xác nhận.\n'
+                          '• Điểm đánh giá (+15 điểm cho 5 sao, +5 điểm cho 4 sao): Chỉ tính từ đánh giá thật do Ban tổ chức gửi sau ca làm.',
                         ),
                         _buildSection(
                           '3. Phân Biệt Mức Phát Triển & Mức Xác Minh',
                           'Hai khái niệm này hoạt động độc lập cho từng kỹ năng:\n\n'
-                          'A. 3 Mức phát triển trên giao diện (quy đổi từ 7 hạng SP):\n'
-                          '• Mới bắt đầu (Khởi đầu 0-99 SP · Đồng 100-199 SP)\n'
-                          '• Có kinh nghiệm (Bạc 200-349 SP · Vàng 350-499 SP · Bạch kim 500-699 SP)\n'
-                          '• Thành thạo (Kim cương 700-899 SP · Tinh anh 900+ SP)\n\n'
+                          'A. 3 Mức phát triển trên giao diện (quy đổi từ 7 hạng điểm kỹ năng):\n'
+                          '• Mới bắt đầu (Khởi đầu 0-99 điểm · Đồng 100-199 điểm)\n'
+                          '• Có kinh nghiệm (Bạc 200-349 điểm · Vàng 350-499 điểm · Bạch kim 500-699 điểm)\n'
+                          '• Thành thạo (Kim cương 700-899 điểm · Tinh anh 900+ điểm)\n\n'
                           'B. 3 Mức xác minh bằng chứng:\n'
                           '• Tự khai báo: Bạn tự thêm kỹ năng vào hồ sơ.\n'
                           '• Đã xác thực tài liệu: Chứng chỉ được xác minh tự động qua nguồn tra cứu chính thức (hiệu lực tối đa 24 tháng).\n'
                           '• Đã chứng minh qua ca làm: Từ 3 ca hoàn thành trở lên, tỷ lệ hoàn thành ≥ 85%, điểm uy tín ≥ 70, tỷ lệ vắng mặt ≤ 5% và đánh giá thật ≥ 4.5 sao.',
                         ),
                         _buildSection(
-                          '4. Chế Tài Kỷ Luật (Chính Sách Bỏ Ca - No-Show)',
-                          '• Đã xác nhận ca nhưng vắng mặt không báo trước sẽ bị trừ 30 - 50 SP và có nguy cơ bị hạ bậc hạng.\n'
+                          '4. Chế Tài Kỷ Luật (Vắng mặt không báo trước)',
+                          '• Đã xác nhận ca nhưng vắng mặt không báo trước sẽ bị trừ 30 - 50 điểm kỹ năng và có nguy cơ bị hạ bậc hạng.\n'
                           '• Đi muộn không lý do chính đáng hoặc vi phạm quy định trang phục sẽ làm giảm điểm đánh giá uy tín.',
                         ),
                         _buildSection(
                           '5. Tiêu Chuẩn Thẩm Định Chứng Chỉ',
-                          'Chỉ chấp nhận các chứng chỉ hợp lệ, chính chủ (An toàn thực phẩm, Pha chế Bartender, Nghiệp vụ bàn/lễ tân, Ngoại ngữ...). Hành vi nộp tài liệu giả mạo sẽ dẫn tới khóa tài khoản vĩnh viễn.',
+                          'Chỉ chấp nhận các chứng chỉ hợp lệ, chính chủ (An toàn thực phẩm, Pha chế, Nghiệp vụ bàn/lễ tân, Ngoại ngữ...). Hành vi nộp tài liệu giả mạo sẽ dẫn tới khóa tài khoản vĩnh viễn.',
                         ),
                       ],
                     ),
@@ -178,7 +178,7 @@ class _SkillPointPolicyDialogState extends State<SkillPointPolicyDialog> {
                       ),
                       const Expanded(
                         child: Text(
-                          'Tôi đã đọc, hiểu rõ quy chế điểm SP và lộ trình thăng hạng.',
+                          'Tôi đã đọc, hiểu rõ quy chế điểm kỹ năng và lộ trình thăng hạng.',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: SkillHubColors.textPrimary),
                         ),
                       ),

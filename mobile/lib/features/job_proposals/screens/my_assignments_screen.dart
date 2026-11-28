@@ -150,7 +150,7 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
       if (!active.eoConfirmed) {
         CaniSnackBar.show(
           context,
-          message: 'Cần hoàn tất đầu việc & chờ BTC Duyệt công (Bước 3) trước khi Check-out.',
+          message: 'Cần hoàn tất đầu việc & chờ Ban tổ chức duyệt công (Bước 3) trước khi điểm danh kết ca.',
           tone: CaniNoticeTone.warning,
         );
         _openExecutionScreen(active);
@@ -312,7 +312,10 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
                                       border: Border.all(color: t.danger.withValues(alpha: 0.3)),
                                     ),
                                     child: Text(
-                                      '${data.error}',
+                                      AppErrorFormatter.format(
+                                        data.error!,
+                                        fallback: 'Đã xảy ra lỗi khi tải danh sách ca làm.',
+                                      ),
                                       style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626)),
                                       textAlign: TextAlign.center,
                                       maxLines: 4,

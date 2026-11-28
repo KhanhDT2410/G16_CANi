@@ -62,7 +62,7 @@ export const CustomerCareSidebar = ({
           className="cc-collapse-btn"
           onClick={onToggleCollapse}
           title={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
-          aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+          aria-label={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
         >
           <CollapseToggleIcon collapsed={collapsed} />
         </button>

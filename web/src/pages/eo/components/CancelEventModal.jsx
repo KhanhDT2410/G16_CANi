@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getDynamicEventStatus } from '../utils/eventHelpers';
 
 const CancelEventModal = ({ isOpen, event, onClose, onConfirm, loading = false }) => {
   const [reason, setReason] = useState('');
@@ -56,7 +57,7 @@ const CancelEventModal = ({ isOpen, event, onClose, onConfirm, loading = false }
           <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', gap: '1.25rem' }}>
             <span>Số ca: <strong>{event.totalShifts || 0}</strong></span>
             <span>Tổng nhân sự: <strong>{event.totalRequiredWorkers || 0}</strong> người</span>
-            <span>Trạng thái: <strong>{event.status}</strong></span>
+            <span>Trạng thái: <strong>{getDynamicEventStatus(event).label}</strong></span>
           </div>
         </div>
 

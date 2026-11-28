@@ -48,7 +48,7 @@ export const FaqThumbnailPicker = ({ imageUrl, onImageChange, disabled }) => {
 
   return (
     <div className="faq-thumbnail-picker">
-      <label className="faq-field-label">Ảnh thumbnail / ảnh đầu bài</label>
+      <label className="faq-field-label">Ảnh thu nhỏ / ảnh đầu bài</label>
       
       <div className="faq-thumbnail-box">
         <div className="faq-thumbnail-input-row">
@@ -71,7 +71,7 @@ export const FaqThumbnailPicker = ({ imageUrl, onImageChange, disabled }) => {
 
         {imageUrl && (
           <div className="faq-thumbnail-preview-wrap">
-            <img src={imageUrl} alt="Thumbnail preview" className="faq-thumbnail-preview" />
+            <img src={imageUrl} alt="Xem trước ảnh thu nhỏ" className="faq-thumbnail-preview" />
             <button
               type="button"
               className="faq-thumbnail-remove-btn"

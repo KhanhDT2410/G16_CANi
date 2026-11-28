@@ -55,7 +55,7 @@ public class RsAppealService {
     @Transactional
     public RsAppealResponseDto submitAppeal(UUID userId, SubmitRsAppealRequestDto request) {
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Worker của tài khoản"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Nhân sự của tài khoản"));
 
         ReliabilityLog logEntry = reliabilityLogRepository.findById(request.getReliabilityLogId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bản ghi trừ điểm uy tín"));
@@ -135,7 +135,7 @@ public class RsAppealService {
      */
     public List<RsAppealResponseDto> getWorkerAppeals(UUID userId) {
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Worker của tài khoản"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Nhân sự của tài khoản"));
 
         return rsAppealRepository.findByWorker_WorkerIdOrderByCreatedAtDesc(worker.getWorkerId())
                 .stream()
@@ -220,7 +220,7 @@ public class RsAppealService {
             notificationService.sendNotification(
                     worker.getUser(),
                     "Kháng cáo điểm uy tín đã được chấp thuận",
-                    String.format("Kháng cáo của bạn đã được phê duyệt. Bạn đã được khôi phục %d điểm RS. Điểm hiện tại: %d.", restoreAmount, after),
+                    String.format("Kháng cáo của bạn đã được phê duyệt. Bạn đã được khôi phục %d điểm uy tín. Điểm hiện tại: %d.", restoreAmount, after),
                     NotificationType.RS_APPEAL,
                     "RS_APPEAL",
                     appeal.getId()
@@ -245,7 +245,7 @@ public class RsAppealService {
             notificationService.sendNotification(
                     worker.getUser(),
                     "Kháng cáo điểm uy tín bị từ chối",
-                    String.format("Đơn kháng cáo cho lần trừ %d điểm RS đã bị từ chối. Lý do: %s.", appeal.getPenaltyAmount(), request.getDecisionNote()),
+                    String.format("Đơn kháng cáo cho lần trừ %d điểm uy tín đã bị từ chối. Lý do: %s.", appeal.getPenaltyAmount(), request.getDecisionNote()),
                     NotificationType.RS_APPEAL,
                     "RS_APPEAL",
                     appeal.getId()

@@ -153,7 +153,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="hero-subtitle">
-            Giải pháp công nghệ toàn diện cho doanh nghiệp, agency và ban tổ chức sự kiện. Kết nối đội ngũ Event Coordinator và Worker chuyên nghiệp chỉ trong tích tắc.
+            Giải pháp công nghệ toàn diện cho doanh nghiệp, đơn vị tổ chức và ban tổ chức sự kiện. Kết nối đội ngũ Điều phối viên và Nhân sự sự kiện chuyên nghiệp chỉ trong tích tắc.
           </p>
 
           <div className="hero-cta-group">
@@ -171,10 +171,10 @@ export default function LandingPage() {
 
           <ul className="hero-features-list">
             <li className="hero-feature-item">
-              <span>Ghép nối ứng viên tự động bằng Matching Radar AI bán kính 15km</span>
+              <span>Ghép nối ứng viên tự động bằng Hệ thống ghép ca tự động bán kính 15km</span>
             </li>
             <li className="hero-feature-item">
-              <span>Điểm danh QR Code động kết hợp bán kính định vị Geofence GPS 200m</span>
+              <span>Điểm danh mã QR động kết hợp Định vị GPS tại điểm tổ chức (bán kính 200m)</span>
             </li>
             <li className="hero-feature-item">
               <span>Quyết toán thù lao trực tiếp minh bạch, đánh giá 2 chiều chuẩn xác</span>
@@ -190,7 +190,7 @@ export default function LandingPage() {
             <div className="coordinator-image-frame">
               <img
                 src="/assets/event-coordinator.jpg"
-                alt="CANi Event Coordinator"
+                alt="Điều phối viên sự kiện CANi"
                 className="coordinator-main-photo"
                 decoding="async"
               />
@@ -202,14 +202,14 @@ export default function LandingPage() {
               <span className="pulse-green-dot" />
               <div>
                 <div className="badge-title">Đang điều phối</div>
-                <div className="badge-value">120+ Sự kiện active</div>
+                <div className="badge-value">120+ Sự kiện đang hoạt động</div>
               </div>
             </div>
 
             {/* Floating Badge 2: Radar AI Speed (Top Right) */}
             <div className="hero-float-badge badge-top-right">
               <div>
-                <div className="badge-title">Matching Radar AI</div>
+                <div className="badge-title">Hệ thống ghép ca tự động</div>
                 <div className="badge-value">&lt; 15 phút lấp đầy ca</div>
               </div>
             </div>
@@ -218,7 +218,7 @@ export default function LandingPage() {
             <div className="hero-float-profile-card">
               <div className="profile-details">
                 <div className="profile-name">Ban Điều Phối Sự Kiện</div>
-                <div className="profile-role">Đội ngũ Coordinator & Worker đã xác thực eKYC</div>
+                <div className="profile-role">Đội ngũ Điều phối viên & Nhân sự sự kiện đã xác thực danh tính</div>
               </div>
               <div className="profile-rating">
                 <span>4.9 / 5.0</span>
@@ -243,14 +243,14 @@ export default function LandingPage() {
           <div className="metric-stat-item">
             <div className="metric-stat-info">
               <span className="metric-stat-number">5.000+</span>
-              <span className="metric-stat-label">Worker chuyên nghiệp</span>
+              <span className="metric-stat-label">Nhân sự sự kiện chuyên nghiệp</span>
             </div>
           </div>
 
           <div className="metric-stat-item">
             <div className="metric-stat-info">
               <span className="metric-stat-number">200+</span>
-              <span className="metric-stat-label">Doanh nghiệp & Agency</span>
+              <span className="metric-stat-label">Doanh nghiệp & Đơn vị tổ chức</span>
             </div>
           </div>
 
@@ -277,13 +277,13 @@ export default function LandingPage() {
           {/* Card 1: Worker Mobile App (Android APK) */}
           <div className="product-card product-card-worker">
             <div className="product-badge-row">
-              <span className="product-tag-pill tag-worker">DÀNH CHO WORKER / CTV</span>
-              <span className="product-platform-badge">Android App (APK)</span>
+              <span className="product-tag-pill tag-worker">DÀNH CHO NHÂN SỰ SỰ KIỆN / CTV</span>
+              <span className="product-platform-badge">Ứng dụng Android (APK)</span>
             </div>
 
             <div className="product-card-header">
               <div>
-                <h3 className="product-card-title">CANi Partner Mobile App</h3>
+                <h3 className="product-card-title">Ứng dụng Di động CANi Partner</h3>
                 <p className="product-card-role">Ứng dụng nhận việc & điểm danh linh hoạt</p>
               </div>
             </div>
@@ -295,22 +295,22 @@ export default function LandingPage() {
             <ul className="product-specs-list">
               <li>
                 <div>
-                  <strong>Matching Radar AI 15km:</strong> Quét các ca làm việc gần vị trí nhất theo thời gian thực, chủ động ứng tuyển chỉ trong 15 phút.
+                  <strong>Ghép ca thông minh 15km:</strong> Quét các ca làm việc gần vị trí nhất theo thời gian thực, chủ động ứng tuyển chỉ trong 15 phút.
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Điểm danh Geofence GPS 200m:</strong> Quét mã QR động vào ca/tan ca chuẩn xác trong bán kính 200m bảo vệ quyền lợi công làm.
+                  <strong>Định vị GPS 200m:</strong> Quét mã QR động vào ca/kết ca chuẩn xác trong bán kính 200m bảo vệ quyền lợi công làm.
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Nhận thù lao trực tiếp (Non-Escrow):</strong> Ban tổ chức chuyển khoản thẳng theo ca, ví công minh bạch, không giam cọc.
+                  <strong>Thanh toán trực tiếp (không giữ cọc):</strong> Ban tổ chức chuyển khoản thẳng theo ca, minh bạch, không giam cọc.
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Định danh eKYC điện tử:</strong> Xác thực CCCD gắn chip & Face Match 1 lần duy nhất, xây dựng điểm tín nhiệm nhận ca VIP.
+                  <strong>Xác thực danh tính (CCCD & khuôn mặt):</strong> Xác thực 1 lần duy nhất, xây dựng điểm uy tín nhận ca ưu tiên.
                 </div>
               </li>
             </ul>
@@ -332,40 +332,40 @@ export default function LandingPage() {
           {/* Card 2: Event Organizer Web Portal */}
           <div className="product-card product-card-eo">
             <div className="product-badge-row">
-              <span className="product-tag-pill tag-eo">DÀNH CHO BAN TỔ CHỨC / AGENCY</span>
-              <span className="product-platform-badge">Web Portal (Desktop)</span>
+              <span className="product-tag-pill tag-eo">DÀNH CHO BAN TỔ CHỨC / ĐƠN VỊ TỔ CHỨC</span>
+              <span className="product-platform-badge">Cổng Web (Máy tính)</span>
             </div>
 
             <div className="product-card-header">
               <div>
-                <h3 className="product-card-title">CANi Web Portal</h3>
+                <h3 className="product-card-title">Cổng Quản Trị Web CANi</h3>
                 <p className="product-card-role">Cổng điều phối & quản trị sự kiện đám mây</p>
               </div>
             </div>
 
             <p className="product-description">
-              Dành riêng cho doanh nghiệp, agency và nhà tổ chức sự kiện chuyên nghiệp trên màn hình lớn. Quản lý toàn chuỗi từ lên ca, ghép quân đến giám sát thời gian thực.
+              Dành riêng cho doanh nghiệp, đơn vị tổ chức và ban tổ chức sự kiện chuyên nghiệp trên màn hình lớn. Quản lý toàn chuỗi từ lên ca, ghép quân đến giám sát thời gian thực.
             </p>
 
             <ul className="product-specs-list">
               <li>
                 <div>
-                  <strong>Khởi tạo sự kiện đa ca (Multi-Shift):</strong> Lập lịch ca làm việc chi tiết, cấu hình thù lao, vai trò và vị trí định vị Geofence.
+                  <strong>Khởi tạo sự kiện đa ca:</strong> Lập lịch ca làm việc chi tiết, cấu hình thù lao, vai trò và vị trí định vị GPS.
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Radar AI tuyển dụng tự động:</strong> Ghép nối tức thì với nguồn nhân lực đạt chuẩn eKYC trong 15 phút, loại bỏ nỗi lo thiếu người giờ chót.
+                  <strong>Hệ thống ghép ca tự động:</strong> Ghép nối tức thì với nguồn nhân lực đã xác thực danh tính trong 15 phút, loại bỏ nỗi lo thiếu người giờ chót.
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Live Attendance Dashboard:</strong> Giám sát trực tiếp trạng thái check-in, phát hiện ca muộn và tự động kích hoạt điều phối thay thế.
+                  <strong>Bảng theo dõi điểm danh trực tiếp:</strong> Giám sát trực tiếp trạng thái điểm danh vào ca, phát hiện ca muộn và tự động kích hoạt điều phối khẩn cấp.
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Hạn ngạch Quota PayOS VietQR:</strong> Mua gói Quota sự kiện thanh toán tự động qua mã VietQR Napas247, xuất phiếu chi đối soát chuẩn xác.
+                  <strong>Gói sự kiện PayOS VietQR:</strong> Mua gói lượt sự kiện thanh toán tự động qua mã VietQR Napas247, xuất phiếu chi đối soát chuẩn xác.
                 </div>
               </li>
             </ul>
@@ -401,21 +401,21 @@ export default function LandingPage() {
           <div className="feature-card">
             <h3 className="feature-card-title">Tạo sự kiện linh hoạt</h3>
             <p className="feature-card-desc">
-              Dễ dàng tạo nhiều ca (Shift) với khung giờ, vị trí định vị Geofence và vai trò nhân sự tùy chỉnh theo yêu cầu thực tế.
+              Dễ dàng tạo nhiều ca với khung giờ, vị trí định vị GPS và vai trò nhân sự tùy chỉnh theo yêu cầu thực tế.
             </p>
           </div>
 
           <div className="feature-card">
-            <h3 className="feature-card-title">Radar AI ghép nối tức thì</h3>
+            <h3 className="feature-card-title">Ghép ca thông minh tức thì</h3>
             <p className="feature-card-desc">
               Thuật toán tự động quét bán kính 15km, tính điểm độ tin cậy và tự động gửi lời mời tới các ứng viên phù hợp nhất.
             </p>
           </div>
 
           <div className="feature-card">
-            <h3 className="feature-card-title">Điểm danh Geofence GPS 200m</h3>
+            <h3 className="feature-card-title">Định vị GPS tại điểm tổ chức (bán kính 200m)</h3>
             <p className="feature-card-desc">
-              Check-in / Check-out thời gian thực bằng mã QR chống gian lận, tự động kích hoạt điều phối thay thế khi có nhân sự hủy ca.
+              Điểm danh vào ca / kết ca thời gian thực bằng mã QR chống gian lận, tự động kích hoạt điều phối khẩn cấp khi có nhân sự hủy ca.
             </p>
           </div>
 
@@ -443,15 +443,15 @@ export default function LandingPage() {
             <div className="step-number-tag">01</div>
             <h3 className="step-title">Khởi tạo sự kiện & Lên ca</h3>
             <p className="step-desc">
-              Thiết lập tên sự kiện, vị trí địa lý với Reverse Geocoding tự động và định cấu hình ca làm việc, mức thù lao, số lượng nhân sự.
+              Thiết lập tên sự kiện, vị trí địa lý với Tự động nhận diện địa chỉ từ bản đồ và định cấu hình ca làm việc, mức thù lao, số lượng nhân sự.
             </p>
           </div>
 
           <div className="workflow-step-card">
             <div className="step-number-tag">02</div>
-            <h3 className="step-title">Radar AI Quét & Khớp ứng viên</h3>
+            <h3 className="step-title">Ghép ca thông minh & Khớp ứng viên</h3>
             <p className="step-desc">
-              Hệ thống tự động kích hoạt thuật toán ghép nối, gửi thông báo đẩy đến Worker đạt chuẩn trong khu vực và chốt danh sách trong 15 phút.
+              Hệ thống tự động kích hoạt thuật toán ghép nối, gửi thông báo đẩy đến Nhân sự đạt chuẩn trong khu vực và chốt danh sách trong 15 phút.
             </p>
           </div>
 
@@ -459,7 +459,7 @@ export default function LandingPage() {
             <div className="step-number-tag">03</div>
             <h3 className="step-title">Điểm danh QR & Hoàn thành</h3>
             <p className="step-desc">
-              Worker quét mã QR tại điểm sự kiện để check-in/out, ban tổ chức duyệt ca và đối soát thù lao trực tiếp an toàn, minh bạch.
+              Nhân sự quét mã QR tại điểm sự kiện để điểm danh vào ca/kết ca, ban tổ chức duyệt ca và đối soát thù lao trực tiếp an toàn, minh bạch.
             </p>
           </div>
         </div>
@@ -474,7 +474,7 @@ export default function LandingPage() {
             <span className="cta-pill">KHỞI ĐỘNG NGAY HÔM NAY</span>
             <h2 className="cta-title">Sẵn sàng tổ chức sự kiện thành công cùng CANi?</h2>
             <p className="cta-subtitle">
-              Gia nhập cùng hơn 200+ doanh nghiệp, agency và hàng nghìn Event Worker chuyên nghiệp đang hoạt động trên nền tảng.
+              Gia nhập cùng hơn 200+ doanh nghiệp, đơn vị tổ chức và hàng nghìn Nhân sự sự kiện chuyên nghiệp đang hoạt động trên nền tảng.
             </p>
             <div className="cta-btn-group">
               <button type="button" className="cta-btn-main" onClick={handleHeroCta}>
@@ -505,10 +505,10 @@ export default function LandingPage() {
               <h5 style={{ color: '#f8fafc', margin: '0 0 0.75rem', fontWeight: 700 }}>Dành cho Nhân Sự</h5>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                 <a href="/downloads/cani-partner.apk" download="cani-partner.apk" style={{ color: '#38bdf8', textDecoration: 'none', fontWeight: 600 }}>
-                  ↓ Tải App CANi (Android APK)
+                  ↓ Tải Ứng dụng CANi (Android APK)
                 </a>
-                <span onClick={() => scrollToSection('products')} style={{ color: '#94a3b8', cursor: 'pointer' }}>Tính năng Radar AI 15km</span>
-                <span onClick={() => scrollToSection('products')} style={{ color: '#94a3b8', cursor: 'pointer' }}>Điểm danh Geofence 200m</span>
+                <span onClick={() => scrollToSection('products')} style={{ color: '#94a3b8', cursor: 'pointer' }}>Ghép ca thông minh 15km</span>
+                <span onClick={() => scrollToSection('products')} style={{ color: '#94a3b8', cursor: 'pointer' }}>Định vị GPS 200m</span>
               </div>
             </div>
 
@@ -524,8 +524,8 @@ export default function LandingPage() {
             <div>
               <h5 style={{ color: '#f8fafc', margin: '0 0 0.75rem', fontWeight: 700 }}>Hỗ trợ & Quy chế</h5>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                <span onClick={() => scrollToSection('features')} style={{ color: '#94a3b8', cursor: 'pointer' }}>Quy chế nhận thù lao Non-Escrow</span>
-                <span onClick={() => scrollToSection('products')} style={{ color: '#94a3b8', cursor: 'pointer' }}>Bảo mật định danh eKYC & Geofence</span>
+                <span onClick={() => scrollToSection('features')} style={{ color: '#94a3b8', cursor: 'pointer' }}>Thanh toán trực tiếp (không giữ cọc)</span>
+                <span onClick={() => scrollToSection('products')} style={{ color: '#94a3b8', cursor: 'pointer' }}>Bảo mật xác thực danh tính & định vị GPS</span>
                 <Link to="/support" style={{ color: '#94a3b8', textDecoration: 'none' }}>Hỗ trợ kỹ thuật 24/7</Link>
               </div>
             </div>

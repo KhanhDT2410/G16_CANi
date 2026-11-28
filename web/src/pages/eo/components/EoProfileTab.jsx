@@ -94,7 +94,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
     required: true,
     noticeVersion: '2026.11-nd13-v1',
     title: 'Thông báo xử lý dữ liệu cá nhân & sinh trắc học (Nghị định 13/2023/NĐ-CP)',
-    summary: 'CANi chỉ dùng ảnh CCCD và chân dung selfie để xác thực danh tính qua VNPT eKYC, kiểm tra độ tuổi tối thiểu và phòng chống trùng lặp tài khoản.',
+    summary: 'CANi chỉ dùng ảnh CCCD và ảnh chân dung để xác thực danh tính, kiểm tra độ tuổi tối thiểu và phòng chống trùng lặp tài khoản.',
   });
   const [consentAccepted, setConsentAccepted] = useState(false);
 
@@ -260,7 +260,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
   const handleSubmitEkyc = async (e) => {
     e.preventDefault();
     if (!files.frontImage || !files.backImage || !files.selfieImage) {
-      showToast('Vui lòng tải lên đầy đủ ảnh mặt trước, mặt sau CCCD và ảnh selfie đại diện', 'error');
+      showToast('Vui lòng tải lên đầy đủ ảnh mặt trước, mặt sau CCCD và ảnh chân dung đại diện', 'error');
       return;
     }
     if (consentPolicy?.required !== false && !consentAccepted) {
@@ -285,13 +285,13 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
       const result = await eoService.submitEkyc(formData);
       setEkycData(result);
       if (result?.status === 'APPROVED') {
-        showToast('Xác thực định danh eKYC thành công!', 'success');
+        showToast('Xác thực danh tính thành công!', 'success');
       } else if (result?.status === 'PROCESSING' || result?.status === 'PENDING') {
-        showToast(result.routingReason || 'Hồ sơ eKYC đang được xử lý.', 'info');
+        showToast(result.routingReason || 'Hồ sơ xác thực danh tính đang được xử lý.', 'info');
       } else if (result?.status === 'TECHNICAL_FAILURE') {
-        showToast(result.routingReason || 'Lỗi kết nối VNPT eKYC tạm thời. Hồ sơ chưa bị từ chối, vui lòng thử lại.', 'error');
+        showToast(result.routingReason || 'Lỗi kết nối hệ thống xác thực danh tính tạm thời. Hồ sơ chưa bị từ chối, vui lòng thử lại.', 'error');
       } else {
-        showToast(result?.routingReason || 'Hồ sơ định danh eKYC chưa đạt yêu cầu. Vui lòng chụp lại rõ nét và nộp lại.', 'error');
+        showToast(result?.routingReason || 'Hồ sơ xác thực danh tính chưa đạt yêu cầu. Vui lòng chụp lại rõ nét và nộp lại.', 'error');
       }
       await loadData();
       try {
@@ -300,7 +300,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
         console.warn('Lỗi dispatch cani_ekyc_updated:', e);
       }
     } catch (err) {
-      showToast(err.response?.data?.message || err.message || 'Lỗi nộp hồ sơ eKYC', 'error');
+      showToast(err.response?.data?.message || err.message || 'Lỗi nộp hồ sơ xác thực danh tính', 'error');
     } finally {
       setSubmittingEkyc(false);
     }
@@ -384,7 +384,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
           <div className="profile-avatar-col">
             <div className="profile-avatar-wrapper">
               {avatarUrl ? (
-                <img src={avatarUrl} alt="Avatar" className="profile-avatar-img" />
+                <img src={avatarUrl} alt="Ảnh đại diện" className="profile-avatar-img" />
               ) : (
                 <div className="profile-avatar-fallback">
                   {(profile.fullName || user?.username || 'D').charAt(0).toUpperCase()}
@@ -422,13 +422,13 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
               <h2 className="profile-org-name">{profile.companyName || 'Chưa cập nhật tên tổ chức'}</h2>
               <span className="profile-role-pill">Ban Tổ Chức Sự Kiện</span>
               {ekycStatus === 'APPROVED' ? (
-                <span className="status-pill approved" title="Nhà tổ chức đã được xác thực eKYC">
-                  Đã Xác Thực eKYC
+                <span className="status-pill approved" title="Ban tổ chức đã được xác thực danh tính">
+                  Đã Xác Thực Danh Tính
                 </span>
               ) : ekycStatus === 'PENDING_REVIEW' ? (
-                <span className="status-pill pending">Cần Xác Thực Lại eKYC</span>
+                <span className="status-pill pending">Cần Xác Thực Lại Danh Tính</span>
               ) : (
-                <span className="status-pill none">Chưa Xác Thực eKYC</span>
+                <span className="status-pill none">Chưa Xác Thực Danh Tính</span>
               )}
             </div>
 
@@ -531,7 +531,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
               {profile.ratingCount > 0
                 ? `Đánh giá (${profile.ratingCount} lượt)`
                 : ekycStatus === 'APPROVED'
-                ? 'Uy tín eKYC • Chưa có sao'
+                ? 'Đã xác thực danh tính • Chưa có sao'
                 : 'Độ uy tín tuyển dụng'}
             </div>
           </div>
@@ -553,7 +553,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
           className={`profile-subnav-btn ${activeSection === 'EKYC' ? 'active' : ''}`}
           onClick={() => setActiveSection('EKYC')}
         >
-          2. Xác Thực Định Danh eKYC
+          2. Xác Thực Danh Tính
         </button>
 
         <button
@@ -589,7 +589,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
           { label: 'Đơn vị & Đại diện', done: Boolean(profile.companyName?.trim() && profile.fullName?.trim()) },
           { label: 'Hotline', done: Boolean(profile.phone?.trim()) },
           { label: 'Địa chỉ', done: Boolean(profile.address?.trim()) },
-          { label: 'eKYC', done: ekycStatus === 'APPROVED' },
+          { label: 'Xác thực danh tính', done: ekycStatus === 'APPROVED' },
           { label: 'Sự kiện', done: (profile.totalEventsCompleted ?? 0) > 0 },
         ];
         const doneCount = checks.filter((c) => c.done).length;
@@ -725,7 +725,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
         <div className="profile-card">
           <div className="profile-card-header">
             <div className="profile-card-header-left">
-              <h3>Xác Thực Định Danh Nhà Tổ Chức (eKYC 4.0)</h3>
+              <h3>Xác Thực Danh Tính Ban Tổ Chức (CCCD &amp; khuôn mặt)</h3>
               <p>Tuân thủ Nghị định 13/2023/NĐ-CP và Luật Căn cước. Nâng cao độ uy tín tuyển dụng và mở khóa tính năng tạo sự kiện.</p>
             </div>
 
@@ -758,7 +758,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
           {ekycStatus === 'APPROVED' ? (
             <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '0.875rem', padding: '1.25rem', marginBottom: '1.5rem' }}>
               <div style={{ fontWeight: 700, color: '#166534', marginBottom: '0.4rem' }}>
-                Nhà tổ chức đã hoàn tất thẩm định định danh eKYC điện tử.
+                Ban tổ chức đã hoàn tất xác thực danh tính điện tử.
               </div>
               <div style={{ fontSize: '0.875rem', color: '#15803d' }}>
                 Hồ sơ của bạn được đóng dấu Huy hiệu Nhà Tổ Chức Uy Tín, mở khóa toàn quyền tạo sự kiện và tuyển dụng nhân sự trên CANi.
@@ -805,13 +805,13 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                 <div style={{ backgroundColor: '#fefce8', border: '1px solid #fef08a', borderRadius: '0.75rem', padding: '1.25rem', marginBottom: '1.5rem' }}>
                   <div style={{ fontWeight: 700, color: '#854d0e', marginBottom: '0.25rem' }}>
                     {ekycData?.imagesExpired || ekycData?.imagesAvailable === false
-                      ? 'Hồ sơ eKYC cũ đã hết hạn lưu trữ ảnh — Vui lòng nộp lại'
-                      : 'Hồ sơ eKYC cũ chưa hoàn tất xác thực tự động'}
+                      ? 'Hồ sơ xác thực danh tính cũ đã hết hạn lưu trữ ảnh — Vui lòng nộp lại'
+                      : 'Hồ sơ xác thực danh tính cũ chưa hoàn tất xác thực tự động'}
                   </div>
                   <div style={{ fontSize: '0.875rem', color: '#a16207', marginBottom: '0.75rem' }}>
                     {(ekycData?.imagesExpired || ekycData?.imagesAvailable === false)
                       ? (ekycData?.imagesUnavailableReason || 'Ảnh xác minh trước đó đã hết hạn lưu trữ tạm thời. Bạn có thể chụp và gửi lại hồ sơ mới ngay bên dưới.')
-                      : (ekycData?.routingReason || 'Hệ thống đã chuyển sang xác thực tự động qua VNPT eKYC. Vui lòng chụp lại ảnh rõ nét và nộp lại bên dưới.')}
+                      : (ekycData?.routingReason || 'Hệ thống đã chuyển sang xác thực danh tính tự động. Vui lòng chụp lại ảnh rõ nét và nộp lại bên dưới.')}
                   </div>
                   {ekycData && (
                     <div className="info-grid" style={{ marginTop: '0.75rem' }}>
@@ -831,10 +831,10 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
               {ekycStatus === 'TECHNICAL_FAILURE' && (
                 <div style={{ backgroundColor: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '0.75rem', padding: '1.25rem', marginBottom: '1.5rem' }}>
                   <div style={{ fontWeight: 700, color: '#c2410c', marginBottom: '0.25rem' }}>
-                    Lỗi kỹ thuật tạm thời từ cổng VNPT eKYC — Bạn có thể thử lại
+                    Lỗi kỹ thuật tạm thời từ hệ thống xác thực danh tính — Bạn có thể thử lại
                   </div>
                   <div style={{ fontSize: '0.875rem', color: '#9a3412' }}>
-                    {ekycData?.routingReason || 'Không thể kết nối tới cổng VNPT eKYC. Hồ sơ của bạn không bị từ chối — vui lòng gửi lại.'}
+                    {ekycData?.routingReason || 'Không thể kết nối tới cổng xác thực danh tính. Hồ sơ của bạn không bị từ chối — vui lòng gửi lại.'}
                   </div>
                 </div>
               )}
@@ -842,10 +842,10 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
               {ekycStatus === 'REJECTED' && (
                 <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '0.75rem', padding: '1.25rem', marginBottom: '1.5rem' }}>
                   <div style={{ fontWeight: 700, color: '#991b1b', marginBottom: '0.25rem' }}>
-                    Hồ sơ định danh eKYC trước đó chưa được chấp thuận
+                    Hồ sơ xác thực danh tính trước đó chưa được chấp thuận
                   </div>
                   <div style={{ fontSize: '0.875rem', color: '#b91c1c' }}>
-                    Lý do: {ekycData.routingReason || 'Ảnh CCCD bị lóa hoặc ảnh selfie không rõ nét.'} Vui lòng tải lại ảnh mới dưới đây.
+                    Lý do: {ekycData.routingReason || 'Ảnh CCCD bị lóa hoặc ảnh chân dung không rõ nét.'} Vui lòng tải lại ảnh mới dưới đây.
                   </div>
                 </div>
               )}
@@ -895,7 +895,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                       disabled={submittingEkyc}
                     />
                     {previews.selfieImage && (
-                      <img src={previews.selfieImage} alt="Selfie" className="upload-preview-img" />
+                      <img src={previews.selfieImage} alt="Ảnh chân dung" className="upload-preview-img" />
                     )}
                     <div className="upload-label">Ảnh chân dung đại diện *</div>
                     <div className="upload-hint">Nhìn thẳng, đủ ánh sáng</div>
@@ -926,7 +926,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                       style={{ marginTop: '0.2rem' }}
                     />
                     <span>
-                      Tôi đồng ý cho CANi thu thập và xử lý ảnh CCCD, ảnh chân dung sinh trắc học qua VNPT eKYC theo thông báo phiên bản {consentPolicy?.noticeVersion}.
+                      Tôi đồng ý cho CANi thu thập và xử lý ảnh CCCD, ảnh chân dung sinh trắc học để xác thực danh tính theo thông báo phiên bản {consentPolicy?.noticeVersion}.
                     </span>
                   </label>
                 </div>
@@ -937,7 +937,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                     disabled={submittingEkyc || (consentPolicy?.required !== false && !consentAccepted)}
                     className="profile-btn-primary"
                   >
-                    {submittingEkyc ? 'Đang thẩm định eKYC...' : 'Nộp Hồ Sơ Xác Thực eKYC'}
+                    {submittingEkyc ? 'Đang xác thực danh tính...' : 'Nộp Hồ Sơ Xác Thực Danh Tính'}
                   </button>
                 </div>
               </form>

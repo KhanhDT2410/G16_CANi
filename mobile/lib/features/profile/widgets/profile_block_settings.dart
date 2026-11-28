@@ -46,7 +46,7 @@ class ProfileSettingsBlock extends StatelessWidget {
           _ClickableRow(
             icon: Icons.work_history_rounded,
             label: 'Lịch sử làm việc',
-            subtitle: 'Xem các ca đã hoàn thành, thu nhập và đánh giá từ BTC',
+            subtitle: 'Xem các ca đã hoàn thành, thu nhập và đánh giá từ Ban tổ chức',
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const WorkerWorkHistoryScreen()),
@@ -60,7 +60,7 @@ class ProfileSettingsBlock extends StatelessWidget {
           _ClickableRow(
             icon: Icons.tune_rounded,
             label: 'Tiêu chí tìm việc & Lịch nhận ca',
-            subtitle: 'Bán kính radar, thù lao mong muốn & lịch rảnh hàng tuần',
+            subtitle: 'Bán kính tìm việc, thù lao mong muốn & lịch rảnh hàng tuần',
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const WorkerSettingsScreen()),
@@ -88,7 +88,7 @@ class ProfileSettingsBlock extends StatelessWidget {
           _ClickableRow(
             icon: Icons.help_outline_rounded,
             label: 'Trung tâm Trợ giúp & Câu hỏi thường gặp',
-            subtitle: 'Giải đáp thắc mắc, gửi yêu cầu hỗ trợ và liên hệ CSKH',
+            subtitle: 'Giải đáp thắc mắc, gửi yêu cầu hỗ trợ và liên hệ Chăm sóc khách hàng',
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const HelpCenterScreen()),

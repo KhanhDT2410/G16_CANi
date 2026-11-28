@@ -67,7 +67,7 @@ export default function AppealSubmissionForm({ email, appealToken, onSubmitSucce
         appealToken: appealToken || '',
       };
       const result = await accountAppealApi.submitAppeal(payload);
-      const okMsg = 'Nộp đơn giải trình thành công! Đang chờ Admin xét duyệt.';
+      const okMsg = 'Nộp đơn giải trình thành công! Đang chờ Quản trị viên xét duyệt.';
       setSuccessMessage(okMsg);
       showToast(okMsg, 'success');
       setTimeout(() => {
@@ -195,7 +195,7 @@ export default function AppealSubmissionForm({ email, appealToken, onSubmitSucce
           className="btn-appeal-primary"
           disabled={submitting || uploadingFile}
         >
-          {submitting ? 'Đang nộp đơn giải trình...' : 'Gửi Đơn Giải Trình Lên Admin'}
+          {submitting ? 'Đang nộp đơn giải trình...' : 'Gửi Đơn Giải Trình Lên Quản Trị Viên'}
         </button>
       </div>
     </form>

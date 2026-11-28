@@ -617,7 +617,7 @@ class WorkerGroupServiceTest {
         // Nhóm có 3 thành viên, gửi yêu cầu chỉ nhận 2 thành viên -> Phải bị từ chối
         BadRequestException ex = assertThrows(BadRequestException.class, () -> workerGroupService.acceptGroupProposal(
                 leaderUserId, groupId, proposalId, List.of(memberWorkerId, secondWorkerId)));
-        assertTrue(ex.getMessage().contains("Group proposal chỉ hỗ trợ nhận ca trọn đội"));
+        assertTrue(ex.getMessage().contains("Đề xuất theo nhóm chỉ hỗ trợ nhận ca trọn đội"));
         verify(shiftAssignmentRepository, never()).save(any(ShiftAssignment.class));
         verify(shiftRepository, never()).incrementConfirmedWorkersAtomicBy(any(UUID.class), anyInt());
     }
@@ -751,7 +751,7 @@ class WorkerGroupServiceTest {
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> workerGroupService.acceptGroupProposal(
                 leaderUserId, groupId, proposalId, null));
-        assertTrue(ex.getMessage().contains("Đề xuất này không có snapshot đội"));
+        assertTrue(ex.getMessage().contains("Đề xuất này không còn dữ liệu đội phù hợp"));
         verify(shiftAssignmentRepository, never()).save(any(ShiftAssignment.class));
     }
 

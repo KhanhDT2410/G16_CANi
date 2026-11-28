@@ -114,7 +114,7 @@ class EkycRepository {
         );
       }
       throw const EkycSubmitException(
-        'Máy chủ không trả về dữ liệu phản hồi eKYC. Vui lòng thử lại.',
+        'Máy chủ không trả về dữ liệu phản hồi xác thực danh tính. Vui lòng thử lại.',
         isTechnicalError: true,
       );
     } on EkycSubmitException {
@@ -147,12 +147,12 @@ class EkycRepository {
           ? de.response?.data['message']?.toString()
           : null;
       throw EkycSubmitException(
-        serverMsg ?? 'Yêu cầu tải ảnh eKYC không hợp lệ. Vui lòng kiểm tra ảnh và thử lại.',
+        serverMsg ?? 'Yêu cầu tải ảnh xác thực danh tính không hợp lệ. Vui lòng kiểm tra ảnh và thử lại.',
         isTechnicalError: false,
       );
     } catch (_) {
       throw const EkycSubmitException(
-        'Đã xảy ra sự cố kết nối tạm thời khi gửi hồ sơ eKYC. Vui lòng thử lại.',
+        'Đã xảy ra sự cố kết nối tạm thời khi gửi hồ sơ xác thực danh tính. Vui lòng thử lại.',
         isTechnicalError: true,
       );
     }

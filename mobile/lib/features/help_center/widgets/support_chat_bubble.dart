@@ -45,7 +45,7 @@ class SupportChatBubble extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 4),
                     child: Text(
-                      message.senderRole == 'SYSTEM' ? 'Thông báo hệ thống' : 'CSKH CANi',
+                      message.senderRole == 'SYSTEM' ? 'Thông báo hệ thống' : 'Chăm sóc khách hàng CANi',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,

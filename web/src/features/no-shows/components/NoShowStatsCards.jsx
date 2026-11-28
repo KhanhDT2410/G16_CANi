@@ -19,7 +19,7 @@ export const NoShowStatsCards = ({ stats }) => {
       </div>
 
       <div className="noshow-stat-card card-rs">
-        <span className="noshow-stat-label">Tổng điểm RS bị trừ</span>
+        <span className="noshow-stat-label">Tổng điểm uy tín bị trừ</span>
         <div className="noshow-stat-val">{stats.totalRsDeducted || 0}</div>
       </div>
 

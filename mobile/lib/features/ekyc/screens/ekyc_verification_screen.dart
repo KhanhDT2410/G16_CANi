@@ -308,7 +308,7 @@ class _EkycVerificationScreenState
           ],
         ),
         content: const Text(
-          'Bạn có thể hoàn tất định danh eKYC bất cứ lúc nào trong mục Hồ sơ cá nhân để kích hoạt tài khoản và nhận ca làm việc.',
+          'Bạn có thể hoàn tất xác thực danh tính bất cứ lúc nào trong mục Hồ sơ cá nhân để kích hoạt tài khoản và nhận ca làm việc.',
           style: TextStyle(
             fontSize: 14,
             color: Color(0xFF64748B),
@@ -334,7 +334,7 @@ class _EkycVerificationScreenState
                   child: const FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      'Để sau (Về home)',
+                      'Để sau (Về trang chủ)',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13.5,
@@ -421,7 +421,7 @@ class _EkycVerificationScreenState
         const SizedBox(width: 14),
         Expanded(
           child: Text(
-            isResultView ? 'Kết quả định danh eKYC' : 'Định danh eKYC',
+            isResultView ? 'Kết quả xác thực danh tính' : 'Xác thực danh tính',
             style: const TextStyle(
               fontSize: 21,
               fontWeight: FontWeight.w800,
@@ -519,7 +519,7 @@ class _EkycVerificationScreenState
         const SizedBox(height: 12),
         EkycCaptureBox(
           step: '3',
-          title: 'Ảnh Chân Dung Selfie',
+          title: 'Ảnh chân dung',
           subtitle: 'Chụp chính diện, rõ mặt, không đeo kính râm/khẩu trang',
           icon: Icons.face_retouching_natural,
           bytes: state.selfieBytes,
@@ -528,7 +528,7 @@ class _EkycVerificationScreenState
               ? () {}
               : () => _selectImageSource(
                     context: context,
-                    title: 'Ảnh Chân Dung Selfie',
+                    title: 'Ảnh chân dung',
                     scanType: ScanType.selfie,
                     onPicked: (b, n) =>
                         _handleImageSelected(notifier.setSelfieImage, b, n),
@@ -556,7 +556,7 @@ class _EkycVerificationScreenState
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Đang gửi ảnh và xác minh danh tính với VNPT eKYC. Vui lòng không thoát ứng dụng...',
+                    'Đang gửi ảnh và xác minh danh tính với hệ thống VNPT. Vui lòng không thoát ứng dụng...',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -649,9 +649,9 @@ class _EkycVerificationScreenState
                 onChanged: state.isLoading
                     ? null
                     : (checked) => notifier.setConsentAccepted(checked ?? false),
-                title: Text(
-                  'Tôi đồng ý cho CANi xử lý ảnh CCCD & sinh trắc học qua VNPT eKYC (${state.consentPolicy.noticeVersion}).',
-                  style: const TextStyle(
+                title: const Text(
+                  'Tôi đồng ý cho CANi xử lý ảnh CCCD & sinh trắc học qua hệ thống xác thực danh tính VNPT.',
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF1E293B),
@@ -677,16 +677,16 @@ class _EkycVerificationScreenState
     final String onboardingSubtitle;
     if (item.isApproved) {
       onboardingSubtitle =
-          'Chúc mừng! Danh tính của bạn đã được VNPT eKYC xác minh thành công.';
+          'Chúc mừng! Danh tính của bạn đã được hệ thống VNPT xác minh thành công.';
     } else if (item.isPendingReview) {
       onboardingSubtitle =
-          'Hồ sơ trước đây chưa hoàn tất xác thực tự động. Vui lòng chụp và xác minh lại qua VNPT eKYC.';
+          'Hồ sơ trước đây chưa hoàn tất xác thực tự động. Vui lòng chụp và xác minh lại qua hệ thống VNPT.';
     } else if (item.isProcessing) {
       onboardingSubtitle =
-          'Hồ sơ đang được hệ thống VNPT eKYC xử lý. Vui lòng kiểm tra lại sau giây lát.';
+          'Hồ sơ đang được hệ thống xác thực danh tính VNPT xử lý. Vui lòng kiểm tra lại sau giây lát.';
     } else if (item.isTechnicalFailure) {
       onboardingSubtitle =
-          'Kết nối tới VNPT eKYC đang tạm thời gián đoạn. Hồ sơ của bạn chưa bị từ chối, hãy thử lại.';
+          'Kết nối tới hệ thống xác thực danh tính VNPT đang tạm thời gián đoạn. Hồ sơ của bạn chưa bị từ chối, hãy thử lại.';
     } else {
       onboardingSubtitle =
           'Xác minh danh tính chưa thành công, vui lòng kiểm tra lý do và chụp lại ảnh rõ nét.';
@@ -1100,24 +1100,24 @@ class _EkycVerificationScreenState
                 if (success && res != null) {
                   final (msg, bgColor) = res.isApproved
                       ? (
-                          'Xác thực định danh VNPT eKYC thành công! Đã cấp tích xanh.',
+                          'Xác thực danh tính VNPT thành công! Đã cấp tích xanh.',
                           const Color(0xFF10B981),
                         )
                       : res.isPendingReview
                           ? (
-                              'Hồ sơ chưa hoàn tất xác thực tự động qua VNPT eKYC. Vui lòng chụp lại và gửi lại.',
+                              'Hồ sơ chưa hoàn tất xác thực tự động qua hệ thống VNPT. Vui lòng chụp lại và gửi lại.',
                               const Color(0xFFD97706),
                             )
                           : res.isProcessing
                               ? (
-                                  'Hồ sơ eKYC đang được xử lý tại hệ thống VNPT eKYC.',
+                                  'Hồ sơ xác thực danh tính đang được xử lý tại hệ thống VNPT.',
                                   const Color(0xFF0077FF),
                                 )
                               : res.isTechnicalFailure
                                   ? (
                                       res.routingReason.isNotEmpty
                                           ? res.routingReason
-                                          : 'Lỗi kỹ thuật tạm thời khi kết nối VNPT eKYC. Bạn có thể thử lại ngay.',
+                                          : 'Lỗi kỹ thuật tạm thời khi kết nối hệ thống VNPT. Bạn có thể thử lại ngay.',
                                       const Color(0xFFEA580C),
                                     )
                                   : (
@@ -1131,7 +1131,7 @@ class _EkycVerificationScreenState
                   );
                 } else {
                   final err = currentState.errorMessage ??
-                      'Không thể kết nối máy chủ eKYC. Vui lòng thử lại.';
+                      'Không thể kết nối máy chủ xác thực danh tính. Vui lòng thử lại.';
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(err),
@@ -1165,7 +1165,7 @@ class _EkycVerificationScreenState
                   ),
                   SizedBox(width: 10),
                   Text(
-                    'Đang xác minh VNPT eKYC...',
+                    'Đang xác minh danh tính VNPT...',
                     style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w700,
@@ -1185,8 +1185,8 @@ class _EkycVerificationScreenState
                   const SizedBox(width: 8),
                   Text(
                     state.isTechnicalError
-                        ? 'Thử Lại Gửi Hồ Sơ eKYC'
-                        : 'Gửi Hồ Sơ Xác Thực eKYC',
+                        ? 'Thử Lại Gửi Hồ Sơ Xác Thực'
+                        : 'Gửi Hồ Sơ Xác Thực Danh Tính',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,

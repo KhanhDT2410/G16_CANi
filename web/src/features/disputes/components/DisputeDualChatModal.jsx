@@ -44,7 +44,7 @@ export const DisputeDualChatModal = ({
   const eventName = chatData?.eventName || dispute?.eventName || 'Sự kiện liên quan';
 
   const workerName = workerChat?.userName || dispute?.complainantName || 'Nhân sự';
-  const eoName = eoChat?.userName || dispute?.respondentName || 'Nhà tổ chức';
+  const eoName = eoChat?.userName || dispute?.respondentName || 'Ban tổ chức';
 
   const isClosed =
     chatData?.disputeStatus === 'FINAL_RESOLVED' ||
@@ -84,7 +84,7 @@ export const DisputeDualChatModal = ({
               partyChat={workerChat}
               targetParty="WORKER"
               partyTitle={`Nhân sự: ${workerName}`}
-              partyRoleLabel="Người lao động"
+              partyRoleLabel="Nhân sự"
               onSendMessage={onSendMessage}
               isSending={isSending}
               isArbitrator={isArbitrator}
@@ -97,13 +97,13 @@ export const DisputeDualChatModal = ({
             <DisputeSingleChatPane
               partyChat={eoChat}
               targetParty="EO"
-              partyTitle={`Nhà tổ chức: ${eoName}`}
-              partyRoleLabel="Nhà tổ chức"
+              partyTitle={`Ban tổ chức: ${eoName}`}
+              partyRoleLabel="Ban tổ chức"
               onSendMessage={onSendMessage}
               isSending={isSending}
               isArbitrator={isArbitrator}
               isClosed={isClosed}
-              placeholder="Chỉ đạo / yêu cầu đối soát gửi Nhà tổ chức..."
+              placeholder="Chỉ đạo / yêu cầu đối soát gửi Ban tổ chức..."
             />
           </div>
         </div>

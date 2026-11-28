@@ -104,7 +104,7 @@ class GroupProposalModel {
 String groupEligibilityReasonLabel(String? reasonCode) {
   switch (reasonCode) {
     case 'KYC_UNAPPROVED':
-      return 'Chưa xác minh KYC';
+      return 'Chưa xác thực danh tính';
     case 'USER_INACTIVE':
       return 'Tài khoản đang bị vô hiệu';
     case 'LOW_RELIABILITY':
@@ -120,7 +120,7 @@ String groupEligibilityReasonLabel(String? reasonCode) {
     case 'UNAVAILABLE':
       return 'Không rảnh khung giờ này';
     default:
-      return (reasonCode != null && reasonCode.isNotEmpty) ? reasonCode : 'Không đủ điều kiện';
+      return 'Không đủ điều kiện';
   }
 }
 

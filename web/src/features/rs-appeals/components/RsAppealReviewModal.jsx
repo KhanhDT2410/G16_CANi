@@ -39,9 +39,9 @@ export const RsAppealReviewModal = ({ appeal, isOpen, onClose, onSubmit, submitt
         <form onSubmit={handleSubmit}>
           <div className="appeal-modal-header">
             <div>
-              <h3 className="appeal-modal-title">Thẩm Định Kháng Cáo Điểm RS</h3>
+              <h3 className="appeal-modal-title">Thẩm Định Kháng Cáo Điểm Uy Tín</h3>
               <p className="appeal-modal-sub">
-                Nhân sự: {appeal.workerName} | Mức phạt: -{appeal.penaltyAmount} RS
+                Nhân sự: {appeal.workerName} | Mức phạt: -{appeal.penaltyAmount} điểm uy tín
               </p>
             </div>
             <button type="button" className="btn-modal-close" onClick={onClose}>✕</button>

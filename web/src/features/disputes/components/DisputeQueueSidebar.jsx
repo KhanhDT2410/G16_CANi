@@ -86,7 +86,7 @@ export const DisputeQueueSidebar = ({
               className={`pill-btn ${queueFilter === 'FINAL_RESOLVED' ? 'active' : ''}`}
               onClick={() => setQueueFilter('FINAL_RESOLVED')}
             >
-              Phán quyết Admin
+              Phán quyết Quản trị viên
             </button>
             <button
               type="button"

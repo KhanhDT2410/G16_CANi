@@ -124,12 +124,12 @@ export const useAdminShifts = () => {
       setActionLoading(true);
       const updated = await adminShiftApi.warnEo(shiftId, reason);
       if (updated) setSelectedShift(updated);
-      showToast('Đã gửi cảnh báo tới Nhà tổ chức sự kiện thành công', 'success');
+      showToast('Đã gửi cảnh báo tới Ban tổ chức thành công', 'success');
       fetchShifts();
       return true;
     } catch (err) {
       console.error('Lỗi khi gửi cảnh báo tới EO:', err);
-      const msg = err.response?.data?.message || 'Không thể gửi cảnh báo tới EO';
+      const msg = err.response?.data?.message || 'Không thể gửi cảnh báo tới Ban tổ chức';
       showToast(msg, 'error');
       return false;
     } finally {

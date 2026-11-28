@@ -23,7 +23,7 @@ export default function EOSupportTab() {
           className={`eo-support-tab-btn ${activeSubTab === 'faq' ? 'active' : ''}`}
           onClick={() => setActiveSubTab('faq')}
         >
-          Câu hỏi thường gặp (FAQ)
+          Câu hỏi thường gặp
         </button>
 
         <button
@@ -31,7 +31,7 @@ export default function EOSupportTab() {
           className={`eo-support-tab-btn ${activeSubTab === 'tickets' ? 'active' : ''}`}
           onClick={() => setActiveSubTab('tickets')}
         >
-          Phiếu yêu cầu hỗ trợ (Tickets)
+          Phiếu hỗ trợ
         </button>
 
         <button

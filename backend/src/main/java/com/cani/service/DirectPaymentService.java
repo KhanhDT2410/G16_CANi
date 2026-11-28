@@ -281,7 +281,7 @@ public class DirectPaymentService {
             if (loadedAssignment.getStatus() != com.cani.entity.enums.AssignmentStatus.CHECKED_IN
                     && loadedAssignment.getStatus() != com.cani.entity.enums.AssignmentStatus.COMPLETED) {
                 throw new com.cani.exception.BadRequestException(
-                        "Xác nhận thanh toán chỉ mở sau khi đã check-in vào ca.");
+                        "Xác nhận thanh toán chỉ mở sau khi đã điểm danh vào ca.");
             }
             if (loadedAssignment.getStatus() == com.cani.entity.enums.AssignmentStatus.CHECKED_IN
                     && !Boolean.TRUE.equals(loadedAssignment.getEoConfirmed())) {
@@ -318,7 +318,7 @@ public class DirectPaymentService {
                     : workerId;
             String description = (dto.getComment() != null && !dto.getComment().isBlank())
                     ? dto.getComment().trim()
-                    : "Worker xác nhận chưa nhận được thù lao khi kết thúc ca làm việc.";
+                    : "Nhân sự xác nhận chưa nhận được thù lao khi kết thúc ca làm việc.";
             try {
                 com.cani.dto.dispute.CreateDisputeRequestDto disputeReq = com.cani.dto.dispute.CreateDisputeRequestDto.builder()
                         .assignmentId(assignmentId)

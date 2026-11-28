@@ -189,7 +189,7 @@ public class AdminUserService {
         public AdminAdjustReliabilityResponseDto adjustReliabilityScore(
                         UUID targetUserId, UUID adminUserId, AdminAdjustReliabilityRequestDto request) {
                 Worker worker = workerRepository.findByUser_UserId(targetUserId)
-                                .orElseThrow(() -> new ResourceNotFoundException("Hồ sơ nhân sự (Worker)", "userId",
+                                .orElseThrow(() -> new ResourceNotFoundException("Hồ sơ Nhân sự", "userId",
                                                 targetUserId));
 
                 int before = worker.getReliabilityScore() != null ? worker.getReliabilityScore() : 100;

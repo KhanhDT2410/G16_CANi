@@ -38,7 +38,7 @@ export const useNoShows = () => {
       setItems(data?.content || []);
       setTotalElements(data?.totalElements || 0);
     } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể tải danh sách No-show từ máy chủ';
+      const msg = err.response?.data?.message || 'Không thể tải danh sách vắng mặt không báo trước từ máy chủ';
       showToast(msg, 'error');
     } finally {
       setLoading(false);
@@ -64,12 +64,12 @@ export const useNoShows = () => {
     try {
       setSubmitting(true);
       await noShowApi.markNoShow(assignmentId, { notes });
-      showToast('Đã xác nhận No-show thành công!', 'success');
+      showToast('Đã xác nhận vắng mặt không báo trước thành công!', 'success');
       setManualModalOpen(false);
       fetchItems();
       fetchStats();
     } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể đánh dấu No-show cho ca này';
+      const msg = err.response?.data?.message || 'Không thể đánh dấu vắng mặt không báo trước cho ca này';
       showToast(msg, 'error');
     } finally {
       setSubmitting(false);
@@ -80,11 +80,11 @@ export const useNoShows = () => {
     try {
       setScanning(true);
       const result = await noShowApi.triggerScan();
-      showToast(result?.message || 'Đã hoàn tất quét No-show toàn hệ thống!', 'success');
+      showToast(result?.message || 'Đã hoàn tất quét vắng mặt không báo trước toàn hệ thống!', 'success');
       fetchItems();
       fetchStats();
     } catch (err) {
-      const msg = err.response?.data?.message || 'Lỗi khi kích hoạt tiến trình quét No-show';
+      const msg = err.response?.data?.message || 'Lỗi khi kích hoạt tiến trình quét vắng mặt không báo trước';
       showToast(msg, 'error');
     } finally {
       setScanning(false);

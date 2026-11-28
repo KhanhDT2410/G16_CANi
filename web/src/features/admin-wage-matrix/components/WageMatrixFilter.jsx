@@ -52,7 +52,7 @@ export const WageMatrixFilter = ({
         </div>
 
         <div className="filter-group">
-          <label htmlFor="filter-job-tier">Nhóm Công Việc (Job Tier)</label>
+          <label htmlFor="filter-job-tier">Nhóm Công Việc</label>
           <select
             id="filter-job-tier"
             name="jobTier"

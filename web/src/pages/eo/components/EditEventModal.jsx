@@ -248,7 +248,7 @@ const EditEventModal = ({
               >
                 <img
                   src={formData.imageUrl}
-                  alt="Event Poster Preview"
+                  alt="Ảnh bìa sự kiện"
                   style={{
                     width: '100%',
                     maxHeight: '240px',
@@ -309,9 +309,9 @@ const EditEventModal = ({
                 value={formData.mode}
                 onChange={(e) => setFormData({ ...formData, mode: e.target.value })}
               >
-                <option value="MATCHING">Điều Phối Tự Động (Matching)</option>
-                <option value="INVITE_ONLY">Chỉ Mời Theo Mã (Invite Only)</option>
-                <option value="HYBRID">Kết Hợp (Hybrid)</option>
+                <option value="MATCHING">Hệ Thống Ghép Ca Tự Động</option>
+                <option value="INVITE_ONLY">Chỉ Mời Theo Mã</option>
+                <option value="HYBRID">Kết Hợp</option>
               </select>
             </div>
           </div>

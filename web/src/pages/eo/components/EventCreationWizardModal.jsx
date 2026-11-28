@@ -130,7 +130,7 @@ const EventCreationWizardModal = ({
     checklistItems: [
       { id: 'chk_1', title: 'Có mặt trước 20 phút nhận thẻ và vị trí', isRequiredEvidence: false },
       { id: 'chk_2', title: 'Đồng phục chỉn chu theo quy định', isRequiredEvidence: true },
-      { id: 'chk_3', title: 'Quét mã QR Check-in đầu ca', isRequiredEvidence: false },
+      { id: 'chk_3', title: 'Quét mã QR Vào ca đầu ca', isRequiredEvidence: false },
       { id: 'chk_4', title: 'Báo cáo quản lý trước khi kết thúc ca', isRequiredEvidence: false },
     ],
   }));
@@ -701,7 +701,7 @@ const EventCreationWizardModal = ({
         customSkillNotes: '',
         checklistItems: [
           { id: 'chk_1', title: 'Có mặt đúng giờ quy định', isRequiredEvidence: false },
-          { id: 'chk_2', title: 'Quét mã QR Check-in', isRequiredEvidence: false },
+          { id: 'chk_2', title: 'Quét mã QR Vào ca', isRequiredEvidence: false },
           { id: 'chk_3', title: 'Hoàn thành nhiệm vụ được giao', isRequiredEvidence: false },
         ],
       });
@@ -1054,7 +1054,7 @@ const EventCreationWizardModal = ({
               >
                 <img
                   src={newEvent.imageUrl}
-                  alt="Event Poster Preview"
+                  alt="Ảnh bìa sự kiện"
                   style={{ width: '100%', maxHeight: '240px', objectFit: 'cover', display: 'block' }}
                   onError={(e) => {
                     e.target.style.display = 'none';
@@ -1517,7 +1517,7 @@ const EventCreationWizardModal = ({
                   <div style={{ marginTop: '0.5rem', borderRadius: '0.625rem', border: '1px solid #cbd5e1', overflow: 'hidden', backgroundColor: '#ffffff' }}>
                     <img
                       src={currentShift.imageUrl}
-                      alt="Shift Preview"
+                      alt="Ảnh minh họa ca làm"
                       style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', display: 'block' }}
                       onError={(e) => {
                         e.target.style.display = 'none';

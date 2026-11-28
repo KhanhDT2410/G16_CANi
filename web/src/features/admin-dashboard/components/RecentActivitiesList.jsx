@@ -6,8 +6,8 @@
 
 const ENTITY_LABELS = {
   USER: 'Tài khoản người dùng',
-  WORKER_EKYC: 'Hồ sơ eKYC nhân viên',
-  EO_EKYC: 'Hồ sơ eKYC ban tổ chức',
+  WORKER_EKYC: 'Hồ sơ xác thực danh tính nhân sự',
+  EO_EKYC: 'Hồ sơ xác thực danh tính ban tổ chức',
   SKILL_VERIFICATION: 'Chứng chỉ kỹ năng',
   DISPUTE: 'Tranh chấp khiếu nại',
   SUPPORT_TICKET: 'Phiếu hỗ trợ',

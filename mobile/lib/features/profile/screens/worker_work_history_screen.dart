@@ -176,7 +176,7 @@ class _WorkerWorkHistoryScreenState extends ConsumerState<WorkerWorkHistoryScree
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Các ca làm sau khi bạn Check-out và hoàn tất sẽ được lưu trữ tại đây để bạn theo dõi thu nhập.',
+                            'Các ca làm sau khi bạn điểm danh kết ca và hoàn tất sẽ được lưu trữ tại đây để bạn theo dõi thu nhập.',
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 12.5, color: t.textMuted),
                           ),

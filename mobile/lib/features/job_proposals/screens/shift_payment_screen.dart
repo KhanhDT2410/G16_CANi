@@ -88,8 +88,8 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
       return '2 bên đã xác nhận';
     }
     return switch (status) {
-      'DECLARED_PENDING_WORKER' => 'BTC đã khai báo · Chờ bạn xác nhận',
-      'NOT_DECLARED' => _assignment.eoConfirmed ? 'Chờ BTC thanh toán' : 'Đang chờ BTC duyệt công',
+      'DECLARED_PENDING_WORKER' => 'Ban tổ chức đã khai báo · Chờ bạn xác nhận',
+      'NOT_DECLARED' => _assignment.eoConfirmed ? 'Chờ Ban tổ chức thanh toán' : 'Đang chờ Ban tổ chức duyệt công',
       'CONFIRMED_FULL' => 'Đã nhận đủ',
       'CONFIRMED_PARTIAL' => 'Nhận một phần',
       'DISPUTED' => 'Đang tranh chấp',
@@ -101,7 +101,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     if (!_assignment.eoConfirmed && !_isCompleted) {
       CaniSnackBar.show(
         context,
-        message: 'Chưa thể xác nhận thanh toán vì đang chờ BTC duyệt công.',
+        message: 'Chưa thể xác nhận thanh toán vì đang chờ Ban tổ chức duyệt công.',
         tone: CaniNoticeTone.warning,
       );
       return;
@@ -132,10 +132,10 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
       CaniSnackBar.show(
         context,
         message: status == 'NOT_RECEIVED'
-            ? 'Đã ghi nhận phản hồi chưa nhận tiền — bạn có thể tiếp tục Check-out kết ca.'
+            ? 'Đã ghi nhận phản hồi chưa nhận tiền — bạn có thể tiếp tục điểm danh kết ca.'
             : (status == 'RECEIVED_PARTIAL'
-                ? 'Đã ghi nhận phản hồi nhận một phần — bạn có thể tiếp tục Check-out kết ca.'
-                : 'Hai bên đã xác nhận thanh toán! Chuyển sang trang Check-out.'),
+                ? 'Đã ghi nhận phản hồi nhận một phần — bạn có thể tiếp tục điểm danh kết ca.'
+                : 'Hai bên đã xác nhận thanh toán! Chuyển sang bước điểm danh kết ca.'),
         tone: status == 'NOT_RECEIVED' ? CaniNoticeTone.warning : CaniNoticeTone.success,
       );
 
@@ -265,10 +265,10 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                               _isPaymentConfirmed
                                   ? (_isCompleted
                                       ? 'Hai bên đã hoàn tất đối soát thù lao cho ca làm này.'
-                                      : 'Đã xác nhận thanh toán! Bấm tiếp tục để sang trang Check-out (Bước 5).')
+                                      : 'Đã xác nhận thanh toán! Bấm tiếp tục để điểm danh kết ca (Bước 5).')
                                   : (_isEoDeclared
-                                      ? 'Kiểm tra số tiền & chứng từ từ BTC, sau đó xác nhận để sang Check-out.'
-                                      : 'Chờ BTC khai báo thanh toán kèm chứng từ trước khi bạn xác nhận.'),
+                                      ? 'Kiểm tra số tiền & chứng từ từ Ban tổ chức, sau đó xác nhận để điểm danh kết ca.'
+                                      : 'Chờ Ban tổ chức khai báo thanh toán kèm chứng từ trước khi bạn xác nhận.'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 12,
@@ -392,7 +392,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text('BTC khai báo thanh toán', style: TextStyle(fontSize: 12.5, color: cani.textMuted)),
+                                    Text('Ban tổ chức khai báo thanh toán', style: TextStyle(fontSize: 12.5, color: cani.textMuted)),
                                     Text(
                                       a.declaredAmount > 0 ? formatVndCurrency(a.declaredAmount) : 'Chưa khai báo',
                                       style: TextStyle(
@@ -551,7 +551,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'Bạn chưa liên kết tài khoản ngân hàng nên chưa thể tạo mã VietQR. Thiết lập ngay để hiện mã QR nhận tiền hoặc nhận tiền mặt trực tiếp từ BTC.',
+                                      'Bạn chưa liên kết tài khoản ngân hàng nên chưa thể tạo mã VietQR. Thiết lập ngay để hiện mã QR nhận tiền hoặc nhận tiền mặt trực tiếp từ Ban tổ chức.',
                                       style: TextStyle(fontSize: 11.8, color: cani.textBody, height: 1.35),
                                     ),
                                     const SizedBox(height: 10),
@@ -740,7 +740,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                           const SizedBox(height: 8),
                           _PartyConfirmRow(
                             cani: cani,
-                            partyLabel: '1. Ban tổ chức (BTC)',
+                            partyLabel: '1. Ban tổ chức',
                             statusText: _isEoDeclared
                                 ? 'Đã khai báo chi trả thù lao'
                                 : (a.eoConfirmed
@@ -762,7 +762,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                           if (_hasEvidence) ...[
                             const SizedBox(height: 14),
                             Text(
-                              'Bằng chứng thanh toán từ BTC',
+                              'Bằng chứng thanh toán từ Ban tổ chức',
                               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: cani.textMain),
                             ),
                             const SizedBox(height: 8),
@@ -770,7 +770,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                               onTap: () => showEvidenceViewerDialog(
                                 context,
                                 imageUrl: a.paymentProofUrl!,
-                                title: 'Chứng từ thanh toán từ BTC',
+                                title: 'Chứng từ thanh toán từ Ban tổ chức',
                               ),
                               borderRadius: BorderRadius.circular(12),
                               child: Container(
@@ -806,7 +806,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'Chứng từ thanh toán từ BTC',
+                                            'Chứng từ thanh toán từ Ban tổ chức',
                                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: cani.textMain),
                                           ),
                                           const SizedBox(height: 2),
@@ -838,7 +838,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'BTC chưa đính kèm ảnh chứng từ giao dịch. Hãy kiểm tra kỹ số dư/tiền mặt trước khi bấm xác nhận.',
+                                      'Ban tổ chức chưa đính kèm ảnh chứng từ giao dịch. Hãy kiểm tra kỹ số dư/tiền mặt trước khi bấm xác nhận.',
                                       style: TextStyle(fontSize: 11.8, fontWeight: FontWeight.w600, color: cani.warning),
                                     ),
                                   ),
@@ -875,7 +875,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
-                                      'BTC đã duyệt công! Đang chờ BTC khai báo thanh toán kèm chứng từ.',
+                                      'Ban tổ chức đã duyệt công! Đang chờ Ban tổ chức khai báo thanh toán kèm chứng từ.',
                                       style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600, color: cani.brand),
                                     ),
                                   ),
@@ -896,8 +896,8 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                   Expanded(
                                     child: Text(
                                       _isCompleted
-                                          ? 'Đã hoàn tất đối soát thanh toán và Check-out ca làm.'
-                                          : 'Hai bên đã xác nhận thanh toán! Hãy bấm nút bên dưới để sang trang Check-out.',
+                                          ? 'Đã hoàn tất đối soát thanh toán và điểm danh kết ca.'
+                                          : 'Hai bên đã xác nhận thanh toán! Hãy bấm nút bên dưới để điểm danh kết ca.',
                                       style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w700, color: cani.success),
                                     ),
                                   ),
@@ -979,7 +979,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                               );
                             },
                             icon: Icon(Icons.chat_bubble_outline_rounded, size: 17, color: cani.brand),
-                            label: Text('Chat với BTC', style: TextStyle(fontWeight: FontWeight.w700, color: cani.textMain)),
+                            label: Text('Chat với ban tổ chức', style: TextStyle(fontWeight: FontWeight.w700, color: cani.textMain)),
                             style: OutlinedButton.styleFrom(
                               backgroundColor: cani.surface,
                               side: BorderSide(color: cani.border),
@@ -1036,12 +1036,12 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     if (canGoCheckout) {
       useGradient = true;
       icon = Icons.qr_code_scanner_rounded;
-      label = 'TIẾP TỤC: QUÉT QR CHECK-OUT (BƯỚC 5)';
+      label = 'TIẾP TỤC: QUÉT QR KẾT CA (BƯỚC 5)';
       onPressed = _goToCheckoutScreen;
     } else if (canGoRating) {
       useGradient = true;
       icon = Icons.star_rate_rounded;
-      label = 'TIẾP TỤC: ĐÁNH GIÁ BTC (BƯỚC 6)';
+      label = 'TIẾP TỤC: ĐÁNH GIÁ BAN TỔ CHỨC (BƯỚC 6)';
       onPressed = _goToRatingScreen;
     } else if (_isCompleted) {
       solidColor = cani.success;
@@ -1051,7 +1051,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     } else {
       solidColor = cani.brand;
       icon = Icons.refresh_rounded;
-      label = _isEoDeclared ? 'LÀM MỚI TRẠNG THÁI' : 'KIỂM TRA THANH TOÁN TỪ BTC';
+      label = _isEoDeclared ? 'LÀM MỚI TRẠNG THÁI' : 'KIỂM TRA THANH TOÁN TỪ BAN TỔ CHỨC';
       onPressed = () => _refreshAssignment();
     }
 
@@ -1235,7 +1235,7 @@ class _PaymentIssueDialogState extends State<_PaymentIssueDialog> {
                     maxLines: 2,
                     decoration: const InputDecoration(
                       labelText: 'Lý do / Ghi chú thiếu hụt (*)',
-                      hintText: 'Ví dụ: BTC mới thanh toán tiền mặt 100.000đ, còn thiếu 60.000đ...',
+                      hintText: 'Ví dụ: Ban tổ chức mới thanh toán tiền mặt 100.000đ, còn thiếu 60.000đ...',
                       border: OutlineInputBorder(),
                     ),
                   ),

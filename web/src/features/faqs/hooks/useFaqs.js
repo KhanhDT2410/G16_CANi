@@ -46,7 +46,7 @@ export const useFaqs = (mode = 'admin', initialTargetRole = null) => {
       const data = await faqApi.getPublicFaqs(catParam, roleParam);
       setPublicFaqs(data || []);
     } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể tải trung tâm trợ giúp FAQ';
+      const msg = err.response?.data?.message || 'Không thể tải trung tâm trợ giúp câu hỏi thường gặp';
       setError(msg);
       showToast(msg, 'error');
     } finally {
@@ -61,7 +61,7 @@ export const useFaqs = (mode = 'admin', initialTargetRole = null) => {
       const data = await faqApi.getFaqAnalytics();
       setAnalytics(data);
     } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể tải số liệu phân tích FAQ';
+      const msg = err.response?.data?.message || 'Không thể tải số liệu phân tích câu hỏi thường gặp';
       showToast(msg, 'error');
     } finally {
       setAnalyticsLoading(false);
@@ -109,7 +109,7 @@ export const useFaqs = (mode = 'admin', initialTargetRole = null) => {
     setLoading(true);
     try {
       const published = await faqApi.publishFaq(id);
-      showToast('Xuất bản câu hỏi lên Help Center thành công!', 'success');
+      showToast('Xuất bản câu hỏi lên Trung tâm trợ giúp thành công!', 'success');
       await loadFaqs();
       loadAnalytics();
       return published;

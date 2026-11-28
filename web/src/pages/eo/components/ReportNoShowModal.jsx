@@ -71,9 +71,9 @@ export default function ReportNoShowModal({ isOpen, onClose, assignment, shift, 
               Hệ thống CANi sẽ tự động thực hiện:
             </div>
             <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
-              <li>Đánh dấu vi phạm <strong>No-Show</strong> và trừ <strong>25 điểm uy tín (RS)</strong> của Worker.</li>
+              <li>Đánh dấu vi phạm <strong>Vắng mặt không báo trước</strong> và trừ <strong>25 Điểm uy tín</strong> của Nhân sự.</li>
               <li>Mở lại <strong>+1 vị trí còn thiếu</strong> trong ca trực ngay lập tức.</li>
-              <li>Kích hoạt <strong>Điều phối khẩn cấp (Emergency Dispatch)</strong> để gửi lời mời đến các ứng viên thay thế gần nhất.</li>
+              <li>Kích hoạt <strong>Điều phối khẩn cấp</strong> để gửi lời mời đến các ứng viên thay thế gần nhất.</li>
             </ul>
           </div>
 
@@ -91,7 +91,7 @@ export default function ReportNoShowModal({ isOpen, onClose, assignment, shift, 
               style={{ width: '100%', boxSizing: 'border-box' }}
             />
             <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block', marginTop: 4 }}>
-              Ghi chú giúp bộ phận Chăm sóc khách hàng đối soát nếu Worker có đơn kháng cáo.
+              Ghi chú giúp bộ phận Chăm sóc khách hàng đối soát nếu Nhân sự có đơn kháng cáo.
             </span>
           </div>
 

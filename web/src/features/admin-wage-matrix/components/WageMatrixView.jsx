@@ -150,7 +150,7 @@ export default function WageMatrixView() {
       <div className="wage-matrix-stats-toolbar">
         <div className="wage-stats-group">
           <div className="wage-stat-pill">
-            <span>Tổng cấu hình Region × JobTier:</span>
+            <span>Tổng cấu hình Khu vực × Nhóm công việc:</span>
             <strong>{totalElements}</strong>
           </div>
           <div className="wage-stat-pill success">

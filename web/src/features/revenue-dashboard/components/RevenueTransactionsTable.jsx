@@ -49,7 +49,7 @@ export const RevenueTransactionsTable = ({
             <option value="ACTIVE">Hoạt động</option>
             <option value="CONFIRMED_FULL">Xác nhận đủ</option>
             <option value="CONFIRMED_PARTIAL">Xác nhận một phần</option>
-            <option value="DECLARED_PENDING_WORKER">Chờ Worker duyệt</option>
+            <option value="DECLARED_PENDING_WORKER">Chờ Nhân sự duyệt</option>
             <option value="DISPUTED">Đang tranh chấp</option>
             <option value="UNVERIFIED">Chưa xác minh</option>
           </select>
@@ -89,7 +89,7 @@ export const RevenueTransactionsTable = ({
                   <td>
                     {tx.transactionType === 'PACKAGE_SALE'
                       ? tx.planName || 'Gói dịch vụ'
-                      : `Worker: ${tx.workerName || '—'}`}
+                      : `Nhân sự: ${tx.workerName || '—'}`}
                   </td>
                   <td className="rev-amount-highlight">{formatCurrency(tx.amount)}</td>
                   <td>

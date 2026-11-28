@@ -25,7 +25,7 @@ export const ShiftTable = ({
             <tr>
               <th style={{ width: '95px', minWidth: '95px' }}>Mã Ca</th>
               <th style={{ minWidth: '180px' }}>Sự Kiện & Ca Làm</th>
-              <th style={{ minWidth: '160px' }}>Nhà Tổ Chức</th>
+              <th style={{ minWidth: '160px' }}>Ban Tổ Chức</th>
               <th style={{ width: '140px', minWidth: '140px' }}>Khung Giờ & Ngày</th>
               <th style={{ minWidth: '150px' }}>Địa Điểm</th>
               <th style={{ width: '95px', minWidth: '95px' }}>Nhân Sự</th>
@@ -66,7 +66,7 @@ export const ShiftTable = ({
                   </td>
                   <td style={{ minWidth: '160px' }}>
                     <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.88rem' }}>
-                      {shift.eoName || 'Nhà tổ chức'}
+                      {shift.eoName || 'Ban tổ chức'}
                     </div>
                     <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
                       SĐT: {shift.eoPhone || '—'}

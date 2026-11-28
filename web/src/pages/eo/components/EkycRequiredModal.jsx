@@ -8,29 +8,29 @@ export default function EkycRequiredModal({ isOpen, onClose, onNavigateToEkyc, e
     switch (ekycStatus) {
       case 'PENDING_REVIEW':
         return {
-          title: 'Hồ sơ eKYC chưa hoàn tất xác thực tự động',
-          desc: 'Hồ sơ eKYC cũ của bạn chưa hoàn tất xác thực tự động qua VNPT. Vui lòng mở mục eKYC để chụp và gửi lại hồ sơ mới.',
+          title: 'Hồ sơ xác thực danh tính chưa hoàn tất',
+          desc: 'Hồ sơ cũ của bạn chưa hoàn tất xác thực tự động. Vui lòng mở mục Xác thực danh tính để chụp và gửi lại hồ sơ mới.',
           badgeColor: '#b45309',
           badgeBg: '#fef3c7',
         };
       case 'PROCESSING':
       case 'PENDING':
         return {
-          title: 'Hồ sơ eKYC đang xử lý',
-          desc: 'Hồ sơ định danh của bạn đang được hệ thống VNPT eKYC xử lý. Vui lòng kiểm tra lại sau giây lát.',
+          title: 'Hồ sơ xác thực danh tính đang xử lý',
+          desc: 'Hồ sơ của bạn đang được hệ thống xử lý xác thực danh tính. Vui lòng kiểm tra lại sau giây lát.',
           badgeColor: '#1d4ed8',
           badgeBg: '#dbeafe',
         };
       case 'TECHNICAL_FAILURE':
         return {
-          title: 'Lỗi kết nối VNPT eKYC tạm thời',
-          desc: 'Hệ thống xác thực gặp sự cố kết nối tạm thời. Hồ sơ của bạn chưa bị từ chối — vui lòng mở mục eKYC để thử lại.',
+          title: 'Lỗi kết nối hệ thống xác thực danh tính tạm thời',
+          desc: 'Hệ thống xác thực gặp sự cố kết nối tạm thời. Hồ sơ của bạn chưa bị từ chối — vui lòng mở mục Xác thực danh tính để thử lại.',
           badgeColor: '#c2410c',
           badgeBg: '#ffedd5',
         };
       case 'REJECTED':
         return {
-          title: 'Hồ sơ eKYC trước đó bị từ chối',
+          title: 'Hồ sơ xác thực danh tính trước đó bị từ chối',
           desc: 'Hình ảnh CCCD hoặc chân dung chưa đạt yêu cầu rõ nét. Vui lòng chụp lại ảnh mới để tiếp tục mở khóa tạo sự kiện.',
           badgeColor: '#b91c1c',
           badgeBg: '#fee2e2',
@@ -38,8 +38,8 @@ export default function EkycRequiredModal({ isOpen, onClose, onNavigateToEkyc, e
       case 'NOT_SUBMITTED':
       default:
         return {
-          title: 'Chưa nộp hồ sơ xác thực định danh',
-          desc: 'Theo Nghị định 13/2023/NĐ-CP và bảo vệ an toàn cho nhân sự, Nhà tổ chức cần hoàn tất định danh eKYC trước khi tạo sự kiện và đăng tuyển.',
+          title: 'Chưa nộp hồ sơ xác thực danh tính',
+          desc: 'Theo Nghị định 13/2023/NĐ-CP và bảo vệ an toàn cho nhân sự, Ban tổ chức cần hoàn tất xác thực danh tính trước khi tạo sự kiện và đăng tuyển.',
           badgeColor: '#475569',
           badgeBg: '#f1f5f9',
         };
@@ -63,9 +63,9 @@ export default function EkycRequiredModal({ isOpen, onClose, onNavigateToEkyc, e
           </svg>
         </button>
 
-        <h3 className="ekyc-required-title">Yêu Cầu Xác Thực Định Danh</h3>
+        <h3 className="ekyc-required-title">Yêu Cầu Xác Thực Danh Tính</h3>
         <p className="ekyc-required-desc">
-          Để tạo sự kiện, điều phối ca làm và xuất bản tin tuyển dụng nhân sự trên CANi, bạn cần hoàn tất định danh eKYC điện tử.
+          Để tạo sự kiện, điều phối ca làm và xuất bản tin tuyển dụng nhân sự trên CANi, bạn cần hoàn tất xác thực danh tính (CCCD &amp; khuôn mặt).
         </p>
 
         <div className="ekyc-status-pill-box">
@@ -101,7 +101,7 @@ export default function EkycRequiredModal({ isOpen, onClose, onNavigateToEkyc, e
               if (onNavigateToEkyc) onNavigateToEkyc();
             }}
           >
-            <span>Xác Thực eKYC Ngay</span>
+            <span>Xác Thực Danh Tính Ngay</span>
           </button>
         </div>
       </div>

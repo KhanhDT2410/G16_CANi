@@ -80,7 +80,7 @@ export const DisputeConversationWorkspace = ({
               <span className="workspace-type-tag">Phân loại: {typeLabel}</span>
               {dispute.slaDeadline && (
                 <span className="workspace-sla-tag">
-                  Hạn SLA: {new Date(dispute.slaDeadline).toLocaleString('vi-VN')}
+                  Thời hạn xử lý: {new Date(dispute.slaDeadline).toLocaleString('vi-VN')}
                 </span>
               )}
               {!showCaseInfo && (dispute.complainantName || dispute.respondentName) && (
@@ -113,7 +113,7 @@ export const DisputeConversationWorkspace = ({
           )}
           {canEscalate && (
             <button type="button" className="btn-ws-action btn-ws-escalate" onClick={() => onEscalate(dispute)}>
-              Kháng nghị Admin
+              Kháng nghị Quản trị viên
             </button>
           )}
           {canTransfer && onTransfer && (

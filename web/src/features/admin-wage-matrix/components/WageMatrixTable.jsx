@@ -24,7 +24,7 @@ export const WageMatrixTable = ({
   return (
     <div className="wage-matrix-table-wrapper">
       {loading && items.length === 0 ? (
-        <div className="wage-matrix-empty">Đang tải dữ liệu ma trận Region × JobTier...</div>
+        <div className="wage-matrix-empty">Đang tải dữ liệu ma trận Khu vực × Nhóm công việc...</div>
       ) : items.length === 0 ? (
         <div className="wage-matrix-empty">
           Không tìm thấy cấu hình thù lao nào phù hợp với bộ lọc.
@@ -34,8 +34,8 @@ export const WageMatrixTable = ({
           <thead>
             <tr>
               <th style={{ width: '130px' }}>Vùng</th>
-              <th style={{ minWidth: '220px' }}>Nhóm Công Việc (Job Tier)</th>
-              <th style={{ width: '190px' }}>Hệ Số Bảng A (Min · ĐX · Max)</th>
+              <th style={{ minWidth: '220px' }}>Nhóm Công Việc</th>
+              <th style={{ width: '215px' }}>Hệ Số Bảng A (Tối thiểu · Đề xuất · Tối đa)</th>
               <th style={{ width: '210px' }}>Khung Lương Giờ Tham Chiếu</th>
               <th style={{ width: '140px' }}>Giá Ghim Cố Định</th>
               <th style={{ width: '125px', textAlign: 'center' }}>Trạng Thái</th>

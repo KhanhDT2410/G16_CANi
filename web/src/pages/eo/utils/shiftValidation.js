@@ -28,7 +28,7 @@ export const JOB_TIER_BENCHMARKS = [
   {
     code: 'TIER_2_SERVICE',
     label: 'Giao tiếp & Dịch vụ',
-    description: 'Lễ tân, check-in, hướng dẫn khách, phục vụ bàn, thu ngân',
+    description: 'Lễ tân, đón tiếp, hướng dẫn khách, phục vụ bàn, thu ngân',
     minMult: 1.3,
     recMult: 1.55,
     maxMult: 1.8,
@@ -36,7 +36,7 @@ export const JOB_TIER_BENCHMARKS = [
   {
     code: 'TIER_3_PHYSICAL',
     label: 'Thể lực / An ninh',
-    description: 'Bốc xếp, setup sân khấu, bảo vệ, an ninh',
+    description: 'Bốc xếp, lắp đặt sân khấu, bảo vệ, an ninh',
     minMult: 1.5,
     recMult: 1.85,
     maxMult: 2.2,
@@ -44,7 +44,7 @@ export const JOB_TIER_BENCHMARKS = [
   {
     code: 'TIER_4_PROMOTION',
     label: 'PG / PB bán hàng & Pha chế',
-    description: 'PG/PB bán hàng, sampling, roadshow, pha chế',
+    description: 'PG/PB bán hàng, giới thiệu sản phẩm, hoạt náo, pha chế',
     minMult: 2.0,
     recMult: 2.8,
     maxMult: 4.0,
@@ -147,7 +147,7 @@ export const WAGE_RECOMMENDATIONS_MAP = {
   'Điều phối sự kiện': buildRoleDefaultFromTier('TIER_5_TECHNICAL', 'Kinh nghiệm quản lý nhóm'),
   'Kỹ thuật âm thanh - ánh sáng': buildRoleDefaultFromTier('TIER_5_TECHNICAL', 'Chuyên môn thiết bị sự kiện'),
   'Bảo vệ / An ninh': buildRoleDefaultFromTier('TIER_3_PHYSICAL', 'Thể lực tốt, giữ trật tự'),
-  'Hậu cần / Setup sự kiện': buildRoleDefaultFromTier('TIER_3_PHYSICAL', 'Sức khỏe tốt, khuân vác, setup'),
+  'Hậu cần / Setup sự kiện': buildRoleDefaultFromTier('TIER_3_PHYSICAL', 'Sức khỏe tốt, khuân vác, lắp đặt sự kiện'),
   'PG / PB': buildRoleDefaultFromTier('TIER_4_PROMOTION', 'Ngoại hình, giới thiệu sản phẩm'),
 };
 

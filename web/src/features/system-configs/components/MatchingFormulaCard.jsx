@@ -38,9 +38,9 @@ export const MatchingFormulaCard = ({ configs = [], dirtyValues = {} }) => {
       <div className="formula-header">
         <div className="formula-badge">Thuật toán lõi</div>
         <div className="formula-title-group">
-          <h3>Mô Hình Công Thức Tính Điểm Phù Hợp (Matching Score)</h3>
+          <h3>Mô Hình Công Thức Tính Điểm Phù Hợp</h3>
           <p>
-            Thuật toán tự động xếp hạng và điều phối nhân sự phù hợp nhất cho từng ca làm việc của nhà tổ chức sự kiện
+            Thuật toán tự động xếp hạng và điều phối nhân sự phù hợp nhất cho từng ca làm việc của ban tổ chức sự kiện
           </p>
         </div>
         <div className={`formula-status-pill ${isValidSum ? 'valid' : 'invalid'}`}>
@@ -50,7 +50,7 @@ export const MatchingFormulaCard = ({ configs = [], dirtyValues = {} }) => {
 
       {/* Math Formula Display */}
       <div className="formula-math-box">
-        <span className="formula-highlight">Điểm Đề Xuất (Score)</span>
+        <span className="formula-highlight">Điểm Phù Hợp</span>
         <span className="formula-op">=</span>
         <span className="formula-term dist">({wDist.toFixed(2)} × Điểm_Khoảng_Cách)</span>
         <span className="formula-op">+</span>
@@ -106,28 +106,28 @@ export const MatchingFormulaCard = ({ configs = [], dirtyValues = {} }) => {
         <div className="factor-item">
           <div className="factor-dot dot-dist" />
           <div className="factor-text">
-            <strong>Khoảng cách (W_dist = {wDist.toFixed(2)})</strong>
+            <strong>Khoảng cách (Trọng số = {wDist.toFixed(2)})</strong>
             <span>100 - (Khoảng_cách / {maxDistance}) × 100</span>
           </div>
         </div>
         <div className="factor-item">
           <div className="factor-dot dot-rating" />
           <div className="factor-text">
-            <strong>Đánh giá sao (W_rating = {wRating.toFixed(2)})</strong>
+            <strong>Đánh giá sao (Trọng số = {wRating.toFixed(2)})</strong>
             <span>(Sao_trung_bình / 5.0) × 100</span>
           </div>
         </div>
         <div className="factor-item">
           <div className="factor-dot dot-exp" />
           <div className="factor-text">
-            <strong>Kinh nghiệm (W_exp = {wExp.toFixed(2)})</strong>
+            <strong>Kinh nghiệm (Trọng số = {wExp.toFixed(2)})</strong>
             <span>(Số_ca_hoàn_thành / 10) × 100</span>
           </div>
         </div>
         <div className="factor-item">
           <div className="factor-dot dot-rs" />
           <div className="factor-text">
-            <strong>Điểm uy tín (W_rs = {wRs.toFixed(2)})</strong>
+            <strong>Điểm uy tín (Trọng số = {wRs.toFixed(2)})</strong>
             <span>Điểm uy tín hiện tại / 100</span>
           </div>
         </div>

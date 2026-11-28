@@ -164,7 +164,7 @@ public class WorkerJobService {
         Worker worker = getWorkerOrThrow(userId);
 
         if (Boolean.TRUE.equals(dto.getIsOnline()) && worker.getKycStatus() != com.cani.entity.enums.KycStatus.APPROVED) {
-            throw new BadRequestException("Tài khoản chưa hoàn tất định danh eKYC. Vui lòng xác thực CCCD để kích hoạt chế độ tìm việc.");
+            throw new BadRequestException("Tài khoản chưa hoàn tất xác thực danh tính. Vui lòng xác thực CCCD để kích hoạt chế độ tìm việc.");
         }
 
         worker.setIsOnline(dto.getIsOnline());
@@ -312,11 +312,11 @@ public class WorkerJobService {
         Worker worker = getWorkerOrThrow(userId);
 
         if (worker.getUser() == null || worker.getUser().getStatus() != com.cani.entity.enums.UserStatus.ACTIVE) {
-            throw new BadRequestException("Tài khoản của bạn hiện không ở trạng thái hoạt động (ACTIVE), không thể nhận việc.");
+            throw new BadRequestException("Tài khoản của bạn hiện không ở trạng thái hoạt động, không thể nhận việc.");
         }
 
         if (worker.getKycStatus() != com.cani.entity.enums.KycStatus.APPROVED) {
-            throw new BadRequestException("Tài khoản chưa hoàn tất định danh eKYC. Vui lòng xác thực CCCD trước khi nhận việc.");
+            throw new BadRequestException("Tài khoản chưa hoàn tất xác thực danh tính. Vui lòng xác thực CCCD trước khi nhận việc.");
         }
 
         DispatchProposal proposal = getWorkerProposalOrThrow(proposalId, worker);
@@ -421,8 +421,8 @@ public class WorkerJobService {
                 String evName = ev != null ? ev.getName() : "Sự kiện";
                 sendEoShiftNotification(
                         rejectedShift,
-                        "⚠️ [CỨU TRỢ KHẨN CẤP] Worker từ chối lời mời nhận ca",
-                        String.format("Worker %s đã từ chối đề xuất khẩn cấp ca \"%s\" (%s). Hệ thống tiếp tục điều phối ứng viên tiếp theo.",
+                        "⚠️ [CỨU TRỢ KHẨN CẤP] Nhân sự từ chối lời mời nhận ca",
+                        String.format("Nhân sự %s đã từ chối đề xuất khẩn cấp ca \"%s\" (%s). Hệ thống tiếp tục điều phối ứng viên tiếp theo.",
                                 worker.getFullName(), rejectedShift.getJobType(), evName),
                         com.cani.entity.enums.NotificationType.REMINDER,
                         null,
@@ -556,7 +556,7 @@ public class WorkerJobService {
         Worker worker = getWorkerOrThrow(userId);
         ShiftAssignment assignment = getWorkerAssignmentOrThrow(assignmentId, worker);
         if (assignment.getStatus() != AssignmentStatus.CONFIRMED) {
-            throw new BadRequestException("Chỉ có thể check-in cho ca làm việc ở trạng thái CONFIRMED (Trạng thái hiện tại: " + assignment.getStatus() + ")");
+            throw new BadRequestException("Chỉ có thể điểm danh vào ca cho ca làm việc đã xác nhận (Trạng thái hiện tại: " + assignment.getStatus() + ")");
         }
 
         Shift shift = assignment.getShift();
@@ -565,7 +565,7 @@ public class WorkerJobService {
         // 1. Xác thực mã QR Check-in bảo mật động (HMAC-SHA256 Anti-spoofing)
         String qrContent = request != null && request.getQrContent() != null ? request.getQrContent().trim() : "";
         if (qrContent.startsWith("CANI_CHECKOUT:")) {
-            throw new BadRequestException("Đây là mã QR Check-out (Kết ca). Vui lòng quét mã QR Check-in để vào ca làm việc!");
+            throw new BadRequestException("Đây là mã QR Điểm danh kết ca. Vui lòng quét mã QR Điểm danh vào ca để bắt đầu làm việc!");
         }
         if (shift == null || shift.getShiftId() == null) {
             throw new BadRequestException("Thông tin ca làm việc không hợp lệ.");
@@ -594,7 +594,7 @@ public class WorkerJobService {
                         request.getLat(), request.getLng(), targetLat, targetLng);
                 if (distanceKm > 0.2) {
                     throw new BadRequestException(String.format(
-                            "Vị trí hiện tại của bạn cách điểm sự kiện %.2f km (vượt quá bán kính điểm danh 200m). Vui lòng đến đúng điểm sự kiện để check-in.",
+                            "Vị trí hiện tại của bạn cách điểm sự kiện %.2f km (vượt quá bán kính điểm danh 200m). Vui lòng đến đúng điểm sự kiện để điểm danh vào ca.",
                             distanceKm));
                 }
             }
@@ -607,7 +607,7 @@ public class WorkerJobService {
                         .build());
 
         if (attendanceLog.getCheckinTime() != null) {
-            throw new BadRequestException("Bạn đã thực hiện check-in vào ca làm việc này rồi.");
+            throw new BadRequestException("Bạn đã thực hiện điểm danh vào ca làm việc này rồi.");
         }
 
         boolean isOnTime = shift == null || shift.getStartTime() == null ||
@@ -642,8 +642,8 @@ public class WorkerJobService {
         );
 
         String msg = isOnTime
-                ? "Điểm danh Check-in thành công! Bạn đã có mặt đúng giờ."
-                : "Điểm danh Check-in thành công (Ghi nhận có mặt muộn).";
+                ? "Điểm danh vào ca thành công! Bạn đã có mặt đúng giờ."
+                : "Điểm danh vào ca thành công (Ghi nhận có mặt muộn).";
 
         return AttendanceCheckResponseDto.builder()
                 .assignmentId(assignmentId)
@@ -665,7 +665,7 @@ public class WorkerJobService {
         ShiftAssignment assignment = getWorkerAssignmentOrThrow(assignmentId, worker);
         if (assignment.getStatus() != AssignmentStatus.CHECKED_IN
                 && !(assignment.getStatus() == AssignmentStatus.COMPLETED && Boolean.TRUE.equals(assignment.getEoConfirmed()))) {
-            throw new BadRequestException("Chỉ có thể check-out cho ca làm việc đang ở trạng thái CHECKED_IN (Trạng thái hiện tại: " + assignment.getStatus() + ")");
+            throw new BadRequestException("Chỉ có thể điểm danh kết ca cho ca làm việc đang ở trạng thái đã vào ca (Trạng thái hiện tại: " + assignment.getStatus() + ")");
         }
         Payment payment = paymentRepository != null
                 ? paymentRepository.findByAssignmentId(assignmentId).orElse(null)
@@ -682,7 +682,7 @@ public class WorkerJobService {
         // 1. Xác thực mã QR Check-out bảo mật động (HMAC-SHA256 Anti-spoofing)
         String qrContent = request != null && request.getQrContent() != null ? request.getQrContent().trim() : "";
         if (qrContent.startsWith("CANI_CHECKIN:")) {
-            throw new BadRequestException("Đây là mã QR Check-in (Vào ca). Vui lòng quét mã QR Check-out để kết thúc ca làm việc!");
+            throw new BadRequestException("Đây là mã QR Điểm danh vào ca. Vui lòng quét mã QR Điểm danh kết ca để kết thúc ca làm việc!");
         }
         if (shift == null || shift.getShiftId() == null) {
             throw new BadRequestException("Thông tin ca làm việc không hợp lệ.");
@@ -690,10 +690,10 @@ public class WorkerJobService {
         validateAndExtractShiftId(qrContent, "CANI_CHECKOUT:", shift.getShiftId());
 
         AttendanceLog attendanceLog = attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)
-                .orElseThrow(() -> new BadRequestException("Bạn chưa check-in vào ca làm việc này nên không thể check-out."));
+                .orElseThrow(() -> new BadRequestException("Bạn chưa điểm danh vào ca làm việc này nên không thể điểm danh kết ca."));
 
         if (attendanceLog.getCheckoutTime() != null) {
-            throw new BadRequestException("Bạn đã check-out hoàn thành ca làm việc này rồi.");
+            throw new BadRequestException("Bạn đã điểm danh kết ca hoàn thành ca làm việc này rồi.");
         }
 
         Instant now = Instant.now();
@@ -747,7 +747,7 @@ public class WorkerJobService {
                 .hoursWorked(hoursWorked)
                 .isOnTime(attendanceLog.getIsOnTime())
                 .proofImageUrl(attendanceLog.getProofImageUrl())
-                .message("Điểm danh Check-out thành công! Cảm ơn bạn đã hoàn thành ca làm việc.")
+                .message("Điểm danh kết ca thành công! Cảm ơn bạn đã hoàn thành ca làm việc.")
                 .build();
     }
 
@@ -816,7 +816,7 @@ public class WorkerJobService {
         Worker worker = getWorkerOrThrow(userId);
 
         if (worker.getKycStatus() != com.cani.entity.enums.KycStatus.APPROVED) {
-            throw new BadRequestException("Tài khoản chưa hoàn tất định danh eKYC. Vui lòng xác thực CCCD trước khi ứng tuyển ca làm việc.");
+            throw new BadRequestException("Tài khoản chưa hoàn tất xác thực danh tính. Vui lòng xác thực CCCD trước khi ứng tuyển ca làm việc.");
         }
 
         Shift shift = shiftRepository.findById(shiftId)
@@ -1064,11 +1064,11 @@ public class WorkerJobService {
         }
 
         if (assignment.getStatus() == AssignmentStatus.CHECKED_IN) {
-            throw new BadRequestException("Bạn đã điểm danh vào ca, không thể hủy nữa. Vui lòng liên hệ bộ phận CSKH để hỗ trợ.");
+            throw new BadRequestException("Bạn đã điểm danh vào ca, không thể hủy nữa. Vui lòng liên hệ Bộ phận Chăm sóc khách hàng để hỗ trợ.");
         }
 
         if (assignment.getStatus() == AssignmentStatus.NO_SHOW) {
-            throw new BadRequestException("Ca làm việc này đã bị ghi nhận vắng mặt (No-show), không thể hủy.");
+            throw new BadRequestException("Ca làm việc này đã bị ghi nhận vắng mặt không báo trước, không thể hủy.");
         }
 
         Shift shift = assignment.getShift();
@@ -1095,7 +1095,7 @@ public class WorkerJobService {
         }
 
         assignment.setStatus(AssignmentStatus.CANCELLED);
-        assignment.setCancellationReason(reason != null && !reason.isBlank() ? reason : "Worker tự hủy ca");
+        assignment.setCancellationReason(reason != null && !reason.isBlank() ? reason : "Nhân sự tự hủy ca");
         assignment.setCancelledBy(worker.getUser() != null ? worker.getUser().getUserId() : userId);
         assignment.setCancelledAt(now);
         assignment.setCancellationType("WORKER_CANCELLED");
@@ -1230,7 +1230,7 @@ public class WorkerJobService {
         ShiftAssignment assignment = getWorkerAssignmentOrThrow(assignmentId, worker);
         if (assignment.getStatus() != AssignmentStatus.CHECKED_IN
                 && assignment.getStatus() != AssignmentStatus.COMPLETED) {
-            throw new BadRequestException("Bạn cần check-in vào ca trước khi nộp ảnh bằng chứng nghiệm thu.");
+            throw new BadRequestException("Bạn cần điểm danh vào ca trước khi nộp ảnh bằng chứng nghiệm thu.");
         }
         AttendanceLog attendanceLog = attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)
                 .orElseThrow(() -> new BadRequestException("Chưa có dữ liệu điểm danh vào ca cho phân công này."));
@@ -1264,7 +1264,7 @@ public class WorkerJobService {
         Worker worker = getWorkerOrThrow(userId);
         ShiftAssignment assignment = getWorkerAssignmentOrThrow(assignmentId, worker);
         if (assignment.getStatus() != AssignmentStatus.CHECKED_IN) {
-            throw new BadRequestException("Bạn phải check-in vào ca trước khi tích chọn đầu việc.");
+            throw new BadRequestException("Bạn phải điểm danh vào ca trước khi tích chọn đầu việc.");
         }
 
         Shift shift = assignment.getShift();
@@ -1469,7 +1469,7 @@ public class WorkerJobService {
             throw new BadRequestException("Chỉ có thể đánh giá Ban tổ chức sau khi đã hoàn thành và kết ca.");
         }
         if (assignment.getStatus() != AssignmentStatus.COMPLETED) {
-            throw new BadRequestException("Chỉ có thể đánh giá Ban tổ chức khi ca làm việc đã hoàn thành (COMPLETED).");
+            throw new BadRequestException("Chỉ có thể đánh giá Ban tổ chức khi ca làm việc đã hoàn thành.");
         }
 
         if (disputeRepository != null && disputeRepository.existsByAssignmentIdAndStatusIn(
@@ -1575,7 +1575,7 @@ public class WorkerJobService {
 
     private Worker getWorkerOrThrow(UUID userId) {
         return workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Worker cho User ID: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Nhân sự cho mã người dùng: " + userId));
     }
 
     private DispatchProposal getWorkerProposalOrThrow(UUID proposalId, Worker worker) {
@@ -1829,7 +1829,7 @@ public class WorkerJobService {
                 ? "🚨 [CỨU TRỢ KHẨN CẤP] Nhân sự nhận ca thành công: " + shift.getJobType()
                 : "Nhân sự nhận ca làm việc: " + shift.getJobType();
         String body = isEmergency
-                ? String.format("Worker %s đã tiếp nhận ca cứu trợ khẩn cấp \"%s\" (%s).",
+                ? String.format("Nhân sự %s đã tiếp nhận ca cứu trợ khẩn cấp \"%s\" (%s).",
                         worker.getFullName(), shift.getJobType(), evName)
                 : worker.getFullName() + " đã tham gia ca \"" + shift.getJobType() + "\" trong sự kiện \"" + evName + "\".";
         sendEoShiftNotification(
@@ -2072,7 +2072,7 @@ public class WorkerJobService {
         }
 
         if (expectedShiftId != null && !scannedShiftId.equalsIgnoreCase(expectedShiftId.toString())) {
-            String actionName = expectedPrefix.contains("CHECKIN") ? "Check-in" : "Check-out";
+            String actionName = expectedPrefix.contains("CHECKIN") ? "Điểm danh vào ca" : "Điểm danh kết ca";
             throw new BadRequestException("Mã QR " + actionName + " này không thuộc ca làm việc hiện tại của bạn!");
         }
         return scannedShiftId;

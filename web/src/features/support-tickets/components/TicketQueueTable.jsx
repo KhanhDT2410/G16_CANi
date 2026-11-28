@@ -43,7 +43,7 @@ export const TicketQueueTable = ({
             <th style={{ minWidth: '110px' }}>Danh Mục</th>
             <th style={{ minWidth: '180px' }}>Tiêu Đề Yêu Cầu</th>
             <th style={{ width: '90px' }}>Trạng Thái</th>
-            <th style={{ width: '105px' }}>Hạn SLA</th>
+            <th style={{ width: '105px' }}>Thời hạn xử lý</th>
             <th style={{ minWidth: '120px' }}>Chuyên Viên</th>
             <th style={{ textAlign: 'left', minWidth: '190px' }}>Thao Tác</th>
           </tr>

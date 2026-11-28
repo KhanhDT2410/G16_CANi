@@ -96,7 +96,7 @@ export const WorkerSkillsSection = ({ skills = [] }) => {
                 Ca hoàn thành: <strong style={{ color: '#0f172a' }}>{completed} ca</strong>
               </span>
               <span>
-                Điểm SP: <strong style={{ color: '#0369a1' }}>{s.totalSp || 0} SP</strong>
+                Điểm kỹ năng: <strong style={{ color: '#0369a1' }}>{s.totalSp || 0} điểm</strong>
               </span>
               <span>
                 Đánh giá:{' '}

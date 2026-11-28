@@ -20,14 +20,14 @@ export const ManualMarkNoShowModal = ({ isOpen, onClose, onSubmit, submitting })
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <form onSubmit={handleSubmit}>
           <div className="modal-header">
-            <h3>Xác Nhận Đánh Dấu No-Show Thủ Công</h3>
+            <h3>Xác Nhận Đánh Dấu Vắng Mặt Không Báo Trước</h3>
             <button type="button" className="modal-close-btn" onClick={onClose}>✕</button>
           </div>
 
           <div className="modal-body">
             <p style={{ fontSize: '0.875rem', color: '#6b7280', margin: 0 }}>
-              Hành động này sẽ cập nhật trạng thái ca sang <b>NO_SHOW</b>, trừ <b>25 điểm uy tín (RS)</b> của nhân sự,
-              tự động khóa tài khoản nếu RS &lt; 20 và kích hoạt điều phối nhân sự thay thế.
+              Hành động này sẽ cập nhật trạng thái ca sang <b>Vắng mặt không báo trước</b>, trừ <b>25 điểm uy tín</b> của nhân sự,
+              tự động khóa tài khoản nếu Điểm uy tín &lt; 20 và kích hoạt điều phối nhân sự thay thế.
             </p>
 
             <div>
@@ -36,7 +36,7 @@ export const ManualMarkNoShowModal = ({ isOpen, onClose, onSubmit, submitting })
               </label>
               <input
                 type="text"
-                placeholder="Nhập UUID của Shift Assignment..."
+                placeholder="Nhập mã phân công ca (UUID)..."
                 value={assignmentId}
                 onChange={(e) => setAssignmentId(e.target.value)}
                 required
@@ -68,7 +68,7 @@ export const ManualMarkNoShowModal = ({ isOpen, onClose, onSubmit, submitting })
               style={{ background: '#dc2626' }}
               disabled={submitting || !assignmentId.trim()}
             >
-              {submitting ? 'Đang xử lý...' : 'Xác Nhận No-Show'}
+              {submitting ? 'Đang xử lý...' : 'Xác Nhận Vắng Mặt'}
             </button>
           </div>
         </form>

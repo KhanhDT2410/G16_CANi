@@ -214,7 +214,7 @@ export default function ShiftQrAndAttendancePanel({
     setSubmittingReview(true);
     try {
       await eoService.rateWorker(reviewData.assignmentId, reviewData);
-      showToast('Đã gửi đánh giá Worker thành công! Điểm uy tín đã được cập nhật.', 'success');
+      showToast('Đã gửi đánh giá Nhân sự thành công! Điểm uy tín đã được cập nhật.', 'success');
       setSelectedForReview(null);
       loadAttendance();
     } catch (e) {
@@ -401,7 +401,7 @@ export default function ShiftQrAndAttendancePanel({
                 transition: 'all 0.2s',
               }}
             >
-              Check-in (Vào ca)
+              Điểm danh vào ca
             </button>
             <button
               type="button"
@@ -419,7 +419,7 @@ export default function ShiftQrAndAttendancePanel({
                 transition: 'all 0.2s',
               }}
             >
-              Check-out (Tan ca)
+              Điểm danh kết ca
             </button>
           </div>
 
@@ -517,7 +517,7 @@ export default function ShiftQrAndAttendancePanel({
               lineHeight: 1.45,
             }}
           >
-            <strong>Bảo mật chống giả mạo:</strong> Mã QR xoay vòng 20 giây và được ký số bảo mật <strong>HMAC-SHA256</strong> từ máy chủ. Ngăn chặn tuyệt đối việc Worker tự sinh mã QR hoặc gian lận điểm danh từ xa.
+            <strong>Bảo mật chống giả mạo:</strong> Mã QR xoay vòng 20 giây và được ký số bảo mật <strong>HMAC-SHA256</strong> từ máy chủ. Ngăn chặn tuyệt đối việc Nhân sự tự sinh mã QR hoặc gian lận điểm danh từ xa.
           </div>
         </div>
 
@@ -547,7 +547,7 @@ export default function ShiftQrAndAttendancePanel({
                 Chưa có nhân sự nào được ghi nhận trong ca làm việc này.
               </p>
               <p style={{ margin: '0.35rem 0 0', color: '#64748b', fontSize: '0.825rem' }}>
-                Khi nhân sự nhận ca và quét mã QR bên trái bằng ứng dụng CANi Mobile, thông tin giờ vào/ra sẽ hiển thị tức thì tại đây.
+                Khi nhân sự nhận ca và quét mã QR bên trái bằng ứng dụng di động CANi, thông tin giờ vào/ra sẽ hiển thị tức thì tại đây.
               </p>
             </div>
           ) : (
@@ -558,7 +558,7 @@ export default function ShiftQrAndAttendancePanel({
                     <th style={{ padding: '10px 14px' }}>Nhân Sự</th>
                     <th style={{ padding: '10px 14px' }}>Trạng Thái</th>
                     <th style={{ padding: '10px 14px' }}>Giờ Vào / Ra</th>
-                    <th style={{ padding: '10px 14px' }}>Checklist</th>
+                    <th style={{ padding: '10px 14px' }}>Đầu việc</th>
                     <th style={{ padding: '10px 14px' }}>Thanh Toán</th>
                     <th style={{ padding: '10px 14px', textAlign: 'right' }}>Thao Tác</th>
                   </tr>
@@ -603,7 +603,7 @@ export default function ShiftQrAndAttendancePanel({
                           )}
                           {!isNoShow && isCheckedIn && (
                             <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 8px', borderRadius: 12, fontWeight: 600, fontSize: '0.75rem' }}>
-                              Đã Check-in {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
+                              Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
                             </span>
                           )}
                           {!isNoShow && isCompleted && (
@@ -743,7 +743,7 @@ export default function ShiftQrAndAttendancePanel({
 
                                 {item.workerConfirmStatus === 'RECEIVED_FULL' && (
                                   <span style={{ background: '#dcfce7', color: '#15803d', padding: '2px 6px', borderRadius: 4, fontWeight: 500, fontSize: '0.78rem' }}>
-                                    Worker nhận đủ
+                                    Nhân sự nhận đủ
                                   </span>
                                 )}
                                 {item.workerConfirmStatus === 'RECEIVED_PARTIAL' && (
@@ -892,7 +892,7 @@ export default function ShiftQrAndAttendancePanel({
                                 }}
                                 title={
                                   !isCheckedIn
-                                    ? 'Nhân sự chưa check-in vào ca'
+                                    ? 'Nhân sự chưa điểm danh vào ca'
                                     : !canVerify
                                       ? 'Chưa hoàn tất các đầu việc bắt buộc hoặc thiếu ảnh minh chứng'
                                       : 'Xác nhận hoàn thành công việc và duyệt công'
@@ -938,7 +938,7 @@ export default function ShiftQrAndAttendancePanel({
 
                             {isNoShow && (
                               <span style={{ color: '#e11d48', fontSize: '0.75rem', fontWeight: 700, alignSelf: 'center' }}>
-                                Đã phạt No-Show
+                                Vắng mặt không báo trước
                               </span>
                             )}
 

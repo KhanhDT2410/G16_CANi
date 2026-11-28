@@ -36,9 +36,9 @@ export const MetricsCards = ({ metrics, onNavigateTab }) => {
           )}
         </div>
         <div className="metric-sub-items">
-          <div className="metric-sub-item"><span className="metric-sub-label">Người lao động</span><span className="metric-sub-val">{users.workerCount?.toLocaleString('vi-VN') || 0}</span></div>
-          <div className="metric-sub-item"><span className="metric-sub-label">Nhà tổ chức sự kiện</span><span className="metric-sub-val">{users.eventOrganizerCount?.toLocaleString('vi-VN') || 0}</span></div>
-          <div className="metric-sub-item"><span className="metric-sub-label">Nhân sự vận hành</span><span className="metric-sub-val">{(users.customerCareCount || 0) + (users.adminCount || 0)}</span></div>
+          <div className="metric-sub-item"><span className="metric-sub-label">Nhân sự</span><span className="metric-sub-val">{users.workerCount?.toLocaleString('vi-VN') || 0}</span></div>
+          <div className="metric-sub-item"><span className="metric-sub-label">Ban tổ chức</span><span className="metric-sub-val">{users.eventOrganizerCount?.toLocaleString('vi-VN') || 0}</span></div>
+          <div className="metric-sub-item"><span className="metric-sub-label">Quản trị &amp; CSKH</span><span className="metric-sub-val">{(users.customerCareCount || 0) + (users.adminCount || 0)}</span></div>
           <div className="metric-sub-item"><span className="metric-sub-label">Tài khoản bị khóa</span><span className="metric-sub-val">{users.lockedUsersCount || 0}</span></div>
         </div>
       </div>

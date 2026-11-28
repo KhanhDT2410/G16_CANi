@@ -77,7 +77,7 @@ const LiveAttendanceModal = ({
     setSubmittingReview(true);
     try {
       await eoService.rateWorker(reviewData.assignmentId, reviewData);
-      showToast('Đã gửi đánh giá Worker thành công! Điểm uy tín đã được cập nhật.', 'success');
+      showToast('Đã gửi đánh giá Nhân sự thành công! Điểm uy tín đã được cập nhật.', 'success');
       setSelectedForReview(null);
       loadAttendance();
     } catch (e) {
@@ -168,7 +168,7 @@ const LiveAttendanceModal = ({
           ) : attendanceList.length === 0 ? (
             <div style={{ padding: '3rem 0', textAlign: 'center', background: '#f8fafc', borderRadius: 8, border: '1px dashed #cbd5e1' }}>
               <p style={{ margin: 0, color: '#64748b', fontSize: '0.95rem' }}>
-                Chưa có Worker nào nhận ca này hoặc ca chưa được kích hoạt Matching.
+                Chưa có Nhân sự nào nhận ca này hoặc ca chưa được kích hoạt Ghép nối tự động.
               </p>
             </div>
           ) : (
@@ -178,7 +178,7 @@ const LiveAttendanceModal = ({
                   <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 600 }}>
                     <th style={{ padding: '10px 14px' }}>Nhân Sự</th>
                     <th style={{ padding: '10px 14px' }}>Trạng Thái Điểm Danh</th>
-                    <th style={{ padding: '10px 14px' }}>Check-in / Check-out</th>
+                    <th style={{ padding: '10px 14px' }}>Vào ca / Kết ca</th>
                     <th style={{ padding: '10px 14px' }}>Tiến Độ Việc</th>
                     <th style={{ padding: '10px 14px' }}>Thanh Toán</th>
                     <th style={{ padding: '10px 14px', textAlign: 'right' }}>Thao Tác Duyệt & Đánh Giá</th>
@@ -217,7 +217,7 @@ const LiveAttendanceModal = ({
                         <td style={{ padding: '12px 14px' }}>
                           {isCheckedIn && (
                             <span style={{ background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: 4, fontWeight: 500, fontSize: '0.78rem' }}>
-                              Đã Check-in {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
+                              Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
                             </span>
                           )}
                           {isCompleted && (
@@ -287,7 +287,7 @@ const LiveAttendanceModal = ({
                                   </button>
                                 )}
                                 {item.workerConfirmStatus === 'RECEIVED_FULL' && (
-                                  <span style={{ color: '#16a34a', fontWeight: 600, fontSize: '0.75rem' }}>Worker đã nhận đủ</span>
+                                  <span style={{ color: '#16a34a', fontWeight: 600, fontSize: '0.75rem' }}>Nhân sự đã nhận đủ</span>
                                 )}
                                 {item.workerConfirmStatus === 'RECEIVED_PARTIAL' && (
                                   <span style={{ color: '#b45309', fontWeight: 600, fontSize: '0.72rem' }}>Nhận thiếu: {item.workerComment || ''}</span>
@@ -299,7 +299,7 @@ const LiveAttendanceModal = ({
                                   <span style={{ color: '#16a34a', fontWeight: 600 }}>Đã thanh toán</span>
                                 )}
                                 {item.paymentStatus === 'DECLARED_PENDING_WORKER' && !item.workerConfirmStatus && (
-                                  <span style={{ color: '#d97706', fontWeight: 500 }}>Chờ worker xác nhận</span>
+                                  <span style={{ color: '#d97706', fontWeight: 500 }}>Chờ nhân sự xác nhận</span>
                                 )}
                                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                                   {workerQrUrl && (
@@ -404,7 +404,7 @@ const LiveAttendanceModal = ({
                                   cursor: 'pointer',
                                   fontWeight: 600,
                                 }}
-                                title="Đánh giá năng lực và thái độ của Worker sau ca làm việc"
+                                title="Đánh giá năng lực và thái độ của Nhân sự sau ca làm việc"
                               >
                                 Đánh giá
                               </button>
@@ -416,9 +416,9 @@ const LiveAttendanceModal = ({
                                   fontStyle: 'italic',
                                   padding: '4px 6px',
                                 }}
-                                title="Chỉ mở đánh giá sau khi Worker đã Check-out hoàn thành ca làm việc"
+                                title="Chỉ mở đánh giá sau khi Nhân sự đã điểm danh kết ca hoàn thành ca làm việc"
                               >
-                                Chờ Check-out
+                                Chờ kết ca
                               </span>
                             )}
                           </div>

@@ -166,7 +166,7 @@ class ShiftChecklistSection extends StatelessWidget {
                     child: Text(
                       isExpired
                           ? 'Ca làm việc đã quá hạn — danh sách đầu việc chỉ ở chế độ xem.'
-                          : 'Chế độ xem trước: Quét QR Check-in khi vào ca để tích chọn & chụp ảnh nghiệm thu.',
+                          : 'Chế độ xem trước: Quét QR vào ca để tích chọn & chụp ảnh nghiệm thu.',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

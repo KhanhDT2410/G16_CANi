@@ -23,7 +23,7 @@ export const SystemConfigHeader = ({
 
   const headerMeta = {
     MATCHING: {
-      title: 'Thuật Toán Ghép Nối & Matching',
+      title: 'Thuật Toán Ghép Ca Tự Động',
       subtitle: 'Quản trị các hệ số trọng số khoảng cách, đánh giá sao, kinh nghiệm và công thức phân bổ đề xuất ca.',
     },
     OPERATION: {
@@ -40,7 +40,7 @@ export const SystemConfigHeader = ({
     },
     ALL: {
       title: 'Tham Số & Quy Tắc Nghiệp Vụ Toàn Sàn',
-      subtitle: 'Quản trị và điều chỉnh thuật toán ghép ca Matching, tỷ lệ hoa hồng, ngưỡng uy tín và các quy tắc vận hành theo thời gian thực.',
+      subtitle: 'Quản trị và điều chỉnh thuật toán ghép ca tự động, tỷ lệ hoa hồng, ngưỡng uy tín và các quy tắc vận hành theo thời gian thực.',
     },
   };
   const currentHeader = headerMeta[selectedCategory] || headerMeta.ALL;
@@ -93,7 +93,7 @@ export const SystemConfigHeader = ({
           <input
             type="text"
             className="sys-config-search-input"
-            placeholder="Tìm kiếm theo tên tham số, key hoặc mô tả quy tắc..."
+            placeholder="Tìm kiếm theo tên tham số, mã hoặc mô tả quy tắc..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
           />

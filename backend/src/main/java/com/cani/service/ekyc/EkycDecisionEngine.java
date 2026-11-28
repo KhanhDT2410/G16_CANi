@@ -63,7 +63,7 @@ public class EkycDecisionEngine {
                     : "VNPT_TECHNICAL_ERROR";
             String reason = providerResult != null && providerResult.getRoutingReason() != null && !providerResult.getRoutingReason().isBlank()
                     ? providerResult.getRoutingReason()
-                    : "Hệ thống xác thực VNPT eKYC đang gặp sự cố kỹ thuật tạm thời. Vui lòng thử lại sau.";
+                    : "Hệ thống xác thực danh tính VNPT đang gặp sự cố kỹ thuật tạm thời. Vui lòng thử lại sau.";
             flags.put("technicalFailure", true);
             flags.put("errorCode", errorCode);
             return DecisionOutcome.builder()
@@ -118,7 +118,7 @@ public class EkycDecisionEngine {
             return DecisionOutcome.builder()
                     .status(EkycVerificationStatus.TECHNICAL_FAILURE)
                     .routingDecision(EkycRoutingDecision.TECHNICAL_FAILURE)
-                    .routingReason("Không nhận được kết quả so khớp khuôn mặt hợp lệ từ VNPT eKYC. Vui lòng thử lại sau.")
+                    .routingReason("Không nhận được kết quả so khớp khuôn mặt hợp lệ từ hệ thống xác thực danh tính VNPT. Vui lòng thử lại sau.")
                     .failureCode(errorCode)
                     .retryable(true)
                     .fraudFlags(flags)
@@ -248,7 +248,7 @@ public class EkycDecisionEngine {
             return DecisionOutcome.builder()
                     .status(EkycVerificationStatus.REJECTED)
                     .routingDecision(EkycRoutingDecision.REJECTED)
-                    .routingReason("Chưa xác nhận được ảnh chân dung trực tiếp (Liveness/PAD). Vui lòng chụp lại ảnh selfie rõ khuôn mặt và nộp lại.")
+                    .routingReason("Chưa xác nhận được ảnh chân dung chụp trực tiếp. Vui lòng chụp lại ảnh chân dung rõ khuôn mặt và nộp lại.")
                     .retryable(false)
                     .fraudFlags(flags)
                     .build();
@@ -279,7 +279,7 @@ public class EkycDecisionEngine {
         return DecisionOutcome.builder()
                 .status(EkycVerificationStatus.APPROVED)
                 .routingDecision(EkycRoutingDecision.AUTO_APPROVED)
-                .routingReason("VNPT eKYC xác thực giấy tờ CCCD và so khớp khuôn mặt thành công.")
+                .routingReason("Hệ thống xác thực danh tính VNPT đã xác thực giấy tờ CCCD và so khớp khuôn mặt thành công.")
                 .retryable(false)
                 .fraudFlags(flags)
                 .build();

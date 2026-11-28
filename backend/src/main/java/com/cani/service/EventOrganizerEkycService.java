@@ -277,7 +277,7 @@ public class EventOrganizerEkycService {
             EoEkycVerification latest = latestOpt.get();
             if (EkycVerificationStatus.PROCESSING.name().equals(latest.getStatus()) && !isProcessingExpired(latest, now)) {
                 throw new AppException(
-                        "Hồ sơ eKYC trước đó đang được xử lý. Vui lòng đợi hoàn tất hoặc thử lại sau ít phút.",
+                        "Hồ sơ xác thực danh tính trước đó đang được xử lý. Vui lòng đợi hoàn tất hoặc thử lại sau ít phút.",
                         HttpStatus.CONFLICT);
             }
             if (EkycVerificationStatus.PENDING_REVIEW.name().equals(latest.getStatus())
@@ -313,7 +313,7 @@ public class EventOrganizerEkycService {
             record.setRetryCount(nextRetry);
             record.setStatus(EkycVerificationStatus.PROCESSING.name());
             record.setRoutingDecision(EkycRoutingDecision.REJECTED.name());
-            record.setRoutingReason("Đang thử lại xác minh hồ sơ với VNPT eKYC...");
+            record.setRoutingReason("Đang thử lại xác thực danh tính...");
             record.setFailureCode(null);
             record.setProvider(ekycProvider.getProviderName());
             record.setProcessingStartedAt(now);
@@ -327,7 +327,7 @@ public class EventOrganizerEkycService {
                     .provider(ekycProvider.getProviderName())
                     .status(EkycVerificationStatus.PROCESSING.name())
                     .routingDecision(EkycRoutingDecision.REJECTED.name())
-                    .routingReason("Đang gửi hồ sơ xác minh tới VNPT eKYC...")
+                    .routingReason("Đang gửi hồ sơ xác thực danh tính...")
                     .retryCount(0)
                     .processingStartedAt(now)
                     .attemptToken(attemptToken)
@@ -552,7 +552,7 @@ public class EventOrganizerEkycService {
                     .eoId(eo.getEoId())
                     .companyName(eo.getCompanyName())
                     .status("NOT_SUBMITTED")
-                    .routingReason("Doanh nghiệp chưa nộp hồ sơ xác thực định danh eKYC")
+                    .routingReason("Doanh nghiệp chưa nộp hồ sơ xác thực danh tính")
                     .build();
         }
         EoEkycVerification latest = latestOpt.get();
@@ -607,7 +607,7 @@ public class EventOrganizerEkycService {
         record.setRoutingDecision(EkycRoutingDecision.TECHNICAL_FAILURE.name());
         record.setFailureCode("PROCESSING_TIMEOUT");
         record.setImageRetentionUntil(imageRetentionService.calculateRetentionDeadline(EkycVerificationStatus.TECHNICAL_FAILURE));
-        record.setRoutingReason("Phiên xác thực VNPT eKYC bị gián đoạn hoặc quá thời gian xử lý. Vui lòng thử lại.");
+        record.setRoutingReason("Phiên xác thực danh tính bị gián đoạn hoặc quá thời gian xử lý. Vui lòng thử lại.");
     }
 
     private boolean isProcessingExpired(EoEkycVerification record, Instant now) {
@@ -852,7 +852,7 @@ public class EventOrganizerEkycService {
     public EoEkycVerificationResultDto updateLegalHold(UUID adminUserId, UUID verificationId, boolean legalHold, String reason) {
         EoEkycVerification record = eoEkycVerificationRepository.findByIdForUpdate(verificationId)
                 .or(() -> eoEkycVerificationRepository.findById(verificationId))
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ eKYC có ID: " + verificationId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ xác thực danh tính có mã: " + verificationId));
         record.setLegalHold(legalHold);
         record = eoEkycVerificationRepository.save(record);
         recordAudit(adminUserId, "EO_EKYC_LEGAL_HOLD_UPDATED", verificationId,

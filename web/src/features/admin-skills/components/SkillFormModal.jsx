@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { DEFAULT_SKILL_CATEGORIES } from '../types/adminSkill.constants';
+import { DEFAULT_SKILL_CATEGORIES, getSkillCategoryLabel } from '../types/adminSkill.constants';
 
 /**
  * Modal thêm / chỉnh sửa kỹ năng
@@ -141,7 +141,7 @@ export const SkillFormModal = ({
               >
                 {availableCategories.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {getSkillCategoryLabel(cat)}
                   </option>
                 ))}
                 <option value="__CUSTOM__">+ Nhập danh mục mới...</option>
@@ -169,7 +169,7 @@ export const SkillFormModal = ({
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
               <div className="skill-form-hint">
-                Hiển thị để định hướng cho EO khi tạo ca và Worker khi khai báo kỹ năng.
+                Hiển thị để định hướng cho Ban tổ chức khi tạo ca và Nhân sự khi khai báo kỹ năng.
               </div>
             </div>
 
@@ -183,7 +183,7 @@ export const SkillFormModal = ({
                 Kích hoạt hiển thị cho toàn hệ thống
               </label>
               <div className="skill-form-hint">
-                Kỹ năng đang hoạt động sẽ xuất hiện trong danh mục chọn khi EO tạo sự kiện và Worker đăng ký hồ sơ.
+                Kỹ năng đang hoạt động sẽ xuất hiện trong danh mục chọn khi Ban tổ chức tạo sự kiện và Nhân sự đăng ký hồ sơ.
               </div>
             </div>
           </div>

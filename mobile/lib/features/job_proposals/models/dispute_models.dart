@@ -167,7 +167,7 @@ class WorkerDisputeItem {
         return 'Chờ tiếp nhận';
       case 'INVESTIGATING':
       case 'IN_REVIEW':
-        return 'CSKH đang điều tra';
+        return 'Chăm sóc khách hàng đang điều tra';
       case 'RESOLVED':
         return 'Đã phân xử';
       case 'UNVERIFIED':
@@ -178,7 +178,7 @@ class WorkerDisputeItem {
       case 'APPEAL_REQUESTED':
       case 'APPEALING':
       case 'UNDER_APPEAL':
-        return 'Đang kháng nghị Admin';
+        return 'Đang kháng nghị Quản trị viên';
       case 'FINAL_RESOLVED':
         return 'Quyết định cuối cùng';
       case 'CLOSED':
@@ -191,7 +191,7 @@ class WorkerDisputeItem {
   String get outcomeLabel {
     switch (outcome) {
       case 'EO_FAULT':
-        return 'Lỗi từ phía BTC';
+        return 'Lỗi từ phía Ban tổ chức';
       case 'WORKER_FAULT':
         return 'Lỗi từ phía Nhân sự';
       case 'PARTIAL':

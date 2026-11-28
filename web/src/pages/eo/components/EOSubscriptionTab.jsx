@@ -375,7 +375,14 @@ export default function EOSubscriptionTab() {
                       </td>
                       <td>
                         <strong className="txn-plan-name">{item.planName}</strong>
-                        <div className="txn-plan-type">{item.planType}</div>
+                        <div className="txn-plan-type">
+                          {{
+                            INVITE_ONLY: 'Gói Mời Trực Tiếp',
+                            MATCHING_PLUS: 'Gói Ghép Ca Tự Động',
+                            ENTERPRISE: 'Gói Doanh Nghiệp',
+                            FREE_TRIAL: 'Gói Dùng Thử',
+                          }[item.planType] || 'Gói Dịch Vụ'}
+                        </div>
                       </td>
                       <td className="txn-amount-cell">
                         {formatCurrency(item.price ?? item.amountPaid ?? 0)} đ
@@ -411,7 +418,11 @@ export default function EOSubscriptionTab() {
                             ? 'Đã dùng hết'
                             : item.status === 'EXPIRED'
                             ? 'Hết hạn'
-                            : item.status}
+                            : item.status === 'PENDING'
+                            ? 'Chờ thanh toán'
+                            : item.status === 'CANCELLED'
+                            ? 'Đã hủy'
+                            : 'Không xác định'}
                         </span>
                       </td>
                     </tr>

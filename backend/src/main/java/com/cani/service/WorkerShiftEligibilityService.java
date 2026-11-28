@@ -208,7 +208,7 @@ public class WorkerShiftEligibilityService {
         }
         if (worker.getKycStatus() != KycStatus.APPROVED) {
             return EligibilityResult.fail("EKYC_REQUIRED",
-                    "Tài khoản chưa hoàn tất định danh eKYC. Vui lòng xác thực CCCD trước khi tham gia ca làm việc.");
+                    "Tài khoản chưa hoàn tất xác thực danh tính. Vui lòng xác thực CCCD trước khi tham gia ca làm việc.");
         }
 
         boolean isAutomaticMatching = channel == MatchingChannel.MATCHING_DISPATCH

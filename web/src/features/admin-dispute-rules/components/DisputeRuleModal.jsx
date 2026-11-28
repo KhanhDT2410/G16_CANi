@@ -100,7 +100,7 @@ export const DisputeRuleModal = ({ rule, onClose, onSave }) => {
                   required
                 >
                   <option value="WORKER">Nhân sự</option>
-                  <option value="EO">Nhà tổ chức</option>
+                  <option value="EO">Ban tổ chức</option>
                   <option value="BOTH">Cả hai bên</option>
                 </select>
               </div>
@@ -112,7 +112,7 @@ export const DisputeRuleModal = ({ rule, onClose, onSave }) => {
                 name="behavior"
                 className="dispute-textarea"
                 rows={2}
-                placeholder="VD: Đi làm trễ >30 phút hoặc không check-in ca..."
+                placeholder="VD: Đi làm trễ >30 phút hoặc không điểm danh vào ca..."
                 value={formData.behavior}
                 onChange={handleChange}
                 required
@@ -147,7 +147,7 @@ export const DisputeRuleModal = ({ rule, onClose, onSave }) => {
                   required
                 >
                   <option value="WORKER_FAULT">Lỗi thuộc về Nhân sự</option>
-                  <option value="EO_FAULT">Lỗi thuộc về Nhà tổ chức</option>
+                  <option value="EO_FAULT">Lỗi thuộc về Ban tổ chức</option>
                   <option value="PARTIAL">Lỗi cả hai phía</option>
                   <option value="UNVERIFIED">Không đủ căn cứ xác minh</option>
                   <option value="UPHOLD">Bác đơn / Giữ nguyên</option>

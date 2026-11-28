@@ -64,10 +64,10 @@ export const SHIFT_STATUS_CONFIG = {
 export const WORKER_ASSIGNMENT_STATUS_CONFIG = {
   PENDING: { label: 'Chờ duyệt', color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
   CONFIRMED: { label: 'Đã xác nhận', color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' },
-  CHECKED_IN: { label: 'Đã điểm danh', color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
+  CHECKED_IN: { label: 'Đã điểm danh vào ca', color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
   COMPLETED: { label: 'Hoàn thành', color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' },
   CANCELLED: { label: 'Đã hủy', color: '#b91c1c', bg: '#fef2f2', border: '#fecaca' },
-  NO_SHOW: { label: 'Vắng mặt', color: '#b91c1c', bg: '#fef2f2', border: '#fecaca' },
+  NO_SHOW: { label: 'Vắng mặt không báo trước', color: '#b91c1c', bg: '#fef2f2', border: '#fecaca' },
 };
 
 export const PAYMENT_STATUS_CONFIG = {

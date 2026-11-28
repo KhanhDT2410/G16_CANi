@@ -64,7 +64,7 @@ class HelpContactCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Trò chuyện trực tiếp với CSKH CANi',
+                          'Trò chuyện trực tiếp với Chăm sóc khách hàng CANi',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,

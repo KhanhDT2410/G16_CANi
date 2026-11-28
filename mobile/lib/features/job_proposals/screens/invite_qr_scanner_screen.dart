@@ -72,7 +72,7 @@ class _InviteQrScannerScreenState extends ConsumerState<InviteQrScannerScreen> {
       setState(() => _isProcessing = true);
       await _showRetryDialog(
         title: 'Sai Loại Mã QR',
-        message: 'Đây là mã QR dùng để điểm danh Check-in/Check-out, không phải mã mời tham gia ca làm việc.',
+        message: 'Đây là mã QR dùng để điểm danh vào ca / kết ca, không phải mã mời tham gia ca làm việc.',
       );
       return;
     }

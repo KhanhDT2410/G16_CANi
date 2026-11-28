@@ -130,7 +130,7 @@ export default function EoReviewsSection() {
       {filteredReviews.length === 0 ? (
         <div style={{ padding: '3rem 1rem', textAlign: 'center', color: '#64748b' }}>
           <p style={{ margin: 0, fontWeight: 700, fontSize: '0.95rem' }}>Chưa có đánh giá nào từ nhân sự</p>
-          <span style={{ fontSize: '0.825rem', color: '#94a3b8' }}>Sau khi nhân sự hoàn thành ca làm và check-out, điểm số và nhận xét sẽ xuất hiện tại đây.</span>
+          <span style={{ fontSize: '0.825rem', color: '#94a3b8' }}>Sau khi nhân sự hoàn thành ca làm và điểm danh kết ca, điểm số và nhận xét sẽ xuất hiện tại đây.</span>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

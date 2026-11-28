@@ -32,7 +32,7 @@ class EkycResultCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
-                    'Chi Tiết Xác Thực eKYC',
+                    'Chi Tiết Xác Thực Danh Tính',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
@@ -89,7 +89,7 @@ class EkycResultCard extends StatelessWidget {
                           Text(
                             item.routingReason.isNotEmpty
                                 ? item.routingReason
-                                : 'Không thể hoàn tất xác minh do lỗi kỹ thuật tạm thời từ cổng VNPT eKYC.',
+                                : 'Không thể hoàn tất xác minh do lỗi kỹ thuật tạm thời từ cổng xác thực danh tính VNPT.',
                             style: const TextStyle(fontSize: 12.5, color: Color(0xFF9A3412), height: 1.4),
                           ),
                         ],
@@ -112,7 +112,7 @@ class EkycResultCard extends StatelessWidget {
                   Expanded(
                     child: _buildMetricTile(
                       'Nhà cung cấp',
-                      item.provider ?? 'VNPT eKYC',
+                      item.provider ?? 'Xác thực danh tính VNPT',
                       const Color(0xFF0077FF),
                     ),
                   ),
@@ -184,11 +184,11 @@ class EkycResultCard extends StatelessWidget {
   }
 
   (Color, String) _resolveBadge() {
-    if (item.isApproved) return (const Color(0xFF10B981), 'APPROVED');
-    if (item.isPendingReview) return (const Color(0xFFD97706), 'PENDING_REVIEW');
-    if (item.isProcessing) return (const Color(0xFF0077FF), item.status);
-    if (item.isTechnicalFailure) return (const Color(0xFFEA580C), 'TECHNICAL_FAILURE');
-    return (const Color(0xFFEF4444), 'REJECTED');
+    if (item.isApproved) return (const Color(0xFF10B981), 'ĐÃ XÁC THỰC');
+    if (item.isPendingReview) return (const Color(0xFFD97706), 'CHỜ XÉT DUYỆT');
+    if (item.isProcessing) return (const Color(0xFF0077FF), 'ĐANG XỬ LÝ');
+    if (item.isTechnicalFailure) return (const Color(0xFFEA580C), 'LỖI KỸ THUẬT');
+    return (const Color(0xFFEF4444), 'CHƯA ĐẠT');
   }
 
   String _resolveVerificationSummaryLabel() {

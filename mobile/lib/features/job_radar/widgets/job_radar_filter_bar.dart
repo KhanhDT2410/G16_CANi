@@ -144,7 +144,7 @@ class JobRadarCompactHeader extends ConsumerWidget {
                             ),
                             Text(
                               !isEkycApproved
-                                  ? 'Chưa eKYC'
+                                  ? 'Chưa xác thực'
                                   : (isReceiving ? 'Đang bật' : 'Tạm tắt'),
                               style: TextStyle(
                                 fontSize: 9.5,
@@ -488,7 +488,7 @@ class JobRadarMapTopOverlay extends ConsumerWidget {
                       ? 'Tải cập nhật thất bại'
                       : (overlaySlice.radarLoadError != null && overlaySlice.radarLoadError!.isNotEmpty
                           ? overlaySlice.radarLoadError!
-                          : 'Không thể tải dữ liệu Radar'),
+                          : 'Không thể tải dữ liệu tìm việc'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

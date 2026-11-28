@@ -172,7 +172,7 @@ export const WageMatrixModal = ({
       <div className="wage-modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="wage-modal-header">
           <h2 className="wage-modal-title">
-            {mode === 'create' ? 'Thêm Cấu Hình Region × JobTier' : 'Chỉnh Sửa Cấu Hình Region × JobTier'}
+            {mode === 'create' ? 'Thêm Cấu Hình Khu vực × Nhóm công việc' : 'Chỉnh Sửa Cấu Hình Khu vực × Nhóm công việc'}
           </h2>
           <button type="button" className="btn-modal-close" onClick={onClose}>✕</button>
         </div>
@@ -197,7 +197,7 @@ export const WageMatrixModal = ({
             </div>
 
             <div className="modal-field">
-              <label>Nhóm Công Việc (Job Tier) <span className="req">*</span></label>
+              <label>Nhóm Công Việc <span className="req">*</span></label>
               <select
                 name="jobTier"
                 value={formData.jobTier}
@@ -229,7 +229,7 @@ export const WageMatrixModal = ({
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
-                placeholder="VD: Lễ tân, check-in, phục vụ bàn..."
+                placeholder="VD: Lễ tân, điểm danh vào ca, phục vụ bàn..."
               />
             </div>
 

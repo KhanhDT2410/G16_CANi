@@ -3,7 +3,7 @@ const FILTER_LABELS = {
   MINE: 'Được Giao Cho Tôi',
   OPEN: 'Chờ Tiếp Nhận',
   IN_PROGRESS: 'Đang Xử Lý',
-  SLA_RISK: 'Sắp Quá Hạn SLA',
+  SLA_RISK: 'Sắp Quá Hạn Xử Lý',
   CHAT: 'Tin Nhắn Trực Tiếp',
 };
 

@@ -118,8 +118,8 @@ export default function ShiftArrivalTimeField({
       ) : (
         <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.25rem' }}>
           {offsetInfo.diffMins > 0 && offsetInfo.previewTime
-            ? `Nhân sự được yêu cầu có mặt từ ${offsetInfo.previewTime} (trước giờ vào ca ${offsetInfo.diffMins} phút) — cổng check-in mở từ mốc này.`
-            : 'Mặc định trùng giờ bắt đầu ca (check-in đúng giờ vào ca). Chọn mốc trước 15–30 phút nếu cần briefing trước giờ chạy.'}
+            ? `Nhân sự được yêu cầu có mặt từ ${offsetInfo.previewTime} (trước giờ vào ca ${offsetInfo.diffMins} phút) — cổng điểm danh vào ca mở từ mốc này.`
+            : 'Mặc định trùng giờ bắt đầu ca (điểm danh vào ca đúng giờ). Chọn mốc trước 15–30 phút nếu cần họp phổ biến đầu ca trước giờ chạy.'}
         </div>
       )}
     </div>

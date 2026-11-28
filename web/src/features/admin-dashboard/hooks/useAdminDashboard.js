@@ -97,7 +97,7 @@ export const useAdminDashboard = () => {
         setMetrics(metricsData);
         setActivities(enrichedActivities);
         if (isRefresh) {
-          showToast('Đã làm mới dữ liệu Bảng điều khiển từ Backend!', 'success');
+          showToast('Đã làm mới dữ liệu Bảng điều khiển!', 'success');
         }
       } else {
         throw new Error('Không nhận được dữ liệu hợp lệ từ máy chủ');

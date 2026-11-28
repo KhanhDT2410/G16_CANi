@@ -55,8 +55,8 @@ export const LiveChatInboxTable = ({
         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
           {[
             { id: 'ALL', label: 'Tất Cả', count: counts.all },
-            { id: 'EVENT_ORGANIZER', label: 'Nhà Tổ Chức', count: counts.eo },
-            { id: 'WORKER', label: 'Nhân Viên', count: counts.worker },
+            { id: 'EVENT_ORGANIZER', label: 'Ban Tổ Chức', count: counts.eo },
+            { id: 'WORKER', label: 'Nhân Sự', count: counts.worker },
             { id: 'UNREAD', label: 'Chưa Đọc', count: counts.unread },
           ].map((tab) => (
             <button
@@ -139,7 +139,7 @@ export const LiveChatInboxTable = ({
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {isEO ? 'Nhà tổ chức' : 'Người lao động'}
+                        {isEO ? 'Ban tổ chức' : 'Nhân sự'}
                       </span>
                     </td>
 

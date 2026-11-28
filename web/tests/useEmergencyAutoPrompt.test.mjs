@@ -134,7 +134,7 @@ describe('Emergency Dispatch Notification Sync & Bell (Ticket EO-011)', () => {
     assert.equal(isEmergencyNotification(normalNotif), false);
 
     // Cấu hình hiển thị chuẩn
-    assert.equal(NOTIFICATION_TYPE_CONFIG.EMERGENCY.label, 'Cứu trợ khẩn cấp');
+    assert.equal(NOTIFICATION_TYPE_CONFIG.EMERGENCY.label, 'Điều phối khẩn cấp');
     assert.equal(NOTIFICATION_TYPE_CONFIG.EMERGENCY.icon, '🚨');
   });
 });

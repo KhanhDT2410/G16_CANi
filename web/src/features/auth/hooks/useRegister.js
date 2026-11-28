@@ -262,7 +262,7 @@ export const useRegister = () => {
       });
 
       setSuccessMessage(
-        'Đăng ký tài khoản thành công! Lưu ý: Bạn cần hoàn tất định danh eKYC sau khi đăng nhập để tạo sự kiện và tuyển dụng nhân sự.'
+        'Đăng ký tài khoản thành công! Lưu ý: Bạn cần hoàn tất xác thực danh tính sau khi đăng nhập để tạo sự kiện và tuyển dụng nhân sự.'
       );
       setTimeout(() => {
         navigate('/login');

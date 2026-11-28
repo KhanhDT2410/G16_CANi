@@ -8,7 +8,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 const ASSIGNMENT_STATUS_MAP = {
   COMPLETED: 'Đã hoàn thành',
-  CHECKED_IN: 'Đã điểm danh',
+  CHECKED_IN: 'Đã điểm danh vào ca',
   CONFIRMED: 'Đã xác nhận',
   APPLIED: 'Đã ứng tuyển',
   ASSIGNED: 'Đã phân công',
@@ -17,7 +17,7 @@ const ASSIGNMENT_STATUS_MAP = {
 const TYPE_DESCRIPTIONS = {
   [DISPUTE_TYPES.PAYMENT]: 'Thiếu tiền công, chậm thanh toán hoặc sai lệch số tiền thỏa thuận.',
   [DISPUTE_TYPES.WORK_QUALITY]: 'Chất lượng thực hiện nhiệm vụ không đúng thỏa thuận hoặc bàn giao thiếu.',
-  [DISPUTE_TYPES.ATTENDANCE]: 'Tranh chấp giờ điểm danh vào/ra ca, đi trễ hoặc vắng mặt.',
+  [DISPUTE_TYPES.ATTENDANCE]: 'Tranh chấp giờ điểm danh vào ca/kết ca, đi trễ hoặc vắng mặt.',
   [DISPUTE_TYPES.CONDUCT]: 'Thái độ làm việc, ứng xử thiếu chuyên nghiệp hoặc vi phạm nội quy.',
   [DISPUTE_TYPES.OTHER]: 'Các vấn đề phát sinh khác cần CSKH hỗ trợ làm rõ.',
 };

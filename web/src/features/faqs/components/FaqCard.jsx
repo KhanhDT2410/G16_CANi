@@ -71,7 +71,7 @@ export const FaqCard = ({ faq, onEdit, onPublish, onArchive, isActionLoading }) 
               className="faq-btn-publish"
               onClick={() => onPublish(faq.id)}
               disabled={isActionLoading}
-              title="Xuất bản lên Help Center"
+              title="Xuất bản lên Trung tâm trợ giúp"
             >
               Xuất bản
             </button>

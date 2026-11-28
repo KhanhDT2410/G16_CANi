@@ -41,13 +41,13 @@ export const FAQ_TARGET_ROLE_CONFIG = {
     badgeClass: 'faq-role-badge-all',
   },
   WORKER: {
-    label: 'Người tìm việc',
+    label: 'Nhân sự',
     shortLabel: 'Nhân sự',
     badgeClass: 'faq-role-badge-worker',
   },
   EVENT_ORGANIZER: {
-    label: 'Nhà tổ chức sự kiện',
-    shortLabel: 'Nhà tổ chức',
+    label: 'Ban tổ chức sự kiện',
+    shortLabel: 'Ban tổ chức',
     badgeClass: 'faq-role-badge-eo',
   },
 };

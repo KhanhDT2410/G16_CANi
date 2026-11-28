@@ -168,7 +168,7 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
             {assignment && (
               <div style={{ background: '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem', border: '1px solid #e2e8f0', fontSize: '0.85rem' }}>
                 <div><strong>Mã phân công:</strong> {assignment.assignmentId}</div>
-                <div><strong>Nhân sự liên quan:</strong> {assignment.workerName || 'Worker'} • <strong>Vị trí:</strong> {assignment.jobType || 'N/A'}</div>
+                <div><strong>Nhân sự liên quan:</strong> {assignment.workerName || 'Nhân sự'} • <strong>Vị trí:</strong> {assignment.jobType || 'Chưa rõ'}</div>
               </div>
             )}
 
@@ -222,7 +222,7 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
                 placeholder="Dán link ảnh bằng chứng, mã giao dịch, ảnh chụp tin nhắn..."
               />
               <span className="eo-field-helper">
-                Bằng chứng xác thực giúp Customer Care đưa ra phán quyết công bằng và nhanh chóng hơn.
+                Bằng chứng xác thực giúp Bộ phận CSKH đưa ra phán quyết công bằng và nhanh chóng hơn.
               </span>
             </div>
 
@@ -274,24 +274,27 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
                           color: d.status === 'RESOLVED' ? '#15803d' : d.status === 'SUBMITTED' ? '#b91c1c' : '#b45309',
                         }}
                       >
-                        {d.status === 'SUBMITTED'
-                          ? 'Đã gửi (Chờ xử lý)'
-                          : d.status === 'IN_REVIEW'
-                            ? 'Đang điều tra'
-                            : d.status === 'RESOLVED'
-                              ? 'Đã giải quyết'
-                              : d.status}
+                        {{
+                          SUBMITTED: 'Đã gửi (Chờ xử lý)',
+                          OPEN: 'Mới mở',
+                          INVESTIGATING: 'Đang điều tra',
+                          IN_REVIEW: 'Đang điều tra',
+                          ESCALATED: 'Đã chuyển cấp cao',
+                          RESOLVED: 'Đã giải quyết',
+                          FINAL_RESOLVED: 'Đã chốt phán quyết',
+                          CLOSED: 'Đã đóng',
+                        }[d.status] || 'Đang xử lý'}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: '#64748b', margin: '4px 0' }}>
-                      Phân loại: <strong>{d.type}</strong> • Ngày gửi: {formatDate(d.createdAt)}
+                      Phân loại: <strong>{DISPUTE_TYPES.find((t) => t.value === d.type)?.label || 'Tranh chấp khác'}</strong> • Ngày gửi: {formatDate(d.createdAt)}
                     </div>
                     <p style={{ fontSize: '0.85rem', color: '#334155', margin: '6px 0', lineHeight: 1.4 }}>
                       {d.description}
                     </p>
                     {d.resolution && (
                       <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '6px 10px', borderRadius: 6, fontSize: '0.8rem', color: '#166534', marginTop: 6 }}>
-                        <strong>Phán quyết CC:</strong> {d.resolution}
+                        <strong>Phán quyết CSKH:</strong> {d.resolution}
                       </div>
                     )}
                   </div>

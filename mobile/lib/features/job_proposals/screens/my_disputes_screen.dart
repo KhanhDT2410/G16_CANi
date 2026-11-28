@@ -146,7 +146,7 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
       ref.invalidate(assignmentsListProvider);
       CaniSnackBar.show(
         context,
-        message: 'Đã gửi khiếu nại thành công! CSKH sẽ phản hồi trong thời gian sớm nhất.',
+        message: 'Đã gửi khiếu nại thành công! Chăm sóc khách hàng sẽ phản hồi trong thời gian sớm nhất.',
         tone: CaniNoticeTone.success,
       );
     }
@@ -474,7 +474,7 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Nếu phát sinh vấn đề về thù lao, giờ công hoặc ứng xử trong ca làm việc, bạn có thể gửi khiếu nại kèm bằng chứng trong vòng 14 ngày để CSKH hỗ trợ phân xử.',
+          'Nếu phát sinh vấn đề về thù lao, giờ công hoặc ứng xử trong ca làm việc, bạn có thể gửi khiếu nại kèm bằng chứng trong vòng 14 ngày để Chăm sóc khách hàng hỗ trợ phân xử.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 13, color: cani.textMuted, height: 1.45),
         ),

@@ -3,8 +3,8 @@ import React from 'react';
 const formatRole = (role) => {
   if (!role) return '—';
   const upper = String(role).toUpperCase();
-  if (upper === 'EVENT_ORGANIZER' || upper === 'EO') return 'Nhà tổ chức';
-  if (upper === 'WORKER') return 'Người lao động';
+  if (upper === 'EVENT_ORGANIZER' || upper === 'EO') return 'Ban tổ chức';
+  if (upper === 'WORKER') return 'Nhân sự';
   return role;
 };
 
@@ -29,14 +29,14 @@ const AdminReviewDetailModal = ({ review, onClose, onOpenModerate, onUnhide, onU
             <div className="admin-review-alert admin-review-alert-danger">
               <strong>ĐÁNH GIÁ ĐÃ BỊ ẨN</strong>
               <p>Lý do: {review.hiddenReason || 'Không ghi rõ'}</p>
-              <small>Người duyệt: {review.hiddenByAdminName || 'Admin'} | Lúc: {new Date(review.hiddenAt).toLocaleString('vi-VN')}</small>
+              <small>Người duyệt: {review.hiddenByAdminName || 'Quản trị viên'} | Lúc: {new Date(review.hiddenAt).toLocaleString('vi-VN')}</small>
             </div>
           )}
 
           {review.isFlagged && (
             <div className="admin-review-alert admin-review-alert-warning">
               <strong>ĐÁNH GIÁ ĐANG BỊ GẮN CỜ</strong>
-              <p>Cảnh báo: {review.flagReason || 'Nghi vấn sai lệch / spam'}</p>
+              <p>Cảnh báo: {review.flagReason || 'Nghi vấn sai lệch / đánh giá rác'}</p>
             </div>
           )}
 
@@ -53,7 +53,7 @@ const AdminReviewDetailModal = ({ review, onClose, onOpenModerate, onUnhide, onU
             <div className="admin-review-info-item">
               <span className="info-label">Người đánh giá:</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                <span className="info-value">{review.reviewerName || 'N/A'}</span>
+                <span className="info-value">{review.reviewerName || 'Chưa có'}</span>
                 <span className={`role-badge role-${review.reviewerRole?.toLowerCase()}`}>
                   {formatRole(review.reviewerRole)}
                 </span>
@@ -62,7 +62,7 @@ const AdminReviewDetailModal = ({ review, onClose, onOpenModerate, onUnhide, onU
             <div className="admin-review-info-item">
               <span className="info-label">Người nhận:</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                <span className="info-value">{review.revieweeName || 'N/A'}</span>
+                <span className="info-value">{review.revieweeName || 'Chưa có'}</span>
                 <span className={`role-badge role-${review.revieweeRole?.toLowerCase()}`}>
                   {formatRole(review.revieweeRole)}
                 </span>

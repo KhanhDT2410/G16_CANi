@@ -173,7 +173,7 @@ class _CustomerCareChatScreenState
                           ),
                           SizedBox(height: 6),
                           Text(
-                            'Đội ngũ CSKH CANi luôn sẵn sàng hỗ trợ bạn.',
+                            'Đội ngũ Chăm sóc khách hàng CANi luôn sẵn sàng hỗ trợ bạn.',
                             style: TextStyle(
                               fontSize: 12,
                               color: Color(0xFF64748B),
@@ -224,7 +224,7 @@ class _CustomerCareChatScreenState
                         Text(
                           friendlyMessage.isNotEmpty
                               ? friendlyMessage
-                              : 'Đã xảy ra lỗi khi kết nối với CSKH.',
+                              : 'Đã xảy ra lỗi khi kết nối với Chăm sóc khách hàng.',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 13,

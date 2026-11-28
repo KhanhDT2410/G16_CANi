@@ -8,22 +8,22 @@ const DEFAULT_FALLBACK_FAQS = [
   {
     id: 'fb-1',
     category: 'ACCOUNT',
-    question: 'Quy trình xác thực định danh (eKYC) trên ứng dụng CANi diễn ra như thế nào?',
-    answer: 'Người lao động cần chụp rõ nét hai mặt Căn cước công dân (CCCD) gắn chip và một ảnh chân dung selfie khớp khuôn mặt. Hệ thống VNPT eKYC tích hợp của CANi sẽ tự động trích xuất thông tin OCR và đối soát sinh trắc học để kích hoạt tài khoản trong vòng 1-3 phút.',
-    summary: 'Hướng dẫn chụp ảnh CCCD gắn chip và quét khuôn mặt eKYC.',
+    question: 'Quy trình xác thực danh tính trên ứng dụng CANi diễn ra như thế nào?',
+    answer: 'Nhân sự cần chụp rõ nét hai mặt Căn cước công dân (CCCD) gắn chip và một ảnh chân dung tự chụp khớp khuôn mặt. Hệ thống xác thực danh tính tích hợp của CANi sẽ tự động trích xuất thông tin và đối soát sinh trắc học để kích hoạt tài khoản trong vòng 1-3 phút.',
+    summary: 'Hướng dẫn chụp ảnh CCCD gắn chip và quét khuôn mặt xác thực danh tính.',
   },
   {
     id: 'fb-2',
     category: 'SHIFT',
-    question: 'Quy trình quét mã QR Check-in và Check-out tại sự kiện được thực hiện ra sao?',
-    answer: 'Trước giờ bắt đầu ca làm 15-30 phút, người lao động có mặt tại địa điểm tổ chức, mở ứng dụng CANi và quét mã QR do Quản lý sự kiện hiển thị. Khi kết thúc ca, người lao động quét mã QR Check-out lần 2 để chốt giờ làm thực tế.',
+    question: 'Quy trình quét mã QR Điểm danh vào ca và Điểm danh kết ca tại sự kiện được thực hiện ra sao?',
+    answer: 'Trước giờ bắt đầu ca làm 15-30 phút, nhân sự có mặt tại địa điểm tổ chức, mở ứng dụng CANi và quét mã QR do Quản lý sự kiện hiển thị. Khi kết thúc ca, nhân sự quét mã QR Điểm danh kết ca lần 2 để chốt giờ làm thực tế.',
     summary: 'Cách quét mã QR điểm danh đầu ca và chốt ca làm việc thực tế.',
   },
   {
     id: 'fb-3',
     category: 'PAYMENT',
-    question: 'Phương thức thanh toán thù lao trực tiếp (Non-Escrow) trên CANi vận hành như thế nào?',
-    answer: 'Sau khi ca làm việc kết thúc và hoàn tất Check-out, Nhà tổ chức sự kiện (EO) có thời hạn 48 giờ để thực hiện chuyển khoản thù lao trực tiếp vào số tài khoản ngân hàng của người lao động và đính kèm ủy nhiệm chi.',
+    question: 'Phương thức thanh toán thù lao trực tiếp (không giữ cọc) trên CANi vận hành như thế nào?',
+    answer: 'Sau khi ca làm việc kết thúc và hoàn tất Điểm danh kết ca, Ban tổ chức có thời hạn 48 giờ để thực hiện chuyển khoản thù lao trực tiếp vào số tài khoản ngân hàng của nhân sự và đính kèm ủy nhiệm chi.',
     summary: 'Quy định đối soát và chuyển khoản thù lao trong vòng 48 giờ.',
   },
   {
@@ -87,7 +87,7 @@ export const SupportChatFaqModal = ({ isOpen, onClose, onSelectFaq }) => {
       <div className="support-faq-modal-panel animate-scale-in" onClick={(e) => e.stopPropagation()}>
         <div className="support-faq-modal-header">
           <div className="support-faq-modal-title">
-            <span>Câu hỏi thường gặp (FAQ)</span>
+            <span>Câu hỏi thường gặp</span>
           </div>
           <button type="button" className="support-faq-modal-close" onClick={onClose} aria-label="Đóng">
             ✕

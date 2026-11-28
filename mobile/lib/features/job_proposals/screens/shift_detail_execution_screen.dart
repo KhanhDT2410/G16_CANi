@@ -256,7 +256,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
         context,
         message: _isExpired
             ? 'Ca làm việc đã quá hạn — danh sách đầu việc chỉ ở chế độ xem.'
-            : 'Vào ca (quét QR check-in) để bắt đầu tích chọn đầu việc!',
+            : 'Vào ca (quét QR vào ca) để bắt đầu tích chọn đầu việc!',
         tone: CaniNoticeTone.warning,
       );
       return;
@@ -364,7 +364,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
         context,
         message: _isExpired
             ? 'Ca làm việc đã quá hạn — không thể chụp ảnh nghiệm thu.'
-            : 'Vào ca (quét QR check-in) để chụp ảnh nghiệm thu đầu việc!',
+            : 'Vào ca (quét QR vào ca) để chụp ảnh nghiệm thu đầu việc!',
         tone: CaniNoticeTone.warning,
       );
       return;
@@ -447,7 +447,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
           if (mounted) {
             CaniSnackBar.show(
               context,
-              message: 'Đã gửi ảnh minh chứng. Đã hoàn tất mọi đầu việc, đang chờ BTC duyệt công.',
+              message: 'Đã gửi ảnh minh chứng. Đã hoàn tất mọi đầu việc, đang chờ Ban tổ chức duyệt công.',
               tone: CaniNoticeTone.success,
             );
           }
@@ -634,7 +634,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
         context,
         message: missingPhotoTasks.isNotEmpty
             ? 'Còn ${missingPhotoTasks.length} đầu việc yêu cầu chụp ảnh nghiệm thu tại chỗ!'
-            : 'Hãy hoàn thành ${incompleteTasks.length} đầu việc còn lại trước khi gửi BTC duyệt công!',
+            : 'Hãy hoàn thành ${incompleteTasks.length} đầu việc còn lại trước khi gửi Ban tổ chức duyệt công!',
         tone: CaniNoticeTone.warning,
       );
       return;
@@ -747,11 +747,11 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   title: const Text('Quy trình vận hành ca làm', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   content: const Text(
-                    '1. Có mặt tại địa điểm và quét QR Check-in để vào ca.\n'
-                    '2. Hoàn thành Checklist đầu việc & chụp ảnh nghiệm thu ca làm.\n'
+                    '1. Có mặt tại địa điểm và quét QR điểm danh vào ca.\n'
+                    '2. Hoàn thành danh sách đầu việc & chụp ảnh nghiệm thu ca làm.\n'
                     '3. Chờ Ban tổ chức kiểm tra & duyệt công hoàn thành.\n'
                     '4. Ban tổ chức thanh toán thù lao → Bạn kiểm tra & xác nhận đã nhận đủ tiền.\n'
-                    '5. Quét mã QR Check-out để kết thúc ca.\n'
+                    '5. Quét mã QR điểm danh kết ca để kết thúc ca.\n'
                     '6. Gửi đánh giá Ban tổ chức sau khi kết ca.',
                     style: TextStyle(height: 1.55, fontSize: 13),
                   ),
@@ -845,7 +845,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
                                         : (isCompleted
                                             ? 'Đã hoàn thành ca'
                                             : (isCheckedIn && _isWorkReadyForEoConfirm && !_assignment.eoConfirmed
-                                                ? 'Đang chờ BTC duyệt công'
+                                                ? 'Đang chờ Ban tổ chức duyệt công'
                                                 : (isOverdueCheckout
                                                     ? 'Quá giờ · Chờ kết ca'
                                                     : (isCheckedIn ? 'Đang trong ca làm việc' : 'Đã xác nhận nhận ca')))),
@@ -966,7 +966,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
                                   const SizedBox(width: 5),
                                   Flexible(
                                     child: Text(
-                                      '${_assignment.eoName ?? "Ban tổ chức"} · Xem hồ sơ BTC',
+                                      '${_assignment.eoName ?? "Ban tổ chức"} · Xem hồ sơ Ban tổ chức',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -1087,20 +1087,20 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
                           ),
                           child: Text(
                             _isExpired
-                                ? 'Đã qua thời gian kết thúc ca mà chưa có Check-in. Bạn vẫn có thể xem thông tin ca, checklist hoặc gửi khiếu nại nếu có vấn đề.'
+                                ? 'Đã qua thời gian kết thúc ca mà chưa điểm danh vào ca. Bạn vẫn có thể xem thông tin ca, danh sách đầu việc hoặc gửi khiếu nại nếu có vấn đề.'
                                 : (isCompleted
                                     ? (isReviewed
                                         ? 'Cảm ơn bạn đã hoàn thành ca và gửi đánh giá Ban tổ chức.'
-                                        : 'Bạn đã Check-out thành công. Hãy gửi đánh giá Ban tổ chức bên dưới!')
+                                        : 'Bạn đã điểm danh kết ca thành công. Hãy gửi đánh giá Ban tổ chức bên dưới!')
                                     : (isCheckedIn
                                         ? (!_isWorkReadyForEoConfirm
-                                            ? 'Bước 2: Hoàn tất checklist và chụp ảnh nghiệm thu để Ban tổ chức duyệt công.'
+                                            ? 'Bước 2: Hoàn tất danh sách đầu việc và chụp ảnh nghiệm thu để Ban tổ chức duyệt công.'
                                             : (!_assignment.eoConfirmed
-                                                ? 'Đang chờ BTC duyệt công — Bạn đã hoàn tất đầu việc và minh chứng.'
+                                                ? 'Đang chờ Ban tổ chức duyệt công — Bạn đã hoàn tất đầu việc và minh chứng.'
                                                 : (!_isPaymentConfirmed
                                                     ? 'Bước 4: Ban tổ chức đã duyệt công. Chuyển sang trang Thanh toán thù lao để đối soát 2 bên.'
-                                                    : 'Bước 5: Đã xác nhận thanh toán! Quét QR Check-out để hoàn tất và chuyển sang Đánh giá.')))
-                                        : 'Bước 1: Quét mã QR Check-in khi có mặt tại địa điểm sự kiện.')),
+                                                    : 'Bước 5: Đã xác nhận thanh toán! Quét QR kết ca để hoàn tất và chuyển sang Đánh giá.')))
+                                        : 'Bước 1: Quét mã QR vào ca khi có mặt tại địa điểm sự kiện.')),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1259,7 +1259,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
                                 Text(
                                   _isPaymentConfirmed
                                       ? 'Hai bên đã đối soát xong (${formatVndCurrency(_assignment.declaredAmount > 0 ? _assignment.declaredAmount : _assignment.totalPay)}).'
-                                      : 'Mở trang thanh toán để kiểm tra bằng chứng và xác nhận với BTC.',
+                                      : 'Mở trang thanh toán để kiểm tra bằng chứng và xác nhận với Ban tổ chức.',
                                   style: TextStyle(fontSize: 11.8, color: cani.textMuted, height: 1.35),
                                 ),
                               ],
@@ -1290,7 +1290,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
                         Expanded(
                           child: _buildQuickAction(
                             icon: Icons.chat_bubble_outline_rounded,
-                            label: 'Chat với BTC',
+                            label: 'Chat với ban tổ chức',
                             onTap: _openChatSheet,
                           ),
                         ),
@@ -1368,11 +1368,11 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
         final gateTime = '${gate.hour.toString().padLeft(2, '0')}:${gate.minute.toString().padLeft(2, '0')}';
         solidColor = const Color(0xFF64748B);
         iconData = Icons.lock_clock_rounded;
-        label = 'CHƯA ĐẾN GIỜ CHECK-IN (MỞ LÚC $gateTime)';
+        label = 'CHƯA ĐẾN GIỜ VÀO CA (MỞ LÚC $gateTime)';
       } else {
         useBrandGradient = true;
         iconData = Icons.qr_code_scanner_rounded;
-        label = 'QUÉT QR CHECK-IN (VÀO CA)';
+        label = 'QUÉT QR VÀO CA';
       }
     } else if (!_isWorkReadyForEoConfirm) {
       useBrandGradient = true;
@@ -1389,7 +1389,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
     } else {
       useBrandGradient = true;
       iconData = Icons.qr_code_scanner_rounded;
-      label = 'QUÉT QR CHECK-OUT (BƯỚC 5)';
+      label = 'QUÉT QR KẾT CA (BƯỚC 5)';
     }
 
     return Container(

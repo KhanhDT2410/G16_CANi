@@ -221,7 +221,7 @@ const ShiftSkillSelector = ({
       {typeof onPerformedSkillChange === 'function' && (
         <div style={{ marginBottom: '0.9rem' }}>
           <label style={{ display: 'block', fontWeight: 600, fontSize: '0.82rem', color: '#1e293b', marginBottom: '0.3rem' }}>
-            Kỹ năng thực hiện chính (cộng +20 SP kinh nghiệm khi hoàn thành)
+            Kỹ năng thực hiện chính (cộng +20 Điểm kỹ năng kinh nghiệm khi hoàn thành)
           </label>
           <select
             className="eo-form-input"

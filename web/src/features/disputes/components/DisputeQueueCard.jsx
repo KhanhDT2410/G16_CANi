@@ -13,7 +13,7 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect }) => {
   const typeLabel = DISPUTE_TYPE_LABELS[item.type] || item.type;
   const slaText = item.slaDeadline
     ? new Date(item.slaDeadline).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
-    : 'N/A';
+    : 'Chưa xác định';
   const msgTime = item.lastMessageAt
     ? new Date(item.lastMessageAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     : null;
@@ -40,12 +40,12 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect }) => {
         <div className="item-card-unread-row">
           {item.workerUnreadCount > 0 && (
             <span className="unread-sender-pill worker" title={`Nhân sự ${item.workerName || ''} đã gửi tin nhắn`}>
-              Nhân sự: {item.workerName ? item.workerName : 'Worker'} ({item.workerUnreadCount} tin mới)
+              Nhân sự: {item.workerName ? item.workerName : 'Nhân sự'} ({item.workerUnreadCount} tin mới)
             </span>
           )}
           {item.eoUnreadCount > 0 && (
-            <span className="unread-sender-pill eo" title={`Nhà tổ chức ${item.eoName || ''} đã gửi tin nhắn`}>
-              Nhà tổ chức: {item.eoName ? item.eoName : 'EO'} ({item.eoUnreadCount} tin mới)
+            <span className="unread-sender-pill eo" title={`Ban tổ chức ${item.eoName || ''} đã gửi tin nhắn`}>
+              Ban tổ chức: {item.eoName ? item.eoName : 'Ban tổ chức'} ({item.eoUnreadCount} tin mới)
             </span>
           )}
           {!item.workerUnreadCount && !item.eoUnreadCount && item.unreadCount > 0 && (
@@ -65,7 +65,7 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect }) => {
           </span>
         ) : (
           <span className={`item-card-sla ${item.slaAtRisk ? 'at-risk' : ''}`}>
-            Hạn SLA: {slaText}
+            Thời hạn xử lý: {slaText}
           </span>
         )}
       </div>

@@ -74,10 +74,10 @@ export const FaqRichTextEditor = ({ value, onChange, placeholder, disabled }) =>
           defaultValue="p"
           disabled={disabled}
         >
-          <option value="p">Paragraph</option>
-          <option value="h2">Heading 2</option>
-          <option value="h3">Heading 3</option>
-          <option value="h4">Heading 4</option>
+          <option value="p">Đoạn văn</option>
+          <option value="h2">Tiêu đề 2</option>
+          <option value="h3">Tiêu đề 3</option>
+          <option value="h4">Tiêu đề 4</option>
         </select>
 
         <span className="faq-toolbar-divider" />
@@ -89,10 +89,10 @@ export const FaqRichTextEditor = ({ value, onChange, placeholder, disabled }) =>
           <em>I</em>
         </button>
         <button type="button" title="Chèn liên kết" onClick={handleInsertLink} disabled={disabled}>
-          Link
+          Liên kết
         </button>
         <button type="button" title="Danh sách gạch đầu dòng" onClick={() => exec('insertUnorderedList')} disabled={disabled}>
-          List
+          Danh sách
         </button>
         <button type="button" title="Danh sách đánh số" onClick={() => exec('insertOrderedList')} disabled={disabled}>
           1.
@@ -101,7 +101,7 @@ export const FaqRichTextEditor = ({ value, onChange, placeholder, disabled }) =>
           Bảng
         </button>
         <button type="button" title="Trích dẫn" onClick={handleBlockquote} disabled={disabled}>
-          Quote
+          Trích dẫn
         </button>
         <button type="button" title="Chèn ảnh" onClick={handleInsertImage} disabled={disabled}>
           Ảnh
@@ -110,10 +110,10 @@ export const FaqRichTextEditor = ({ value, onChange, placeholder, disabled }) =>
         <span className="faq-toolbar-divider" />
 
         <button type="button" title="Hoàn tác" onClick={() => exec('undo')} disabled={disabled}>
-          Undo
+          Hoàn tác
         </button>
         <button type="button" title="Làm lại" onClick={() => exec('redo')} disabled={disabled}>
-          Redo
+          Làm lại
         </button>
       </div>
 

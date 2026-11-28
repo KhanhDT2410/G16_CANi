@@ -104,7 +104,7 @@ class DisputeDetailSheet extends StatelessWidget {
     final evidences = item.allEvidences;
     final decisionText = item.effectiveResolutionText;
     final canChat = item.isOpen;
-    final chatLabel = canChat ? 'Trao đổi với CSKH' : 'Xem trao đổi';
+    final chatLabel = canChat ? 'Trao đổi với Chăm sóc khách hàng' : 'Xem trao đổi';
 
     final shiftContextParts = <String>[
       if (item.shiftTitle != null && item.shiftTitle!.trim().isNotEmpty) item.shiftTitle!.trim(),
@@ -414,7 +414,7 @@ class DisputeDetailSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Nội dung kháng nghị lên Admin',
+                              'Nội dung kháng nghị lên Quản trị viên',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w800,

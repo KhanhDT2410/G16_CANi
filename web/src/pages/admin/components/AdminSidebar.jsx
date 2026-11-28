@@ -103,7 +103,7 @@ export const AdminSidebar = ({
           className="sidebar-collapse-btn"
           onClick={onToggleCollapse}
           title={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
-          aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+          aria-label={collapsed ? 'Mở rộng thanh menu' : 'Thu gọn thanh menu'}
         >
           <CollapseToggleIcon collapsed={collapsed} />
         </button>
@@ -177,7 +177,7 @@ export const AdminSidebar = ({
                             className="sidebar-sub-badge"
                             title={
                               showAppealBadge
-                                ? `${pendingCount} đơn giải trình đang chờ Admin xét duyệt`
+                                ? `${pendingCount} đơn giải trình đang chờ Quản trị viên xét duyệt`
                                 : `${unreadDisputes} vụ việc có tin nhắn mới`
                             }
                           >

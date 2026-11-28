@@ -11,7 +11,7 @@ class SupportTopicChips extends StatelessWidget {
   static const List<String> quickTopics = [
     'Đối soát thù lao ca làm',
     'Sự cố quét mã QR điểm danh',
-    'Thẩm định tài khoản eKYC',
+    'Xác thực danh tính tài khoản',
     'Kháng cáo điểm uy tín',
   ];
 

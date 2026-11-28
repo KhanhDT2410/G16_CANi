@@ -64,7 +64,7 @@ const DisputeDetailModal = ({
           <div style={{ padding: '0.85rem', background: 'var(--color-bg-subtle)', borderRadius: 'var(--radius-md)', fontSize: '0.84rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
             <div>
               <strong style={{ color: '#64748b', fontSize: '0.78rem', display: 'block', marginBottom: '2px' }}>Ca làm việc:</strong>
-              <span style={{ fontWeight: 600 }}>{dispute.eventName ? `${dispute.eventName} · ${dispute.jobType || ''}` : (dispute.jobType || `Ca #${dispute.assignmentId ? dispute.assignmentId.slice(0, 8).toUpperCase() : 'N/A'}`)}</span>
+              <span style={{ fontWeight: 600 }}>{dispute.eventName ? `${dispute.eventName} · ${dispute.jobType || ''}` : (dispute.jobType || `Ca #${dispute.assignmentId ? dispute.assignmentId.slice(0, 8).toUpperCase() : 'Không rõ'}`)}</span>
             </div>
             <div>
               <strong style={{ color: '#64748b', fontSize: '0.78rem', display: 'block', marginBottom: '2px' }}>Chuyên viên CSKH:</strong>
@@ -72,11 +72,11 @@ const DisputeDetailModal = ({
             </div>
             <div>
               <strong style={{ color: '#64748b', fontSize: '0.78rem', display: 'block', marginBottom: '2px' }}>Bên khiếu nại:</strong>
-              <span>{dispute.complainantName || 'Người gửi đơn'} {dispute.complainantRole ? `(${dispute.complainantRole === 'EVENT_ORGANIZER' ? 'Nhà tổ chức' : 'Nhân sự'})` : ''}</span>
+              <span>{dispute.complainantName || 'Người gửi đơn'} {dispute.complainantRole ? `(${dispute.complainantRole === 'EVENT_ORGANIZER' ? 'Ban tổ chức' : 'Nhân sự'})` : ''}</span>
             </div>
             <div>
               <strong style={{ color: '#64748b', fontSize: '0.78rem', display: 'block', marginBottom: '2px' }}>Đối tác liên quan:</strong>
-              <span>{dispute.respondentName || 'Đối tác trong ca'} {dispute.respondentRole ? `(${dispute.respondentRole === 'EVENT_ORGANIZER' ? 'Nhà tổ chức' : 'Nhân sự'})` : ''}</span>
+              <span>{dispute.respondentName || 'Đối tác trong ca'} {dispute.respondentRole ? `(${dispute.respondentRole === 'EVENT_ORGANIZER' ? 'Ban tổ chức' : 'Nhân sự'})` : ''}</span>
             </div>
           </div>
 
@@ -149,11 +149,11 @@ const DisputeDetailModal = ({
 
           {dispute.escalationReason && (
             <div style={{ padding: '0.85rem', background: '#fae8ff', border: '1px solid #f0abfc', borderRadius: 'var(--radius-md)' }}>
-              <div style={{ fontWeight: 700, color: '#86198f', marginBottom: '0.35rem' }}>Kháng nghị lên Admin</div>
+              <div style={{ fontWeight: 700, color: '#86198f', marginBottom: '0.35rem' }}>Kháng nghị lên Quản trị viên</div>
               <div style={{ fontSize: '0.85rem', color: 'var(--color-text-body)' }}>{dispute.escalationReason}</div>
               {dispute.finalDecisionRationale && (
                 <div style={{ marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px dashed #d8b4fe', fontSize: '0.85rem' }}>
-                  <strong>Phán quyết của Admin:</strong> <div>{dispute.finalDecisionRationale}</div>
+                  <strong>Phán quyết của Quản trị viên:</strong> <div>{dispute.finalDecisionRationale}</div>
                 </div>
               )}
             </div>
@@ -168,7 +168,7 @@ const DisputeDetailModal = ({
           )}
           {canEscalate && onEscalate && (
             <button type="button" className="btn-quick-fill" style={{ color: '#86198f', borderColor: '#86198f', padding: '0.5rem 1rem' }} onClick={() => onEscalate(dispute)}>
-              Kháng nghị lên Admin
+              Kháng nghị lên Quản trị viên
             </button>
           )}
           {canTransfer && onTransfer && (

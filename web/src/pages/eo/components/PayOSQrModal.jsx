@@ -53,7 +53,7 @@ export default function PayOSQrModal({ isOpen, onClose, data, onConfirm }) {
 
           <div style={{ fontSize: '0.85rem', color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
             <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#10b981' }} />
-            Quét mã bằng App Ngân Hàng bất kỳ (Tự động điền 100%)
+            Quét mã bằng Ứng Dụng Ngân Hàng bất kỳ (Tự động điền 100%)
           </div>
         </div>
 
@@ -134,7 +134,7 @@ export default function PayOSQrModal({ isOpen, onClose, data, onConfirm }) {
                 fontSize: '0.9rem',
               }}
             >
-              Mở Trang Thanh Toán PayOS Checkout &rarr;
+              Mở Trang Thanh Toán PayOS &rarr;
             </a>
           )}
 

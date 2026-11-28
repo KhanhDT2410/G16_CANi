@@ -44,13 +44,13 @@ export const RsAppealsTable = ({
                   <td>{formatDateTime(item.createdAt)}</td>
                   <td>
                     <div className="worker-cell">
-                      <span className="worker-name">{item.workerName || 'Worker'}</span>
+                      <span className="worker-name">{item.workerName || 'Nhân sự'}</span>
                       <span className="worker-email">{item.workerEmail || ''}</span>
                     </div>
                   </td>
                   <td>
                     <span className="penalty-amount-tag">
-                      -{item.penaltyAmount} RS
+                      -{item.penaltyAmount} điểm uy tín
                     </span>
                   </td>
                   <td>

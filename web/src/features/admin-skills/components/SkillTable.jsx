@@ -1,4 +1,4 @@
-import { CATEGORY_COLOR_MAP } from '../types/adminSkill.constants';
+import { CATEGORY_COLOR_MAP, getSkillCategoryLabel } from '../types/adminSkill.constants';
 
 /**
  * Bảng hiển thị danh sách kỹ năng
@@ -67,7 +67,7 @@ export const SkillTable = ({
                       border: `1px solid ${catStyle.border}`,
                     }}
                   >
-                    {skill.category || 'Khác'}
+                    {getSkillCategoryLabel(skill.category)}
                   </span>
                 </td>
                 <td>

@@ -178,10 +178,10 @@ export default function EODisputesPanel() {
               {filteredDisputes.map((item) => {
                 const isRespondent = currentUserId && String(item.respondentId) === currentUserId;
                 const statusConfig = DISPUTE_STATUS_CONFIG[item.status] || {
-                  label: item.status,
+                  label: 'Đang xử lý',
                   badgeClass: 'badge-status-open',
                 };
-                const typeLabel = DISPUTE_TYPE_LABELS[item.type] || item.type;
+                const typeLabel = DISPUTE_TYPE_LABELS[item.type] || 'Tranh chấp khác';
                 const created = item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '—';
                 const canAddEvidence = item.status === 'OPEN' || item.status === 'INVESTIGATING';
                 const canEscalate = item.status === 'RESOLVED' || item.status === 'UNVERIFIED';

@@ -189,7 +189,7 @@ public class InviteService {
     @Transactional
     public JoinInviteResponseDto joinViaInviteCode(UUID workerUserId, String code, String overrideReason) {
         Worker worker = workerRepository.findByUser_UserId(workerUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Tài khoản chưa đăng ký hồ sơ Người lao động (Worker)"));
+                .orElseThrow(() -> new ResourceNotFoundException("Tài khoản chưa đăng ký hồ sơ Nhân sự"));
 
         String cleanCode = code != null ? code.trim().toUpperCase() : "";
         Invite invite = inviteRepository.findByCodeAndIsActiveTrue(cleanCode)

@@ -33,7 +33,7 @@ export const RsAppealsView = () => {
         <div>
           <h2 className="appeals-title">Hàng Đợi Kháng Cáo Điểm Uy Tín</h2>
           <p className="appeals-sub">
-            Xem xét các trường hợp người lao động khiếu nại điểm phạt do lý do bất khả kháng
+            Xem xét các trường hợp nhân sự khiếu nại điểm phạt do lý do bất khả kháng
           </p>
         </div>
 

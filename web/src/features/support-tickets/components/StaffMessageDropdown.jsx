@@ -64,7 +64,7 @@ export const StaffMessageDropdown = ({
             <span className="notif-empty-icon">💬</span>
             <p className="notif-empty-title">Chưa có tin nhắn mới nào</p>
             <span className="notif-empty-desc">
-              Khi Nhà tổ chức hoặc Nhân viên gửi tin nhắn trực tiếp, thông báo sẽ hiển thị tại đây.
+              Khi Ban tổ chức hoặc Nhân sự gửi tin nhắn trực tiếp, thông báo sẽ hiển thị tại đây.
             </span>
           </div>
         ) : (

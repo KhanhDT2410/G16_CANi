@@ -22,7 +22,7 @@ const STATUS_OPTIONS = [
 
 const VIOLATING_PARTY_MAP = {
   WORKER: 'Nhân sự',
-  EO: 'Nhà tổ chức',
+  EO: 'Ban tổ chức',
   BOTH: 'Cả hai bên',
 };
 
@@ -36,7 +36,7 @@ const RULE_TYPE_MAP = {
 
 const FAULT_OUTCOME_MAP = {
   WORKER_FAULT: 'Lỗi Nhân sự',
-  EO_FAULT: 'Lỗi Nhà tổ chức',
+  EO_FAULT: 'Lỗi Ban tổ chức',
   PARTIAL: 'Lỗi cả hai',
   UNVERIFIED: 'Chưa xác minh',
   UPHOLD: 'Bác khiếu nại',
@@ -128,7 +128,7 @@ export const AdminDisputeRulesView = () => {
         <div>
           <h3>Bộ Quy Tắc Xử Lý Khiếu Nại & Chế Tài</h3>
           <p className="admin-dispute-rules-subtitle">
-            Cơ sở pháp lý và quy chuẩn mức phạt giúp CSKH (CC) và Quản trị viên ra phán quyết nhất quán.
+            Cơ sở pháp lý và quy chuẩn mức phạt giúp CSKH và Quản trị viên ra phán quyết nhất quán.
           </p>
         </div>
         <button
@@ -212,7 +212,7 @@ export const AdminDisputeRulesView = () => {
                 <th style={{ width: '90px' }}>Bên lỗi</th>
                 <th style={{ width: '100px' }}>Tái phạm</th>
                 <th>Chế tài quy chuẩn</th>
-                <th>Lệnh cần Admin</th>
+                <th>Lệnh cần Quản trị viên</th>
                 <th style={{ width: '90px' }}>Trạng thái</th>
                 <th style={{ width: '120px' }}>Thao tác</th>
               </tr>

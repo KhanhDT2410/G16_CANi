@@ -41,7 +41,7 @@ export const ShiftActionModal = ({
       case 'CANCEL':
         return {
           title: 'Hủy Ca Cưỡng Chế',
-          desc: `Bạn đang thực hiện hủy cưỡng chế ca [${shiftCode || '—'}]. Tất cả nhân viên đã nhận ca sẽ được giải phóng lịch và Nhà tổ chức sẽ nhận thông báo hủy.`,
+          desc: `Bạn đang thực hiện hủy cưỡng chế ca [${shiftCode || '—'}]. Tất cả nhân sự đã nhận ca sẽ được giải phóng lịch và Ban tổ chức sẽ nhận thông báo hủy.`,
           placeholder: 'Nhập lý do hủy cưỡng chế (bắt buộc, tối thiểu 5 ký tự)...',
           confirmLabel: 'Xác Nhận Hủy Ca',
           btnClass: 'ticket-btn ticket-btn-danger',
@@ -57,8 +57,8 @@ export const ShiftActionModal = ({
       case 'WARN':
       default:
         return {
-          title: 'Gửi Cảnh Báo Tới Nhà Tổ Chức',
-          desc: `Gửi thông báo cảnh báo/nhắc nhở trực tiếp tới Nhà tổ chức của ca [${shiftCode || '—'}].`,
+          title: 'Gửi Cảnh Báo Tới Ban Tổ Chức',
+          desc: `Gửi thông báo cảnh báo/nhắc nhở trực tiếp tới Ban tổ chức của ca [${shiftCode || '—'}].`,
           placeholder: 'Nhập nội dung cảnh báo hoặc yêu cầu chấn chỉnh (bắt buộc, tối thiểu 5 ký tự)...',
           confirmLabel: 'Gửi Cảnh Báo',
           btnClass: 'ticket-btn ticket-btn-primary',

@@ -98,7 +98,7 @@ public class DisputeChatService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy vụ việc tranh chấp: " + disputeId));
 
         if (dispute.getStatus() == DisputeStatus.FINAL_RESOLVED) {
-            throw new BadRequestException("Vụ việc đã có phán quyết cuối cùng (FINAL_RESOLVED), kênh trao đổi đã được khép lại");
+            throw new BadRequestException("Vụ việc đã có phán quyết cuối cùng, kênh trao đổi đã được khép lại");
         }
 
         User currentUser = userRepository.findById(currentUserId)
@@ -120,7 +120,7 @@ public class DisputeChatService {
             targetParty = "EO";
         } else {
             if (targetParty == null || (!"WORKER".equalsIgnoreCase(targetParty) && !"EO".equalsIgnoreCase(targetParty))) {
-                throw new BadRequestException("Bên nhận chỉ định không hợp lệ (phải là WORKER hoặc EO)");
+                throw new BadRequestException("Bên nhận chỉ định không hợp lệ (phải là Nhân sự hoặc Ban tổ chức)");
             }
             targetParty = targetParty.toUpperCase();
         }

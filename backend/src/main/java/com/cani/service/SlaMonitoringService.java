@@ -142,7 +142,7 @@ public class SlaMonitoringService {
 
             String deadlineText = dispute.getSlaDeadline() != null ? TIME_FORMATTER.format(dispute.getSlaDeadline()) : "Chưa xác định";
             String title = "Cảnh báo quá hạn xử lý tranh chấp";
-            String body = String.format("Tranh chấp '%s' (Mã: %s) đã quá hạn xử lý sơ bộ theo quy định (Hạn chót: %s). Yêu cầu Chăm sóc khách hàng ưu tiên thẩm định.",
+            String body = String.format("Tranh chấp '%s' (Mã: %s) đã quá hạn xử lý sơ bộ theo quy định (Hạn chót: %s). Yêu cầu Bộ phận Chăm sóc khách hàng ưu tiên thẩm định.",
                     dispute.getTitle(), dispute.getDisputeId(), deadlineText);
 
             if (dispute.getAssignedTo() != null) {
@@ -193,8 +193,8 @@ public class SlaMonitoringService {
                 continue;
             }
 
-            String title = "Cảnh báo quá hạn xử lý tranh chấp khiếu nại (Admin)";
-            String body = String.format("Tranh chấp khiếu nại '%s' (Mã: %s) đã quá hạn phân xử cấp Quản trị viên. Yêu cầu Admin đưa ra phán quyết cuối cùng.",
+            String title = "Cảnh báo quá hạn xử lý tranh chấp khiếu nại (Quản trị viên)";
+            String body = String.format("Tranh chấp khiếu nại '%s' (Mã: %s) đã quá hạn phân xử cấp Quản trị viên. Yêu cầu Quản trị viên đưa ra phán quyết cuối cùng.",
                     dispute.getTitle(), dispute.getDisputeId());
 
             notificationService.notifyRole(UserRole.ADMIN, title, body, NotificationType.DISPUTE, "DISPUTE", dispute.getDisputeId());

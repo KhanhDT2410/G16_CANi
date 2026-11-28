@@ -106,7 +106,7 @@ const CaniLogo = ({
             marginTop: '-4px',
           }}
         >
-          Worker
+          Nhân sự
         </div>
       </div>
     );
@@ -132,7 +132,7 @@ const CaniLogo = ({
             textTransform: 'uppercase',
           }}
         >
-          EVENT PLATFORM
+          NỀN TẢNG SỰ KIỆN
         </span>
       </div>
     );
@@ -161,7 +161,7 @@ const CaniLogo = ({
           textTransform: 'uppercase',
         }}
       >
-        EVENT PLATFORM
+        NỀN TẢNG SỰ KIỆN
       </div>
       <div
         style={{

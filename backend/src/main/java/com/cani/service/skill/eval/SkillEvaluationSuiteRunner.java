@@ -542,7 +542,7 @@ public class SkillEvaluationSuiteRunner {
                     SkillVerificationStatus.REJECTED,
                     0,
                     testCase.getLookupSource(),
-                    "Thông tin từ nguồn tra cứu chứng chỉ không khớp với hồ sơ Worker."
+                    "Thông tin từ nguồn tra cứu chứng chỉ không khớp với hồ sơ Nhân sự."
             );
         }
 
@@ -556,7 +556,7 @@ public class SkillEvaluationSuiteRunner {
                     SkillVerificationStatus.REJECTED,
                     0,
                     testCase.getLookupSource(),
-                    "Worker chưa có danh tính eKYC đã xác thực nên chưa được cấp điểm SP."
+                    "Nhân sự chưa xác thực danh tính nên chưa được cấp điểm kỹ năng."
             );
         }
 
@@ -566,7 +566,7 @@ public class SkillEvaluationSuiteRunner {
                     SkillVerificationStatus.REJECTED,
                     0,
                     testCase.getLookupSource(),
-                    "Tên người nhận trên nguồn tra cứu chứng chỉ (" + recipient + ") không khớp với danh tính eKYC (" + workerName + ")."
+                    "Tên người nhận trên nguồn tra cứu chứng chỉ (" + recipient + ") không khớp với danh tính đã xác thực (" + workerName + ")."
             );
         }
 
@@ -596,7 +596,7 @@ public class SkillEvaluationSuiteRunner {
                         SkillVerificationStatus.REJECTED,
                         0,
                         testCase.getLookupSource(),
-                        "Ngày hết hạn từ nguồn tra cứu chứng chỉ không hợp lệ theo chế độ STRICT (" + rawExpiry + ")."
+                        "Ngày hết hạn từ nguồn tra cứu chứng chỉ không hợp lệ theo chế độ nghiêm ngặt (STRICT) (" + rawExpiry + ")."
                 );
             }
             if (parsed.isBefore(LocalDate.now(ZoneOffset.UTC))) {

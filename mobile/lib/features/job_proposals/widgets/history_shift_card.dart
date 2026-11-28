@@ -189,7 +189,7 @@ class HistoryShiftCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             a.eoReviewComment != null && a.eoReviewComment!.isNotEmpty
-                                ? 'BTC: "${a.eoReviewComment}"'
+                                ? 'Ban tổ chức: "${a.eoReviewComment}"'
                                 : 'Ban tổ chức đã chấm điểm ca này.',
                             style: TextStyle(
                               fontSize: 11,
@@ -232,7 +232,7 @@ class HistoryShiftCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           minimumSize: const Size(0, 32),
                         ),
-                        child: const Text('Đánh giá BTC', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                        child: const Text('Đánh giá Ban tổ chức', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
                       ),
                       const SizedBox(width: 8),
                     ],

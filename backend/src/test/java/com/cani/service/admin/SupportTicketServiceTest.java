@@ -204,7 +204,7 @@ class SupportTicketServiceTest {
 
         assertThatThrownBy(() -> supportTicketService.reply(ticketId, userId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Ticket đã đóng, không thể phản hồi");
+                .hasMessageContaining("Phiếu hỗ trợ đã đóng, không thể phản hồi");
     }
 
     @Test
@@ -222,7 +222,7 @@ class SupportTicketServiceTest {
 
         assertThatThrownBy(() -> supportTicketService.getTicketDetail(ticketId, strangerId))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Bạn không có quyền xem ticket này");
+                .hasMessageContaining("Bạn không có quyền xem phiếu hỗ trợ này");
 
         ReplyTicketRequestDto req = ReplyTicketRequestDto.builder()
                 .body("Tôi trả lời hộ người khác")
@@ -230,7 +230,7 @@ class SupportTicketServiceTest {
 
         assertThatThrownBy(() -> supportTicketService.reply(ticketId, strangerId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Bạn không có quyền phản hồi ticket này");
+                .hasMessageContaining("Bạn không có quyền phản hồi phiếu hỗ trợ này");
     }
 
     @Test
@@ -261,7 +261,7 @@ class SupportTicketServiceTest {
 
         assertThatThrownBy(() -> supportTicketService.assignTicket(ticketId, ccId, invalidAssignReq))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Người nhận phân công phải có vai trò Chăm sóc khách hàng hoặc Quản trị viên");
+                .hasMessageContaining("Người nhận phân công phải thuộc Bộ phận Chăm sóc khách hàng hoặc Quản trị viên");
     }
 
     @Test
@@ -362,7 +362,7 @@ class SupportTicketServiceTest {
 
         assertThatThrownBy(() -> supportTicketService.markResolved(ticketToFail.getId(), strangerId))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Chỉ người nộp ticket mới được đánh dấu đã giải quyết");
+                .hasMessageContaining("Chỉ người gửi phiếu hỗ trợ mới được đánh dấu đã giải quyết");
     }
 
     @Test

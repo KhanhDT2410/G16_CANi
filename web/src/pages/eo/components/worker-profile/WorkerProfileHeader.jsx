@@ -103,9 +103,9 @@ export const WorkerProfileHeader = ({ profile }) => {
         </div>
 
         <div className="metric-stat-item">
-          <span className="metric-stat-label">Tổng Điểm SP</span>
+          <span className="metric-stat-label">Tổng Điểm Kỹ Năng</span>
           <span className="metric-stat-val" style={{ color: '#0066FF' }}>
-            {totalSp} SP
+            {totalSp} điểm
           </span>
         </div>
 

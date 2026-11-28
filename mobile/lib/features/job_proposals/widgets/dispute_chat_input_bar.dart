@@ -162,7 +162,7 @@ class _DisputeChatInputBarState extends ConsumerState<DisputeChatInputBar> {
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _handleSend(),
                   decoration: InputDecoration(
-                    hintText: 'Nhập nội dung giải trình với CSKH...',
+                    hintText: 'Nhập nội dung giải trình với Chăm sóc khách hàng...',
                     hintStyle: TextStyle(fontSize: 13, color: cani.textMuted),
                     filled: true,
                     fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),

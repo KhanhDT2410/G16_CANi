@@ -306,7 +306,7 @@ class ShiftLifecycleServiceTest {
         verify(notificationService, times(1)).createAndSend(
                 eq(eoUserId),
                 contains("Thiếu nhân sự sát giờ"),
-                contains("mời thêm Worker"),
+                contains("mời thêm nhân sự"),
                 eq(NotificationType.REMINDER),
                 eq("SHIFT"),
                 eq(shift.getShiftId()),

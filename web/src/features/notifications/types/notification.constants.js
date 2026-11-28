@@ -53,7 +53,7 @@ export const NOTIFICATION_TYPE_CONFIG = {
     badgeClass: 'notif-type-appeal',
   },
   EMERGENCY: {
-    label: 'Cứu trợ khẩn cấp',
+    label: 'Điều phối khẩn cấp',
     icon: '🚨',
     badgeClass: 'notif-type-emergency',
   },

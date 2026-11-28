@@ -90,10 +90,10 @@ public class SubscriptionService {
     private SubscriptionPlanDto mapPlanToDto(Plan plan) {
         List<String> featureList = parseFeatures(plan.getFeatures());
         String description = switch (plan.getPlanType()) {
-            case FREE_TRIAL -> "Tặng 2 sự kiện miễn phí cho Nhà tổ chức trải nghiệm toàn diện hệ thống Matching Radar.";
-            case MATCHING_PLUS -> "Tối ưu cho đơn vị tổ chức định kỳ: Tuyển dụng chủ động kết hợp Matching Radar.";
-            case ENTERPRISE -> "Dành cho quy mô lớn: Ưu tiên tuyển dụng tối đa và mở khóa Gọi Thêm Người Khẩn Cấp.";
-            default -> "Gói dịch vụ cho Nhà tổ chức sự kiện CANi.";
+            case FREE_TRIAL -> "Tặng 2 sự kiện miễn phí cho Ban tổ chức trải nghiệm toàn diện Hệ thống ghép ca tự động.";
+            case MATCHING_PLUS -> "Tối ưu cho đơn vị tổ chức định kỳ: Tuyển dụng chủ động kết hợp Hệ thống ghép ca tự động.";
+            case ENTERPRISE -> "Dành cho quy mô lớn: Ưu tiên tuyển dụng tối đa và mở khóa Điều phối khẩn cấp.";
+            default -> "Gói dịch vụ cho Ban tổ chức sự kiện CANi.";
         };
 
         return SubscriptionPlanDto.builder()
@@ -132,13 +132,13 @@ public class SubscriptionService {
                         .maxEvents(2)
                         .maxShifts(6)
                         .maxWorkers(20)
-                        .description("Tặng 2 sự kiện miễn phí cho Nhà tổ chức trải nghiệm toàn diện hệ thống Matching Radar.")
+                        .description("Tặng 2 sự kiện miễn phí cho Ban tổ chức trải nghiệm toàn diện Hệ thống ghép ca tự động.")
                         .features(List.of(
                                 "Miễn phí 2 Sự kiện đầu tiên",
                                 "Tối đa 6 Ca làm việc & 20 Nhân sự",
-                                "Kích hoạt Thuật toán Ghép đôi (Matching Radar)",
-                                "Hiển thị ca làm việc ưu tiên trên Bản đồ Job Radar di động",
-                                "Bắn thông báo đẩy (FCM Push) đến ứng viên phù hợp",
+                                "Kích hoạt Hệ thống ghép ca tự động",
+                                "Hiển thị ca làm việc ưu tiên trên Bản đồ việc làm di động",
+                                "Gửi thông báo đẩy tức thì đến ứng viên phù hợp",
                                 "Tự động kích hoạt hỗ trợ khi có biến động ca làm"
                         ))
                         .isRecommended(false)
@@ -146,18 +146,18 @@ public class SubscriptionService {
 
                 SubscriptionPlanDto.builder()
                         .planType(PlanType.MATCHING_PLUS)
-                        .name("Gói Tiêu Chuẩn (Standard)")
+                        .name("Gói Tiêu Chuẩn")
                         .price(BigDecimal.valueOf(99000))
                         .durationDays(30)
                         .maxEvents(5)
                         .maxShifts(25)
                         .maxWorkers(80)
-                        .description("Tối ưu cho đơn vị tổ chức định kỳ: Tuyển dụng chủ động kết hợp Matching Radar.")
+                        .description("Tối ưu cho đơn vị tổ chức định kỳ: Tuyển dụng chủ động kết hợp Hệ thống ghép ca tự động.")
                         .features(List.of(
                                 "Tạo 5 Sự kiện với tối đa 25 Ca làm việc & 80 Nhân sự",
-                                "Kích hoạt Thuật toán Ghép đôi (Matching Engine)",
-                                "Hiển thị ca làm việc ưu tiên trên Bản đồ Job Radar di động",
-                                "Bắn thông báo đẩy (FCM Push) đến ứng viên phù hợp",
+                                "Kích hoạt Hệ thống ghép ca tự động",
+                                "Hiển thị ca làm việc ưu tiên trên Bản đồ việc làm di động",
+                                "Gửi thông báo đẩy tức thì đến ứng viên phù hợp",
                                 "Tự động kích hoạt hỗ trợ khi có biến động ca làm"
                         ))
                         .isRecommended(true)
@@ -165,17 +165,17 @@ public class SubscriptionService {
 
                 SubscriptionPlanDto.builder()
                         .planType(PlanType.ENTERPRISE)
-                        .name("Gói Chuyên Nghiệp (Pro / Doanh Nghiệp)")
+                        .name("Gói Chuyên Nghiệp (Doanh nghiệp)")
                         .price(BigDecimal.valueOf(249000))
                         .durationDays(30)
                         .maxEvents(20)
                         .maxShifts(100)
                         .maxWorkers(300)
-                        .description("Dành cho quy mô lớn: Ưu tiên tuyển dụng tối đa và mở khóa Gọi Thêm Người Khẩn Cấp.")
+                        .description("Dành cho quy mô lớn: Ưu tiên tuyển dụng tối đa và mở khóa Điều phối khẩn cấp.")
                         .features(List.of(
                                 "Tạo 20 Sự kiện với 100 Ca làm việc & 300 Nhân sự",
-                                "Ưu tiên xếp hạng cao nhất trên Radar tuyển dụng",
-                                "Mở khóa tính năng Gọi Nhân Sự Khẩn Cấp (Emergency Dispatch)",
+                                "Ưu tiên xếp hạng cao nhất trên Bản đồ việc làm",
+                                "Mở khóa tính năng Điều phối khẩn cấp",
                                 "Báo cáo số liệu chuyên sâu & đối soát đa chiều",
                                 "Kênh chăm sóc & hỗ trợ kỹ thuật riêng 24/7"
                         ))
@@ -295,7 +295,7 @@ public class SubscriptionService {
         List<Subscription> activeSubs = subscriptionRepository.findActiveSubscriptions(eo.getEoId(), SubscriptionStatus.ACTIVE, now);
 
         if (activeSubs.isEmpty()) {
-            throw new BadRequestException("Bạn chưa kích hoạt Gói dịch vụ Matching Engine. Vui lòng đăng ký gói dịch vụ tại mục Gói Dịch Vụ để sử dụng thuật toán ghép đôi, hoặc xuất bản sự kiện ở chế độ Mời Trực Tiếp (Miễn phí).");
+            throw new BadRequestException("Bạn chưa kích hoạt Gói dịch vụ Hệ thống ghép ca tự động. Vui lòng đăng ký gói dịch vụ tại mục Gói Dịch Vụ để sử dụng tính năng ghép ca tự động, hoặc xuất bản sự kiện ở chế độ Mời Trực Tiếp (Miễn phí).");
         }
 
         // Tìm gói đầu tiên còn quota để khấu trừ (ưu tiên gói có hạn dùng gần nhất trước theo FIFO)
@@ -924,7 +924,7 @@ public class SubscriptionService {
 
     private EventOrganizer getEoOrThrow(UUID userId) {
         return eventOrganizerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new AppException("Chỉ Nhà tổ chức sự kiện (Event Organizer) mới có quyền mua gói cước", HttpStatus.FORBIDDEN));
+                .orElseThrow(() -> new AppException("Chỉ Ban tổ chức mới có quyền mua gói cước", HttpStatus.FORBIDDEN));
     }
 
     private SubscriptionResponseDto mapToDto(Subscription s) {

@@ -103,7 +103,7 @@ export const DirectChatInboxTable = ({
                           )}
                         </div>
                       ) : (
-                        <span style={{ background: '#f1f5f9', color: '#475569', padding: '3px 8px', borderRadius: '6px', fontSize: '0.76rem', fontWeight: 600 }}>💬 Chat tự do</span>
+                        <span style={{ background: '#f1f5f9', color: '#475569', padding: '3px 8px', borderRadius: '6px', fontSize: '0.76rem', fontWeight: 600 }}>💬 Nhắn tin tự do</span>
                       )}
                     </td>
 

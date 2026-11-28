@@ -162,7 +162,7 @@ class HelpCenterRepository {
         }
         throw Exception('Không thể kết nối đến máy chủ hỗ trợ. Vui lòng kiểm tra mạng và thử lại.');
       }
-      throw Exception('Không thể tải lịch sử trò chuyện với CSKH. Vui lòng thử lại.');
+      throw Exception('Không thể tải lịch sử trò chuyện với Chăm sóc khách hàng. Vui lòng thử lại.');
     }
   }
 

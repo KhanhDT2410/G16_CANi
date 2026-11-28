@@ -64,7 +64,7 @@ export const WorkerProfileModal = ({
         <div className="worker-modal-body">
           {loading ? (
             <div style={{ padding: '3.5rem 0', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
-              Đang tải dữ liệu hồ sơ từ Database CANi...
+              Đang tải dữ liệu hồ sơ từ hệ thống CANi...
             </div>
           ) : error ? (
             <div style={{ padding: '2.5rem 0', textAlign: 'center', color: '#dc2626', fontSize: '0.9rem' }}>
@@ -89,7 +89,7 @@ export const WorkerProfileModal = ({
                   className={`profile-tab-btn ${activeTab === 'reviews' ? 'active' : ''}`}
                   onClick={() => setActiveTab('reviews')}
                 >
-                  Đánh Giá Từ Các EO ({profile.reviews?.length || 0})
+                  Đánh Giá Từ Ban Tổ Chức ({profile.reviews?.length || 0})
                 </button>
               </div>
 
@@ -155,7 +155,7 @@ export const WorkerProfileModal = ({
                 style={{ fontSize: '0.825rem', padding: '0.45rem 0.85rem' }}
                 onClick={() => onAddToMyTeam(profile)}
               >
-                Thêm vào Thợ Quen
+                Thêm vào Nhân Sự Quen Thuộc
               </button>
             )}
           </div>

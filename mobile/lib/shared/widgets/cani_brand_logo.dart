@@ -47,7 +47,7 @@ class CaniBrandLogo extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'EVENT PLATFORM',
+                  'NỀN TẢNG SỰ KIỆN',
                   style: TextStyle(
                     fontSize: (height ?? 64) * 0.16,
                     fontWeight: FontWeight.w800,

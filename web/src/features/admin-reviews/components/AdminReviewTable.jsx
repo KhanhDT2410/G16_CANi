@@ -3,8 +3,8 @@ import React from 'react';
 const formatRole = (role) => {
   if (!role) return '—';
   const upper = String(role).toUpperCase();
-  if (upper === 'EVENT_ORGANIZER' || upper === 'EO') return 'Nhà tổ chức';
-  if (upper === 'WORKER') return 'Người lao động';
+  if (upper === 'EVENT_ORGANIZER' || upper === 'EO') return 'Ban tổ chức';
+  if (upper === 'WORKER') return 'Nhân sự';
   return role;
 };
 
@@ -75,11 +75,11 @@ const AdminReviewTable = ({
                 <div className="cell-event-title text-muted">{r.eventTitle || 'Sự kiện hệ thống'}</div>
               </td>
               <td>
-                <div className="user-name">{r.reviewerName || 'N/A'}</div>
+                <div className="user-name">{r.reviewerName || 'Chưa có'}</div>
                 <span className={`role-badge role-${r.reviewerRole?.toLowerCase()}`}>{formatRole(r.reviewerRole)}</span>
               </td>
               <td>
-                <div className="user-name">{r.revieweeName || 'N/A'}</div>
+                <div className="user-name">{r.revieweeName || 'Chưa có'}</div>
                 <span className={`role-badge role-${r.revieweeRole?.toLowerCase()}`}>{formatRole(r.revieweeRole)}</span>
               </td>
               <td>

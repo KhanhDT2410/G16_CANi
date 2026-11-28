@@ -1,7 +1,7 @@
 import { useAdminSkills } from '../hooks/useAdminSkills';
 import { SkillTable } from './SkillTable';
 import { SkillFormModal } from './SkillFormModal';
-import { DEFAULT_SKILL_CATEGORIES } from '../types/adminSkill.constants';
+import { DEFAULT_SKILL_CATEGORIES, getSkillCategoryLabel } from '../types/adminSkill.constants';
 import './AdminSkills.css';
 
 /**
@@ -70,7 +70,7 @@ export const AdminSkillView = () => {
           <option value="ALL">Tất cả danh mục</option>
           {allCategories.map((cat) => (
             <option key={cat} value={cat}>
-              {cat}
+              {getSkillCategoryLabel(cat)}
             </option>
           ))}
         </select>

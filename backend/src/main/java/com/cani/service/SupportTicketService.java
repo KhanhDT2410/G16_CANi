@@ -148,7 +148,7 @@ public class SupportTicketService {
         boolean isStaff = isStaff(requester);
 
         if (!isOwner && !isStaff) {
-            throw new BadRequestException("Bạn không có quyền xem ticket này (MSG34)");
+            throw new BadRequestException("Bạn không có quyền xem phiếu hỗ trợ này");
         }
 
         return toResponseDto(ticket, isStaff);
@@ -163,7 +163,7 @@ public class SupportTicketService {
         SupportTicket ticket = getTicketOrThrow(ticketId);
 
         if (ticket.getStatus() == TicketStatus.CLOSED) {
-            throw new BadRequestException("Ticket đã đóng, không thể phản hồi");
+            throw new BadRequestException("Phiếu hỗ trợ đã đóng, không thể phản hồi");
         }
 
         User requester = userRepository.findById(requesterId)
@@ -173,7 +173,7 @@ public class SupportTicketService {
         boolean isStaff = isStaff(requester);
 
         if (!isOwner && !isStaff) {
-            throw new BadRequestException("Bạn không có quyền phản hồi ticket này");
+            throw new BadRequestException("Bạn không có quyền phản hồi phiếu hỗ trợ này");
         }
 
         boolean isInternal = Boolean.TRUE.equals(req.getIsInternal());
@@ -193,12 +193,12 @@ public class SupportTicketService {
         // Thông báo phía đối diện
         if (isStaff) {
             if (!isInternal) {
-                notifyUser(ticket.getUserId(), "Có phản hồi mới cho ticket " + ticket.getReferenceNo(),
-                        "Chuyên viên hỗ trợ đã phản hồi: " + previewText(req.getBody()), ticket);
+                notifyUser(ticket.getUserId(), "Có phản hồi mới cho phiếu hỗ trợ " + ticket.getReferenceNo(),
+                        "Bộ phận Chăm sóc khách hàng đã phản hồi: " + previewText(req.getBody()), ticket);
             }
         } else {
             if (ticket.getAssignedTo() != null) {
-                notifyUser(ticket.getAssignedTo(), "Người dùng đã phản hồi ticket " + ticket.getReferenceNo(),
+                notifyUser(ticket.getAssignedTo(), "Người dùng đã phản hồi phiếu hỗ trợ " + ticket.getReferenceNo(),
                         "Nội dung phản hồi: " + previewText(req.getBody()), ticket);
             } else {
                 notifyCcTeam(ticket);
@@ -222,11 +222,11 @@ public class SupportTicketService {
         SupportTicket ticket = getTicketOrThrow(ticketId);
 
         if (!ticket.getUserId().equals(userId)) {
-            throw new BadRequestException("Chỉ người nộp ticket mới được đánh dấu đã giải quyết");
+            throw new BadRequestException("Chỉ người gửi phiếu hỗ trợ mới được đánh dấu đã giải quyết");
         }
 
         if (ticket.getStatus() == TicketStatus.CLOSED) {
-            throw new BadRequestException("Ticket đã được đóng trước đó");
+            throw new BadRequestException("Phiếu hỗ trợ đã được đóng trước đó");
         }
 
         TicketStatus oldStatus = ticket.getStatus();
@@ -238,12 +238,12 @@ public class SupportTicketService {
         supportTicketMessageRepository.save(SupportTicketMessage.builder()
                 .ticketId(ticket.getId())
                 .senderId(userId)
-                .body("Người dùng đã xác nhận giải quyết vấn đề và đóng ticket.")
+                .body("Người dùng đã xác nhận giải quyết vấn đề và đóng phiếu hỗ trợ.")
                 .isInternal(false)
                 .build());
 
         if (ticket.getAssignedTo() != null) {
-            notifyUser(ticket.getAssignedTo(), "Ticket " + ticket.getReferenceNo() + " đã được người dùng đóng",
+            notifyUser(ticket.getAssignedTo(), "Phiếu hỗ trợ " + ticket.getReferenceNo() + " đã được người dùng đóng",
                     "Người dùng đã xác nhận vấn đề được giải quyết.", ticket);
         }
 
@@ -276,11 +276,11 @@ public class SupportTicketService {
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", ccId));
 
         if (!isStaff(cc)) {
-            throw new BadRequestException("Chỉ Chăm sóc khách hàng hoặc Admin mới có quyền đóng ticket");
+            throw new BadRequestException("Chỉ Bộ phận Chăm sóc khách hàng hoặc Quản trị viên mới có quyền đóng phiếu hỗ trợ");
         }
 
         if (ticket.getStatus() == TicketStatus.CLOSED) {
-            throw new BadRequestException("Ticket đã được đóng trước đó");
+            throw new BadRequestException("Phiếu hỗ trợ đã được đóng trước đó");
         }
 
         TicketStatus oldStatus = ticket.getStatus();
@@ -292,11 +292,11 @@ public class SupportTicketService {
         supportTicketMessageRepository.save(SupportTicketMessage.builder()
                 .ticketId(ticket.getId())
                 .senderId(ccId)
-                .body("Đóng ticket: " + req.getRationale())
+                .body("Đóng phiếu hỗ trợ: " + req.getRationale())
                 .isInternal(false)
                 .build());
 
-        notifyUser(ticket.getUserId(), "Ticket " + ticket.getReferenceNo() + " đã được đóng",
+        notifyUser(ticket.getUserId(), "Phiếu hỗ trợ " + ticket.getReferenceNo() + " đã được đóng",
                 "Lý do: " + req.getRationale(), ticket);
 
         recordAudit(ccId, "CLOSE_TICKET", ticket,
@@ -342,7 +342,7 @@ public class SupportTicketService {
         if (conv.getActiveTicketId() != null) {
             Optional<SupportTicket> existingTicketOpt = supportTicketRepository.findById(conv.getActiveTicketId());
             if (existingTicketOpt.isPresent() && existingTicketOpt.get().getStatus() != TicketStatus.CLOSED) {
-                throw new BadRequestException("Phiên chat này đã có ticket đang xử lý (#" + existingTicketOpt.get().getReferenceNo() + ")");
+                throw new BadRequestException("Phiên trò chuyện này đã có phiếu hỗ trợ đang xử lý (#" + existingTicketOpt.get().getReferenceNo() + ")");
             }
         }
 
@@ -357,19 +357,19 @@ public class SupportTicketService {
                 List<com.cani.entity.SupportMessage> recentMsgs = supportMessageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
                 if (!recentMsgs.isEmpty()) {
                     int startIdx = Math.max(0, recentMsgs.size() - 8);
-                    StringBuilder sb = new StringBuilder("--- Ngữ cảnh trích xuất từ phiên Live Chat ---\n");
+                    StringBuilder sb = new StringBuilder("--- Ngữ cảnh trích xuất từ phiên Trò chuyện trực tuyến ---\n");
                     for (int i = startIdx; i < recentMsgs.size(); i++) {
                         com.cani.entity.SupportMessage m = recentMsgs.get(i);
                         sb.append("[").append(m.getSenderRole()).append("] ")
-                                .append(m.getSenderName() != null ? m.getSenderName() : "User")
+                                .append(m.getSenderName() != null ? m.getSenderName() : "Người dùng")
                                 .append(": ").append(m.getMessageText()).append("\n");
                     }
                     description = sb.toString();
                 } else {
-                    description = "Chuyển đổi từ phiên Live Chat.";
+                    description = "Chuyển đổi từ phiên Trò chuyện trực tuyến.";
                 }
             } else {
-                description = "Chuyển đổi từ phiên Live Chat.";
+                description = "Chuyển đổi từ phiên Trò chuyện trực tuyến.";
             }
         }
 
@@ -392,7 +392,7 @@ public class SupportTicketService {
         supportTicketMessageRepository.save(SupportTicketMessage.builder()
                 .ticketId(ticket.getId())
                 .senderId(staffId)
-                .body("Chuyên viên CSKH đã chuyển sự cố từ phiên Live Chat sang Ticket SLA #" + referenceNo + ".\n" + description)
+                .body("Bộ phận Chăm sóc khách hàng đã chuyển sự cố từ phiên Trò chuyện trực tuyến sang Phiếu hỗ trợ #" + referenceNo + ".\n" + description)
                 .isInternal(false)
                 .build());
 
@@ -433,7 +433,7 @@ public class SupportTicketService {
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", actorId));
 
         if (!isStaff(actor)) {
-            throw new BadRequestException("Chỉ Chăm sóc khách hàng hoặc Admin mới có quyền phân công ticket");
+            throw new BadRequestException("Chỉ Bộ phận Chăm sóc khách hàng hoặc Quản trị viên mới có quyền phân công phiếu hỗ trợ");
         }
 
         UUID targetCcUserId = (req != null && req.getTargetCcUserId() != null)
@@ -444,7 +444,7 @@ public class SupportTicketService {
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", targetCcUserId));
 
         if (!isStaff(targetCc)) {
-            throw new BadRequestException("Người nhận phân công phải có vai trò Chăm sóc khách hàng hoặc Quản trị viên");
+            throw new BadRequestException("Người nhận phân công phải thuộc Bộ phận Chăm sóc khách hàng hoặc Quản trị viên");
         }
 
         UUID oldAssigned = ticket.getAssignedTo();
@@ -454,8 +454,8 @@ public class SupportTicketService {
         }
         ticket = supportTicketRepository.save(ticket);
 
-        notifyUser(targetCcUserId, "Bạn được phân công xử lý ticket " + ticket.getReferenceNo(),
-                "Vui lòng kiểm tra và xử lý ticket theo quy chuẩn SLA.", ticket);
+        notifyUser(targetCcUserId, "Bạn được phân công xử lý phiếu hỗ trợ " + ticket.getReferenceNo(),
+                "Vui lòng kiểm tra và xử lý phiếu hỗ trợ đúng thời hạn quy định.", ticket);
 
         recordAudit(actorId, "ASSIGN_TICKET", ticket,
                 Map.of("assignedTo", oldAssigned != null ? oldAssigned.toString() : "null"),
@@ -612,7 +612,7 @@ public class SupportTicketService {
 
     private SupportTicket getTicketOrThrow(UUID ticketId) {
         return supportTicketRepository.findById(ticketId)
-                .orElseThrow(() -> new ResourceNotFoundException("Ticket hỗ trợ", "id", ticketId));
+                .orElseThrow(() -> new ResourceNotFoundException("Phiếu hỗ trợ", "id", ticketId));
     }
 
     private void saveNotification(User user, String title, String body, SupportTicket ticket) {
@@ -648,8 +648,8 @@ public class SupportTicketService {
     private void notifyCcTeam(SupportTicket ticket) {
         try {
             userRepository.findByRole(UserRole.CUSTOMER_CARE).forEach(cc ->
-                    saveNotification(cc, "Có ticket hỗ trợ mới trong hàng đợi",
-                            "Ticket " + ticket.getReferenceNo() + " (" + ticket.getCategory() + ") cần tiếp nhận.",
+                    saveNotification(cc, "Có phiếu hỗ trợ mới trong hàng đợi",
+                            "Phiếu hỗ trợ " + ticket.getReferenceNo() + " (" + ticket.getCategory() + ") cần tiếp nhận.",
                             ticket));
         } catch (Exception ex) {
             log.warn("Không thể thông báo tới đội CSKH cho ticket {}: {}",

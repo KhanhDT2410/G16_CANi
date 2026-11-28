@@ -53,7 +53,7 @@ class EkycQrScanBanner extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Dùng để đối chiếu chéo với kết quả VNPT eKYC (không thay thế bước chụp ảnh)',
+                      'Dùng để đối chiếu chéo với kết quả xác thực danh tính VNPT (không thay thế bước chụp ảnh)',
                       style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                     ),
                   ],

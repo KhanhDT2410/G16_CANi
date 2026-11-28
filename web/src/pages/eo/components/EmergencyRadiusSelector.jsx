@@ -15,7 +15,7 @@ export default function EmergencyRadiusSelector({ radiusKm, onChange, disabled }
   return (
     <div>
       <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.45rem' }}>
-        Phạm vi bán kính quét tìm Worker:
+        Phạm vi bán kính quét tìm Nhân sự:
       </label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.55rem' }}>
         {RADIUS_OPTIONS.map((opt) => {

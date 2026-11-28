@@ -253,7 +253,7 @@ public class ShiftStaffingPolicy {
 
         String blockReason = null;
         if (inviteMode) {
-            blockReason = "Sự kiện đang ở chế độ Mời trực tiếp (INVITE), không kích hoạt điều phối tự động.";
+            blockReason = "Sự kiện đang ở chế độ Mời trực tiếp, không kích hoạt điều phối tự động.";
         } else if (event != null && !isEventEligibleForStaffingOperations(event)) {
             blockReason = "Sự kiện không còn ở trạng thái mở tuyển dụng.";
         } else if (effectiveStatus == ShiftStatus.CANCELLED) {
@@ -322,7 +322,7 @@ public class ShiftStaffingPolicy {
 
         String blockReason = null;
         if (inviteMode) {
-            blockReason = "Sự kiện đang ở chế độ Mời trực tiếp (INVITE), không hỗ trợ điều phối tự động khẩn cấp (Matching Engine).";
+            blockReason = "Sự kiện đang ở chế độ Mời trực tiếp, không hỗ trợ điều phối tự động khẩn cấp (Hệ thống ghép ca tự động).";
         } else if (event != null && !isEventEligibleForStaffingOperations(event)) {
             blockReason = "Sự kiện chưa mở tuyển hoặc đã kết thúc/hủy, không thể kích hoạt điều phối khẩn cấp.";
         } else if (effectiveStatus == ShiftStatus.CANCELLED) {

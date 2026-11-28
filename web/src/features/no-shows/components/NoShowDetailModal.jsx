@@ -14,7 +14,7 @@ export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal }) => {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>Hồ Sơ Vi Phạm No-Show</h3>
+          <h3>Hồ Sơ Vi Phạm Vắng Mặt Không Báo Trước</h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>✕</button>
         </div>
 
@@ -42,14 +42,14 @@ export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal }) => {
           <div className="detail-row">
             <span className="label">Thời gian bắt đầu ca</span>
             <span className="value">
-              {item.shiftStartTime ? new Date(item.shiftStartTime).toLocaleString('vi-VN') : 'N/A'}
+              {item.shiftStartTime ? new Date(item.shiftStartTime).toLocaleString('vi-VN') : 'Chưa có'}
             </span>
           </div>
 
           <div className="detail-row">
             <span className="label">Thời điểm ghi nhận</span>
             <span className="value">
-              {item.detectedAt ? new Date(item.detectedAt).toLocaleString('vi-VN') : 'N/A'}
+              {item.detectedAt ? new Date(item.detectedAt).toLocaleString('vi-VN') : 'Chưa có'}
             </span>
           </div>
 
@@ -65,7 +65,7 @@ export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal }) => {
           <div className="detail-row">
             <span className="label">Mức phạt điểm uy tín</span>
             <span className="value">
-              <span className="penalty-tag">-{item.penaltyAmount || 25} RS</span>
+              <span className="penalty-tag">-{item.penaltyAmount || 25} điểm uy tín</span>
               <span style={{ marginLeft: '8px', fontSize: '0.8125rem', color: '#64748b' }}>
                 ({item.reliabilityScoreBefore} → {item.reliabilityScoreAfter})
               </span>

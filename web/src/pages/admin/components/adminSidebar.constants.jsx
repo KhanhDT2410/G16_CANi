@@ -54,7 +54,7 @@ export const ADMIN_NAV_GROUPS = [
     groupLabel: 'Cấu hình tham số hệ thống',
     items: [
       { id: 'skills', label: 'Danh Mục Kỹ Năng', icon: <SkillReviewIcon /> },
-      { id: 'config_matching', label: 'Thuật Toán Ghép Nối', icon: <MatchingConfigIcon /> },
+      { id: 'config_matching', label: 'Thuật Toán Ghép Ca Tự Động', icon: <MatchingConfigIcon /> },
       { id: 'config_operation', label: 'Vận Hành & Điểm Uy Tín', icon: <OperationConfigIcon /> },
       { id: 'config_financial', label: 'Tài Chính & Hoa Hồng', icon: <FinancialConfigIcon /> },
       { id: 'plans', label: 'Thiết Lập Giá Gói Dịch Vụ', icon: <PricingPlanIcon /> },
@@ -69,6 +69,6 @@ export const TICKET_SUB_ITEMS = [
   { key: 'MINE', label: 'Được giao cho tôi' },
   { key: 'OPEN', label: 'Chờ tiếp nhận' },
   { key: 'IN_PROGRESS', label: 'Đang xử lý' },
-  { key: 'SLA_RISK', label: 'Sắp quá hạn SLA' },
+  { key: 'SLA_RISK', label: 'Sắp quá hạn xử lý' },
   { key: 'CHAT', label: 'Tin nhắn trực tiếp' },
 ];

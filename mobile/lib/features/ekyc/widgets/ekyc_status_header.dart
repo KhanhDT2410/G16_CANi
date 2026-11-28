@@ -34,8 +34,8 @@ class EkycStatusHeader extends StatelessWidget {
       textColor = const Color(0xFF047857);
       subtitleColor = const Color(0xFF065F46);
       icon = Icons.check_circle;
-      title = 'ĐÃ ĐỊNH DANH eKYC (TÍCH XANH)';
-      subtitle = 'Tài khoản của bạn đã được xác minh danh tính thành công qua VNPT eKYC. Bạn có thể bật nhận việc ngay.';
+      title = 'ĐÃ XÁC THỰC DANH TÍNH (TÍCH XANH)';
+      subtitle = 'Tài khoản của bạn đã được xác minh danh tính thành công qua hệ thống VNPT. Bạn có thể bật nhận việc ngay.';
     } else if (isPendingReview) {
       bgColor = const Color(0xFFFFFBEB);
       borderColor = const Color(0xFFFDE68A);
@@ -44,7 +44,7 @@ class EkycStatusHeader extends StatelessWidget {
       subtitleColor = const Color(0xFF92400E);
       icon = Icons.refresh_rounded;
       title = 'CẦN XÁC MINH TỰ ĐỘNG LẠI';
-      subtitle = 'Hồ sơ trước đây chưa hoàn tất xác thực tự động qua VNPT eKYC. Vui lòng chụp lại ảnh CCCD & selfie rõ nét để xác minh ngay.';
+      subtitle = 'Hồ sơ trước đây chưa hoàn tất xác thực tự động qua hệ thống VNPT. Vui lòng chụp lại ảnh CCCD & ảnh chân dung rõ nét để xác minh ngay.';
     } else if (isProcessing) {
       bgColor = const Color(0xFFEFF6FF);
       borderColor = const Color(0xFFBFDBFE);
@@ -52,8 +52,8 @@ class EkycStatusHeader extends StatelessWidget {
       textColor = const Color(0xFF1D4ED8);
       subtitleColor = const Color(0xFF1E40AF);
       icon = Icons.sync;
-      title = 'ĐANG XÁC MINH HỒ SƠ eKYC';
-      subtitle = 'Hệ thống đang gửi và đối chiếu thông tin với cổng VNPT eKYC. Vui lòng chờ trong giây lát.';
+      title = 'ĐANG XÁC MINH HỒ SƠ DANH TÍNH';
+      subtitle = 'Hệ thống đang gửi và đối chiếu thông tin với cổng xác thực VNPT. Vui lòng chờ trong giây lát.';
     } else if (isTechnicalFailure) {
       bgColor = const Color(0xFFFFF7ED);
       borderColor = const Color(0xFFFED7AA);
@@ -62,7 +62,7 @@ class EkycStatusHeader extends StatelessWidget {
       subtitleColor = const Color(0xFF9A3412);
       icon = Icons.cloud_off_rounded;
       title = 'SỰ CỐ KỸ THUẬT TẠM THỜI';
-      subtitle = 'Không thể hoàn tất kết nối tới cổng VNPT eKYC. Hồ sơ của bạn KHÔNG bị từ chối — vui lòng bấm Thử lại.';
+      subtitle = 'Không thể hoàn tất kết nối tới cổng xác thực VNPT. Hồ sơ của bạn KHÔNG bị từ chối — vui lòng bấm Thử lại.';
     } else if (isRejected) {
       bgColor = const Color(0xFFFEF2F2);
       borderColor = const Color(0xFFFECACA);
@@ -71,7 +71,7 @@ class EkycStatusHeader extends StatelessWidget {
       subtitleColor = const Color(0xFF991B1B);
       icon = Icons.error_outline;
       title = 'XÁC MINH DANH TÍNH CHƯA THÀNH CÔNG';
-      subtitle = 'Hồ sơ chưa đáp ứng tiêu chuẩn xác minh VNPT eKYC. Vui lòng xem lý do chi tiết bên dưới và chụp lại ảnh rõ nét.';
+      subtitle = 'Hồ sơ chưa đáp ứng tiêu chuẩn xác minh VNPT. Vui lòng xem lý do chi tiết bên dưới và chụp lại ảnh rõ nét.';
     } else {
       bgColor = const Color(0xFFF8FAFC);
       borderColor = const Color(0xFFE2E8F0);
@@ -79,8 +79,8 @@ class EkycStatusHeader extends StatelessWidget {
       textColor = const Color(0xFF0B1B3D);
       subtitleColor = const Color(0xFF64748B);
       icon = Icons.fingerprint;
-      title = 'CHƯA ĐỊNH DANH eKYC';
-      subtitle = 'Hoàn thành 3 bước chụp CCCD mặt trước, mặt sau và ảnh chân dung selfie để xác minh qua VNPT eKYC.';
+      title = 'CHƯA XÁC THỰC DANH TÍNH';
+      subtitle = 'Hoàn thành 3 bước chụp CCCD mặt trước, mặt sau và ảnh chân dung để xác minh danh tính qua VNPT.';
     }
 
     return Container(

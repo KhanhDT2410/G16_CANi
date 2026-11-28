@@ -151,7 +151,16 @@ export default function AccountLockedPage() {
                   <div className="notice-body">
                     <h4>Tài khoản đang hoạt động bình thường</h4>
                     <p>
-                      Tài khoản <strong>{email}</strong> hiện ở trạng thái <strong>{accountInfo.status || 'ACTIVE'}</strong> và không bị khóa. Bạn có thể đăng nhập bình thường vào hệ thống.
+                      Tài khoản <strong>{email}</strong> hiện ở trạng thái{' '}
+                      <strong>
+                        {{
+                          ACTIVE: 'Đang hoạt động',
+                          LOCKED: 'Đang tạm khóa',
+                          SUSPENDED: 'Bị đình chỉ',
+                          PENDING: 'Chờ duyệt',
+                        }[accountInfo.status] || 'Đang hoạt động'}
+                      </strong>{' '}
+                      và không bị khóa. Bạn có thể đăng nhập bình thường vào hệ thống.
                     </p>
                     <div className="notice-actions">
                       <Link to="/login" className="btn-primary-link">

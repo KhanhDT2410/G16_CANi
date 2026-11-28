@@ -153,7 +153,7 @@ class EoEventServiceTest {
                 .build();
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> eoEventService.createEvent(userId, dto));
-        assertTrue(ex.getMessage().contains("chưa hoàn tất định danh eKYC"));
+        assertTrue(ex.getMessage().contains("chưa hoàn tất xác thực danh tính"));
         verify(eventRepository, never()).save(any(Event.class));
     }
 
@@ -1636,7 +1636,7 @@ class EoEventServiceTest {
         CreateEoReviewRequestDto request = CreateEoReviewRequestDto.builder().rating(5).build();
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> eoEventService.rateWorker(userId, assignmentId, request));
-        assertTrue(ex.getMessage().contains("Bạn đã gửi đánh giá cho Worker này"));
+        assertTrue(ex.getMessage().contains("Bạn đã gửi đánh giá cho Nhân sự này"));
         verify(reviewRepository, never()).save(any(Review.class));
     }
 
@@ -1727,7 +1727,7 @@ class EoEventServiceTest {
         CreateEoReviewRequestDto request = CreateEoReviewRequestDto.builder().rating(5).build();
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> eoEventService.rateWorker(userId, assignmentId, request));
-        assertTrue(ex.getMessage().contains("Không tìm thấy thông tin Worker để đánh giá"));
+        assertTrue(ex.getMessage().contains("Không tìm thấy thông tin Nhân sự để đánh giá"));
     }
 
 

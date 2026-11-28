@@ -74,7 +74,7 @@ export default function AdminAccountAppealReviewModal({ appeal, onClose, onRevie
             <div>
               <span className="appeal-detail-label">Vai trò tài khoản:</span>
               <span className={`appeal-role-badge ${appeal.userRole === 'EVENT_ORGANIZER' ? 'eo' : 'worker'}`}>
-                {appeal.userRole === 'EVENT_ORGANIZER' ? 'Nhà tổ chức' : 'Người lao động'}
+                {appeal.userRole === 'EVENT_ORGANIZER' ? 'Ban tổ chức' : 'Nhân sự'}
               </span>
             </div>
             <div>
@@ -90,7 +90,7 @@ export default function AdminAccountAppealReviewModal({ appeal, onClose, onRevie
           </div>
 
           <div className="appeal-detail-section">
-            <label className="appeal-detail-label">Lý do tài khoản bị Admin khóa ban đầu:</label>
+            <label className="appeal-detail-label">Lý do tài khoản bị Quản trị viên khóa ban đầu:</label>
             <div className="appeal-lock-box">{appeal.lockReasonSnapshot || 'Vi phạm chính sách vận hành'}</div>
           </div>
 
@@ -174,7 +174,7 @@ export default function AdminAccountAppealReviewModal({ appeal, onClose, onRevie
           ) : (
             <div className="appeal-resolved-info">
               <strong>Kết quả thẩm định:</strong> {appeal.status === 'APPROVED' ? 'Đã chấp thuận mở khóa' : 'Đã từ chối'}
-              {appeal.adminNotes && <div><strong>Ghi chú Admin:</strong> {appeal.adminNotes}</div>}
+              {appeal.adminNotes && <div><strong>Ghi chú Quản trị viên:</strong> {appeal.adminNotes}</div>}
             </div>
           )}
         </div>

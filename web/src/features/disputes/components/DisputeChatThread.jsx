@@ -65,7 +65,7 @@ export const DisputeChatThread = ({
 
   // Đối với Trọng tài (Admin / CSKH): Tab chọn bên trao đổi + nút Toàn màn hình
   const workerName = workerChat?.userName || dispute.complainantName || 'Nhân sự';
-  const eoName = eoChat?.userName || dispute.respondentName || 'Nhà tổ chức';
+  const eoName = eoChat?.userName || dispute.respondentName || 'Ban tổ chức';
 
   const workerUnread = workerChat?.unreadCount || 0;
   const eoUnread = eoChat?.unreadCount || 0;
@@ -101,7 +101,7 @@ export const DisputeChatThread = ({
           className={`thread-nav-btn ${activeTab === 'EO' ? 'active' : ''}`}
           onClick={() => handleSelectTab('EO')}
         >
-          <span className="nav-btn-role">Nhà tổ chức</span>
+          <span className="nav-btn-role">Ban tổ chức</span>
           <span className="nav-btn-name">{eoName}</span>
           {eoUnread > 0 && (
             <span className="tab-unread-dot" title={`${eoUnread} tin nhắn mới`} />
@@ -129,7 +129,7 @@ export const DisputeChatThread = ({
             targetParty="WORKER"
             partyRolePrefix="Nhân sự"
             partyName={workerName}
-            partyRoleLabel="Người lao động"
+            partyRoleLabel="Nhân sự"
             onSendMessage={onSendMessage}
             isSending={isSending}
             isArbitrator={true}
@@ -140,14 +140,14 @@ export const DisputeChatThread = ({
           <DisputeSingleChatPane
             partyChat={eoChat}
             targetParty="EO"
-            partyRolePrefix="Nhà tổ chức"
+            partyRolePrefix="Ban tổ chức"
             partyName={eoName}
-            partyRoleLabel="Nhà tổ chức"
+            partyRoleLabel="Ban tổ chức"
             onSendMessage={onSendMessage}
             isSending={isSending}
             isArbitrator={true}
             isClosed={isClosed}
-            placeholder="Chỉ đạo hoặc yêu cầu đối soát gửi Nhà tổ chức..."
+            placeholder="Chỉ đạo hoặc yêu cầu đối soát gửi Ban tổ chức..."
           />
         )}
       </div>

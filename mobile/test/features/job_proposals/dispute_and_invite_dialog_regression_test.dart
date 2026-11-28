@@ -399,7 +399,7 @@ void main() {
     expect(openPos, lessThan(resolvedPos));
 
     // Nhãn nút trao đổi phân biệt rõ hồ sơ còn trao đổi được vs đã đóng
-    expect(find.text('Trao đổi với CSKH'), findsNWidgets(2));
+    expect(find.text('Trao đổi với Chăm sóc khách hàng'), findsNWidgets(2));
     expect(find.text('Xem trao đổi'), findsOneWidget);
 
     // 2. Chuyển sang bộ lọc "Đang xử lý" -> chỉ hiển thị OPEN + ESCALATED
@@ -659,8 +659,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final checklistFinder = find.text('Chi tiết & Checklist công việc');
-    final qrFinder = find.text('Quét QR Check-in');
+    final checklistFinder = find.text('Chi tiết & Đầu việc ca làm');
+    final qrFinder = find.text('Quét QR Vào ca');
     expect(checklistFinder, findsOneWidget);
     expect(qrFinder, findsOneWidget);
     expect(tester.getTopLeft(checklistFinder).dy, lessThan(tester.getTopLeft(qrFinder).dy));

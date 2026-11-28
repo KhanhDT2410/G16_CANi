@@ -299,7 +299,7 @@ public class WorkerEkycService {
             WorkerEkycVerification latest = latestOpt.get();
             if (EkycVerificationStatus.PROCESSING.name().equals(latest.getStatus()) && !isProcessingExpired(latest, now)) {
                 throw new AppException(
-                        "Hồ sơ eKYC trước đó đang được xử lý. Vui lòng đợi hoàn tất hoặc thử lại sau ít phút.",
+                        "Hồ sơ xác thực danh tính trước đó đang được xử lý. Vui lòng đợi hoàn tất hoặc thử lại sau ít phút.",
                         HttpStatus.CONFLICT);
             }
             if (EkycVerificationStatus.PENDING_REVIEW.name().equals(latest.getStatus())
@@ -335,7 +335,7 @@ public class WorkerEkycService {
             record.setRetryCount(nextRetry);
             record.setStatus(EkycVerificationStatus.PROCESSING.name());
             record.setRoutingDecision(EkycRoutingDecision.REJECTED.name());
-            record.setRoutingReason("Đang thử lại xác minh hồ sơ với VNPT eKYC...");
+            record.setRoutingReason("Đang thử lại xác thực danh tính...");
             record.setFailureCode(null);
             record.setProvider(ekycProvider.getProviderName());
             record.setProcessingStartedAt(now);
@@ -349,7 +349,7 @@ public class WorkerEkycService {
                     .provider(ekycProvider.getProviderName())
                     .status(EkycVerificationStatus.PROCESSING.name())
                     .routingDecision(EkycRoutingDecision.REJECTED.name())
-                    .routingReason("Đang gửi hồ sơ xác minh tới VNPT eKYC...")
+                    .routingReason("Đang gửi hồ sơ xác thực danh tính...")
                     .retryCount(0)
                     .processingStartedAt(now)
                     .attemptToken(attemptToken)
@@ -404,7 +404,7 @@ public class WorkerEkycService {
         cccdLockManager.acquireDbTransactionLockIfPostgres(primaryHash);
 
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ Worker."));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ Nhân sự."));
 
         WorkerEkycVerification verification = ekycVerificationRepository.findByIdForUpdate(verificationId)
                 .or(() -> ekycVerificationRepository.findById(verificationId))
@@ -561,7 +561,7 @@ public class WorkerEkycService {
                     User user = userRepository.findById(userId)
                             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy User cho User ID: " + userId));
                     if (user.getRole() != null && user.getRole() != UserRole.WORKER && user.getRole() != UserRole.ADMIN) {
-                        throw new BadRequestException("Tài khoản không phải là Worker");
+                        throw new BadRequestException("Tài khoản không phải là Nhân sự");
                     }
                     String defaultName = (user.getFullName() != null && !user.getFullName().isBlank())
                             ? user.getFullName().trim()
@@ -581,7 +581,7 @@ public class WorkerEkycService {
     @Transactional
     public EkycVerificationResultDto getMyEkycStatus(UUID userId) {
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ Worker"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ Nhân sự"));
 
         Optional<WorkerEkycVerification> latestOpt = ekycVerificationRepository
                 .findTopByWorker_WorkerIdOrderByCreatedAtDesc(worker.getWorkerId());
@@ -640,7 +640,7 @@ public class WorkerEkycService {
         record.setRoutingDecision(EkycRoutingDecision.TECHNICAL_FAILURE.name());
         record.setFailureCode("PROCESSING_TIMEOUT");
         record.setImageRetentionUntil(imageRetentionService.calculateRetentionDeadline(EkycVerificationStatus.TECHNICAL_FAILURE));
-        record.setRoutingReason("Phiên xác thực VNPT eKYC bị gián đoạn hoặc quá thời gian xử lý. Vui lòng thử lại.");
+        record.setRoutingReason("Phiên xác thực danh tính bị gián đoạn hoặc quá thời gian xử lý. Vui lòng thử lại.");
     }
 
     private boolean isProcessingExpired(WorkerEkycVerification record, Instant now) {
@@ -668,7 +668,7 @@ public class WorkerEkycService {
     public void resetMyEkyc(UUID userId) {
         userRepository.lockForEkyc(userId);
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Worker không tồn tại"));
+                .orElseThrow(() -> new ResourceNotFoundException("Nhân sự không tồn tại"));
 
         List<WorkerEkycVerification> oldList = ekycVerificationRepository.findByWorker_WorkerIdOrderByCreatedAtDesc(worker.getWorkerId());
         if (oldList != null && !oldList.isEmpty()) {
@@ -690,7 +690,7 @@ public class WorkerEkycService {
     public EkycVerificationResultDto updateLegalHold(UUID adminUserId, UUID verificationId, boolean legalHold, String reason) {
         WorkerEkycVerification verification = ekycVerificationRepository.findByIdForUpdate(verificationId)
                 .or(() -> ekycVerificationRepository.findById(verificationId))
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ eKYC: " + verificationId));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ xác thực danh tính: " + verificationId));
         verification.setLegalHold(legalHold);
         verification = ekycVerificationRepository.save(verification);
         recordAudit(adminUserId, "WORKER_EKYC_LEGAL_HOLD_UPDATED", verificationId,

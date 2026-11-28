@@ -155,7 +155,7 @@ class _WorkerBankSettingsScreenState extends ConsumerState<WorkerBankSettingsScr
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Đã mã hóa (chuẩn FLE AES-256) và lưu thông tin tài khoản ngân hàng thành công'),
+          content: Text('Đã mã hóa bảo mật và lưu thông tin tài khoản ngân hàng thành công'),
           backgroundColor: Color(0xFF059669),
         ),
       );
@@ -520,7 +520,7 @@ class _WorkerBankSettingsScreenState extends ConsumerState<WorkerBankSettingsScr
                             const SizedBox(width: 8),
                             const Expanded(
                               child: Text(
-                                'Tôi đồng ý để CANi mã hóa bảo mật thông tin tài khoản (chuẩn FLE AES-256) và chia sẻ cho Ban tổ chức sự kiện để nhận thù lao ca làm việc theo Nghị định 13/2023/NĐ-CP.',
+                                'Tôi đồng ý để CANi mã hóa bảo mật thông tin tài khoản và chia sẻ cho Ban tổ chức sự kiện để nhận thù lao ca làm việc theo Nghị định 13/2023/NĐ-CP.',
                                 style: TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.4),
                               ),
                             ),

@@ -68,7 +68,7 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
                   <DetailItem label="Số điện thoại" value={user.phone} />
                   <DetailItem label="Vai trò" value={roleInfo?.label} badgeClass={roleInfo?.badgeClass} />
                   <DetailItem label="Trạng thái" value={statusInfo?.label} badgeClass={statusInfo?.badgeClass} />
-                  <DetailItem label="Email Verified" value={user.emailVerified ? 'Đã xác thực' : 'Chưa xác thực'} />
+                  <DetailItem label="Đã xác thực Email" value={user.emailVerified ? 'Đã xác thực' : 'Chưa xác thực'} />
                   <DetailItem label="Ngày tạo" value={user.createdAt ? new Date(user.createdAt).toLocaleString('vi-VN') : null} />
                   <DetailItem label="Đăng nhập gần nhất" value={user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('vi-VN') : null} />
                 </div>
@@ -79,17 +79,17 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
                 <div className="user-detail-section">
                   <div className="detail-section-title">
                     <h4>Hồ Sơ Nhân Sự</h4>
-                    <span className="detail-section-subtitle">Thông tin chi tiết người lao động</span>
+                    <span className="detail-section-subtitle">Thông tin chi tiết nhân sự</span>
                   </div>
                   <div className="detail-grid">
                     <DetailItem label="Số CCCD (đã che)" value={user.workerProfile.cccdNumber} />
                     <DetailItem
-                      label="Trạng thái eKYC"
+                      label="Trạng thái xác thực danh tính"
                       value={KYC_STATUS_LABELS[user.workerProfile.kycStatus]?.label || user.workerProfile.kycStatus}
                       badgeClass={KYC_STATUS_LABELS[user.workerProfile.kycStatus]?.badgeClass}
                     />
                     <DetailItem
-                      label="Trạng thái Skill"
+                      label="Trạng thái kỹ năng"
                       value={SKILL_STATUS_LABELS[user.workerProfile.skillStatus]?.label || user.workerProfile.skillStatus || 'Chưa kê khai'}
                       badgeClass={SKILL_STATUS_LABELS[user.workerProfile.skillStatus]?.badgeClass || 'badge-status-pending'}
                     />
@@ -105,14 +105,14 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
               {user.eoProfile && (
                 <div className="user-detail-section">
                   <div className="detail-section-title">
-                    <h4>Hồ Sơ Nhà Tổ Chức</h4>
+                    <h4>Hồ Sơ Ban Tổ Chức</h4>
                     <span className="detail-section-subtitle">Thông tin chi tiết đơn vị tổ chức</span>
                   </div>
                   <div className="detail-grid">
                     <DetailItem label="Tên đơn vị / Thương hiệu" value={user.eoProfile.companyName} />
                     <DetailItem label="Địa chỉ" value={user.eoProfile.address} />
                     <DetailItem
-                      label="Trạng thái định danh (eKYC)"
+                      label="Trạng thái xác thực danh tính"
                       value={KYC_STATUS_LABELS[user.eoProfile.verificationStatus]?.label || user.eoProfile.verificationStatus || 'Chưa xác thực'}
                       badgeClass={KYC_STATUS_LABELS[user.eoProfile.verificationStatus]?.badgeClass || 'badge-status-pending'}
                     />

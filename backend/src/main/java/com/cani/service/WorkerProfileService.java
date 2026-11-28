@@ -55,7 +55,7 @@ public class WorkerProfileService {
     @Transactional(readOnly = true)
     public WorkerPublicProfileResponseDto getMyProfile(UUID userId) {
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Hồ sơ nhân sự (Worker)", "userId", userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Hồ sơ Nhân sự", "userId", userId));
         return buildWorkerProfile(worker, null, true);
     }
 
@@ -65,7 +65,7 @@ public class WorkerProfileService {
     @Transactional
     public WorkerPublicProfileResponseDto updateMyProfile(UUID userId, UpdateWorkerProfileRequestDto request) {
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Hồ sơ nhân sự (Worker)", "userId", userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Hồ sơ Nhân sự", "userId", userId));
 
         User user = worker.getUser();
         if (request != null) {
@@ -106,7 +106,7 @@ public class WorkerProfileService {
     public WorkerPublicProfileResponseDto getWorkerProfileForEo(UUID eoUserId, UUID workerId) {
         Worker worker = workerRepository.findById(workerId)
                 .or(() -> workerRepository.findByUser_UserId(workerId))
-                .orElseThrow(() -> new ResourceNotFoundException("Nhân sự (Worker)", "id", workerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Nhân sự", "id", workerId));
 
         return buildWorkerProfile(worker, eoUserId, false);
     }
@@ -252,7 +252,7 @@ public class WorkerProfileService {
     public EoPublicProfileResponseDto getEoPublicProfile(UUID eoId) {
         EventOrganizer eo = eventOrganizerRepository.findById(eoId)
                 .or(() -> eventOrganizerRepository.findByUser_UserId(eoId))
-                .orElseThrow(() -> new ResourceNotFoundException("Nhà tổ chức sự kiện (EO)", "id", eoId));
+                .orElseThrow(() -> new ResourceNotFoundException("Ban tổ chức", "id", eoId));
 
         User user = eo.getUser();
         boolean isVerified = eo.getVerificationStatus() == VerificationStatus.APPROVED;

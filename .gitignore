@@ -48,6 +48,8 @@ web/public/downloads/
 .agents/
 .claude/
 .omo/
+.postman/
+postman/
 graphify-out/
 *.iml
 *.iws

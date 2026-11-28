@@ -17,7 +17,7 @@ import {
 const ShiftChecklistEditor = ({
   items = [],
   onChange,
-  titlePrefix = 'Checklist Đầu Việc Cho Ca Này',
+  titlePrefix = 'Danh Sách Đầu Việc Cho Ca Này',
   jobType = '',
 }) => {
   const normalizedList = normalizeChecklistItems(items);
@@ -223,7 +223,7 @@ const ShiftChecklistEditor = ({
           {titlePrefix} ({normalizedList.length})
         </span>
         <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>
-          Nhấp đúp hoặc bấm Sửa để chỉnh sửa task • Kéo thả để đảo thứ tự
+          Nhấp đúp hoặc bấm Sửa để chỉnh sửa đầu việc • Kéo thả để đảo thứ tự
         </span>
       </label>
 

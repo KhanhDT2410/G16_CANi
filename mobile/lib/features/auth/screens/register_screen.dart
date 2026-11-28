@@ -270,7 +270,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         AuthTextField(
           controller: _emailController,
           label: 'Địa chỉ email',
-          hintText: 'worker@cani.vn',
+          hintText: 'nhansu@cani.vn',
           keyboardType: TextInputType.emailAddress,
           prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF0077FF), size: 20),
           validator: (val) {

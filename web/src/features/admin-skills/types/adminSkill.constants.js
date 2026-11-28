@@ -13,6 +13,22 @@ export const DEFAULT_SKILL_CATEGORIES = [
   'Khác',
 ];
 
+export const SKILL_CATEGORY_LABELS = {
+  'F&B': 'Ẩm thực & Pha chế',
+  'Guest Services': 'Đón tiếp & Dịch vụ khách hàng',
+  'Logistics': 'Hậu cần & Vận chuyển',
+  'Marketing': 'Tiếp thị & Sự kiện',
+  'Operations': 'Vận hành',
+  'Security': 'An ninh & Bảo vệ',
+  'Technical': 'Kỹ thuật',
+  'Khác': 'Khác',
+};
+
+export const getSkillCategoryLabel = (category) => {
+  if (!category) return 'Khác';
+  return SKILL_CATEGORY_LABELS[category] || category;
+};
+
 export const CATEGORY_COLOR_MAP = {
   'F&B': { bg: '#fffbeb', text: '#b45309', border: '#fde68a' },
   'Guest Services': { bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe' },

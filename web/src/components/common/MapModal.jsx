@@ -61,7 +61,7 @@ export const MapModal = ({
             </div>
 
             <div className="map-info-item">
-              <div className="map-info-label">Bán Kính Quét Dispatch</div>
+              <div className="map-info-label">Bán Kính Quét Điều Phối</div>
               <div className="map-info-value" style={{ color: '#2563eb' }}>
                 {radiusKm} km (Bán kính ưu tiên)
               </div>

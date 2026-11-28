@@ -224,7 +224,7 @@ class EkycNotifier extends StateNotifier<EkycState> {
   }
 
   String? setSelfieImage(Uint8List bytes, String fileName) {
-    final err = EkycImageClientValidator.validate(bytes, fileName, 'Ảnh chân dung Selfie');
+    final err = EkycImageClientValidator.validate(bytes, fileName, 'Ảnh chân dung');
     if (err != null) {
       state = state.copyWith(errorMessage: err, isTechnicalError: false);
       return err;
@@ -268,7 +268,7 @@ class EkycNotifier extends StateNotifier<EkycState> {
     final selfieErr = EkycImageClientValidator.validate(
       state.selfieBytes!,
       state.selfieFileName ?? 'selfie.jpg',
-      'Ảnh chân dung Selfie',
+      'Ảnh chân dung',
     );
     final validationError = frontErr ?? backErr ?? selfieErr;
     if (validationError != null) {

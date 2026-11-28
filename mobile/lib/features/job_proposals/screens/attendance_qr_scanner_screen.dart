@@ -87,7 +87,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
       setState(() => _isProcessing = true);
       await _showMismatchDialog(
         title: 'Mã QR Không Hợp Lệ',
-        message: 'Bạn đang chọn Check-in (vào ca), nhưng mã vừa quét là mã Check-out (tan ca). Vui lòng quét đúng mã QR Check-in do Ban tổ chức cung cấp!',
+        message: 'Bạn đang chọn điểm danh vào ca, nhưng mã vừa quét là mã điểm danh kết ca. Vui lòng quét đúng mã QR vào ca do Ban tổ chức cung cấp!',
       );
       return;
     }
@@ -96,7 +96,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
       setState(() => _isProcessing = true);
       await _showMismatchDialog(
         title: 'Mã QR Không Hợp Lệ',
-        message: 'Bạn đang chọn Check-out (tan ca), nhưng mã vừa quét là mã Check-in (vào ca). Vui lòng quét đúng mã QR Check-out do Ban tổ chức cung cấp!',
+        message: 'Bạn đang chọn điểm danh kết ca, nhưng mã vừa quét là mã điểm danh vào ca. Vui lòng quét đúng mã QR kết ca do Ban tổ chức cung cấp!',
       );
       return;
     }
@@ -173,7 +173,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  widget.isCheckin ? 'Check-in Thành Công' : 'Check-out Thành Công',
+                  widget.isCheckin ? 'Điểm danh vào ca thành công' : 'Điểm danh kết ca thành công',
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
               ),
@@ -238,7 +238,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
               FilledButton.icon(
                 onPressed: () => Navigator.pop(ctx, 'RATE'),
                 icon: const Icon(Icons.star_rate_rounded, size: 18),
-                label: const Text('Đánh giá BTC (Bước 6)'),
+                label: const Text('Đánh giá Ban tổ chức (Bước 6)'),
               ),
             ] else
               FilledButton(
@@ -334,7 +334,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.isCheckin ? 'Quét QR Check-in Vào Ca' : 'Quét QR Check-out Kết Ca';
+    final title = widget.isCheckin ? 'Quét QR Điểm Danh Vào Ca' : 'Quét QR Điểm Danh Kết Ca';
     final cani = Theme.of(context).cani;
 
     return Scaffold(
@@ -498,7 +498,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          widget.isCheckin ? 'CHECK-IN' : 'CHECK-OUT',
+                          widget.isCheckin ? 'VÀO CA' : 'KẾT CA',
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 10.5, letterSpacing: 0.4),
                         ),
                       ),

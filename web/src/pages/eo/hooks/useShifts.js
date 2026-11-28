@@ -250,7 +250,7 @@ export function useShifts({ onReloadEvents }) {
       checklistItems: [
         { id: 'chk_1', title: 'Có mặt trước 15-30 phút nhận vị trí', isRequiredEvidence: false },
         { id: 'chk_2', title: 'Đồng phục chỉn chu theo hướng dẫn', isRequiredEvidence: true },
-        { id: 'chk_3', title: 'Thực hiện điểm danh check-in bằng mã QR', isRequiredEvidence: false },
+        { id: 'chk_3', title: 'Thực hiện điểm danh vào ca bằng mã QR', isRequiredEvidence: false },
       ],
     };
   });

@@ -161,7 +161,7 @@ public class AuthService {
                     notificationService.sendNotification(
                             finalUser,
                             "Chào mừng bạn đến với CANi!",
-                            "Vui lòng hoàn tất xác thực danh tính eKYC (CCCD) để mở khóa Job Radar và nhận các ca làm việc gần bạn.",
+                            "Vui lòng hoàn tất xác thực danh tính (CCCD) để mở khóa bản đồ việc làm và nhận các ca làm việc gần bạn.",
                             com.cani.entity.enums.NotificationType.SYSTEM,
                             "EKYC",
                             finalUser.getUserId());

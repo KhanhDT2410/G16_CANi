@@ -232,7 +232,7 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
                                 child: Text(
                                   _isAlreadyReviewed
                                       ? 'Bạn đã hoàn thành ca và gửi đánh giá Ban tổ chức rồi.'
-                                      : 'Check-out thành công! Hãy gửi đánh giá để hoàn tất trọn vẹn ca làm.',
+                                      : 'Điểm danh kết ca thành công! Hãy gửi đánh giá để hoàn tất trọn vẹn ca làm.',
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cani.success),
                                 ),
                               ),

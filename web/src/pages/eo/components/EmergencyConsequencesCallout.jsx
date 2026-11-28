@@ -22,13 +22,13 @@ export default function EmergencyConsequencesCallout({ radiusKm, wageFormatted }
       </div>
       <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.81rem', color: '#78350f', lineHeight: 1.5 }}>
         <li>
-          <strong>Mở rộng bán kính địa lý ({radiusKm} km):</strong> Hệ thống quét Worker ở xa điểm tổ chức hơn, cần lưu ý thời gian di chuyển của Worker khi sát giờ.
+          <strong>Mở rộng bán kính địa lý ({radiusKm} km):</strong> Hệ thống quét Nhân sự ở xa điểm tổ chức hơn, cần lưu ý thời gian di chuyển của Nhân sự khi sát giờ.
         </li>
         <li>
-          <strong>Nới lỏng điều kiện kinh nghiệm theo Preference:</strong> Ưu tiên ghép nhanh với Worker đang Online, áp dụng Fairness Boost cho ứng viên ít ca hơn (vẫn bảo đảm đáp ứng kỹ năng bắt buộc).
+          <strong>Nới lỏng điều kiện kinh nghiệm theo Tiêu chí ưu tiên đã chọn:</strong> Ưu tiên ghép nhanh với Nhân sự đang sẵn sàng nhận việc, áp dụng Ưu tiên công bằng cho nhân sự ít ca hơn (vẫn bảo đảm đáp ứng kỹ năng bắt buộc).
         </li>
         <li>
-          <strong>Thời hạn đề xuất:</strong> Lời mời gửi đến Worker sẽ tự động hết hạn sau <strong>30 phút</strong> để tránh giữ chỗ ảo.
+          <strong>Thời hạn đề xuất:</strong> Lời mời gửi đến Nhân sự sẽ tự động hết hạn sau <strong>30 phút</strong> để tránh giữ chỗ ảo.
         </li>
         <li>
           <strong>Thù lao giữ nguyên:</strong> Giữ cố định mức <strong>{wageFormatted}</strong> theo thỏa thuận ban đầu.

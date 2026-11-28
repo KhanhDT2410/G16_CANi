@@ -125,10 +125,10 @@ export const useWageMatrix = () => {
     try {
       if (modalState.mode === 'create') {
         await wageMatrixApi.createWageMatrix(formData);
-        showToast('Tạo mới cấu hình Region × JobTier thành công', 'success');
+        showToast('Tạo mới cấu hình Khu vực × Nhóm công việc thành công', 'success');
       } else {
         await wageMatrixApi.updateWageMatrix(modalState.initialData.matrixId, formData);
-        showToast('Cập nhật cấu hình Region × JobTier thành công', 'success');
+        showToast('Cập nhật cấu hình Khu vực × Nhóm công việc thành công', 'success');
       }
       handleCloseModal();
       fetchData(page, filters);
@@ -179,7 +179,7 @@ export const useWageMatrix = () => {
   const handleDelete = async (matrixId) => {
     const confirmed = await showConfirm({
       title: 'Xóa biểu thù lao',
-      description: 'Bạn có chắc chắn muốn xóa vĩnh viễn cấu hình Region × JobTier này?',
+      description: 'Bạn có chắc chắn muốn xóa vĩnh viễn cấu hình Khu vực × Nhóm công việc này?',
       type: 'danger',
       confirmText: 'Xóa vĩnh viễn',
     });

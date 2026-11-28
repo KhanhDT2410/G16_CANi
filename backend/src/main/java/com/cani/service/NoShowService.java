@@ -75,17 +75,17 @@ public class NoShowService {
 
         if (noShowRecordRepository.existsByShiftAssignment_AssignmentId(assignmentId)
                 || assignment.getStatus() == AssignmentStatus.NO_SHOW) {
-            throw new BadRequestException("Ca làm việc này đã được ghi nhận No-show trước đó");
+            throw new BadRequestException("Ca làm việc này đã được ghi nhận vắng mặt không báo trước");
         }
 
         if (assignment.getStatus() == AssignmentStatus.COMPLETED || assignment.getStatus() == AssignmentStatus.CANCELLED) {
-            throw new BadRequestException("Không thể đánh dấu No-show cho ca làm việc đã hoàn thành hoặc đã bị hủy");
+            throw new BadRequestException("Không thể đánh dấu vắng mặt không báo trước cho ca làm việc đã hoàn thành hoặc đã bị hủy");
         }
 
         // Kiểm tra log điểm danh
         Optional<AttendanceLog> attOpt = attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId);
         if (attOpt.isPresent() && attOpt.get().getCheckinTime() != null) {
-            throw new BadRequestException("Nhân sự đã thực hiện quét mã QR điểm danh, không thể đánh dấu No-show");
+            throw new BadRequestException("Nhân sự đã thực hiện quét mã QR điểm danh, không thể đánh dấu vắng mặt không báo trước");
         }
 
         AttendanceLog attendanceLog = attOpt.orElseGet(() -> AttendanceLog.builder()
@@ -155,7 +155,7 @@ public class NoShowService {
                 .changeAmount(-NO_SHOW_PENALTY_POINTS)
                 .scoreBefore(scoreBefore)
                 .scoreAfter(scoreAfter)
-                .reason("Vắng mặt không báo trước (No-show) ca trực: " + (shift.getJobType() != null ? shift.getJobType() : "Nhân sự sự kiện"))
+                .reason("Vắng mặt không báo trước ca trực: " + (shift.getJobType() != null ? shift.getJobType() : "Nhân sự sự kiện"))
                 .referenceType("NO_SHOW")
                 .referenceId(assignmentId)
                 .build();
@@ -337,7 +337,7 @@ public class NoShowService {
                 .totalEmergencyDispatched(dispatched)
                 .totalAccountsLocked(locked)
                 .scannedAt(Instant.now())
-                .message(String.format("Đã quét %d ca tiềm năng, phát hiện và xử lý %d ca No-show.", scanned, marked))
+                .message(String.format("Đã quét %d ca tiềm năng, phát hiện và xử lý %d ca vắng mặt không báo trước.", scanned, marked))
                 .build();
     }
 
@@ -392,7 +392,7 @@ public class NoShowService {
     @Transactional(readOnly = true)
     public NoShowResponseDto getNoShowDetail(UUID noShowId) {
         NoShowRecord record = noShowRecordRepository.findById(noShowId)
-                .orElseThrow(() -> new ResourceNotFoundException("Bản ghi No-show", "id", noShowId));
+                .orElseThrow(() -> new ResourceNotFoundException("Bản ghi vắng mặt không báo trước", "id", noShowId));
         return toResponseDto(record);
     }
 

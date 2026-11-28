@@ -23,8 +23,8 @@ class SkillStatsRow extends StatelessWidget {
     return Row(
       children: [
         _buildStatCard(
-          label: 'Tổng điểm SP',
-          value: '$totalSp SP',
+          label: 'Tổng điểm kỹ năng',
+          value: '$totalSp điểm',
           icon: Icons.bolt_rounded,
           iconColor: SkillHubColors.ctaHover,
           bgColor: SkillHubColors.infoBg,

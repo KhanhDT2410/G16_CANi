@@ -189,7 +189,7 @@ class SubscriptionServiceTest {
             AppException ex = assertThrows(AppException.class, () ->
                     subscriptionService.createPayOSPaymentSession(sampleUserId, request));
             assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
-            assertThat(ex.getMessage()).contains("Chỉ Nhà tổ chức sự kiện (Event Organizer) mới có quyền mua gói cước");
+            assertThat(ex.getMessage()).contains("Chỉ Ban tổ chức mới có quyền mua gói cước");
         }
 
         @Test
@@ -606,7 +606,7 @@ class SubscriptionServiceTest {
             BadRequestException ex = assertThrows(BadRequestException.class, () ->
                     subscriptionService.validateAndDeductEventQuota(sampleEo));
 
-            assertThat(ex.getMessage()).contains("Bạn chưa kích hoạt Gói dịch vụ Matching Engine");
+            assertThat(ex.getMessage()).contains("Bạn chưa kích hoạt Gói dịch vụ Hệ thống ghép ca tự động");
             verify(subscriptionRepository, never()).save(any(Subscription.class));
         }
 

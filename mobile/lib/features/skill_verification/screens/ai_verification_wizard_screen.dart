@@ -232,7 +232,7 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Hỗ trợ: An toàn thực phẩm, Pha chế Bartender, Lễ tân - Bàn tiệc, Ngoại ngữ... (PNG, JPG, PDF - Tối đa 5MB)',
+                  'Hỗ trợ: An toàn thực phẩm, Pha chế, Lễ tân - Bàn tiệc, Ngoại ngữ... (PNG, JPG, PDF - Tối đa 5MB)',
                   style: TextStyle(fontSize: 11.5, color: SkillHubColors.textSecondary, height: 1.4),
                   textAlign: TextAlign.center,
                 ),
@@ -450,27 +450,27 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
 
     if (isApproved) {
       headingText = 'Đã xác minh tự động thành công';
-      badgeText = '+${result?.spAwarded ?? 0} SP đã cộng';
+      badgeText = '+${result?.spAwarded ?? 0} điểm kỹ năng';
       statusSummary = 'Xác minh tự động hợp lệ';
       primaryButtonLabel = 'TIẾP TỤC CẬP NHẬT HỒ SƠ';
       primaryAction = () => setState(() => _step = 4);
     } else if (isTempFailure && result != null) {
       headingText = 'Nguồn tra cứu gặp lỗi tạm thời';
-      badgeText = 'Cho phép thử lại · 0 SP';
+      badgeText = 'Cho phép thử lại · 0 điểm';
       statusSummary = 'Lỗi nguồn tra cứu tạm thời — thử lại';
       primaryButtonLabel = 'THỬ LẠI';
       primaryAction = () => _retryFailedVerification(result.id);
     } else if (isUnsupported) {
       headingText = 'CANi chưa hỗ trợ tra cứu chứng chỉ của đơn vị này';
-      badgeText = 'Chưa cộng điểm SP';
+      badgeText = 'Chưa cộng điểm kỹ năng';
       statusSummary = 'Đơn vị cấp chưa được tích hợp tra cứu';
       primaryButtonLabel = 'QUAY VỀ KỸ NĂNG';
       primaryAction = () => Navigator.of(context).pop();
     } else if (isEkycRequired) {
-      headingText = 'Cần hoàn tất xác thực eKYC';
-      badgeText = 'Chưa cộng điểm SP';
-      statusSummary = 'Chưa có danh tính eKYC để đối chiếu';
-      primaryButtonLabel = 'XÁC THỰC EKYC NGAY';
+      headingText = 'Cần hoàn tất xác thực danh tính';
+      badgeText = 'Chưa cộng điểm kỹ năng';
+      statusSummary = 'Chưa có danh tính xác thực để đối chiếu';
+      primaryButtonLabel = 'XÁC THỰC DANH TÍNH NGAY';
       primaryAction = () {
         Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const EkycVerificationScreen()),
@@ -480,7 +480,7 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
       headingText = isSelfDeclaredCv
           ? 'Tài liệu là CV, chưa phải chứng chỉ'
           : 'Chưa đạt xác minh tự động';
-      badgeText = 'Chưa cộng điểm SP';
+      badgeText = 'Chưa cộng điểm kỹ năng';
       statusSummary = isSelfDeclaredCv
           ? 'AI nhận diện tài liệu là CV tự khai'
           : 'Tệp hoặc thông tin chưa hợp lệ — nộp lại';

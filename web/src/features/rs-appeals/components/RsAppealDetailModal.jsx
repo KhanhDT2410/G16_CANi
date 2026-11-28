@@ -28,7 +28,7 @@ export const RsAppealDetailModal = ({ appeal, isOpen, onClose, onReview }) => {
       <div className="appeal-modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="appeal-modal-header">
           <div>
-            <h3 className="appeal-modal-title">Chi Tiết Đơn Kháng Cáo Điểm RS</h3>
+            <h3 className="appeal-modal-title">Chi Tiết Đơn Kháng Cáo Điểm Uy Tín</h3>
             <p className="appeal-modal-sub">Mã đơn: {appeal.id}</p>
           </div>
           <button className="btn-modal-close" onClick={onClose}>✕</button>
@@ -41,12 +41,12 @@ export const RsAppealDetailModal = ({ appeal, isOpen, onClose, onReview }) => {
               <span className="detail-val font-semibold">{appeal.workerName} ({appeal.workerEmail})</span>
             </div>
             <div className="detail-row">
-              <span className="detail-label">Điểm RS hiện tại:</span>
+              <span className="detail-label">Điểm uy tín hiện tại:</span>
               <span className="detail-val highlight">{appeal.currentReliabilityScore ?? '—'} / 100</span>
             </div>
             <div className="detail-row">
               <span className="detail-label">Mức điểm bị trừ:</span>
-              <span className="penalty-amount-tag">-{appeal.penaltyAmount} RS</span>
+              <span className="penalty-amount-tag">-{appeal.penaltyAmount} điểm uy tín</span>
             </div>
             <div className="detail-row">
               <span className="detail-label">Thời điểm bị phạt:</span>

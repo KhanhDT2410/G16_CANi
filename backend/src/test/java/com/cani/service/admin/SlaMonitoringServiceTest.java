@@ -97,7 +97,7 @@ class SlaMonitoringServiceTest {
 
         verify(notificationService).sendNotification(
                 eq(assignedCcId),
-                contains("quá hạn SLA"),
+                contains("quá hạn xử lý phiếu hỗ trợ"),
                 contains("TCK-20261108-001"),
                 eq(NotificationType.SUPPORT_TICKET),
                 eq("SUPPORT_TICKET"),
@@ -139,7 +139,7 @@ class SlaMonitoringServiceTest {
         assertThat(report.getTicketAlertsSent()).isEqualTo(1);
         verify(notificationService).notifyRole(
                 eq(UserRole.CUSTOMER_CARE),
-                contains("quá hạn SLA"),
+                contains("quá hạn xử lý phiếu hỗ trợ"),
                 contains("TCK-20261108-002"),
                 eq(NotificationType.SUPPORT_TICKET),
                 eq("SUPPORT_TICKET"),
@@ -173,7 +173,7 @@ class SlaMonitoringServiceTest {
         assertThat(report.getDisputeCcAlertsSent()).isEqualTo(1);
         verify(notificationService).notifyRole(
                 eq(UserRole.CUSTOMER_CARE),
-                contains("quá hạn SLA tranh chấp"),
+                contains("quá hạn xử lý tranh chấp"),
                 contains("Tranh chấp tiền thù lao ca làm"),
                 eq(NotificationType.DISPUTE),
                 eq("DISPUTE"),
@@ -210,7 +210,7 @@ class SlaMonitoringServiceTest {
 
         verify(notificationService).notifyRole(
                 eq(UserRole.ADMIN),
-                contains("quá hạn xử lý tranh chấp khiếu nại (Admin)"),
+                contains("quá hạn xử lý tranh chấp khiếu nại (Quản trị viên)"),
                 contains("Kháng nghị phán quyết CC"),
                 eq(NotificationType.DISPUTE),
                 eq("DISPUTE"),

@@ -22,7 +22,7 @@ const TAB_METADATA = {
   },
   appeals: {
     title: 'Kháng Cáo Điểm Uy Tín',
-    subtitle: 'Thẩm định bằng chứng và xét duyệt khiếu nại hoàn trả điểm uy tín cho người lao động',
+    subtitle: 'Thẩm định bằng chứng và xét duyệt khiếu nại hoàn trả điểm uy tín cho nhân sự',
   },
   noshows: {
     title: 'Xử Lý Vi Phạm Vắng Mặt',
@@ -89,7 +89,7 @@ export const CustomerCarePage = () => {
     if (activeTab === 'tickets' && ticketFilter === 'CHAT') {
       return {
         title: 'Tin Nhắn Trực Tiếp',
-        subtitle: 'Hộp thư hội thoại trực tiếp với Nhà tổ chức sự kiện và Nhân viên',
+        subtitle: 'Hộp thư hội thoại trực tiếp với Ban tổ chức và Nhân sự',
       };
     }
     return TAB_METADATA[activeTab] || {

@@ -3,6 +3,17 @@
  * Hỗ trợ xem ảnh trực tiếp và liên kết tệp đính kèm.
  * Tuân thủ < 200 dòng theo AGENTS.md.
  */
+const formatSenderRole = (role) => {
+  if (!role) return '';
+  const upper = String(role).toUpperCase();
+  if (upper === 'EVENT_ORGANIZER' || upper === 'EO') return 'Ban tổ chức';
+  if (upper === 'WORKER') return 'Nhân sự';
+  if (upper === 'ADMIN') return 'Quản trị viên';
+  if (upper === 'CUSTOMER_CARE' || upper === 'CC') return 'CSKH';
+  if (upper === 'USER') return 'Người dùng';
+  return role;
+};
+
 export const DisputeChatBubble = ({ message }) => {
   const isMe = message.isMe;
   const isImage = message.attachmentUrl && (
@@ -17,7 +28,9 @@ export const DisputeChatBubble = ({ message }) => {
         {!isMe && (
           <div className="bubble-sender-meta">
             <span className="bubble-sender-name">{message.senderName || 'Người gửi'}</span>
-            <span className="bubble-sender-role">({message.senderRole})</span>
+            {message.senderRole && (
+              <span className="bubble-sender-role">({formatSenderRole(message.senderRole)})</span>
+            )}
           </div>
         )}
         <div className="dispute-bubble-content">

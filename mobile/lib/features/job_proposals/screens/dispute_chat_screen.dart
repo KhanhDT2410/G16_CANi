@@ -160,7 +160,7 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  isClosed ? 'Đã phán quyết cuối cùng' : 'Trực tiếp với Trọng tài CSKH',
+                  isClosed ? 'Đã phán quyết cuối cùng' : 'Trực tiếp với Trọng tài Chăm sóc khách hàng',
                   style: TextStyle(fontSize: 11, color: cani.textMuted, fontWeight: FontWeight.w600),
                 ),
               ],
@@ -179,7 +179,7 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Kênh trao đổi độc lập với CSKH để làm rõ chứng cứ và bảo vệ quyền lợi của bạn.',
+                    'Kênh trao đổi độc lập với Chăm sóc khách hàng để làm rõ chứng cứ và bảo vệ quyền lợi của bạn.',
                     style: TextStyle(fontSize: 11.5, color: cani.brand, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -202,7 +202,7 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Hãy gửi ý kiến giải trình hoặc chứng cứ bổ sung để CSKH hỗ trợ đối soát.',
+                              'Hãy gửi ý kiến giải trình hoặc chứng cứ bổ sung để Chăm sóc khách hàng hỗ trợ đối soát.',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 12, color: cani.textMuted),
                             ),

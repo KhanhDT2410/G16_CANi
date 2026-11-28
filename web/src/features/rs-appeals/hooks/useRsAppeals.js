@@ -58,7 +58,7 @@ export const useRsAppeals = () => {
       });
 
       const successMsg = approved
-        ? `Đã chấp thuận kháng cáo! Khôi phục ${updated.penaltyAmount} điểm RS cho Worker.`
+        ? `Đã chấp thuận kháng cáo! Khôi phục ${updated.penaltyAmount} điểm uy tín cho Nhân sự.`
         : 'Đã từ chối đơn kháng cáo điểm uy tín.';
 
       showToast(successMsg, approved ? 'success' : 'info');

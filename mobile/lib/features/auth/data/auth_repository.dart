@@ -169,10 +169,16 @@ class AuthRepository {
       // 4. Đồng bộ user sang CANi Backend API với targetRole: WORKER
       final response = await _api.syncGoogleAuth(session.accessToken, 'WORKER');
 
-      // 5. Kiểm tra vai trò: App di động dành riêng cho Worker
+      // 5. Kiểm tra vai trò: App di động dành riêng cho Nhân sự
       if (response.user.role.toUpperCase() != 'WORKER') {
+        final roleLabel = switch (response.user.role.toUpperCase()) {
+          'EVENT_ORGANIZER' => 'Ban tổ chức',
+          'ADMIN' => 'Quản trị viên',
+          'CUSTOMER_CARE' => 'Chăm sóc khách hàng',
+          _ => 'vai trò khác',
+        };
         await clearSession();
-        throw Exception('Tài khoản của bạn là ${response.user.role}. Ứng dụng này chỉ dành cho Nhân sự. Vui lòng đăng nhập trên Web Portal.');
+        throw Exception('Tài khoản của bạn thuộc nhóm $roleLabel. Ứng dụng này chỉ dành cho Nhân sự. Vui lòng đăng nhập trên Cổng Web.');
       }
 
       // 6. Lưu trữ token

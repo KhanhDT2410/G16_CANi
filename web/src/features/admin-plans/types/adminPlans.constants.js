@@ -4,8 +4,8 @@
  */
 
 export const CORE_PLAN_FEATURES = [
-  'Kích hoạt Thuật toán Ghép đôi',
-  'Hiển thị ca làm việc ưu tiên trên Bản đồ Job Radar di động',
+  'Kích hoạt Hệ thống ghép ca tự động',
+  'Hiển thị ca làm việc ưu tiên trên Bản đồ việc làm di động',
   'Gửi thông báo đẩy đến ứng viên phù hợp',
   'Tự động kích hoạt hỗ trợ khi có biến động ca làm',
 ];

@@ -298,9 +298,9 @@ public class MyTeamService {
             User user = findUserByPhoneFlexible(request.getPhone().trim())
                     .orElseThrow(() -> new ResourceNotFoundException("Người dùng với số điện thoại " + request.getPhone() + " không tồn tại"));
             return workerRepository.findByUser_UserId(user.getUserId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Tài khoản này chưa đăng ký hồ sơ nhân sự (Worker)"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Tài khoản này chưa đăng ký hồ sơ Nhân sự"));
         }
-        throw new BadRequestException("Vui lòng cung cấp workerId hoặc số điện thoại của nhân sự để thêm vào đội");
+        throw new BadRequestException("Vui lòng cung cấp mã nhân sự hoặc số điện thoại của nhân sự để thêm vào đội");
     }
 
     private java.util.Optional<User> findUserByPhoneFlexible(String rawPhone) {

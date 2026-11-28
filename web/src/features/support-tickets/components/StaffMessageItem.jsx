@@ -53,7 +53,7 @@ export const StaffMessageItem = ({ conv, onSelect, formatTimeAgo }) => {
               color: isEO ? '#b45309' : '#1d4ed8',
             }}
           >
-            {isEO ? 'Nhà tổ chức' : 'Người lao động'}
+            {isEO ? 'Ban tổ chức' : 'Nhân sự'}
           </span>
           <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
             {conv.userPhone || ''}

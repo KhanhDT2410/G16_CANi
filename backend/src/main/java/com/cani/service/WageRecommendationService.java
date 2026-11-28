@@ -393,7 +393,7 @@ public class WageRecommendationService {
 
         if (lookup.getOverrideBaseWage() != null) {
             factors.add(String.format(
-                    "Đơn giá nền được Admin ghim cố định cho nhóm '%s' tại %s: %,d đ/giờ.",
+                    "Đơn giá nền được Quản trị viên ghim cố định cho nhóm '%s' tại %s: %,d đ/giờ.",
                     lookup.getTierLabel(), lookup.getRegionName(), lookup.getOverrideBaseWage().longValue()
             ));
         } else {
@@ -438,7 +438,7 @@ public class WageRecommendationService {
         if (leadTimeMultiplier.compareTo(BigDecimal.ONE) > 0) {
             int pct = leadTimeMultiplier.subtract(BigDecimal.ONE).multiply(new BigDecimal("100")).intValue();
             String urgency = leadTime == LeadTime.URGENT ? "Khẩn cấp (< 24h)" : "Cận ngày (24h–72h)";
-            factors.add(String.format("Độ gấp tuyển dụng [%s]: cộng +%d%% để tăng tỷ lệ Worker nhận ca.", urgency, pct));
+            factors.add(String.format("Độ gấp tuyển dụng [%s]: cộng +%d%% để tăng tỷ lệ Nhân sự nhận ca.", urgency, pct));
         }
 
         return factors;

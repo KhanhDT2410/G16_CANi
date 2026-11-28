@@ -34,7 +34,7 @@ const DisputeQueueTable = ({
             <th>Loại tranh chấp</th>
             <th>Tiêu đề</th>
             <th>Tin nhắn mới</th>
-            <th>SLA Deadline</th>
+            <th>Thời hạn xử lý</th>
             <th>Trạng thái</th>
             <th>Người phụ trách</th>
             <th style={{ textAlign: 'right' }}>Thao tác</th>
@@ -70,7 +70,7 @@ const DisputeQueueTable = ({
                       )}
                       {item.eoUnreadCount > 0 && (
                         <span className="unread-sender-pill eo">
-                          Nhà tổ chức ({item.eoUnreadCount})
+                          Ban tổ chức ({item.eoUnreadCount})
                         </span>
                       )}
                       {!item.workerUnreadCount && !item.eoUnreadCount && item.unreadCount > 0 && (

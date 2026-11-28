@@ -127,7 +127,7 @@ public class DisputeService {
 
         notifyDisputeParties(dispute, parties, "Tranh chấp mới được tạo",
                 "Bên liên quan đã nộp tranh chấp \"" + dispute.getTitle() + "\" (ID: " + dispute.getDisputeId()
-                        + "). Hệ thống đã chuyển hồ sơ đến bộ phận Chăm sóc khách hàng.");
+                        + "). Hệ thống đã chuyển hồ sơ đến Bộ phận Chăm sóc khách hàng.");
         notifyCcTeam(dispute);
 
         recordAudit(requesterId, "SUBMIT_DISPUTE", dispute, null,
@@ -209,7 +209,7 @@ public class DisputeService {
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", requesterId));
         if (requester.getRole() != UserRole.CUSTOMER_CARE && requester.getRole() != UserRole.ADMIN) {
-            throw new BadRequestException("Bạn không có quyền xem tranh chấp này (MSG34)");
+            throw new BadRequestException("Bạn không có quyền xem tranh chấp này");
         }
         return toDetailDto(dispute);
     }
@@ -239,7 +239,7 @@ public class DisputeService {
 
         if (!isOpenForEvidence(dispute.getStatus())) {
             throw new BadRequestException(
-                    "Tranh chấp ở trạng thái " + dispute.getStatus() + " không thể nạp thêm bằng chứng (MSG145)");
+                    "Tranh chấp ở trạng thái " + dispute.getStatus() + " không thể nạp thêm bằng chứng");
         }
         if (!dispute.getComplainantId().equals(partyId) && !dispute.getRespondentId().equals(partyId)) {
             throw new BadRequestException("Chỉ bên liên quan mới được nạp bằng chứng cho tranh chấp này");
@@ -272,7 +272,7 @@ public class DisputeService {
 
         if (!RESOLVED_STATUSES.contains(dispute.getStatus())) {
             throw new BadRequestException(
-                    "Chỉ tranh chấp đã được CC quyết định (" + dispute.getStatus()
+                    "Chỉ tranh chấp đã được Bộ phận Chăm sóc khách hàng quyết định (" + dispute.getStatus()
                             + ") mới có thể kháng nghị lên quản trị viên");
         }
         if (!isParty(dispute, partyId)) {
@@ -281,7 +281,7 @@ public class DisputeService {
         if (dispute.getResolvedAt() != null
                 && dispute.getResolvedAt().plus(Duration.ofDays(ESCALATION_WINDOW_DAYS)).isBefore(Instant.now())) {
             throw new BadRequestException(
-                    "Đã quá thời hạn kháng nghị 7 ngày (BR-54). Quyết định của Chăm sóc khách hàng đã trở nên cuối cùng (MSG141)");
+                    "Đã quá thời hạn kháng nghị 7 ngày. Quyết định của Bộ phận Chăm sóc khách hàng đã trở thành quyết định cuối cùng");
         }
 
         DisputeStatus oldStatus = dispute.getStatus();
@@ -310,7 +310,7 @@ public class DisputeService {
         Dispute dispute = getDisputeOrThrow(disputeId);
         User actor = currentUserOrThrow(actorId);
         if (actor.getRole() != UserRole.CUSTOMER_CARE && actor.getRole() != UserRole.ADMIN) {
-            throw new BadRequestException("Chỉ Chăm sóc khách hàng hoặc Quản trị viên mới được phân công tranh chấp");
+            throw new BadRequestException("Chỉ Bộ phận Chăm sóc khách hàng hoặc Quản trị viên mới được phân công tranh chấp");
         }
 
         if (!OPEN_STATUSES.contains(dispute.getStatus())) {
@@ -323,7 +323,7 @@ public class DisputeService {
         if (targetCcUserId != null) {
             User target = currentUserOrThrow(assigneeId);
             if (target.getRole() != UserRole.CUSTOMER_CARE && target.getRole() != UserRole.ADMIN) {
-                throw new BadRequestException("Người nhận phân công phải có vai trò Chăm sóc khách hàng hoặc Quản trị viên");
+                throw new BadRequestException("Người nhận phân công phải thuộc Bộ phận Chăm sóc khách hàng hoặc Quản trị viên");
             }
         }
 
@@ -470,7 +470,7 @@ public class DisputeService {
         dispute.setOutcome(request.getOutcome());
         dispute.setDecisionRationale(request.getRationale());
         if (penaltyWaived) {
-            dispute.setResolution("Miễn trừ penalty RS: " + request.getPenaltyWaiverReason());
+            dispute.setResolution("Miễn trừ phạt điểm uy tín: " + request.getPenaltyWaiverReason());
         }
         if (isAdminFinal) {
             dispute.setFinalDecisionRationale(request.getRationale());
@@ -485,8 +485,8 @@ public class DisputeService {
         // SRS FE-09 ↔ FE-11 (UC-87 / UC-100 / UC-102): Đồng bộ kết quả phân xử về bản ghi Payment
         syncPaymentAfterDisputeDecision(dispute.getAssignmentId(), request.getOutcome());
 
-        notifyDisputeParties(dispute, null, "Tranh chấp " + newStatus.name() + " được quyết định",
-                "Quản trị/CSCĐ đã quyết định tranh chấp " + dispute.getDisputeId()
+        notifyDisputeParties(dispute, null, "Tranh chấp đã có quyết định xử lý",
+                "Bộ phận Chăm sóc khách hàng / Quản trị viên đã quyết định tranh chấp " + dispute.getDisputeId()
                         + " với kết quả: " + request.getOutcome().name()
                         + ". Lý do: " + request.getRationale());
         recordAudit(actorId, isAdminFinal ? "DISPUTE_FINAL_DECISION" : "ISSUE_DISPUTE_DECISION", dispute,
@@ -667,7 +667,7 @@ public class DisputeService {
         Instant windowEnd = shift.getEndTime().plus(Duration.ofDays(DISPUTE_WINDOW_DAYS));
         if (Instant.now().isAfter(windowEnd)) {
             throw new BadRequestException(
-                    String.format("Đã quá thời hạn tranh chấp 14 ngày kể từ khi ca kết thúc (BR-52, ca kết lúc %s)",
+                    String.format("Đã quá thời hạn tranh chấp 14 ngày kể từ khi ca kết thúc (ca kết thúc lúc %s)",
                             fmt(shift.getEndTime())));
         }
     }
@@ -694,12 +694,12 @@ public class DisputeService {
 
         if (requesterIsWorker) {
             if (!Objects.equals(requesterId, workerUserId)) {
-                throw new BadRequestException("Bạn không phải là Worker của ca làm việc này");
+                throw new BadRequestException("Bạn không phải là Nhân sự của ca làm việc này");
             }
             return new PartyRef(requesterId, eoUserId);
         } else {
             if (!Objects.equals(requesterId, eoUserId)) {
-                throw new BadRequestException("Bạn không phải là Nhà tổ chức của ca làm việc này");
+                throw new BadRequestException("Bạn không phải là Ban tổ chức của ca làm việc này");
             }
             return new PartyRef(requesterId, workerUserId);
         }

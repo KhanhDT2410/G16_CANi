@@ -34,7 +34,7 @@ export const CreateTicketModal = ({ isOpen, onClose, onSubmit, loading, prefillD
       return;
     }
     if (description.trim().length < 30) {
-      showToast('Mô tả chi tiết phải từ 30 ký tự trở lên (quy định MSG151)', 'warning');
+      showToast('Mô tả chi tiết phải từ 30 ký tự trở lên', 'warning');
       return;
     }
 

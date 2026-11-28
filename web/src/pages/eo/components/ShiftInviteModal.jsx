@@ -67,7 +67,7 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
       <div className="eo-modal-box" style={{ maxWidth: 520, textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
           <h3 style={{ margin: 0, textAlign: 'left', color: '#0f172a' }}>
-            Mã Mời Trực Tiếp (Invite Mode)
+            Mã Mời Trực Tiếp
           </h3>
           <button
             type="button"
@@ -129,7 +129,7 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
                 />
               </div>
               <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                Worker quét mã bằng Camera trên App để vào ca ngay
+                Nhân sự quét mã bằng ứng dụng di động để vào ca ngay
               </span>
             </div>
 

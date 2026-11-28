@@ -548,11 +548,11 @@ export default function EOPage() {
                 <div className="eo-ekyc-warning-banner">
                   <div className="warning-banner-left">
                     <div>
-                      <strong>Tài khoản chưa hoàn tất định danh eKYC</strong>
+                      <strong>Tài khoản chưa hoàn tất xác thực danh tính</strong>
                       <p>
                         {ekycStatus === 'PENDING_REVIEW'
-                          ? 'Hồ sơ eKYC cũ của bạn chưa được xác thực tự động. Vui lòng thực hiện xác thực định danh VNPT eKYC để mở khóa tạo sự kiện.'
-                          : 'Bạn cần hoàn tất xác thực định danh tự động qua VNPT eKYC để được phép tạo sự kiện và tuyển dụng nhân sự trên CANi.'}
+                          ? 'Hồ sơ cũ của bạn chưa được xác thực tự động. Vui lòng thực hiện xác thực danh tính (CCCD & khuôn mặt) để mở khóa tạo sự kiện.'
+                          : 'Bạn cần hoàn tất xác thực danh tính (CCCD & khuôn mặt) để được phép tạo sự kiện và tuyển dụng nhân sự trên CANi.'}
                       </p>
                     </div>
                   </div>
@@ -561,7 +561,7 @@ export default function EOPage() {
                     className="btn-verify-ekyc-now"
                     onClick={() => switchTab('profile')}
                   >
-                    {ekycStatus === 'PENDING_REVIEW' ? 'Xác Thực Lại eKYC →' : 'Xác Thực Định Danh Ngay →'}
+                    {ekycStatus === 'PENDING_REVIEW' ? 'Xác Thực Lại Danh Tính →' : 'Xác Thực Danh Tính Ngay →'}
                   </button>
                 </div>
               )}

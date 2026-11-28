@@ -675,7 +675,7 @@ class JobDetailBottomSheet extends StatelessWidget {
                                         const SizedBox(width: 6),
                                         const Flexible(
                                           child: Text(
-                                            'Chờ lời mời (Matching)',
+                                            'Chờ lời mời (Đang ghép ca)',
                                             style: TextStyle(
                                               fontWeight: FontWeight.w700,
                                               fontSize: 12,

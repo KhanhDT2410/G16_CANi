@@ -650,6 +650,7 @@ export default function EOPage() {
                   onReloadEvents={(opts) => events.loadEvents({ silent: true, ...(opts || {}) })}
                   onOpenPaymentDeclaration={payments.handleOpenPaymentDeclarationFromAttendance}
                   onOpenPaymentQueue={payments.openPaymentQueue}
+                  onOpenVoucher={() => setIsVoucherModalOpen(true)}
                   skillTaxonomy={shifts.skillTaxonomy}
                 />
               );

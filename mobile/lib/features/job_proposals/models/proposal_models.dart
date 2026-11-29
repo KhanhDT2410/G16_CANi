@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 class JobProposalItem {
   final String proposalId;
   final String shiftId;
@@ -128,9 +130,13 @@ class ShiftAssignmentItem {
   final String? performedSkillId;
   final String? performedSkillName;
   final String? confirmedPerformedSkillName;
+  final bool spExperienceAwarded;
   final double hourlyWage;
+  final double allowance;
   final double emergencyBonus;
   final double totalPay;
+  final double? plannedTotalPay;
+  final double? actualTotalPay;
   final String status;
   final bool eoConfirmed;
   final String paymentStatus; // NOT_DECLARED, DECLARED_PENDING_WORKER, CONFIRMED_FULL, CONFIRMED_PARTIAL, DISPUTED
@@ -178,9 +184,13 @@ class ShiftAssignmentItem {
     this.performedSkillId,
     this.performedSkillName,
     this.confirmedPerformedSkillName,
+    this.spExperienceAwarded = false,
     required this.hourlyWage,
+    this.allowance = 0.0,
     this.emergencyBonus = 0.0,
     required this.totalPay,
+    this.plannedTotalPay,
+    this.actualTotalPay,
     required this.status,
     this.eoConfirmed = false,
     required this.paymentStatus,
@@ -232,15 +242,13 @@ class ShiftAssignmentItem {
       performedSkillId: json['performedSkillId']?.toString(),
       performedSkillName: json['performedSkillName'] as String?,
       confirmedPerformedSkillName: json['confirmedPerformedSkillName'] as String?,
-      hourlyWage: (json['hourlyWage'] is num)
-          ? (json['hourlyWage'] as num).toDouble()
-          : (double.tryParse(json['hourlyWage']?.toString() ?? '') ?? 0.0),
-      emergencyBonus: (json['emergencyBonus'] is num)
-          ? (json['emergencyBonus'] as num).toDouble()
-          : (double.tryParse(json['emergencyBonus']?.toString() ?? '') ?? 0.0),
-      totalPay: (json['totalPay'] is num)
-          ? (json['totalPay'] as num).toDouble()
-          : (double.tryParse(json['totalPay']?.toString() ?? '') ?? 0.0),
+      spExperienceAwarded: json['spExperienceAwarded'] == true,
+      hourlyWage: _parseDouble(json['hourlyWage']) ?? 0.0,
+      allowance: _parseDouble(json['allowance']) ?? 0.0,
+      emergencyBonus: _parseDouble(json['emergencyBonus']) ?? 0.0,
+      totalPay: _parseDouble(json['totalPay']) ?? 0.0,
+      plannedTotalPay: _parseDouble(json['plannedTotalPay']),
+      actualTotalPay: _parseDouble(json['actualTotalPay']),
       status: json['status']?.toString() ?? 'CONFIRMED',
       eoConfirmed: json['eoConfirmed'] == true,
       paymentStatus: json['paymentStatus']?.toString() ?? 'NOT_DECLARED',
@@ -280,6 +288,34 @@ class ShiftAssignmentItem {
       bankAccountName: json['bankAccountName'] as String?,
       vietQrUrl: json['vietQrUrl'] as String?,
     );
+  }
+
+  /// Số giờ dự kiến theo khung giờ ca làm (tối thiểu 1 giờ).
+  double get plannedHours => math.max(1.0, endTime.difference(startTime).inMinutes / 60.0);
+
+  /// Số giờ làm thực tế: ưu tiên [hoursWorked] backend trả về, fallback theo [checkinTime].
+  double? resolveEffectiveHours({DateTime? now}) {
+    if (hoursWorked != null && hoursWorked! > 0) return hoursWorked;
+    if (checkinTime == null) return null;
+    final end = checkoutTime ?? (now ?? DateTime.now());
+    final rawHours = math.max(0.5, end.difference(checkinTime!).inMinutes / 60.0);
+    return (rawHours * 100).round() / 100.0;
+  }
+
+  /// Thù lao thực tính theo giờ thực tế, phụ cấp và thưởng khẩn cấp.
+  double resolveActualPay({DateTime? now}) {
+    if (actualTotalPay != null && actualTotalPay! > 0) return actualTotalPay!;
+    final hours = resolveEffectiveHours(now: now);
+    if (hours != null && hourlyWage > 0) {
+      return (hourlyWage * hours + allowance + emergencyBonus).roundToDouble();
+    }
+    return totalPay;
+  }
+
+  static double? _parseDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value.trim());
+    return null;
   }
 }
 

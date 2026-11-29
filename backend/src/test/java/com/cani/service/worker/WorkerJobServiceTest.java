@@ -2434,4 +2434,123 @@ class WorkerJobServiceTest {
                 any()
         );
     }
+
+    @Test
+    @DisplayName("UC-85 - checkoutAssignment() - Cập nhật Payment.agreedAmount theo giờ thực tế khi Payment ở trạng thái NOT_DECLARED")
+    void checkoutAssignment_Uc85_UpdatesPaymentAgreedAmountWhenNotDeclared() {
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(assignmentId)
+                .shift(activeShift)
+                .worker(worker)
+                .status(AssignmentStatus.CHECKED_IN)
+                .emergencyBonus(BigDecimal.valueOf(20000))
+                .build();
+        AttendanceLog log = AttendanceLog.builder()
+                .attendanceId(UUID.randomUUID())
+                .shiftAssignment(sa)
+                .worker(worker)
+                .checkinTime(Instant.now().minus(120, ChronoUnit.MINUTES))
+                .build();
+        Payment payment = Payment.builder()
+                .assignmentId(assignmentId)
+                .status(PaymentStatus.NOT_DECLARED)
+                .agreedAmount(BigDecimal.valueOf(170000))
+                .build();
+        AttendanceCheckRequestDto req = AttendanceCheckRequestDto.builder()
+                .qrContent(makeValidQr("CANI_CHECKOUT:", activeShift.getShiftId()))
+                .build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(sa));
+        when(paymentRepository.findByAssignmentId(assignmentId)).thenReturn(Optional.of(payment));
+        when(attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)).thenReturn(Optional.of(log));
+
+        AttendanceCheckResponseDto res = workerJobService.checkoutAssignment(userId, assignmentId, req);
+
+        // 2.00h * 35,000 + 10,000 allowance + 20,000 emergencyBonus = 100,000
+        assertThat(res.getHoursWorked()).isEqualByComparingTo(new BigDecimal("2.00"));
+        assertThat(payment.getAgreedAmount()).isEqualByComparingTo(BigDecimal.valueOf(100000));
+        verify(paymentRepository).save(payment);
+    }
+
+    @Test
+    @DisplayName("UC-85 - checkoutAssignment() - Không ghi đè Payment.agreedAmount nếu đã DECLARED_PENDING_WORKER")
+    void checkoutAssignment_Uc85_DoesNotOverwritePaymentWhenDeclaredPendingWorker() {
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(assignmentId)
+                .shift(activeShift)
+                .worker(worker)
+                .status(AssignmentStatus.CHECKED_IN)
+                .emergencyBonus(BigDecimal.valueOf(20000))
+                .build();
+        AttendanceLog log = AttendanceLog.builder()
+                .attendanceId(UUID.randomUUID())
+                .shiftAssignment(sa)
+                .worker(worker)
+                .checkinTime(Instant.now().minus(120, ChronoUnit.MINUTES))
+                .build();
+        Payment payment = Payment.builder()
+                .assignmentId(assignmentId)
+                .status(PaymentStatus.DECLARED_PENDING_WORKER)
+                .workerConfirmStatus("RECEIVED_FULL")
+                .agreedAmount(BigDecimal.valueOf(170000))
+                .build();
+        AttendanceCheckRequestDto req = AttendanceCheckRequestDto.builder()
+                .qrContent(makeValidQr("CANI_CHECKOUT:", activeShift.getShiftId()))
+                .build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(sa));
+        when(paymentRepository.findByAssignmentId(assignmentId)).thenReturn(Optional.of(payment));
+        when(attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)).thenReturn(Optional.of(log));
+
+        workerJobService.checkoutAssignment(userId, assignmentId, req);
+
+        assertThat(payment.getAgreedAmount()).isEqualByComparingTo(BigDecimal.valueOf(170000));
+        verify(paymentRepository, never()).save(any(Payment.class));
+    }
+
+    @Test
+    @DisplayName("UC-85 - getMyAssignments() - Trả về đầy đủ allowance, plannedTotalPay, actualTotalPay và totalPay theo thực tế")
+    void getMyAssignments_Uc85_ReturnsAllowancePlannedAndActualTotalPay() {
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(assignmentId)
+                .shift(activeShift)
+                .worker(worker)
+                .status(AssignmentStatus.COMPLETED)
+                .emergencyBonus(BigDecimal.valueOf(20000))
+                .build();
+        AttendanceLog log = AttendanceLog.builder()
+                .shiftAssignment(sa)
+                .worker(worker)
+                .checkinTime(Instant.now().minus(2, ChronoUnit.HOURS))
+                .checkoutTime(Instant.now())
+                .hoursWorked(new BigDecimal("2.00"))
+                .attendanceStatus(AttendanceStatus.CHECKED_OUT)
+                .build();
+        Payment payment = Payment.builder()
+                .assignmentId(assignmentId)
+                .agreedAmount(BigDecimal.valueOf(100000))
+                .status(PaymentStatus.NOT_DECLARED)
+                .build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findByWorker_WorkerIdOrderByCreatedAtDesc(worker.getWorkerId())).thenReturn(List.of(sa));
+        when(attendanceLogRepository.findByShiftAssignment_AssignmentIdIn(any())).thenReturn(List.of(log));
+        when(paymentRepository.findByAssignmentIdIn(any())).thenReturn(List.of(payment));
+        when(reviewRepository.findByAssignmentIdIn(any())).thenReturn(List.of());
+
+        List<ShiftAssignmentResponseDto> list = workerJobService.getMyAssignments(userId);
+
+        assertThat(list).hasSize(1);
+        ShiftAssignmentResponseDto dto = list.get(0);
+        assertThat(dto.getAllowance()).isEqualByComparingTo(BigDecimal.valueOf(10000));
+        // planned: 4h * 35,000 + 10,000 + 20,000 = 170,000
+        assertThat(dto.getPlannedTotalPay()).isEqualByComparingTo(BigDecimal.valueOf(170000));
+        assertThat(dto.getActualTotalPay()).isEqualByComparingTo(BigDecimal.valueOf(100000));
+        assertThat(dto.getTotalPay()).isEqualByComparingTo(BigDecimal.valueOf(100000));
+    }
 }

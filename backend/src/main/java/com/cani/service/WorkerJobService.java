@@ -706,7 +706,7 @@ public class WorkerJobService {
         Instant now = Instant.now();
         Instant checkin = attendanceLog.getCheckinTime() != null ? attendanceLog.getCheckinTime() : now.minus(Duration.ofHours(4));
         long minutes = Math.max(30, Duration.between(checkin, now).toMinutes());
-        BigDecimal hoursWorked = BigDecimal.valueOf(minutes / 60.0);
+        BigDecimal hoursWorked = BigDecimal.valueOf(minutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
 
         attendanceLog.setCheckoutTime(now);
         attendanceLog.setCheckoutQrHash(!qrContent.isEmpty() ? hashString(qrContent) : "MANUAL_CHECKOUT");
@@ -723,6 +723,15 @@ public class WorkerJobService {
         boolean wasAlreadyCompleted = (assignment.getStatus() == AssignmentStatus.COMPLETED);
         assignment.setStatus(AssignmentStatus.COMPLETED);
         shiftAssignmentRepository.save(assignment);
+
+        // UC-85: Đồng bộ thù lao thực tế theo giờ làm việc khi Worker Check-out (chỉ cập nhật khi Payment ở trạng thái NOT_DECLARED)
+        if (paymentRepository != null && payment != null
+                && payment.getStatus() == PaymentStatus.NOT_DECLARED
+                && shift.getHourlyWage() != null) {
+            BigDecimal actualAmount = calculateActualShiftPay(shift, hoursWorked, assignment.getEmergencyBonus());
+            payment.setAgreedAmount(actualAmount);
+            paymentRepository.save(payment);
+        }
 
         if (!wasAlreadyCompleted) {
             worker.setTotalShiftsCompleted((worker.getTotalShiftsCompleted() != null ? worker.getTotalShiftsCompleted() : 0) + 1);
@@ -1629,6 +1638,16 @@ public class WorkerJobService {
         return s.getHourlyWage().multiply(BigDecimal.valueOf(hours)).add(allowance);
     }
 
+    private BigDecimal calculateActualShiftPay(Shift shift, BigDecimal hoursWorked, BigDecimal emergencyBonus) {
+        BigDecimal hourly = shift != null && shift.getHourlyWage() != null ? shift.getHourlyWage() : BigDecimal.ZERO;
+        BigDecimal allowance = shift != null && shift.getAllowance() != null ? shift.getAllowance() : BigDecimal.ZERO;
+        BigDecimal bonus = emergencyBonus != null ? emergencyBonus : BigDecimal.ZERO;
+        return hourly.multiply(hoursWorked)
+                .add(allowance)
+                .add(bonus)
+                .setScale(0, RoundingMode.HALF_UP);
+    }
+
     private String hashString(String raw) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -1983,8 +2002,21 @@ public class WorkerJobService {
             }
         }
 
+        BigDecimal shiftAllowance = s != null && s.getAllowance() != null ? s.getAllowance() : BigDecimal.ZERO;
         BigDecimal assignmentBonus = a.getEmergencyBonus() != null ? a.getEmergencyBonus() : BigDecimal.ZERO;
-        BigDecimal totalPay = calculateSingleWorkerShiftPay(s).add(assignmentBonus);
+        BigDecimal plannedTotalPay = calculateSingleWorkerShiftPay(s).add(assignmentBonus).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal actualTotalPay;
+        if (p != null && p.getAgreedAmount() != null) {
+            actualTotalPay = p.getAgreedAmount().setScale(0, RoundingMode.HALF_UP);
+        } else if (att != null && att.getHoursWorked() != null && s != null && s.getHourlyWage() != null) {
+            actualTotalPay = calculateActualShiftPay(s, att.getHoursWorked(), assignmentBonus);
+        } else {
+            actualTotalPay = plannedTotalPay;
+        }
+        boolean hasCheckedOut = att != null && att.getCheckoutTime() != null;
+        BigDecimal totalPay = ((p != null && p.getAgreedAmount() != null && Boolean.TRUE.equals(a.getEoConfirmed())) || hasCheckedOut)
+                ? actualTotalPay
+                : plannedTotalPay;
         BigDecimal declaredAmt = p != null && p.getDeclaredAmount() != null ? p.getDeclaredAmount() : BigDecimal.ZERO;
         BigDecimal qrAmount = (declaredAmt != null && declaredAmt.compareTo(BigDecimal.ZERO) > 0) ? declaredAmt : totalPay;
         Worker workerEntity = a.getWorker();
@@ -2028,7 +2060,10 @@ public class WorkerJobService {
                 .spRatingAwarded(Boolean.TRUE.equals(a.getSpRatingAwarded()))
                 .inviteOverrideReason(a.getInviteOverrideReason())
                 .hourlyWage(s != null ? s.getHourlyWage() : BigDecimal.ZERO)
+                .allowance(shiftAllowance)
                 .emergencyBonus(assignmentBonus)
+                .plannedTotalPay(plannedTotalPay)
+                .actualTotalPay(actualTotalPay)
                 .totalPay(totalPay)
                 .status(a.getStatus())
                 .source(a.getSource())

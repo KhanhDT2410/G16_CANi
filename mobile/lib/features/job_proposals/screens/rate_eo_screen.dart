@@ -1,11 +1,11 @@
 import 'package:cani/app/cani_tokens.dart';
-import 'package:cani/app/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/proposal_repository.dart';
 import '../models/proposal_models.dart';
 import '../widgets/shift_workflow_stepper.dart';
+import 'shift_completion_summary_screen.dart';
 
 /// Bước 6: Trang Đánh giá Ban tổ chức sau khi Check-out kết thúc ca.
 class RateEoScreen extends ConsumerStatefulWidget {
@@ -53,14 +53,19 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
     super.dispose();
   }
 
-  void _returnToAssignmentsList() {
+  void _goToCompletionSummary({int? submittedRating}) {
     ref.invalidate(assignmentsListProvider);
     ref.invalidate(incomeSummaryProvider);
-    ref.read(homeTabIndexProvider.notifier).state = 1;
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.popUntil((route) => route.isFirst);
-    }
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShiftCompletionSummaryScreen(
+          assignment: widget.assignment,
+          checkoutHoursWorked: widget.checkoutHoursWorked,
+          workerSubmittedRating: submittedRating,
+        ),
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -72,7 +77,7 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
           backgroundColor: cani.warning,
         ),
       );
-      _returnToAssignmentsList();
+      _goToCompletionSummary();
       return;
     }
 
@@ -95,7 +100,7 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
             backgroundColor: cani.success,
           ),
         );
-        _returnToAssignmentsList();
+        _goToCompletionSummary(submittedRating: _rating);
       }
     } catch (e) {
       if (mounted) {
@@ -110,7 +115,7 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
               backgroundColor: cani.warning,
             ),
           );
-          _returnToAssignmentsList();
+          _goToCompletionSummary(submittedRating: _rating);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

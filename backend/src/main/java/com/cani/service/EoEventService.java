@@ -858,9 +858,10 @@ public class EoEventService {
             }
         }
 
+        BigDecimal responseAgreedWage = payment.getAgreedAmount() != null ? payment.getAgreedAmount() : actualAmount;
         String checklistSummary = computeChecklistSummary(shift != null ? shift.getChecklist() : null,
                 sa.getChecklistProgress());
-        return mapToShiftAttendanceDto(sa, resolveEoUserId(eo, userId), actualAmount, checklistSummary);
+        return mapToShiftAttendanceDto(sa, resolveEoUserId(eo, userId), responseAgreedWage, checklistSummary);
     }
 
     /**
@@ -2111,7 +2112,7 @@ public class EoEventService {
                             ? wageByShiftId.get(shift.getShiftId())
                             : calculateSingleWorkerAgreedWage(shift);
             BigDecimal assignmentBonus = sa.getEmergencyBonus() != null ? sa.getEmergencyBonus() : BigDecimal.ZERO;
-            BigDecimal agreedWage = baseAgreedWage.add(assignmentBonus);
+            BigDecimal plannedWage = baseAgreedWage.add(assignmentBonus);
             String checklistSummary = computeChecklistSummary(shift != null ? shift.getChecklist() : null,
                     sa.getChecklistProgress());
 
@@ -2134,6 +2135,10 @@ public class EoEventService {
                         ? paymentRepository.findByAssignmentId(sa.getAssignmentId())
                         : Optional.empty();
             }
+
+            BigDecimal agreedWage = (payOpt != null && payOpt.isPresent() && payOpt.get().getAgreedAmount() != null)
+                    ? payOpt.get().getAgreedAmount()
+                    : plannedWage;
 
             boolean reviewed;
             if (hasBatchReviews) {
@@ -2286,6 +2291,13 @@ public class EoEventService {
                         : resolveSkillNameById(confirmedSkillId))
                 : null;
 
+        BigDecimal assignmentBonus = sa.getEmergencyBonus() != null ? sa.getEmergencyBonus() : BigDecimal.ZERO;
+        BigDecimal plannedWage = calculateSingleWorkerAgreedWage(shift).add(assignmentBonus);
+        BigDecimal shiftHourlyWage = shift != null ? shift.getHourlyWage() : null;
+        BigDecimal shiftAllowance = shift != null
+                ? (shift.getAllowance() != null ? shift.getAllowance() : BigDecimal.ZERO)
+                : null;
+
         return ShiftAttendanceDto.builder()
                 .assignmentId(sa.getAssignmentId())
                 .shiftId(shift != null ? shift.getShiftId() : null)
@@ -2325,6 +2337,10 @@ public class EoEventService {
                 .paymentProofUrl(payOpt.map(Payment::getPaymentProofUrl).orElse(null))
                 .externalRef(payOpt.map(Payment::getExternalRef).orElse(null))
                 .declaredAt(payOpt.map(Payment::getDeclaredAt).orElse(null))
+                .hourlyWage(shiftHourlyWage)
+                .allowance(shiftAllowance)
+                .emergencyBonus(assignmentBonus)
+                .plannedWage(plannedWage)
                 .agreedWage(agreedWage)
                 .declaredAmount(payOpt.map(Payment::getDeclaredAmount).orElse(null))
                 .paymentMethod(payOpt.map(Payment::getPaymentMethod).orElse(null))

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { eoService } from '../../../services/eoService';
 import {
   VERIFICATION_TIER_OPTIONS,
@@ -101,12 +101,27 @@ const ShiftSkillSelector = ({
     [jobType, activeTaxonomy]
   );
 
-  // Tự động gợi ý kỹ năng thực hiện chính nếu chưa chọn và khớp jobType duy nhất
+  // Tự động gợi ý kỹ năng thực hiện chính khi tạo hoặc đổi jobType,
+  // nhưng KHÔNG ghi đè khi người dùng chủ động chọn "Không yêu cầu (Ca phổ thông)"
+  const initializedRef = useRef(false);
+  const prevJobTypeRef = useRef(jobType);
+
   useEffect(() => {
-    if (!performedSkillId && typeof onPerformedSkillChange === 'function' && jobSuggestedSkills.length === 1) {
-      onPerformedSkillChange(jobSuggestedSkills[0].skillId);
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      if (!performedSkillId && typeof onPerformedSkillChange === 'function' && jobSuggestedSkills.length === 1) {
+        onPerformedSkillChange(jobSuggestedSkills[0].skillId);
+      }
+      return;
     }
-  }, [jobType, performedSkillId, jobSuggestedSkills, onPerformedSkillChange]);
+
+    if (jobType && jobType !== prevJobTypeRef.current) {
+      prevJobTypeRef.current = jobType;
+      if (typeof onPerformedSkillChange === 'function' && jobSuggestedSkills.length === 1) {
+        onPerformedSkillChange(jobSuggestedSkills[0].skillId);
+      }
+    }
+  }, [jobType, jobSuggestedSkills, onPerformedSkillChange]);
 
   const selectedReqIds = new Set(normalizedRequirements.map((r) => r.skillId));
 
@@ -229,7 +244,7 @@ const ShiftSkillSelector = ({
             onChange={(e) => onPerformedSkillChange(e.target.value || null)}
             style={{ backgroundColor: '#ffffff', fontSize: '0.83rem' }}
           >
-            <option value="">-- Chọn 1 kỹ năng thực hiện chính --</option>
+            <option value="">Không yêu cầu (Ca phổ thông - không tính điểm kỹ năng chuyên môn)</option>
             {activeTaxonomy.map((sk) => {
               const isSuggested = jobSuggestedSkills.some((js) => js.skillId === sk.skillId);
               return (
@@ -239,6 +254,9 @@ const ShiftSkillSelector = ({
               );
             })}
           </select>
+          <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.25rem', fontStyle: 'italic', lineHeight: 1.4 }}>
+            * Lưu ý: Kỹ năng chính dùng để tích lũy điểm kinh nghiệm (+20 SP) cho nhân sự sau ca làm, KHÔNG BẮT BUỘC nhân sự phải có kỹ năng này mới được nhận ca trừ khi bạn chọn ở danh mục &quot;Bắt buộc&quot; bên dưới.
+          </div>
         </div>
       )}
 
@@ -493,7 +511,7 @@ const ShiftSkillSelector = ({
         }}
       >
         <strong>Tóm tắt yêu cầu:</strong>{' '}
-        Kỹ năng chính: <strong>{performedSkillObj ? performedSkillObj.name : 'Chưa chọn'}</strong> •{' '}
+        Kỹ năng chính: <strong>{performedSkillObj ? performedSkillObj.name : 'Không yêu cầu (Ca phổ thông)'}</strong> •{' '}
         <strong>{requiredCount}</strong> bắt buộc • <strong>{preferredCount}</strong> ưu tiên thêm
         {certCount > 0 ? ` • ${certCount} yêu cầu chứng chỉ còn hiệu lực` : ''}
       </div>

@@ -677,9 +677,14 @@ export default function EventDetailModal({
                               {shift.dressCode && (
                                 <span className="shift-dresscode-tag">Đồng phục: {shift.dressCode}</span>
                               )}
-                              {skillNames(shift) && (
+                              {skillNames(shift) ? (
                                 <span
-                                  title="Kỹ năng bắt buộc (lọc chính xác theo kỹ năng)"
+                                  title={
+                                    (shift.skillRequirements && shift.skillRequirements.some((r) => r.requirementType !== 'PREFERRED')) ||
+                                    (shift.requiredSkills && shift.requiredSkills.length > 0)
+                                      ? 'Có yêu cầu kỹ năng bắt buộc đối với nhân sự'
+                                      : 'Kỹ năng chính tích lũy kinh nghiệm (+20 SP), không bắt buộc nhân sự phải có'
+                                  }
                                   style={{
                                     fontSize: '0.72rem',
                                     color: '#1d4ed8',
@@ -691,6 +696,21 @@ export default function EventDetailModal({
                                   }}
                                 >
                                   Kỹ năng: {skillNames(shift)}
+                                </span>
+                              ) : (
+                                <span
+                                  title="Ca làm việc phổ thông, không yêu cầu kỹ năng chuyên môn"
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    color: '#475569',
+                                    background: '#f1f5f9',
+                                    border: '1px solid #cbd5e1',
+                                    padding: '0.15rem 0.5rem',
+                                    borderRadius: '999px',
+                                    fontWeight: 500,
+                                  }}
+                                >
+                                  Ca phổ thông (Không yêu cầu kỹ năng)
                                 </span>
                               )}
                             </div>

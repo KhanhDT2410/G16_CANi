@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import { calculateShiftRiskAnalysis } from '../hooks/useShifts';
@@ -39,7 +39,25 @@ const ShiftCreateModal = ({
   const [jobTypeError, setJobTypeError] = useState(null);
   const [wageError, setWageError] = useState(null);
   const [wageBenchmark, setWageBenchmark] = useState(null);
+  const [apiResolvedRegion, setApiResolvedRegion] = useState(null);
   const [wageMode, setWageMode] = useState('HOURLY'); // 'HOURLY' | 'PER_SHIFT'
+
+  useEffect(() => {
+    setApiResolvedRegion(null);
+    if (!isOpen || (!venueAddress && venueLat == null && venueLng == null)) {
+      return;
+    }
+    let cancelled = false;
+    eoService
+      .resolveWageRegion({ address: venueAddress, lat: venueLat, lng: venueLng })
+      .then((res) => {
+        if (!cancelled && res) setApiResolvedRegion(res);
+      })
+      .catch(() => { });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, venueAddress, venueLat, venueLng]);
   const [shiftPackageWage, setShiftPackageWage] = useState(
     Math.round(Number(newShift?.hourlyWage || 50000) * Math.max(0.5, Number(shiftDurationHours || 4)))
   );
@@ -94,7 +112,7 @@ const ShiftCreateModal = ({
     }));
   };
 
-  const riskInfo = calculateShiftRiskAnalysis(newShift);
+  const riskInfo = calculateShiftRiskAnalysis(newShift, venueAddress, venueLat, venueLng);
   const wageRec = riskInfo.recommendation;
   const liveTimeError = validateShiftTimeRange(newShift.startTime, newShift.endTime, null, null, {
     allowPastStart: false,
@@ -121,6 +139,7 @@ const ShiftCreateModal = ({
     const wageCheck = validateShiftWageAgainstFloor({
       hourlyWage: newShift.hourlyWage,
       benchmark: wageBenchmark,
+      resolvedRegion: apiResolvedRegion,
       venueAddress,
       venueLat,
       venueLng,
@@ -594,14 +613,14 @@ const ShiftCreateModal = ({
                   riskInfo.level === 'HIGH'
                     ? '#fef2f2'
                     : riskInfo.level === 'MEDIUM'
-                    ? '#fffbeb'
-                    : '#f0fdf4',
+                      ? '#fffbeb'
+                      : '#f0fdf4',
                 border:
                   riskInfo.level === 'HIGH'
                     ? '1px solid #fecaca'
                     : riskInfo.level === 'MEDIUM'
-                    ? '1px solid #fde68a'
-                    : '1px solid #bbf7d0',
+                      ? '1px solid #fde68a'
+                      : '1px solid #bbf7d0',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -613,15 +632,15 @@ const ShiftCreateModal = ({
                       riskInfo.level === 'HIGH'
                         ? '#b91c1c'
                         : riskInfo.level === 'MEDIUM'
-                        ? '#b45309'
-                        : '#15803d',
+                          ? '#b45309'
+                          : '#15803d',
                   }}
                 >
                   {riskInfo.level === 'HIGH'
                     ? 'Khó tìm nhân sự'
                     : riskInfo.level === 'MEDIUM'
-                    ? 'Khá khó tìm nhân sự'
-                    : 'Dễ tìm nhân sự'}
+                      ? 'Khá khó tìm nhân sự'
+                      : 'Dễ tìm nhân sự'}
                 </span>
                 {riskInfo.level !== 'LOW' && (
                   <button

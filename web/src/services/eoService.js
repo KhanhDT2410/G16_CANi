@@ -64,6 +64,15 @@ export const eoService = {
     return response.data?.data || null;
   },
 
+  // Phân giải vùng lương (4 Vùng NĐ 293/2025/NĐ-CP) từ địa chỉ/tọa độ qua Backend (Single Source of Truth)
+  resolveWageRegion: async ({ address = '', lat = null, lng = null } = {}) => {
+    const params = { address };
+    if (lat != null && Number.isFinite(Number(lat))) params.lat = Number(lat);
+    if (lng != null && Number.isFinite(Number(lng))) params.lng = Number(lng);
+    const response = await apiClient.get('/v1/wage-recommendations/resolve-region', { params });
+    return response.data?.data || null;
+  },
+
   // Xuất bản sự kiện & kích hoạt Matching Engine (Non-Escrow)
   publishEvent: async (eventId) => {
     const response = await apiClient.post(`/v1/eo/events/${eventId}/publish`);

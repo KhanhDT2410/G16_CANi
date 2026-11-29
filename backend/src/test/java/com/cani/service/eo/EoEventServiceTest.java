@@ -969,14 +969,14 @@ class EoEventServiceTest {
     }
 
     @Test
-    @DisplayName("UTC023h - addShiftToEvent() - Normal: Cho phép mức thù lao 20.500 VNĐ/giờ tại Cà Mau (Vùng III: sàn tối thiểu 20.000 VNĐ/giờ)")
+    @DisplayName("UTC023h - addShiftToEvent() - Normal: Cho phép mức thù lao 20.500 VNĐ/giờ tại Xã Năm Căn, Cà Mau (Vùng III: sàn tối thiểu 20.000 VNĐ/giờ)")
     void addShiftToEvent_Success_AllowsRegion3HourlyWageAbove20k() {
         UUID eventId = UUID.randomUUID();
         Event mockRegion3Event = Event.builder()
                 .eventId(eventId)
                 .eventOrganizer(mockEo)
                 .status(EventStatus.DRAFT)
-                .venueAddress("Quảng trường Hùng Vương, TP. Cà Mau")
+                .venueAddress("Xã Năm Căn, Tỉnh Cà Mau")
                 .build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
@@ -1002,14 +1002,14 @@ class EoEventServiceTest {
     }
 
     @Test
-    @DisplayName("UTC023i - addShiftToEvent() - Abnormal: Chặn lưu khi mức thù lao tại Hà Giang thấp hơn sàn Vùng IV (17.800 VNĐ/giờ)")
+    @DisplayName("UTC023i - addShiftToEvent() - Abnormal: Chặn lưu khi mức thù lao tại Xã Mèo Vạc, Tuyên Quang thấp hơn sàn Vùng IV (17.800 VNĐ/giờ)")
     void addShiftToEvent_ThrowsBadRequest_WhenRegion4HourlyWageBelow17800() {
         UUID eventId = UUID.randomUUID();
         Event mockRegion4Event = Event.builder()
                 .eventId(eventId)
                 .eventOrganizer(mockEo)
                 .status(EventStatus.DRAFT)
-                .venueAddress("TP. Hà Giang, Hà Giang")
+                .venueAddress("Xã Mèo Vạc, Tỉnh Tuyên Quang")
                 .build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
@@ -1025,7 +1025,7 @@ class EoEventServiceTest {
                 .build();
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> eoEventService.addShiftToEvent(userId, eventId, shiftDto));
-        assertEquals("Mức thù lao không được thấp hơn mức tối thiểu quy định của Vùng IV: 17.800 VNĐ/giờ (theo Nghị định 293/2025/NĐ-CP)", ex.getMessage());
+        assertEquals("Mức thù lao không được thấp hơn mức tối thiểu quy định của Vùng IV (Tuyên Quang): 17.800 VNĐ/giờ (theo Nghị định 293/2025/NĐ-CP)", ex.getMessage());
     }
 
     @Test

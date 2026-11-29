@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import {
   WAGE_RECOMMENDATIONS_MAP,
@@ -39,6 +40,28 @@ const EditShiftModal = ({
   const [workersError, setWorkersError] = useState(null);
   const [allowanceError, setAllowanceError] = useState(null);
   const [formError, setFormError] = useState(null);
+  const [apiResolvedRegion, setApiResolvedRegion] = useState(null);
+
+  const effectiveAddress = shift?.locationAddress || event?.venueAddress || '';
+  const effectiveLat = shift?.locationLat ?? event?.venueLat ?? null;
+  const effectiveLng = shift?.locationLng ?? event?.venueLng ?? null;
+
+  useEffect(() => {
+    setApiResolvedRegion(null);
+    if (!isOpen || !shift) {
+      return;
+    }
+    let cancelled = false;
+    eoService
+      .resolveWageRegion({ address: effectiveAddress, lat: effectiveLat, lng: effectiveLng })
+      .then((res) => {
+        if (!cancelled && res) setApiResolvedRegion(res);
+      })
+      .catch(() => { });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, shift, effectiveAddress, effectiveLat, effectiveLng]);
 
   const [formData, setFormData] = useState({
     jobType: defaultRole,
@@ -165,9 +188,10 @@ const EditShiftModal = ({
 
     const wageCheck = validateShiftWageAgainstFloor({
       hourlyWage: nextHourly,
-      venueAddress: shift?.locationAddress || '',
-      venueLat: shift?.locationLat,
-      venueLng: shift?.locationLng,
+      resolvedRegion: apiResolvedRegion,
+      venueAddress: effectiveAddress,
+      venueLat: effectiveLat,
+      venueLng: effectiveLng,
     });
     setWageError(wageCheck.isValid ? null : wageCheck.error);
   };
@@ -192,9 +216,10 @@ const EditShiftModal = ({
     }));
     const wageCheck = validateShiftWageAgainstFloor({
       hourlyWage: computedHourly,
-      venueAddress: shift?.locationAddress || '',
-      venueLat: shift?.locationLat,
-      venueLng: shift?.locationLng,
+      resolvedRegion: apiResolvedRegion,
+      venueAddress: effectiveAddress,
+      venueLat: effectiveLat,
+      venueLng: effectiveLng,
     });
     setWageError(wageCheck.isValid ? null : wageCheck.error);
     if (formError && wageCheck.isValid) setFormError(null);
@@ -210,31 +235,32 @@ const EditShiftModal = ({
     const tErr = lockTimeAndMoney
       ? null
       : validateShiftTimeRange(formData.startTime, formData.endTime, shift?.eventStartTime, shift?.eventEndTime, {
-          allowPastStart: true,
-        });
+        allowPastStart: true,
+      });
     const aErr = lockTimeAndMoney
       ? null
       : formData.arrivalTime
-      ? validateShiftArrivalTime(formData.arrivalTime, formData.startTime)
-      : null;
+        ? validateShiftArrivalTime(formData.arrivalTime, formData.startTime)
+        : null;
     const wageCheck = validateShiftWageAgainstFloor({
       hourlyWage: lockTimeAndMoney ? Number(shift.hourlyWage || 0) : formData.hourlyWage,
-      venueAddress: shift?.locationAddress || '',
-      venueLat: shift?.locationLat,
-      venueLng: shift?.locationLng,
+      resolvedRegion: apiResolvedRegion,
+      venueAddress: effectiveAddress,
+      venueLat: effectiveLat,
+      venueLng: effectiveLng,
     });
     const wErr = lockTimeAndMoney ? null : wageCheck.isValid ? null : wageCheck.error;
     const parsedWorkers = Number(formData.requiredWorkers);
     const wkErr = !formData.requiredWorkers || parsedWorkers < 1
       ? 'Số nhân sự cần tuyển tối thiểu là 1 người.'
       : parsedWorkers < minRequiredWorkers
-      ? `Ca đã vào giờ diễn ra, số nhân sự cần tuyển không được nhỏ hơn ${confirmedWorkers} người đã nhận ca.`
-      : null;
+        ? `Ca đã vào giờ diễn ra, số nhân sự cần tuyển không được nhỏ hơn ${confirmedWorkers} người đã nhận ca.`
+        : null;
     const alErr = lockTimeAndMoney
       ? null
       : Number(formData.allowance) < 0
-      ? 'Phụ cấp thêm không được là số âm!'
-      : null;
+        ? 'Phụ cấp thêm không được là số âm!'
+        : null;
 
     setJobTypeError(jErr);
     setTimeError(tErr);
@@ -261,8 +287,8 @@ const EditShiftModal = ({
       arrivalTime: lockTimeAndMoney
         ? shift.arrivalTime || null
         : formData.arrivalTime
-        ? new Date(formData.arrivalTime).toISOString()
-        : null,
+          ? new Date(formData.arrivalTime).toISOString()
+          : null,
       requiredSkills: Array.isArray(formData.requiredSkills) ? formData.requiredSkills : [],
       performedSkillId: formData.performedSkillId || null,
       skillRequirements: Array.isArray(formData.skillRequirements) ? formData.skillRequirements : [],
@@ -588,9 +614,10 @@ const EditShiftModal = ({
                       setShiftPackageWage(Math.round((Number(val) || 0) * durationHours));
                       const wageCheck = validateShiftWageAgainstFloor({
                         hourlyWage: Number(val) || 0,
-                        venueAddress: shift?.locationAddress || '',
-                        venueLat: shift?.locationLat,
-                        venueLng: shift?.locationLng,
+                        resolvedRegion: apiResolvedRegion,
+                        venueAddress: effectiveAddress,
+                        venueLat: effectiveLat,
+                        venueLng: effectiveLng,
                       });
                       setWageError(wageCheck.isValid ? null : wageCheck.error);
                       if (formError && wageCheck.isValid) setFormError(null);
@@ -602,9 +629,10 @@ const EditShiftModal = ({
                       }
                       const wageCheck = validateShiftWageAgainstFloor({
                         hourlyWage: Number(formData.hourlyWage) || 0,
-                        venueAddress: shift?.locationAddress || '',
-                        venueLat: shift?.locationLat,
-                        venueLng: shift?.locationLng,
+                        resolvedRegion: apiResolvedRegion,
+                        venueAddress: effectiveAddress,
+                        venueLat: effectiveLat,
+                        venueLng: effectiveLng,
                       });
                       setWageError(wageCheck.isValid ? null : wageCheck.error);
                     }}
@@ -750,8 +778,8 @@ const EditShiftModal = ({
                   riskInfo.level === 'HIGH'
                     ? '1px solid #fecaca'
                     : riskInfo.level === 'MEDIUM'
-                    ? '1px solid #fde68a'
-                    : '1px solid #bbf7d0',
+                      ? '1px solid #fde68a'
+                      : '1px solid #bbf7d0',
                 color: riskInfo.level === 'HIGH' ? '#b91c1c' : riskInfo.level === 'MEDIUM' ? '#b45309' : '#15803d',
                 fontWeight: 700,
               }}
@@ -759,8 +787,8 @@ const EditShiftModal = ({
               {riskInfo.level === 'HIGH'
                 ? 'Khó tìm nhân sự'
                 : riskInfo.level === 'MEDIUM'
-                ? 'Khá khó tìm nhân sự'
-                : 'Dễ tìm nhân sự'}
+                  ? 'Khá khó tìm nhân sự'
+                  : 'Dễ tìm nhân sự'}
               {riskInfo.reasons.length > 0 && (
                 <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.1rem', fontWeight: 500, color: '#475569' }}>
                   {riskInfo.reasons.map((r, i) => (

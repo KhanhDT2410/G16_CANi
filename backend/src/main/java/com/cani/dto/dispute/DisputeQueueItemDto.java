@@ -21,14 +21,27 @@ import java.util.UUID;
 public class DisputeQueueItemDto {
 
     private UUID id;
+    private UUID assignmentId;
     private DisputeType type;
     private String title;
     private DisputeStatus status;
     private Instant slaDeadline;
     private Instant createdAt;
+    private Instant resolvedAt;
     private UUID complainantId;
+    private String complainantName;
+    private String complainantRole;
     private UUID respondentId;
+    private String respondentName;
+    private String respondentRole;
     private UUID assignedTo;
+    private String assignedToName;
+
+    private String eventName;
+    private String jobType;
+    private Instant shiftStartTime;
+    private Instant shiftEndTime;
+    private String shiftLocation;
 
     /**
      * true nếu đơn đã bị escalate lên Admin (ưu tiên cao nhất, BR-57).

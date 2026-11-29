@@ -34,6 +34,11 @@ public class DisputeChatService {
     private final ShiftAssignmentRepository shiftAssignmentRepository;
     private final ChatMessageRepository chatMessageRepository;
 
+    private static final String DISPUTE_UPLOAD_DIR = "uploads/disputes";
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SupabaseStorageService supabaseStorageService;
+
     @Transactional
     public DisputeDualChatDto getDisputeChat(UUID disputeId, UUID currentUserId) {
         Dispute dispute = disputeRepository.findById(disputeId)
@@ -179,7 +184,36 @@ public class DisputeChatService {
         }
         String originalFilename = file.getOriginalFilename() != null ? file.getOriginalFilename() : "evidence.jpg";
         String cleanName = UUID.randomUUID() + "_" + originalFilename.replaceAll("[^a-zA-Z0-9.-]", "_");
-        return "https://storage.cani.vn/disputes/" + cleanName;
+        try {
+            return supabaseStorageService != null
+                    ? supabaseStorageService.uploadWithLocalFallback(
+                            "disputes", DISPUTE_UPLOAD_DIR, "/api/v1/disputes/chat/attachments/", cleanName, file)
+                    : SupabaseStorageService.saveLocally(
+                            DISPUTE_UPLOAD_DIR, "/api/v1/disputes/chat/attachments/", cleanName, file);
+        } catch (java.io.IOException e) {
+            log.error("Lỗi khi lưu tệp đính kèm tranh chấp: {}", e.getMessage(), e);
+            throw new BadRequestException("Không thể lưu tệp đính kèm. Vui lòng thử lại.");
+        }
+    }
+
+    public org.springframework.core.io.Resource loadAttachment(String filename) {
+        try {
+            if (filename == null || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+                throw new BadRequestException("Tên tệp không hợp lệ");
+            }
+            java.nio.file.Path basePath = java.nio.file.Paths.get(DISPUTE_UPLOAD_DIR).toAbsolutePath().normalize();
+            java.nio.file.Path filePath = basePath.resolve(filename).normalize();
+            if (!filePath.startsWith(basePath)) {
+                throw new BadRequestException("Đường dẫn tệp không được phép");
+            }
+            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(filePath.toUri());
+            if (resource.exists() && resource.isReadable()) {
+                return resource;
+            }
+            throw new ResourceNotFoundException("Không tìm thấy tệp đính kèm: " + filename);
+        } catch (java.net.MalformedURLException e) {
+            throw new BadRequestException("Đường dẫn tệp đính kèm không hợp lệ: " + filename);
+        }
     }
 
     @Transactional

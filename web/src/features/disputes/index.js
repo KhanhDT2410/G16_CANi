@@ -15,5 +15,6 @@ export { default as DisputeDualChatModal } from './components/DisputeDualChatMod
 export { default as DisputeSingleChatPane } from './components/DisputeSingleChatPane';
 export { default as DisputeSidebarInfo } from './components/DisputeSidebarInfo';
 export { default as DisputeConversationWorkspace } from './components/DisputeConversationWorkspace';
+export { default as DisputeEvidencesModal } from './components/DisputeEvidencesModal';
 
 

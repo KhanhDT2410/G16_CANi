@@ -161,6 +161,8 @@ export const useDisputes = (initialTab = 'queue') => {
       showToast('Đã ghi nhận và ban hành quyết định giải quyết tranh chấp', 'success');
       setSelectedDispute(updated);
       loadQueue();
+      loadMyQueue();
+      loadResolvedQueue();
       loadMyDisputes();
       return updated;
     } catch (err) {

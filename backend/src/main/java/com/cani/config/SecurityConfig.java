@@ -69,6 +69,7 @@ public class SecurityConfig {
                     "/api/v1/eo/subscriptions/payos-webhook",
                     "/api/v1/eo/events/images/**",
                     "/api/v1/workers/proof/**",
+                    "/api/v1/disputes/chat/attachments/**",
                     "/api/v1/public/account-appeals/**"
                 ).permitAll()
                 // Tài liệu chứng chỉ cá nhân (PII): TUYỆT ĐỐI KHÔNG permitAll.

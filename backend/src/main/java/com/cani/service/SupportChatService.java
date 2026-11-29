@@ -539,6 +539,9 @@ public class SupportChatService {
         // ------------------------------------------------------------------
 
         private static final String CHAT_UPLOAD_DIR = "uploads/chat";
+
+        @org.springframework.beans.factory.annotation.Autowired(required = false)
+        private SupabaseStorageService supabaseStorageService;
         private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
                 "jpg", "jpeg", "png", "webp", "gif", "pdf", "doc", "docx", "txt"
         );
@@ -563,16 +566,12 @@ public class SupportChatService {
                 }
 
                 try {
-                        Path uploadPath = Paths.get(CHAT_UPLOAD_DIR);
-                        if (!Files.exists(uploadPath)) {
-                                Files.createDirectories(uploadPath);
-                        }
-
                         String savedFilename = "chat_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
-                        Path targetPath = uploadPath.resolve(savedFilename);
-                        Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-
-                        return "/api/v1/support/chat/attachments/" + savedFilename;
+                        return supabaseStorageService != null
+                                ? supabaseStorageService.uploadWithLocalFallback(
+                                        "chat", CHAT_UPLOAD_DIR, "/api/v1/support/chat/attachments/", savedFilename, file)
+                                : SupabaseStorageService.saveLocally(
+                                        CHAT_UPLOAD_DIR, "/api/v1/support/chat/attachments/", savedFilename, file);
                 } catch (IOException e) {
                         log.error("Lỗi khi lưu tệp đính kèm chat: {}", e.getMessage(), e);
                         throw new BadRequestException("Không thể lưu tệp đính kèm. Vui lòng thử lại.");

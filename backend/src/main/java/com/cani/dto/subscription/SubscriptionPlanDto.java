@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * DTO mô tả thông tin gói dịch vụ (UC-10: View Package Plans)
@@ -15,6 +16,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class SubscriptionPlanDto {
+    private UUID planId;
     private PlanType planType;
     private String name;
     private BigDecimal price;

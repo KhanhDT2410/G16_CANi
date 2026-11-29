@@ -214,20 +214,27 @@ export default function EOSubscriptionTab() {
               <div className="sub-loading-spinner" />
               <span>Đang tải danh mục gói cước từ máy chủ...</span>
             </div>
+          ) : plans.length === 0 ? (
+            <div className="sub-loading-state">
+              <span>Hiện chưa có gói dịch vụ nào khả dụng. Vui lòng liên hệ Quản trị viên.</span>
+            </div>
           ) : (
             <div className="sub-pricing-grid">
               {plans.map((plan) => {
                 const tier = getPlanTierMeta(plan);
                 const isFree = plan.price === 0 || plan.planType === 'FREE_TRIAL';
                 const isActiveThisPlan =
-                  isCurrentActive && currentSubscription?.planType === plan.planType;
+                  isCurrentActive &&
+                  (currentSubscription?.planName
+                    ? currentSubscription.planName === plan.name
+                    : currentSubscription?.planType === plan.planType);
                 const maxEvents = plan.maxEvents || plan.eventQuota || 1;
                 const pricePerEvent =
                   !isFree && maxEvents > 1 ? Math.round(Number(plan.price) / maxEvents) : null;
 
                 return (
                   <article
-                    key={plan.planType}
+                    key={plan.planId || plan.name || plan.planType}
                     className={`pricing-card ${tier.cardClass} ${isActiveThisPlan ? 'is-current-plan' : ''}`}
                   >
                     <div className="pricing-top-badges">
@@ -284,9 +291,9 @@ export default function EOSubscriptionTab() {
                             type="button"
                             className="sub-cta-btn cta-free"
                             disabled={purchasingPlan !== null}
-                            onClick={() => handlePurchasePayOS(plan.planType)}
+                            onClick={() => handlePurchasePayOS(plan)}
                           >
-                            {purchasingPlan === plan.planType
+                            {purchasingPlan === (plan.planId || plan.planType)
                               ? 'Đang kích hoạt...'
                               : 'Kích Hoạt Trải Nghiệm (0 đ)'}
                           </button>
@@ -302,9 +309,9 @@ export default function EOSubscriptionTab() {
                               : 'cta-primary'
                           }`}
                           disabled={purchasingPlan !== null}
-                          onClick={() => handlePurchasePayOS(plan.planType)}
+                          onClick={() => handlePurchasePayOS(plan)}
                         >
-                          {purchasingPlan === plan.planType
+                          {purchasingPlan === (plan.planId || plan.planType)
                             ? 'Đang chuyển sang PayOS...'
                             : isActiveThisPlan
                             ? 'Mua Thêm Lượt Qua PayOS VietQR'

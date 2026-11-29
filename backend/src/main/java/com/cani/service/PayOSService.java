@@ -2,6 +2,7 @@ package com.cani.service;
 
 import com.cani.config.PayOSConfig;
 import com.cani.dto.subscription.PayOSPaymentResponseDto;
+import com.cani.exception.AppException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -111,16 +112,20 @@ public class PayOSService {
             log.error("Lỗi gọi PayOS API: {}", e.getMessage(), e);
         }
 
-        // Fallback: Tạo VietQR trực tiếp theo cấu hình hệ thống
+        // Fallback: Tạo VietQR trực tiếp nếu hệ thống có cấu hình tài khoản mặc định
         String fallbackAccNum = payOSConfig.getDefaultAccountNumber();
+        if (fallbackAccNum == null || fallbackAccNum.isBlank()) {
+            throw new AppException(
+                    "Không thể khởi tạo phiên thanh toán PayOS VietQR. Vui lòng kiểm tra cấu hình cổng thanh toán hoặc thử lại sau.",
+                    HttpStatus.BAD_GATEWAY
+            );
+        }
+
         String fallbackAccName = payOSConfig.getDefaultAccountName();
         String fallbackBin = payOSConfig.getDefaultBin();
-        String vietQrImage = "";
-        if (!fallbackAccNum.isBlank()) {
-            vietQrImage = "https://img.vietqr.io/image/" + fallbackBin + "-" + fallbackAccNum + "-compact2.png?amount="
-                    + amount + "&addInfo=" + URLEncoder.encode(cleanDesc, StandardCharsets.UTF_8)
-                    + "&accountName=" + URLEncoder.encode(fallbackAccName, StandardCharsets.UTF_8);
-        }
+        String vietQrImage = "https://img.vietqr.io/image/" + fallbackBin + "-" + fallbackAccNum + "-compact2.png?amount="
+                + amount + "&addInfo=" + URLEncoder.encode(cleanDesc, StandardCharsets.UTF_8)
+                + "&accountName=" + URLEncoder.encode(fallbackAccName, StandardCharsets.UTF_8);
 
         return PayOSPaymentResponseDto.builder()
                 .orderCode(orderCode)
@@ -129,7 +134,7 @@ public class PayOSService {
                 .accountNumber(fallbackAccNum)
                 .accountName(fallbackAccName)
                 .bin(fallbackBin)
-                .checkoutUrl(vietQrImage)
+                .checkoutUrl("")
                 .qrCode(vietQrImage)
                 .status("PENDING")
                 .build();

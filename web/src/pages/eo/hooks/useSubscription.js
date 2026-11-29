@@ -120,7 +120,8 @@ export function useSubscription() {
         planType: planObj.planType,
       });
       if (result) {
-        if (!result.checkoutUrl || result.amount === 0) {
+        const isFreePlan = Number(planObj.price) === 0 || planObj.planType === 'FREE_TRIAL';
+        if (isFreePlan && result.amount === 0) {
           showToast('Kích hoạt Gói Trải Nghiệm Khởi Nghiệp thành công!', 'success');
           await loadSubscriptionData();
           return;
@@ -131,8 +132,12 @@ export function useSubscription() {
           window.location.href = result.checkoutUrl;
           return;
         }
-        setPayOSModalData(result);
-        showToast('Khởi tạo mã VietQR PayOS thành công!', 'success');
+        if (result.qrCode) {
+          setPayOSModalData(result);
+          showToast('Khởi tạo mã VietQR PayOS thành công!', 'success');
+          return;
+        }
+        showToast('Không nhận được thông tin QR thanh toán hợp lệ từ cổng PayOS.', 'error');
       }
     } catch (err) {
       showToast('Lỗi khởi tạo PayOS: ' + (err.response?.data?.message || err.message), 'error');

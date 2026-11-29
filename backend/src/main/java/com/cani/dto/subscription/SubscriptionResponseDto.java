@@ -19,6 +19,7 @@ import java.util.UUID;
 public class SubscriptionResponseDto {
     private UUID subscriptionId;
     private UUID eoId;
+    private UUID planId;
     private String planName;
     private PlanType planType;
     private BigDecimal price;

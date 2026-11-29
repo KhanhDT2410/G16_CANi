@@ -82,7 +82,11 @@ public class SubscriptionService {
     private final Map<String, PendingOrder> pendingOrders = new ConcurrentHashMap<>();
     private static final AtomicLong ORDER_CODE_COUNTER = new AtomicLong(0);
 
-    private record PendingOrder(UUID eoId, PlanType planType, BigDecimal price, Instant createdAt) {}
+    private record PendingOrder(UUID eoId, UUID planId, PlanType planType, BigDecimal price, Instant createdAt) {
+        private PendingOrder(UUID eoId, PlanType planType, BigDecimal price, Instant createdAt) {
+            this(eoId, null, planType, price, createdAt);
+        }
+    }
 
     // =========================================================================
     // UC-10: XEM DANH MỤC GÓI CƯỚC (VIEW PACKAGE PLANS TỪ DATABASE)
@@ -379,7 +383,7 @@ public class SubscriptionService {
             payOSOrderRepository.save(payOSOrder);
         }
 
-        pendingOrders.put("PAYOS_" + orderCode, new PendingOrder(eo.getEoId(), plan.getPlanType(), plan.getPrice(), Instant.now()));
+        pendingOrders.put("PAYOS_" + orderCode, new PendingOrder(eo.getEoId(), plan.getPlanId(), plan.getPlanType(), plan.getPrice(), Instant.now()));
 
         String desc = "CANI " + plan.getName();
         if (desc.length() > 25) {
@@ -412,6 +416,8 @@ public class SubscriptionService {
 
         UUID orderEoId = lockedDbOrderOpt.map(PayOSOrder::getEoId)
                 .orElse(order != null ? order.eoId() : null);
+        UUID orderPlanId = lockedDbOrderOpt.map(PayOSOrder::getPlanId)
+                .orElse(order != null ? order.planId() : null);
         PlanType orderPlanType = lockedDbOrderOpt.map(PayOSOrder::getPlanType)
                 .orElse(order != null ? order.planType() : null);
         BigDecimal expectedOrderAmount = lockedDbOrderOpt.map(PayOSOrder::getAmount)
@@ -464,7 +470,7 @@ public class SubscriptionService {
 
         // 5. Khi Gateway báo PAID (hoặc demoEnabled trên non-prod) và order hợp lệ của chính EO này -> Đối soát số tiền, khóa PAID và kích hoạt đúng 1 lần
         if (orderPlanType != null && (isRealPaid || isDemoAllowed())) {
-            BigDecimal requiredAmount = resolveExpectedPlanPrice(orderPlanType, expectedOrderAmount);
+            BigDecimal requiredAmount = resolveExpectedPlanPrice(orderPlanId, orderPlanType, expectedOrderAmount);
             if (isRealPaid && payOsOrderDetails != null && payOsOrderDetails.get("amount") != null) {
                 BigDecimal gatewayAmount = parseAmount(payOsOrderDetails.get("amount"));
                 if (gatewayAmount == null || gatewayAmount.compareTo(requiredAmount) < 0) {
@@ -479,7 +485,7 @@ public class SubscriptionService {
                 payOSOrderRepository.save(po);
             }
             String gatewayRef = isRealPaid ? "PAYOS_VIETQR" : "PAYOS_VIETQR_DEMO";
-            return activateSubscription(eo, orderPlanType, gatewayRef, "PAYOS_" + orderCode, "POS_" + orderCode, requiredAmount);
+            return activateSubscription(eo, orderPlanType, gatewayRef, "PAYOS_" + orderCode, "POS_" + orderCode, requiredAmount, orderPlanId);
         }
 
         // 6. Nếu có order nhưng chưa thanh toán trên Gateway -> Báo lỗi
@@ -530,7 +536,7 @@ public class SubscriptionService {
                         .build();
             }
 
-            BigDecimal requiredAmount = resolveExpectedPlanPrice(dbOrder.getPlanType(), dbOrder.getAmount());
+            BigDecimal requiredAmount = resolveExpectedPlanPrice(dbOrder.getPlanId(), dbOrder.getPlanType(), dbOrder.getAmount());
             if (validatePaidAmount) {
                 validatePaymentAmount(paidAmount, requiredAmount, orderCode);
             }
@@ -548,7 +554,8 @@ public class SubscriptionService {
                     "PAYOS_VIETQR",
                     "PAYOS_" + orderCode,
                     "POS_" + orderCode,
-                    requiredAmount
+                    requiredAmount,
+                    dbOrder.getPlanId()
             );
         }
 
@@ -562,7 +569,7 @@ public class SubscriptionService {
                     .build();
         }
 
-        BigDecimal requiredAmount = resolveExpectedPlanPrice(cachedOrder.planType(), cachedOrder.price());
+        BigDecimal requiredAmount = resolveExpectedPlanPrice(cachedOrder.planId(), cachedOrder.planType(), cachedOrder.price());
         if (validatePaidAmount) {
             validatePaymentAmount(paidAmount, requiredAmount, orderCode);
         }
@@ -585,7 +592,8 @@ public class SubscriptionService {
                 "PAYOS_VIETQR",
                 "PAYOS_" + orderCode,
                 "POS_" + orderCode,
-                requiredAmount
+                requiredAmount,
+                claimedOrder.planId()
         );
     }
 
@@ -676,17 +684,24 @@ public class SubscriptionService {
         return "00".equals(effectiveCode) || "PAID".equalsIgnoreCase(effectiveStatus);
     }
 
-    private BigDecimal resolveExpectedPlanPrice(PlanType planType, BigDecimal orderAmount) {
+    private BigDecimal resolveExpectedPlanPrice(UUID planId, PlanType planType, BigDecimal orderAmount) {
         BigDecimal planPrice = null;
         if (planRepository != null) {
-            List<Plan> dbPlans = planRepository.findAllByPlanType(planType);
-            if (dbPlans != null && !dbPlans.isEmpty()) {
-                planPrice = dbPlans.stream()
-                        .filter(p -> p.getPrice() != null && orderAmount != null && p.getPrice().compareTo(orderAmount) == 0)
-                        .findFirst()
-                        .or(() -> dbPlans.stream().findFirst())
+            if (planId != null) {
+                planPrice = planRepository.findById(planId)
                         .map(Plan::getPrice)
                         .orElse(null);
+            }
+            if (planPrice == null) {
+                List<Plan> dbPlans = planRepository.findAllByPlanType(planType);
+                if (dbPlans != null && !dbPlans.isEmpty()) {
+                    planPrice = dbPlans.stream()
+                            .filter(p -> p.getPrice() != null && orderAmount != null && p.getPrice().compareTo(orderAmount) == 0)
+                            .findFirst()
+                            .or(() -> dbPlans.stream().findFirst())
+                            .map(Plan::getPrice)
+                            .orElse(null);
+                }
             }
         }
         if (planPrice == null) {
@@ -755,30 +770,47 @@ public class SubscriptionService {
             String externalRef,
             BigDecimal expectedPrice
     ) {
-        // Tìm Plan từ bảng plans trong DB:
-        // Lưu ý: Dùng findAllByPlanType để an toàn tuyệt đối trước NonUniqueResultException
-        // khi trong bảng plans tồn tại nhiều gói cước cùng loại plan_type (do Admin cấu hình/tạo thêm).
-        List<Plan> dbPlans = planRepository.findAllByPlanType(planType);
-        Plan plan = dbPlans.stream()
-                .filter(p -> p.getPrice() != null && expectedPrice != null && p.getPrice().compareTo(expectedPrice) == 0)
-                .findFirst()
-                .or(() -> dbPlans.stream().findFirst())
-                .orElseGet(() -> {
-                    log.warn("Không tìm thấy PlanType {} trong DB plans, khởi tạo tự động từ fallback", planType);
-                    SubscriptionPlanDto dto = getPlanDefinition(planType);
-                    Plan p = Plan.builder()
-                            .planName(dto.getName())
-                            .planType(dto.getPlanType())
-                            .price(dto.getPrice())
-                            .durationDays(dto.getDurationDays())
-                            .maxEvents(dto.getMaxEvents())
-                            .maxShifts(dto.getMaxShifts())
-                            .maxWorkers(dto.getMaxWorkers())
-                            .baseMatchingQuota(dto.getMaxEvents())
-                            .build();
-                    Plan saved = planRepository.save(p);
-                    return saved != null ? saved : p;
-                });
+        return activateSubscription(eo, planType, method, txnRef, externalRef, expectedPrice, null);
+    }
+
+    @Transactional
+    public SubscriptionResponseDto activateSubscription(
+            EventOrganizer eo,
+            PlanType planType,
+            String method,
+            String txnRef,
+            String externalRef,
+            BigDecimal expectedPrice,
+            UUID planId
+    ) {
+        // Ưu tiên tìm chính xác theo planId từ PayOSOrder; chỉ fallback tìm theo planType + giá khi chưa có planId
+        Plan plan = null;
+        if (planId != null && planRepository != null) {
+            plan = planRepository.findById(planId).orElse(null);
+        }
+        if (plan == null) {
+            List<Plan> dbPlans = planRepository.findAllByPlanType(planType);
+            plan = dbPlans.stream()
+                    .filter(p -> p.getPrice() != null && expectedPrice != null && p.getPrice().compareTo(expectedPrice) == 0)
+                    .findFirst()
+                    .or(() -> dbPlans.stream().findFirst())
+                    .orElseGet(() -> {
+                        log.warn("Không tìm thấy PlanType {} trong DB plans, khởi tạo tự động từ fallback", planType);
+                        SubscriptionPlanDto dto = getPlanDefinition(planType);
+                        Plan p = Plan.builder()
+                                .planName(dto.getName())
+                                .planType(dto.getPlanType())
+                                .price(dto.getPrice())
+                                .durationDays(dto.getDurationDays())
+                                .maxEvents(dto.getMaxEvents())
+                                .maxShifts(dto.getMaxShifts())
+                                .maxWorkers(dto.getMaxWorkers())
+                                .baseMatchingQuota(dto.getMaxEvents())
+                                .build();
+                        Plan saved = planRepository.save(p);
+                        return saved != null ? saved : p;
+                    });
+        }
 
         Instant now = Instant.now();
         Instant baseTime = now;
@@ -868,7 +900,16 @@ public class SubscriptionService {
                     .map(this::mapPlanToDto)
                     .orElseThrow(() -> new BadRequestException("Không tìm thấy gói cước với mã: " + planId));
         }
-        return getPlanDefinition(planType);
+        List<SubscriptionPlanDto> matches = getAvailablePlans().stream()
+                .filter(p -> p.getPlanType() == planType)
+                .toList();
+        if (matches.isEmpty()) {
+            throw new BadRequestException("Không tìm thấy cấu hình cho gói cước: " + planType);
+        }
+        if (matches.size() > 1) {
+            throw new BadRequestException("Có nhiều gói cước cùng loại " + planType + ". Vui lòng chọn đúng mã gói (planId).");
+        }
+        return matches.get(0);
     }
 
     private SubscriptionPlanDto getPlanDefinition(PlanType planType) {
@@ -900,6 +941,7 @@ public class SubscriptionService {
         return SubscriptionResponseDto.builder()
                 .subscriptionId(s.getSubscriptionId())
                 .eoId(s.getEventOrganizer() != null ? s.getEventOrganizer().getEoId() : null)
+                .planId(plan != null ? plan.getPlanId() : null)
                 .planName(planName)
                 .planType(planType)
                 .price(price)

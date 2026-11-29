@@ -3,6 +3,7 @@ package com.cani.service.eo;
 import com.cani.config.PayOSConfig;
 import com.cani.dto.subscription.*;
 import com.cani.entity.EventOrganizer;
+import com.cani.entity.PayOSOrder;
 import com.cani.entity.Plan;
 import com.cani.entity.Subscription;
 import com.cani.entity.User;
@@ -247,6 +248,92 @@ class SubscriptionServiceTest {
             verify(payOSService, never()).createPaymentRequest(anyLong(), anyInt(), anyString(), any(), any());
             verify(subscriptionRepository, times(1)).save(any(Subscription.class));
         }
+
+        @Test
+        @DisplayName("UTC004b: Có nhiều gói cùng PlanType (45K và 99K) -> chọn gói 99K theo planId gửi đúng số tiền 99.000đ sang PayOS")
+        void createPayOSPaymentSession_MultiplePlansSameTypeWithPlanId_UsesSelectedHigherPlanPrice() {
+            UUID cheapPlanId = UUID.randomUUID();
+            UUID higherPlanId = UUID.randomUUID();
+
+            Plan cheapPlan = Plan.builder()
+                    .planId(cheapPlanId)
+                    .planName("Gói Cơ Bản 45K")
+                    .planType(PlanType.MATCHING_PLUS)
+                    .price(BigDecimal.valueOf(45000))
+                    .durationDays(30)
+                    .maxEvents(2)
+                    .maxShifts(10)
+                    .maxWorkers(30)
+                    .build();
+            Plan higherPlan = Plan.builder()
+                    .planId(higherPlanId)
+                    .planName("Gói Tiêu Chuẩn 99K")
+                    .planType(PlanType.MATCHING_PLUS)
+                    .price(BigDecimal.valueOf(99000))
+                    .durationDays(30)
+                    .maxEvents(5)
+                    .maxShifts(25)
+                    .maxWorkers(80)
+                    .build();
+
+            when(eventOrganizerRepository.findByUser_UserId(sampleUserId)).thenReturn(Optional.of(sampleEo));
+            when(planRepository.findById(higherPlanId)).thenReturn(Optional.of(higherPlan));
+            when(payOSOrderRepository.nextOrderCode()).thenReturn(1000000777L);
+            when(payOSService.createPaymentRequest(anyLong(), anyInt(), anyString(), any(), any()))
+                    .thenAnswer(inv -> PayOSPaymentResponseDto.builder()
+                            .orderCode(inv.getArgument(0))
+                            .amount(inv.getArgument(1))
+                            .description(inv.getArgument(2))
+                            .checkoutUrl("https://pay.payos.vn/web/1000000777")
+                            .status("PENDING")
+                            .build());
+
+            PurchaseSubscriptionRequestDto request = PurchaseSubscriptionRequestDto.builder()
+                    .planId(higherPlanId)
+                    .planType(PlanType.MATCHING_PLUS)
+                    .build();
+
+            PayOSPaymentResponseDto response = subscriptionService.createPayOSPaymentSession(sampleUserId, request);
+
+            assertThat(response.getAmount()).isEqualTo(99000);
+            verify(payOSService).createPaymentRequest(eq(1000000777L), eq(99000), anyString(), any(), any());
+            verify(payOSOrderRepository).save(argThat(order ->
+                    higherPlanId.equals(order.getPlanId())
+                            && order.getAmount().compareTo(BigDecimal.valueOf(99000)) == 0));
+        }
+
+        @Test
+        @DisplayName("UTC004c: Có nhiều gói cùng PlanType nhưng không truyền planId -> từ chối BadRequestException thay vì âm thầm chọn gói rẻ nhất")
+        void createPayOSPaymentSession_MultiplePlansSameTypeWithoutPlanId_ThrowsBadRequestException() {
+            Plan cheapPlan = Plan.builder()
+                    .planId(UUID.randomUUID())
+                    .planName("Gói Cơ Bản 45K")
+                    .planType(PlanType.MATCHING_PLUS)
+                    .price(BigDecimal.valueOf(45000))
+                    .durationDays(30)
+                    .maxEvents(2)
+                    .build();
+            Plan higherPlan = Plan.builder()
+                    .planId(UUID.randomUUID())
+                    .planName("Gói Tiêu Chuẩn 99K")
+                    .planType(PlanType.MATCHING_PLUS)
+                    .price(BigDecimal.valueOf(99000))
+                    .durationDays(30)
+                    .maxEvents(5)
+                    .build();
+
+            when(eventOrganizerRepository.findByUser_UserId(sampleUserId)).thenReturn(Optional.of(sampleEo));
+            when(planRepository.findAll()).thenReturn(List.of(cheapPlan, higherPlan));
+
+            PurchaseSubscriptionRequestDto request = PurchaseSubscriptionRequestDto.builder()
+                    .planType(PlanType.MATCHING_PLUS)
+                    .build();
+
+            BadRequestException ex = assertThrows(BadRequestException.class, () ->
+                    subscriptionService.createPayOSPaymentSession(sampleUserId, request));
+            assertThat(ex.getMessage()).contains("planId");
+            verifyNoInteractions(payOSService);
+        }
     }
 
     // =========================================================================
@@ -322,6 +409,50 @@ class SubscriptionServiceTest {
             assertThat(result).isNotNull();
             assertThat(result.getPlanName()).isEqualTo("Gói Tiêu Chuẩn 1 Tháng");
             assertThat(result.getPrice()).isEqualByComparingTo(BigDecimal.valueOf(99000));
+        }
+
+        @Test
+        @DisplayName("UTC008b: Confirm PayOSOrder có planId -> kích hoạt đúng Plan theo planId ngay cả khi có nhiều gói cùng PlanType")
+        void confirmPayOSPaymentForUser_DbOrderWithPlanId_ActivatesExactPlanById() {
+            long orderCode = 667788L;
+            UUID selectedPlanId = UUID.randomUUID();
+            Plan selectedPlan = Plan.builder()
+                    .planId(selectedPlanId)
+                    .planName("Gói Tiêu Chuẩn Cao Cấp")
+                    .planType(PlanType.MATCHING_PLUS)
+                    .price(BigDecimal.valueOf(99000))
+                    .durationDays(30)
+                    .maxEvents(8)
+                    .maxShifts(40)
+                    .maxWorkers(120)
+                    .build();
+            PayOSOrder dbOrder = PayOSOrder.builder()
+                    .orderId(UUID.randomUUID())
+                    .orderCode(orderCode)
+                    .eoId(sampleEoId)
+                    .planId(selectedPlanId)
+                    .planType(PlanType.MATCHING_PLUS)
+                    .amount(BigDecimal.valueOf(99000))
+                    .status("PENDING")
+                    .build();
+
+            when(eventOrganizerRepository.findByUser_UserId(sampleUserId)).thenReturn(Optional.of(sampleEo));
+            when(payOSOrderRepository.findByOrderCodeForUpdate(orderCode)).thenReturn(Optional.of(dbOrder));
+            when(planRepository.findById(selectedPlanId)).thenReturn(Optional.of(selectedPlan));
+            when(payOSService.getPaymentOrderDetails(orderCode)).thenReturn(Map.of("status", "PAID", "amount", 99000));
+            when(subscriptionRepository.save(any(Subscription.class))).thenAnswer(i -> {
+                Subscription s = i.getArgument(0);
+                s.setSubscriptionId(UUID.randomUUID());
+                return s;
+            });
+            when(eventOrganizerRepository.save(any(EventOrganizer.class))).thenAnswer(i -> i.getArgument(0));
+
+            SubscriptionResponseDto result = subscriptionService.confirmPayOSPaymentForUser(sampleUserId, orderCode);
+
+            assertThat(result.getPlanId()).isEqualTo(selectedPlanId);
+            assertThat(result.getPlanName()).isEqualTo("Gói Tiêu Chuẩn Cao Cấp");
+            assertThat(result.getMaxEvents()).isEqualTo(8);
+            verify(planRepository, atLeastOnce()).findById(selectedPlanId);
         }
 
         @Test

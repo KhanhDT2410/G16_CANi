@@ -45,7 +45,7 @@ public class PayOSConfig {
      * Xác thực chữ ký số từ Webhook PayOS gửi sang
      */
     public boolean verifyWebhookSignature(Map<String, Object> data, String signature) {
-        if (data == null || signature == null) {
+        if (data == null || signature == null || this.checksumKey == null || this.checksumKey.isBlank()) {
             return false;
         }
 

@@ -15,7 +15,6 @@ import '../widgets/shift_checklist_section.dart';
 import '../widgets/shift_workflow_stepper.dart';
 import 'attendance_qr_scanner_screen.dart';
 import 'my_disputes_screen.dart';
-import 'rate_eo_screen.dart';
 import 'shift_completion_summary_screen.dart';
 import 'shift_payment_screen.dart';
 import '../widgets/eo_public_profile_sheet.dart';
@@ -559,18 +558,6 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
     }
   }
 
-  Future<void> _openRatingScreen() async {
-    final rated = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => RateEoScreen(assignment: _assignment),
-      ),
-    );
-    if (rated == true && mounted) {
-      await _refreshAssignment();
-    }
-  }
-
   Future<void> _openCompletionSummaryScreen() async {
     await Navigator.push<bool>(
       context,
@@ -581,15 +568,14 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
         ),
       ),
     );
+    if (mounted) {
+      await _refreshAssignment();
+    }
   }
 
   Future<void> _handleBottomAction() async {
     if (_isCompleted) {
-      if (_assignment.hasWorkerReviewed == true) {
-        await _openCompletionSummaryScreen();
-        return;
-      }
-      await _openRatingScreen();
+      await _openCompletionSummaryScreen();
       return;
     }
 
@@ -1365,15 +1351,9 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
               : 'ĐÃ HẾT HẠN ĐIỂM DANH VÀO CA');
       isActionDisabled = true;
     } else if (isCompleted) {
-      if (isReviewed) {
-        solidColor = cani.success;
-        iconData = Icons.emoji_events_rounded;
-        label = 'XEM TỔNG KẾT HOÀN THÀNH CA';
-      } else {
-        useBrandGradient = true;
-        iconData = Icons.star_rate_rounded;
-        label = 'ĐÁNH GIÁ BAN TỔ CHỨC';
-      }
+      solidColor = cani.success;
+      iconData = Icons.emoji_events_rounded;
+      label = 'XEM TỔNG KẾT HOÀN THÀNH CA';
     } else if (!isCheckedIn) {
       if (_isBeforeCheckinWindow) {
         final gate = _earliestCheckinTime;

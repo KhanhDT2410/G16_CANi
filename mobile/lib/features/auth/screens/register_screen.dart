@@ -101,7 +101,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             email: email,
             password: _passwordController.text,
             fullName: _fullNameController.text.trim(),
-            phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+            phone: _phoneController.text.trim().replaceAll(RegExp(r'\s+'), ''),
           ),
         ),
       );
@@ -289,10 +289,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         // Số điện thoại
         AuthTextField(
           controller: _phoneController,
-          label: 'Số điện thoại liên hệ',
-          hintText: '0912 345 678',
+          label: 'Số điện thoại liên hệ *',
+          hintText: '0912345678',
           keyboardType: TextInputType.phone,
           prefixIcon: const Icon(Icons.phone_outlined, color: Color(0xFF0077FF), size: 20),
+          validator: (val) {
+            final cleaned = val?.trim().replaceAll(RegExp(r'\s+'), '') ?? '';
+            if (cleaned.isEmpty) {
+              return 'Vui lòng nhập số điện thoại liên hệ';
+            }
+            if (!RegExp(r'^(\+84|0)[0-9]{8,10}$').hasMatch(cleaned)) {
+              return 'Số điện thoại không đúng định dạng (VD: 0912345678)';
+            }
+            return null;
+          },
         ),
         const SizedBox(height: 14),
 

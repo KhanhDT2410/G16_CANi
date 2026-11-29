@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:cani/app/home_screen.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
 import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
@@ -9,7 +10,9 @@ import 'package:cani/features/skill_verification/widgets/weekly_availability_car
 
 /// Màn hình Hợp nhất: Tiêu chí Tìm việc & Lịch rảnh nhận ca (Hỗ trợ nhiều ca trong ngày)
 class WorkerSettingsScreen extends ConsumerStatefulWidget {
-  const WorkerSettingsScreen({super.key});
+  final bool isOnboarding;
+
+  const WorkerSettingsScreen({super.key, this.isOnboarding = false});
 
   @override
   ConsumerState<WorkerSettingsScreen> createState() => _WorkerSettingsScreenState();
@@ -290,7 +293,11 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
 
       if (mounted) {
         setState(() => _isSaving = false);
-        Navigator.pop(context, true);
+        if (widget.isOnboarding) {
+          _navigateToHome();
+        } else {
+          Navigator.pop(context, true);
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
@@ -324,9 +331,24 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
     }
   }
 
+  void _navigateToHome() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const HomeScreen()),
+      (route) => false,
+    );
+  }
+
+  void _handleExit() {
+    if (widget.isOnboarding) {
+      _navigateToHome();
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -334,7 +356,7 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
-          onPressed: () => Navigator.pop(context),
+          onPressed: _handleExit,
         ),
         title: const Text(
           'Tiêu Chí & Lịch Nhận Việc',
@@ -344,6 +366,20 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
             color: Color(0xFF0F172A),
           ),
         ),
+        actions: [
+          if (widget.isOnboarding)
+            TextButton(
+              onPressed: _isSaving ? null : _navigateToHome,
+              child: const Text(
+                'Để sau',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                  color: Color(0xFF0066FF),
+                ),
+              ),
+            ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -395,6 +431,20 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
               ],
             ),
     );
+
+    if (widget.isOnboarding) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            _navigateToHome();
+          }
+        },
+        child: scaffold,
+      );
+    }
+
+    return scaffold;
   }
 
   Widget _buildHeroBanner() {
@@ -473,7 +523,9 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
                   )
                 : const Icon(Icons.check_circle_outline_rounded, size: 19),
             label: Text(
-              _isSaving ? 'Đang lưu cài đặt...' : 'Lưu Tiêu Chí & Lịch Rảnh',
+              _isSaving
+                  ? 'Đang lưu cài đặt...'
+                  : (widget.isOnboarding ? 'Lưu Tiêu Chí & Vào Trang Chủ' : 'Lưu Tiêu Chí & Lịch Rảnh'),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
             ),
             style: FilledButton.styleFrom(

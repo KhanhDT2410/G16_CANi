@@ -65,6 +65,7 @@ class EkycState {
   final String? errorMessage;
   final bool isTechnicalError;
   final EkycVerificationItem? result;
+  final bool isEditingForm;
 
   final Uint8List? frontBytes;
   final String? frontFileName;
@@ -90,6 +91,7 @@ class EkycState {
     this.errorMessage,
     this.isTechnicalError = false,
     this.result,
+    this.isEditingForm = false,
     this.frontBytes,
     this.frontFileName,
     this.backBytes,
@@ -109,17 +111,26 @@ class EkycState {
   bool get hasAllImages =>
       frontBytes != null && backBytes != null && selfieBytes != null;
 
+  bool get hasAnyImages =>
+      frontBytes != null || backBytes != null || selfieBytes != null;
+
   bool get isReadyToSubmit =>
       hasAllImages && (!consentPolicy.required || consentAccepted) && !isLoading;
 
   bool get hasConfirmedInfo =>
       confirmedCccd != null && confirmedCccd!.isNotEmpty;
 
+  /// Quyết định hiển thị Form View hay Result View:
+  /// Nếu người dùng đang chủ động chỉnh sửa form (isEditingForm == true)
+  /// hoặc chưa có kết quả nào (result == null), thì hiển thị Form View.
+  bool get shouldShowForm => isEditingForm || (result == null);
+
   EkycState copyWith({
     bool? isLoading,
     String? errorMessage,
     bool? isTechnicalError,
     EkycVerificationItem? result,
+    bool? isEditingForm,
     Uint8List? frontBytes,
     String? frontFileName,
     Uint8List? backBytes,
@@ -136,24 +147,26 @@ class EkycState {
     bool? consentAccepted,
     bool clearError = false,
     bool clearResult = false,
+    bool clearImages = false,
   }) {
     return EkycState(
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       isTechnicalError: clearError ? false : (isTechnicalError ?? this.isTechnicalError),
       result: clearResult ? null : (result ?? this.result),
-      frontBytes: frontBytes ?? this.frontBytes,
-      frontFileName: frontFileName ?? this.frontFileName,
-      backBytes: backBytes ?? this.backBytes,
-      backFileName: backFileName ?? this.backFileName,
-      selfieBytes: selfieBytes ?? this.selfieBytes,
-      selfieFileName: selfieFileName ?? this.selfieFileName,
-      confirmedCccd: confirmedCccd ?? this.confirmedCccd,
-      confirmedFullName: confirmedFullName ?? this.confirmedFullName,
-      confirmedDob: confirmedDob ?? this.confirmedDob,
-      confirmedGender: confirmedGender ?? this.confirmedGender,
-      confirmedResidenceAddress: confirmedResidenceAddress ?? this.confirmedResidenceAddress,
-      confirmedIssueDate: confirmedIssueDate ?? this.confirmedIssueDate,
+      isEditingForm: isEditingForm ?? this.isEditingForm,
+      frontBytes: clearImages ? null : (frontBytes ?? this.frontBytes),
+      frontFileName: clearImages ? null : (frontFileName ?? this.frontFileName),
+      backBytes: clearImages ? null : (backBytes ?? this.backBytes),
+      backFileName: clearImages ? null : (backFileName ?? this.backFileName),
+      selfieBytes: clearImages ? null : (selfieBytes ?? this.selfieBytes),
+      selfieFileName: clearImages ? null : (selfieFileName ?? this.selfieFileName),
+      confirmedCccd: clearImages ? null : (confirmedCccd ?? this.confirmedCccd),
+      confirmedFullName: clearImages ? null : (confirmedFullName ?? this.confirmedFullName),
+      confirmedDob: clearImages ? null : (confirmedDob ?? this.confirmedDob),
+      confirmedGender: clearImages ? null : (confirmedGender ?? this.confirmedGender),
+      confirmedResidenceAddress: clearImages ? null : (confirmedResidenceAddress ?? this.confirmedResidenceAddress),
+      confirmedIssueDate: clearImages ? null : (confirmedIssueDate ?? this.confirmedIssueDate),
       consentPolicy: consentPolicy ?? this.consentPolicy,
       consentAccepted: consentAccepted ?? this.consentAccepted,
     );
@@ -194,12 +207,39 @@ class EkycNotifier extends StateNotifier<EkycState> {
     state = state.copyWith(consentAccepted: accepted, clearError: true);
   }
 
-  Future<void> checkStatus() async {
-    final status = await _repository.getMyEkycStatus();
-    if (status != null) {
-      state = state.copyWith(result: status, clearError: true);
-    } else {
-      state = state.copyWith(clearResult: true);
+  Future<void> checkStatus({bool force = false}) async {
+    // Nếu người dùng đang chủ động ở Form View chọn ảnh hoặc đang có ảnh draft trong RAM,
+    // TUYỆT ĐỐI không để background lifecycle polling ghi đè status lỗi cũ làm văng form!
+    final isBusyEditing = state.isEditingForm || state.hasAnyImages || state.isLoading;
+    if (isBusyEditing && !force) {
+      try {
+        final status = await _repository.getMyEkycStatus();
+        if (status != null && status.isApproved) {
+          state = state.copyWith(
+            result: status,
+            isEditingForm: false,
+            clearError: true,
+          );
+        }
+      } catch (_) {
+        // Bỏ qua lỗi ngầm khi đang bận thao tác form
+      }
+      return;
+    }
+
+    try {
+      final status = await _repository.getMyEkycStatus();
+      if (status != null) {
+        state = state.copyWith(
+          result: status,
+          isEditingForm: false,
+          clearError: true,
+        );
+      } else {
+        state = state.copyWith(clearResult: true);
+      }
+    } catch (_) {
+      // Giữ nguyên state hiện tại nếu mất mạng trong lúc checkStatus nền
     }
   }
 
@@ -299,6 +339,7 @@ class EkycNotifier extends StateNotifier<EkycState> {
       state = state.copyWith(
         isLoading: false,
         result: res,
+        isEditingForm: false,
         clearError: true,
       );
       return true;
@@ -322,20 +363,41 @@ class EkycNotifier extends StateNotifier<EkycState> {
   /// Thử lại gửi xác minh bằng bộ ảnh đang có sẵn trong bộ nhớ (không yêu cầu chụp lại).
   Future<bool> retryVerification() async {
     if (!state.hasAllImages) {
-      clearLocalResultOnly();
+      enterFormEditing(keepExistingImages: true);
       return false;
     }
     return submitVerification();
   }
 
+  /// Chuyển sang Form View để chọn/chụp ảnh mới hoặc chỉnh sửa ảnh hiện có
+  void enterFormEditing({bool keepExistingImages = true}) {
+    state = state.copyWith(
+      isEditingForm: true,
+      clearError: true,
+      clearImages: !keepExistingImages,
+    );
+  }
+
+  /// Thoát Form View quay lại Result View trước đó (nếu đã có kết quả)
+  void cancelFormEditing() {
+    state = state.copyWith(
+      isEditingForm: false,
+      clearError: true,
+    );
+  }
+
   /// Quay lại form chụp ảnh mà không xóa dữ liệu đã lưu trên server.
   void clearLocalResultOnly() {
-    state = state.copyWith(clearResult: true, clearError: true);
+    state = state.copyWith(
+      clearResult: true,
+      clearError: true,
+      isEditingForm: true,
+    );
   }
 
   /// Đặt lại toàn bộ form cục bộ (KHÔNG gọi API xóa hồ sơ server).
   void clearLocalForm() {
-    state = const EkycState();
+    state = const EkycState(isEditingForm: true);
   }
 }
 

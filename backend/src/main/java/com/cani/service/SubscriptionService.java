@@ -90,7 +90,7 @@ public class SubscriptionService {
     public List<SubscriptionPlanDto> getAvailablePlans() {
         List<Plan> dbPlans = planRepository != null ? planRepository.findAll() : List.of();
         if (dbPlans == null || dbPlans.isEmpty()) {
-            return getDefaultFallbackPlans();
+            return List.of();
         }
 
         return dbPlans.stream()
@@ -109,6 +109,7 @@ public class SubscriptionService {
         };
 
         return SubscriptionPlanDto.builder()
+                .planId(plan.getPlanId())
                 .planType(plan.getPlanType())
                 .name(plan.getPlanName())
                 .price(plan.getPrice())
@@ -132,68 +133,6 @@ public class SubscriptionService {
             log.debug("Không thể parse features dưới dạng List<String>, trả về danh sách rỗng: {}", e.getMessage());
             return List.of();
         }
-    }
-
-    private List<SubscriptionPlanDto> getDefaultFallbackPlans() {
-        return List.of(
-                SubscriptionPlanDto.builder()
-                        .planType(PlanType.FREE_TRIAL)
-                        .name("Gói Trải Nghiệm (Khởi Nghiệp)")
-                        .price(BigDecimal.ZERO)
-                        .durationDays(30)
-                        .maxEvents(2)
-                        .maxShifts(6)
-                        .maxWorkers(20)
-                        .description("Tặng 2 sự kiện miễn phí cho Ban tổ chức trải nghiệm toàn diện Hệ thống ghép ca tự động.")
-                        .features(List.of(
-                                "Miễn phí 2 Sự kiện đầu tiên",
-                                "Tối đa 6 Ca làm việc & 20 Nhân sự",
-                                "Kích hoạt Hệ thống ghép ca tự động",
-                                "Hiển thị ca làm việc ưu tiên trên Bản đồ việc làm di động",
-                                "Gửi thông báo đẩy tức thì đến ứng viên phù hợp",
-                                "Tự động kích hoạt hỗ trợ khi có biến động ca làm"
-                        ))
-                        .isRecommended(false)
-                        .build(),
-
-                SubscriptionPlanDto.builder()
-                        .planType(PlanType.MATCHING_PLUS)
-                        .name("Gói Tiêu Chuẩn")
-                        .price(BigDecimal.valueOf(99000))
-                        .durationDays(30)
-                        .maxEvents(5)
-                        .maxShifts(25)
-                        .maxWorkers(80)
-                        .description("Tối ưu cho đơn vị tổ chức định kỳ: Tuyển dụng chủ động kết hợp Hệ thống ghép ca tự động.")
-                        .features(List.of(
-                                "Tạo 5 Sự kiện với tối đa 25 Ca làm việc & 80 Nhân sự",
-                                "Kích hoạt Hệ thống ghép ca tự động",
-                                "Hiển thị ca làm việc ưu tiên trên Bản đồ việc làm di động",
-                                "Gửi thông báo đẩy tức thì đến ứng viên phù hợp",
-                                "Tự động kích hoạt hỗ trợ khi có biến động ca làm"
-                        ))
-                        .isRecommended(true)
-                        .build(),
-
-                SubscriptionPlanDto.builder()
-                        .planType(PlanType.ENTERPRISE)
-                        .name("Gói Chuyên Nghiệp (Doanh nghiệp)")
-                        .price(BigDecimal.valueOf(249000))
-                        .durationDays(30)
-                        .maxEvents(20)
-                        .maxShifts(100)
-                        .maxWorkers(300)
-                        .description("Dành cho quy mô lớn: Ưu tiên tuyển dụng tối đa và mở khóa Điều phối khẩn cấp.")
-                        .features(List.of(
-                                "Tạo 20 Sự kiện với 100 Ca làm việc & 300 Nhân sự",
-                                "Ưu tiên xếp hạng cao nhất trên Bản đồ việc làm",
-                                "Mở khóa tính năng Điều phối khẩn cấp",
-                                "Báo cáo số liệu chuyên sâu & đối soát đa chiều",
-                                "Kênh chăm sóc & hỗ trợ kỹ thuật riêng 24/7"
-                        ))
-                        .isRecommended(false)
-                        .build()
-        );
     }
 
     // =========================================================================
@@ -390,7 +329,7 @@ public class SubscriptionService {
     @Transactional
     public PayOSPaymentResponseDto createPayOSPaymentSession(UUID userId, PurchaseSubscriptionRequestDto dto) {
         EventOrganizer eo = getEoOrThrow(userId);
-        SubscriptionPlanDto plan = getPlanDefinition(dto.getPlanType());
+        SubscriptionPlanDto plan = getPlanDefinition(dto.getPlanId(), dto.getPlanType());
 
         // Nếu là gói miễn phí trải nghiệm (0đ), kiểm tra điều kiện chống farm và chống ghi đè gói trả phí
         if (plan.getPrice().compareTo(BigDecimal.ZERO) == 0 || plan.getPlanType() == PlanType.FREE_TRIAL) {
@@ -423,8 +362,8 @@ public class SubscriptionService {
 
         // Lưu đơn hàng bền vững vào DB trước khi gọi PayOS Gateway (Chặn mất mát order khi restart/multi-instance)
         if (payOSOrderRepository != null) {
-            UUID planId = null;
-            if (planRepository != null) {
+            UUID planId = plan.getPlanId();
+            if (planId == null && planRepository != null) {
                 planId = planRepository.findFirstByPlanType(plan.getPlanType())
                         .map(Plan::getPlanId)
                         .orElse(null);
@@ -751,11 +690,7 @@ public class SubscriptionService {
             }
         }
         if (planPrice == null) {
-            planPrice = getDefaultFallbackPlans().stream()
-                    .filter(p -> p.getPlanType() == planType)
-                    .map(SubscriptionPlanDto::getPrice)
-                    .findFirst()
-                    .orElse(BigDecimal.ZERO);
+            planPrice = BigDecimal.ZERO;
         }
         if (orderAmount != null && orderAmount.compareTo(BigDecimal.ZERO) > 0) {
             return orderAmount.max(planPrice);
@@ -925,6 +860,15 @@ public class SubscriptionService {
         }
 
         return mapToDto(subscription);
+    }
+
+    private SubscriptionPlanDto getPlanDefinition(UUID planId, PlanType planType) {
+        if (planId != null && planRepository != null) {
+            return planRepository.findById(planId)
+                    .map(this::mapPlanToDto)
+                    .orElseThrow(() -> new BadRequestException("Không tìm thấy gói cước với mã: " + planId));
+        }
+        return getPlanDefinition(planType);
     }
 
     private SubscriptionPlanDto getPlanDefinition(PlanType planType) {

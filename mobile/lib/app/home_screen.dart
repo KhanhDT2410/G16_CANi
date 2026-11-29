@@ -101,7 +101,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           if (ref.read(ekycProvider).result?.isApproved == true) {
             ref.read(jobRadarProvider.notifier).scanNearbyShifts(silent: true);
           } else {
-            ref.read(ekycProvider.notifier).checkStatus();
+            final ekyc = ref.read(ekycProvider);
+            // Chỉ kiểm tra nền khi người dùng không đang chủ động thao tác chụp/chọn ảnh eKYC
+            if (!ekyc.isEditingForm && !ekyc.hasAnyImages && !ekyc.isLoading) {
+              ref.read(ekycProvider.notifier).checkStatus();
+            }
           }
         }
         break;

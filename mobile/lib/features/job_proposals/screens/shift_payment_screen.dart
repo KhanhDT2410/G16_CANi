@@ -14,7 +14,8 @@ import '../widgets/shift_checklist_section.dart';
 import '../widgets/shift_workflow_stepper.dart';
 import 'attendance_qr_scanner_screen.dart';
 import 'my_disputes_screen.dart';
-import 'rate_eo_screen.dart';
+import 'shift_checkout_ready_screen.dart';
+import 'shift_completion_summary_screen.dart';
 
 /// Bước 4: Trang Thanh toán thù lao tách riêng.
 /// Sau khi có bằng chứng từ BTC và 2 bên xác nhận xong -> chuyển sang trang Check-out (Bước 5) -> Rating (Bước 6).
@@ -132,15 +133,15 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
       CaniSnackBar.show(
         context,
         message: status == 'NOT_RECEIVED'
-            ? 'Đã ghi nhận phản hồi chưa nhận tiền — bạn có thể tiếp tục điểm danh kết ca.'
+            ? 'Đã ghi nhận phản hồi chưa nhận tiền — chuyển sang màn chuẩn bị kết ca.'
             : (status == 'RECEIVED_PARTIAL'
-                ? 'Đã ghi nhận phản hồi nhận một phần — bạn có thể tiếp tục điểm danh kết ca.'
-                : 'Hai bên đã xác nhận thanh toán! Chuyển sang bước điểm danh kết ca.'),
+                ? 'Đã ghi nhận phản hồi nhận một phần — chuyển sang màn chuẩn bị kết ca.'
+                : 'Hai bên đã xác nhận thanh toán! Chuyển sang màn chuẩn bị kết ca.'),
         tone: status == 'NOT_RECEIVED' ? CaniNoticeTone.warning : CaniNoticeTone.success,
       );
 
       if (!_isCompleted) {
-        _goToCheckoutScreen();
+        _goToCheckoutReadyScreen(status);
       }
     } catch (e) {
       if (mounted) {
@@ -158,6 +159,19 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     }
   }
 
+  void _goToCheckoutReadyScreen(String confirmStatus) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShiftCheckoutReadyScreen(
+          assignment: _assignment,
+          confirmStatus: confirmStatus,
+          fallbackProofImageUrl: widget.fallbackProofImageUrl ?? _assignment.proofImageUrl,
+        ),
+      ),
+    );
+  }
+
   void _goToCheckoutScreen() {
     Navigator.pushReplacement(
       context,
@@ -171,11 +185,14 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     );
   }
 
-  void _goToRatingScreen() {
+  void _goToCompletionSummaryScreen() {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => RateEoScreen(assignment: _assignment),
+        builder: (_) => ShiftCompletionSummaryScreen(
+          assignment: _assignment,
+          checkoutHoursWorked: _assignment.hoursWorked,
+        ),
       ),
     );
   }
@@ -1071,7 +1088,6 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     final bool canGoCheckout = !_isCompleted &&
         _assignment.eoConfirmed &&
         (_isEoDeclared ? hasWorkerResponded : true);
-    final bool canGoRating = _isCompleted && _assignment.hasWorkerReviewed != true;
 
     String label;
     IconData icon;
@@ -1084,16 +1100,11 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
       icon = Icons.qr_code_scanner_rounded;
       label = 'TIẾP TỤC: QUÉT QR KẾT CA (BƯỚC 5)';
       onPressed = _goToCheckoutScreen;
-    } else if (canGoRating) {
-      useGradient = true;
-      icon = Icons.star_rate_rounded;
-      label = 'TIẾP TỤC: ĐÁNH GIÁ BAN TỔ CHỨC (BƯỚC 6)';
-      onPressed = _goToRatingScreen;
     } else if (_isCompleted) {
       solidColor = cani.success;
-      icon = Icons.check_circle_rounded;
-      label = _assignment.hasWorkerReviewed == true ? 'ĐÃ HOÀN TẤT & ĐÃ ĐÁNH GIÁ' : 'HOÀN TẤT & QUAY LẠI';
-      onPressed = () => Navigator.pop(context, true);
+      icon = Icons.emoji_events_rounded;
+      label = 'XEM TỔNG KẾT HOÀN THÀNH CA';
+      onPressed = _goToCompletionSummaryScreen;
     } else {
       solidColor = cani.brand;
       icon = Icons.refresh_rounded;

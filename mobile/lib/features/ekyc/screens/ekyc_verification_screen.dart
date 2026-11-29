@@ -3,7 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:cani/app/home_screen.dart';
+import 'package:cani/features/skill_verification/screens/worker_settings_screen.dart';
 import 'package:cani/shared/widgets/app_back_button.dart';
 import 'package:cani/shared/widgets/registration_stepper.dart';
 import '../models/ekyc_models.dart';
@@ -264,13 +264,22 @@ class _EkycVerificationScreenState
 
   void _navigateToHome() {
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
+      MaterialPageRoute(builder: (_) => const WorkerSettingsScreen(isOnboarding: true)),
       (route) => false,
     );
   }
 
   Future<void> _handlePostponeOrExit() async {
     final state = ref.read(ekycProvider);
+    final notifier = ref.read(ekycProvider.notifier);
+
+    // Nếu đang ở Form View chỉnh sửa và trước đó đã có kết quả (TECHNICAL_FAILURE/REJECTED),
+    // nút Back sẽ hủy chỉnh sửa và quay lại xem kết quả trước đó.
+    if (state.isEditingForm && state.result != null) {
+      notifier.cancelFormEditing();
+      return;
+    }
+
     if (state.result != null) {
       if (widget.isOnboarding) {
         _navigateToHome();
@@ -334,7 +343,7 @@ class _EkycVerificationScreenState
                   child: const FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      'Để sau (Về trang chủ)',
+                      'Để sau (Cài tiêu chí)',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13.5,
@@ -385,7 +394,7 @@ class _EkycVerificationScreenState
   Widget build(BuildContext context) {
     final state = ref.watch(ekycProvider);
     final notifier = ref.read(ekycProvider.notifier);
-    final isResultView = state.result != null;
+    final isResultView = !state.shouldShowForm;
 
     final scaffold = Scaffold(
       backgroundColor: Colors.white,
@@ -762,7 +771,7 @@ class _EkycVerificationScreenState
               ),
               label: Text(
                 widget.isOnboarding
-                    ? 'Bắt đầu nhận việc ngay'
+                    ? 'Tiếp tục: Tiêu chí & Lịch rảnh'
                     : 'Hoàn tất & Về trang chủ',
                 style: const TextStyle(
                   fontSize: 16,
@@ -822,9 +831,9 @@ class _EkycVerificationScreenState
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text(
-              'Về trang chủ',
-              style: TextStyle(
+            child: Text(
+              widget.isOnboarding ? 'Tiếp tục: Tiêu chí & Lịch rảnh' : 'Về trang chủ',
+              style: const TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
                 color: Color(0xFF64748B),
@@ -869,9 +878,11 @@ class _EkycVerificationScreenState
                 color: Colors.white,
                 size: 20,
               ),
-              label: const Text(
-                'Tôi đã hiểu & Về trang chủ',
-                style: TextStyle(
+              label: Text(
+                widget.isOnboarding
+                    ? 'Tôi đã hiểu & Cài đặt tiêu chí'
+                    : 'Tôi đã hiểu & Về trang chủ',
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -888,7 +899,7 @@ class _EkycVerificationScreenState
           ),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: () => notifier.clearLocalForm(),
+            onPressed: () => notifier.enterFormEditing(keepExistingImages: false),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
               side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
@@ -937,7 +948,7 @@ class _EkycVerificationScreenState
                       if (state.hasAllImages) {
                         await notifier.retryVerification();
                       } else {
-                        notifier.clearLocalResultOnly();
+                        notifier.enterFormEditing(keepExistingImages: true);
                       }
                     },
               icon: state.isLoading
@@ -954,7 +965,7 @@ class _EkycVerificationScreenState
                 state.isLoading
                     ? 'Đang thử lại xác minh...'
                     : (state.hasAllImages
-                        ? 'Thử lại xác minh ngay'
+                        ? 'Thử lại gửi xác minh ngay'
                         : 'Chọn ảnh và thử lại'),
                 style: const TextStyle(
                   fontSize: 16,
@@ -973,7 +984,10 @@ class _EkycVerificationScreenState
           ),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: () => notifier.clearLocalForm(),
+            onPressed: () {
+              // Nếu đã có ảnh trong RAM, giữ lại để người dùng xem lại form và thay ảnh tùy ý
+              notifier.enterFormEditing(keepExistingImages: state.hasAnyImages);
+            },
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
               side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
@@ -981,9 +995,11 @@ class _EkycVerificationScreenState
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text(
-              'Chụp lại ảnh khác',
-              style: TextStyle(
+            child: Text(
+              state.hasAnyImages
+                  ? 'Xem lại & Đổi ảnh đã chọn'
+                  : 'Chụp lại ảnh khác',
+              style: const TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
                 color: Color(0xFF64748B),
@@ -1016,7 +1032,7 @@ class _EkycVerificationScreenState
             ],
           ),
           child: ElevatedButton.icon(
-            onPressed: () => notifier.clearLocalForm(),
+            onPressed: () => notifier.enterFormEditing(keepExistingImages: false),
             icon: const Icon(Icons.refresh, color: Colors.white, size: 20),
             label: const Text(
               'Thực hiện lại định danh',
@@ -1051,9 +1067,9 @@ class _EkycVerificationScreenState
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: const Text(
-            'Để sau (Về trang chủ)',
-            style: TextStyle(
+          child: Text(
+            widget.isOnboarding ? 'Để sau (Cài tiêu chí)' : 'Để sau (Về trang chủ)',
+            style: const TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 14,
               color: Color(0xFF64748B),

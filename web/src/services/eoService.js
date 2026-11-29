@@ -247,45 +247,14 @@ export const eoService = {
   // W-06: QUẢN LÝ GÓI CƯỚC & THANH TOÁN VNPAY (UC-10, UC-11, UC-12)
   // ==========================================
 
-  // UC-10: Xem danh mục gói cước có sẵn (Invite 50k & Matching 80k)
+  // UC-10: Xem danh mục gói cước từ Admin (Database)
   getSubscriptionPlans: async () => {
     try {
       const response = await apiClient.get('/v1/eo/subscriptions/plans');
       return response.data?.data || [];
     } catch (error) {
-      console.warn('Lỗi getSubscriptionPlans, dùng fallback:', error);
-      return [
-        {
-          planType: 'INVITE_ONLY',
-          name: 'Gói Mời Trực Tiếp',
-          description: 'Tạo 1 sự kiện và điều phối nhân sự qua mã QR/liên kết mời riêng. Không giới hạn số lượng ca làm.',
-          price: 50000,
-          currency: 'VND',
-          eventsQuota: 1,
-          features: [
-            'Hạn mức 1 Sự kiện',
-            'Không giới hạn số ca làm việc',
-            'Tạo liên kết mời & mã QR bảo mật riêng cho Nhân sự',
-            'Điểm danh vào ca / kết ca bằng QR theo thời gian thực',
-            'Duyệt công & Khai báo thanh toán trực tiếp (không giữ cọc)',
-          ],
-        },
-        {
-          planType: 'MATCHING_PLUS',
-          name: 'Gói Ghép Ca Tự Động + Mời',
-          description: 'Toàn bộ tính năng Gói Mời Trực Tiếp + Thuật toán tự động kết nối Nhân sự phù hợp nhất trong bán kính.',
-          price: 80000,
-          currency: 'VND',
-          eventsQuota: 1,
-          features: [
-            'Bao gồm toàn bộ tính năng Gói Mời Trực Tiếp',
-            'Tự động đề xuất và kết nối Nhân sự phù hợp nhất',
-            'Quét ứng viên theo bán kính GPS (15km), độ tin cậy >= 80%',
-            'Nhân sự chủ động nhận việc qua ứng dụng di động tức thì',
-            'Tối ưu hóa tốc độ lấp đầy ca làm việc trong 15 phút',
-          ],
-        },
-      ];
+      console.warn('Lỗi getSubscriptionPlans:', error);
+      return [];
     }
   },
 

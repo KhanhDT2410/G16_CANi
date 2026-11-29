@@ -811,11 +811,12 @@ export default function ShiftWorkspacePage({
               onChange={(e) => setPageSize(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
               className="table-filter-select"
               style={{ minHeight: '38px', height: '38px' }}
-              aria-label="Số dòng mỗi trang"
+              aria-label="Số nhân sự hiển thị mỗi trang"
+              title="Chọn số lượng nhân sự hiển thị trên mỗi trang"
             >
-              <option value={15}>15 / trang</option>
-              <option value={30}>30 / trang</option>
-              <option value="ALL">Tất cả</option>
+              <option value={15}>Hiển thị 15 người / trang</option>
+              <option value={30}>Hiển thị 30 người / trang</option>
+              <option value="ALL">Hiển thị tất cả</option>
             </select>
           </div>
         </div>

@@ -112,6 +112,9 @@ public class EoEventService {
     @Autowired(required = false)
     private NotificationService notificationService;
 
+    @Autowired(required = false)
+    private SupabaseStorageService supabaseStorageService;
+
     @org.springframework.context.annotation.Lazy
     @Autowired(required = false)
     private WorkerJobService workerJobService;
@@ -2424,15 +2427,12 @@ public class EoEventService {
             throw new BadRequestException("Dung lượng tệp ảnh không được vượt quá 5MB");
         }
         try {
-            java.nio.file.Path uploadPath = java.nio.file.Paths.get(EVENT_UPLOAD_DIR);
-            if (!java.nio.file.Files.exists(uploadPath)) {
-                java.nio.file.Files.createDirectories(uploadPath);
-            }
             String savedFilename = "event_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
-            java.nio.file.Path targetPath = uploadPath.resolve(savedFilename);
-            java.nio.file.Files.copy(file.getInputStream(), targetPath,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            return "/api/v1/eo/events/images/" + savedFilename;
+            return supabaseStorageService != null
+                    ? supabaseStorageService.uploadWithLocalFallback(
+                            "events", EVENT_UPLOAD_DIR, "/api/v1/eo/events/images/", savedFilename, file)
+                    : SupabaseStorageService.saveLocally(
+                            EVENT_UPLOAD_DIR, "/api/v1/eo/events/images/", savedFilename, file);
         } catch (java.io.IOException e) {
             log.error("Lỗi khi lưu tệp ảnh sự kiện: {}", e.getMessage(), e);
             throw new BadRequestException("Không thể lưu tệp ảnh sự kiện. Vui lòng thử lại.");

@@ -93,5 +93,23 @@ public class DisputeChatController {
         String url = disputeChatService.uploadAttachment(disputeId, file);
         return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("url", url), "Tải tệp đính kèm thành công"));
     }
+
+    /**
+     * Phục vụ tệp đính kèm chat tranh chấp trong trường hợp lưu cục bộ (fallback).
+     * GET /api/v1/disputes/chat/attachments/{filename}
+     */
+    @GetMapping("/chat/attachments/{filename:.+}")
+    public ResponseEntity<org.springframework.core.io.Resource> getAttachment(
+            @PathVariable("filename") String filename) {
+        org.springframework.core.io.Resource resource = disputeChatService.loadAttachment(filename);
+        String lower = filename.toLowerCase();
+        org.springframework.http.MediaType mediaType = org.springframework.http.MediaType.APPLICATION_OCTET_STREAM;
+        if (lower.endsWith(".png")) mediaType = org.springframework.http.MediaType.IMAGE_PNG;
+        else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) mediaType = org.springframework.http.MediaType.IMAGE_JPEG;
+        else if (lower.endsWith(".webp")) mediaType = org.springframework.http.MediaType.parseMediaType("image/webp");
+        else if (lower.endsWith(".gif")) mediaType = org.springframework.http.MediaType.IMAGE_GIF;
+        else if (lower.endsWith(".pdf")) mediaType = org.springframework.http.MediaType.APPLICATION_PDF;
+        return ResponseEntity.ok().contentType(mediaType).body(resource);
+    }
 }
 

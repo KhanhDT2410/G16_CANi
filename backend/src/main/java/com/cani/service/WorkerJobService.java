@@ -98,6 +98,9 @@ public class WorkerJobService {
     private BlockListService blockListService;
 
     @Autowired(required = false)
+    private SupabaseStorageService supabaseStorageService;
+
+    @Autowired(required = false)
     private ShiftSkillRequirementRepository shiftSkillRequirementRepository;
 
     @Autowired(required = false)
@@ -1802,14 +1805,12 @@ public class WorkerJobService {
             throw new BadRequestException("Dung lượng ảnh bằng chứng không được vượt quá 10MB");
         }
         try {
-            java.nio.file.Path uploadPath = java.nio.file.Paths.get(PROOF_UPLOAD_DIR);
-            if (!java.nio.file.Files.exists(uploadPath)) {
-                java.nio.file.Files.createDirectories(uploadPath);
-            }
             String savedFilename = "proof_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
-            java.nio.file.Path targetPath = uploadPath.resolve(savedFilename);
-            java.nio.file.Files.copy(file.getInputStream(), targetPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            return "/api/v1/workers/proof/" + savedFilename;
+            return supabaseStorageService != null
+                    ? supabaseStorageService.uploadWithLocalFallback(
+                            "proofs", PROOF_UPLOAD_DIR, "/api/v1/workers/proof/", savedFilename, file)
+                    : SupabaseStorageService.saveLocally(
+                            PROOF_UPLOAD_DIR, "/api/v1/workers/proof/", savedFilename, file);
         } catch (java.io.IOException e) {
             log.error("Lỗi khi lưu tệp ảnh bằng chứng nghiệm thu ca làm: {}", e.getMessage(), e);
             throw new BadRequestException("Không thể lưu tệp ảnh bằng chứng. Vui lòng thử lại.");

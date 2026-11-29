@@ -410,3 +410,26 @@ export const stripEnglishParentheses = (text) => {
     .trim();
 };
 
+export const filterAndSortDisputes = (scopedList = [], queueFilter = 'ALL', searchTerm = '') => {
+  let list = scopedList;
+  if (queueFilter === 'UNREAD') {
+    list = list.filter((i) => (i.unreadCount || 0) > 0 || (i.workerUnreadCount || 0) > 0 || (i.eoUnreadCount || 0) > 0);
+  } else if (queueFilter !== 'ALL') {
+    list = queueFilter === 'SLA_RISK' ? list.filter((i) => i.slaAtRisk) : list.filter((i) => i.status === queueFilter);
+  }
+  if (searchTerm.trim()) {
+    const q = searchTerm.toLowerCase();
+    list = list.filter((i) => i.title?.toLowerCase().includes(q) || i.id?.toLowerCase().includes(q));
+  }
+  return [...list].sort((a, b) => {
+    const aUnread = (a.unreadCount || 0) > 0 || (a.workerUnreadCount || 0) > 0 || (a.eoUnreadCount || 0) > 0;
+    const bUnread = (b.unreadCount || 0) > 0 || (b.workerUnreadCount || 0) > 0 || (b.eoUnreadCount || 0) > 0;
+    if (aUnread !== bUnread) return aUnread ? -1 : 1;
+    const aMsg = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+    const bMsg = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+    if (aMsg !== bMsg) return bMsg - aMsg;
+    if (a.slaAtRisk !== b.slaAtRisk) return a.slaAtRisk ? -1 : 1;
+    return (b.createdAt ? new Date(b.createdAt).getTime() : 0) - (a.createdAt ? new Date(a.createdAt).getTime() : 0);
+  });
+};
+

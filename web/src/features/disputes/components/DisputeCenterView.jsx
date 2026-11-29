@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useAuth } from '../../auth';
 import { useDisputes } from '../hooks/useDisputes';
+import { filterAndSortDisputes } from '../types/dispute.constants';
 import DisputeQueueSidebar from './DisputeQueueSidebar';
 import DisputeConversationWorkspace from './DisputeConversationWorkspace';
 import DisputeQueueTable from './DisputeQueueTable';
@@ -21,13 +22,12 @@ export const DisputeCenterView = () => {
   const isArbitrator = user?.role === 'ADMIN' || user?.role === 'CUSTOMER_CARE';
 
   const {
-    queue, myQueue, resolvedQueue, myDisputes, ccStaff, loading,
+    queue, myQueue, resolvedQueue, myDisputes, ccStaff, selectedDispute, loading,
     loadQueue, loadResolvedQueue, loadMyDisputes, loadCcStaff, loadDisputeDetail,
     createDispute, addEvidence, assignDispute, issueDecision, escalateDispute,
   } = useDisputes(isArbitrator ? 'queue' : 'my');
 
   const [activeDisputeId, setActiveDisputeId] = useState(null);
-  const [selectedDisputeDetail, setSelectedDisputeDetail] = useState(null);
   const [viewMode, setViewMode] = useState('SPLIT');
   const [modalType, setModalType] = useState(null);
   const [modalDispute, setModalDispute] = useState(null);
@@ -47,31 +47,10 @@ export const DisputeCenterView = () => {
     loadResolvedQueue();
   };
 
-  const filteredQueue = useMemo(() => {
-    let list = scopedList;
-    if (queueFilter === 'UNREAD') {
-      list = list.filter((i) => (i.unreadCount || 0) > 0 || (i.workerUnreadCount || 0) > 0 || (i.eoUnreadCount || 0) > 0);
-    } else if (queueFilter !== 'ALL') {
-      if (queueFilter === 'SLA_RISK') list = list.filter((i) => i.slaAtRisk);
-      else list = list.filter((i) => i.status === queueFilter);
-    }
-
-    if (searchTerm.trim()) {
-      const q = searchTerm.toLowerCase();
-      list = list.filter((i) => i.title?.toLowerCase().includes(q) || i.id?.toLowerCase().includes(q));
-    }
-
-    return [...list].sort((a, b) => {
-      const aUnread = (a.unreadCount || 0) > 0 || (a.workerUnreadCount || 0) > 0 || (a.eoUnreadCount || 0) > 0;
-      const bUnread = (b.unreadCount || 0) > 0 || (b.workerUnreadCount || 0) > 0 || (b.eoUnreadCount || 0) > 0;
-      if (aUnread !== bUnread) return aUnread ? -1 : 1;
-      const aMsg = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
-      const bMsg = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
-      if (aMsg !== bMsg) return bMsg - aMsg;
-      if (a.slaAtRisk !== b.slaAtRisk) return a.slaAtRisk ? -1 : 1;
-      return (b.createdAt ? new Date(b.createdAt).getTime() : 0) - (a.createdAt ? new Date(a.createdAt).getTime() : 0);
-    });
-  }, [scopedList, queueFilter, searchTerm]);
+  const filteredQueue = useMemo(
+    () => filterAndSortDisputes(scopedList, queueFilter, searchTerm),
+    [scopedList, queueFilter, searchTerm]
+  );
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -88,28 +67,34 @@ export const DisputeCenterView = () => {
   }, [isArbitrator, queueScope, loadQueue, loadResolvedQueue, loadMyDisputes]);
 
   useEffect(() => {
-    if (filteredQueue.length > 0 && (!activeDisputeId || !filteredQueue.some((i) => i.id === activeDisputeId))) {
+    if (filteredQueue.length === 0) {
+      if (activeDisputeId) setActiveDisputeId(null);
+      return;
+    }
+    if (!activeDisputeId || !filteredQueue.some((i) => i.id === activeDisputeId)) {
       setActiveDisputeId(filteredQueue[0].id);
     }
   }, [filteredQueue, activeDisputeId]);
 
+  useEffect(() => {
+    if (activeDisputeId) {
+      loadDisputeDetail(activeDisputeId);
+    }
+  }, [activeDisputeId, loadDisputeDetail]);
+
   const currentDispute = useMemo(() => {
     if (!activeDisputeId) return null;
-    return selectedDisputeDetail?.id === activeDisputeId
-      ? selectedDisputeDetail
+    return selectedDispute?.id === activeDisputeId
+      ? selectedDispute
       : (filteredQueue.find((i) => i.id === activeDisputeId) || null);
-  }, [selectedDisputeDetail, activeDisputeId, filteredQueue]);
+  }, [selectedDispute, activeDisputeId, filteredQueue]);
 
-  const handleSelectDispute = async (id) => {
+  const handleSelectDispute = (id) => {
     setActiveDisputeId(id);
-    const detail = await loadDisputeDetail(id);
-    if (detail) setSelectedDisputeDetail(detail);
   };
 
   const handleSendMessage = async (disputeId, payload) => {
-    const updated = await addEvidence(disputeId, payload);
-    if (updated) setSelectedDisputeDetail(updated);
-    else handleSelectDispute(disputeId);
+    await addEvidence(disputeId, payload);
   };
 
   const openDecision = (d) => { setModalDispute(d); setModalType('decision'); };

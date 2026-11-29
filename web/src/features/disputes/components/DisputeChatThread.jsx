@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import DisputeSingleChatPane from './DisputeSingleChatPane';
+import DisputeEvidencesModal from './DisputeEvidencesModal';
 import { disputeApi } from '../api/disputeApi';
 
 /**
@@ -17,6 +18,7 @@ export const DisputeChatThread = ({
   onOpenDualModal,
 }) => {
   const [activeTab, setActiveTab] = useState('WORKER');
+  const [isEvidencesOpen, setIsEvidencesOpen] = useState(false);
 
   const workerChat = chatData?.workerConversation;
   const eoChat = chatData?.eoConversation;
@@ -69,6 +71,7 @@ export const DisputeChatThread = ({
 
   const workerUnread = workerChat?.unreadCount || 0;
   const eoUnread = eoChat?.unreadCount || 0;
+  const totalProofCount = (dispute.shiftProofs?.length || 0) + (dispute.evidences?.length || 0);
 
   const handleSelectTab = (tab) => {
     setActiveTab(tab);
@@ -108,17 +111,26 @@ export const DisputeChatThread = ({
           )}
         </button>
 
-        {onOpenDualModal && (
+        <div className="thread-nav-side-actions">
+          {onOpenDualModal && (
+            <button
+              type="button"
+              className="thread-side-action-btn btn-fullscreen-compact"
+              onClick={onOpenDualModal}
+              title="Mở song song 2 bên trên màn hình rộng"
+            >
+              Toàn màn hình
+            </button>
+          )}
           <button
             type="button"
-            className="thread-nav-btn btn-fullscreen"
-            onClick={onOpenDualModal}
-            title="Mở song song 2 bên trên màn hình rộng"
+            className={`thread-side-action-btn btn-evidences-compact ${totalProofCount > 0 ? 'has-items' : ''}`}
+            onClick={() => setIsEvidencesOpen(true)}
+            title="Xem mô tả đơn, minh chứng trong ca và bằng chứng đối soát"
           >
-            <span className="nav-btn-role">Chế độ xem</span>
-            <span className="nav-btn-name">Toàn màn hình</span>
+            Xem bằng chứng ({totalProofCount})
           </button>
-        )}
+        </div>
       </div>
 
       {/* Nội dung hội thoại của tab đang chọn */}
@@ -151,6 +163,12 @@ export const DisputeChatThread = ({
           />
         )}
       </div>
+
+      <DisputeEvidencesModal
+        isOpen={isEvidencesOpen}
+        onClose={() => setIsEvidencesOpen(false)}
+        dispute={dispute}
+      />
     </div>
   );
 };

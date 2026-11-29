@@ -61,6 +61,7 @@ public class DisputeService {
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
     private final SupportConversationRepository supportConversationRepository;
+    private final DisputeShiftProofCollector shiftProofCollector;
 
     private static final List<DisputeStatus> OPEN_STATUSES =
             List.of(DisputeStatus.OPEN, DisputeStatus.INVESTIGATING);
@@ -108,16 +109,22 @@ public class DisputeService {
                 .build();
         dispute = disputeRepository.save(dispute);
 
-        // Lưu ảnh/bằng chứng ban đầu vào danh sách bằng chứng có cấu trúc
+        // Lưu ảnh/bằng chứng ban đầu vào danh sách bằng chứng có cấu trúc (hỗ trợ cả JSON proofUrls từ EO)
         if (request.getEvidence() != null && !request.getEvidence().isBlank()) {
-            DisputeEvidence initialEvidence = DisputeEvidence.builder()
-                    .disputeId(dispute.getDisputeId())
-                    .party(requesterId)
-                    .fileType(DisputeEvidenceType.IMAGE)
-                    .fileUrl(request.getEvidence().trim())
-                    .label("Ảnh minh chứng kèm theo đơn")
-                    .build();
-            evidenceRepository.save(initialEvidence);
+            List<String> urls = shiftProofCollector != null
+                    ? shiftProofCollector.extractEvidenceUrls(request.getEvidence())
+                    : List.of(request.getEvidence().trim());
+            for (String url : urls) {
+                if (url == null || url.isBlank()) continue;
+                DisputeEvidence initialEvidence = DisputeEvidence.builder()
+                        .disputeId(dispute.getDisputeId())
+                        .party(requesterId)
+                        .fileType(DisputeEvidenceType.IMAGE)
+                        .fileUrl(url.trim())
+                        .label("Ảnh minh chứng kèm theo đơn")
+                        .build();
+                evidenceRepository.save(initialEvidence);
+            }
         }
 
         // UC-96 bước 7: tranh chấp liên quan thanh toán → đặt payment về DISPUTED
@@ -354,6 +361,7 @@ public class DisputeService {
     // UC-99/109: Hàng đợi tranh chấp cho CC (BR-57: ưu tiên = SLA rủi ro, rồi đến nộp cũ nhất)
     // =========================================================================
 
+    @Transactional(readOnly = true)
     public List<DisputeQueueItemDto> getDisputeQueue() {
         return toQueueItems(disputeRepository.findByStatusIn(QUEUE_STATUSES));
     }
@@ -361,6 +369,7 @@ public class DisputeService {
     /**
      * Danh sách tranh chấp đã giải quyết / hoàn thiện (RESOLVED, FINAL_RESOLVED, UNVERIFIED).
      */
+    @Transactional(readOnly = true)
     public List<DisputeQueueItemDto> getResolvedDisputes() {
         return toQueueItems(disputeRepository.findByStatusIn(COMPLETED_STATUSES));
     }
@@ -369,6 +378,7 @@ public class DisputeService {
      * UC-109 (phân tầng CC): hàng đợi tranh chấp được gán cho đúng CC này.
      * Khi đội CC có nhiều người, mỗi CC chỉ thấy đơn "của tôi đang xử lý".
      */
+    @Transactional(readOnly = true)
     public List<DisputeQueueItemDto> getDisputeQueueForCc(UUID ccUserId) {
         return toQueueItems(disputeRepository.findByStatusInAndAssignedTo(QUEUE_STATUSES, ccUserId));
     }
@@ -898,7 +908,8 @@ public class DisputeService {
                     usersById,
                     convsByDisputeId.getOrDefault(dId, List.of()),
                     eoStrikeCount90d,
-                    currentUserIdForUnread
+                    currentUserIdForUnread,
+                    List.of()
             );
         }).toList();
     }
@@ -932,7 +943,11 @@ public class DisputeService {
             }
         }
 
-        return buildDetailResponseDto(dispute, rawEvidences, assignment, usersById, convs, eoStrikeCount90d, null);
+        List<DisputeDetailResponseDto.ShiftProofDto> shiftProofs = shiftProofCollector != null
+                ? shiftProofCollector.collect(dispute, assignment, usersById)
+                : List.of();
+
+        return buildDetailResponseDto(dispute, rawEvidences, assignment, usersById, convs, eoStrikeCount90d, null, shiftProofs);
     }
 
     private DisputeDetailResponseDto buildDetailResponseDto(
@@ -942,31 +957,43 @@ public class DisputeService {
             Map<UUID, User> usersById,
             List<SupportConversation> convs,
             Long eoStrikeCount90d,
-            UUID currentUserIdForUnread
+            UUID currentUserIdForUnread,
+            List<DisputeDetailResponseDto.ShiftProofDto> shiftProofs
     ) {
         List<DisputeDetailResponseDto.EvidenceDto> evidences = new ArrayList<>();
         if (rawEvidences != null) {
             for (DisputeEvidence e : rawEvidences) {
-                evidences.add(DisputeDetailResponseDto.EvidenceDto.builder()
-                        .id(e.getEvidenceId())
-                        .party(e.getParty())
-                        .fileType(e.getFileType())
-                        .fileUrl(e.getFileUrl())
-                        .label(e.getLabel())
-                        .createdAt(e.getCreatedAt())
-                        .build());
+                List<String> urls = (shiftProofCollector != null && e.getFileUrl() != null && e.getFileUrl().trim().startsWith("{"))
+                        ? shiftProofCollector.extractEvidenceUrls(e.getFileUrl())
+                        : (e.getFileUrl() != null ? List.of(e.getFileUrl()) : List.of());
+                for (String url : urls) {
+                    evidences.add(DisputeDetailResponseDto.EvidenceDto.builder()
+                            .id(e.getEvidenceId())
+                            .party(e.getParty())
+                            .fileType(e.getFileType())
+                            .fileUrl(url)
+                            .label(e.getLabel())
+                            .createdAt(e.getCreatedAt())
+                            .build());
+                }
             }
         }
 
         // Đảm bảo nếu bằng chứng được lưu ở cột evidence của đơn thì Admin vẫn xem được đầy đủ
         if (evidences.isEmpty() && dispute.getEvidence() != null && !dispute.getEvidence().isBlank()) {
-            evidences.add(DisputeDetailResponseDto.EvidenceDto.builder()
-                    .party(dispute.getComplainantId())
-                    .fileType(DisputeEvidenceType.IMAGE)
-                    .fileUrl(dispute.getEvidence().trim())
-                    .label("Ảnh minh chứng kèm theo đơn")
-                    .createdAt(dispute.getCreatedAt())
-                    .build());
+            List<String> urls = shiftProofCollector != null
+                    ? shiftProofCollector.extractEvidenceUrls(dispute.getEvidence())
+                    : List.of(dispute.getEvidence().trim());
+            for (String url : urls) {
+                if (url == null || url.isBlank()) continue;
+                evidences.add(DisputeDetailResponseDto.EvidenceDto.builder()
+                        .party(dispute.getComplainantId())
+                        .fileType(DisputeEvidenceType.IMAGE)
+                        .fileUrl(url)
+                        .label("Ảnh minh chứng kèm theo đơn")
+                        .createdAt(dispute.getCreatedAt())
+                        .build());
+            }
         }
 
         String eventName = null;
@@ -1072,6 +1099,7 @@ public class DisputeService {
                 .lastMessageSenderParty(lastSender)
                 .lastMessageAt(lastMsgAt)
                 .evidences(evidences)
+                .shiftProofs(shiftProofs != null ? shiftProofs : List.of())
                 .build();
     }
 
@@ -1102,6 +1130,11 @@ public class DisputeService {
 
         String workerName = null;
         String eoName = null;
+        String eventName = null;
+        String jobType = null;
+        Instant shiftStartTime = null;
+        Instant shiftEndTime = null;
+        String shiftLocation = null;
 
         if (dispute.getAssignmentId() != null) {
             ShiftAssignment sa = shiftAssignmentRepository.findById(dispute.getAssignmentId()).orElse(null);
@@ -1110,25 +1143,39 @@ public class DisputeService {
                     workerName = sa.getWorker().getFullName() != null ? sa.getWorker().getFullName()
                             : (sa.getWorker().getUser() != null ? sa.getWorker().getUser().getFullName() : null);
                 }
-                if (sa.getShift() != null && sa.getShift().getEvent() != null
-                        && sa.getShift().getEvent().getEventOrganizer() != null) {
-                    EventOrganizer eo = sa.getShift().getEvent().getEventOrganizer();
-                    eoName = eo.getCompanyName() != null ? eo.getCompanyName()
-                            : (eo.getUser() != null ? eo.getUser().getFullName() : null);
+                if (sa.getShift() != null) {
+                    Shift shift = sa.getShift();
+                    jobType = shift.getJobType();
+                    shiftStartTime = shift.getStartTime();
+                    shiftEndTime = shift.getEndTime();
+                    shiftLocation = shift.getLocationAddress();
+                    if (shift.getEvent() != null) {
+                        eventName = shift.getEvent().getName();
+                        if (shift.getEvent().getEventOrganizer() != null) {
+                            EventOrganizer eo = shift.getEvent().getEventOrganizer();
+                            eoName = eo.getCompanyName() != null ? eo.getCompanyName()
+                                    : (eo.getUser() != null ? eo.getUser().getFullName() : null);
+                        }
+                    }
                 }
             }
         }
 
+        User comp = dispute.getComplainantId() != null
+                ? userRepository.findById(dispute.getComplainantId()).orElse(null) : null;
+        User resp = dispute.getRespondentId() != null
+                ? userRepository.findById(dispute.getRespondentId()).orElse(null) : null;
+        User assignedUser = dispute.getAssignedTo() != null
+                ? userRepository.findById(dispute.getAssignedTo()).orElse(null) : null;
+
         if (workerName == null || eoName == null) {
-            User comp = dispute.getComplainantId() != null ? userRepository.findById(dispute.getComplainantId()).orElse(null) : null;
-            User resp = dispute.getRespondentId() != null ? userRepository.findById(dispute.getRespondentId()).orElse(null) : null;
             if (comp != null) {
-                if (comp.getRole() == UserRole.WORKER) workerName = comp.getFullName();
-                else if (comp.getRole() == UserRole.EVENT_ORGANIZER) eoName = comp.getFullName();
+                if (comp.getRole() == UserRole.WORKER && workerName == null) workerName = comp.getFullName();
+                else if (comp.getRole() == UserRole.EVENT_ORGANIZER && eoName == null) eoName = comp.getFullName();
             }
             if (resp != null) {
-                if (resp.getRole() == UserRole.WORKER) workerName = resp.getFullName();
-                else if (resp.getRole() == UserRole.EVENT_ORGANIZER) eoName = resp.getFullName();
+                if (resp.getRole() == UserRole.WORKER && workerName == null) workerName = resp.getFullName();
+                else if (resp.getRole() == UserRole.EVENT_ORGANIZER && eoName == null) eoName = resp.getFullName();
             }
         }
 
@@ -1141,14 +1188,26 @@ public class DisputeService {
 
         return DisputeQueueItemDto.builder()
                 .id(dispute.getDisputeId())
+                .assignmentId(dispute.getAssignmentId())
                 .type(dispute.getType())
                 .title(dispute.getTitle())
                 .status(dispute.getStatus())
                 .slaDeadline(dispute.getSlaDeadline())
                 .createdAt(dispute.getCreatedAt())
+                .resolvedAt(dispute.getResolvedAt())
                 .complainantId(dispute.getComplainantId())
+                .complainantName(comp != null ? comp.getFullName() : null)
+                .complainantRole(comp != null && comp.getRole() != null ? comp.getRole().name() : null)
                 .respondentId(dispute.getRespondentId())
+                .respondentName(resp != null ? resp.getFullName() : null)
+                .respondentRole(resp != null && resp.getRole() != null ? resp.getRole().name() : null)
                 .assignedTo(dispute.getAssignedTo())
+                .assignedToName(assignedUser != null ? assignedUser.getFullName() : null)
+                .eventName(eventName)
+                .jobType(jobType)
+                .shiftStartTime(shiftStartTime)
+                .shiftEndTime(shiftEndTime)
+                .shiftLocation(shiftLocation)
                 .escalated(dispute.getStatus() == DisputeStatus.ESCALATED)
                 .slaAtRisk(slaAtRisk(dispute, slaRiskCutoff))
                 .unreadCount(unreadStaff)

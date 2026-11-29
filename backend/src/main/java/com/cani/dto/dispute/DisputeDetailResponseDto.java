@@ -63,6 +63,7 @@ public class DisputeDetailResponseDto {
     private Instant lastMessageAt;
 
     private List<EvidenceDto> evidences;
+    private List<ShiftProofDto> shiftProofs;
 
     @Data
     @Builder
@@ -75,5 +76,22 @@ public class DisputeDetailResponseDto {
         private String fileUrl;
         private String label;
         private Instant createdAt;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ShiftProofDto {
+        private String id;
+        private String source;
+        private String sourceLabel;
+        private UUID submittedById;
+        private String submittedByName;
+        private String submittedByRole;
+        private String fileUrl;
+        private String title;
+        private String note;
+        private Instant submittedAt;
     }
 }

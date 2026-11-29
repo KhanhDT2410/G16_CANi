@@ -201,27 +201,27 @@ export default function LandingPage() {
             <div className="hero-float-badge badge-top-left">
               <span className="pulse-green-dot" />
               <div>
-                <div className="badge-title">Đang điều phối</div>
-                <div className="badge-value">120+ Sự kiện đang hoạt động</div>
+                <div className="badge-title">Matching Radar GPS</div>
+                <div className="badge-value">Quét việc bán kính 15km</div>
               </div>
             </div>
 
             {/* Floating Badge 2: Radar AI Speed (Top Right) */}
             <div className="hero-float-badge badge-top-right">
               <div>
-                <div className="badge-title">Hệ thống ghép ca tự động</div>
-                <div className="badge-value">&lt; 15 phút lấp đầy ca</div>
+                <div className="badge-title">Điều phối tự động</div>
+                <div className="badge-value">&le; 15 phút khớp ca</div>
               </div>
             </div>
 
             {/* Floating Card: Coordinator Profile Pill (Bottom Center) */}
             <div className="hero-float-profile-card">
               <div className="profile-details">
-                <div className="profile-name">Ban Điều Phối Sự Kiện</div>
-                <div className="profile-role">Đội ngũ Điều phối viên & Nhân sự sự kiện đã xác thực danh tính</div>
+                <div className="profile-name">Đội Ngũ Sự Kiện Đã Xác Thực</div>
+                <div className="profile-role">100% nhân sự định danh eKYC CCCD &amp; Thẩm định AI Gemini</div>
               </div>
               <div className="profile-rating">
-                <span>4.9 / 5.0</span>
+                <span>★ 4.9 / 5.0</span>
               </div>
             </div>
           </div>
@@ -235,29 +235,29 @@ export default function LandingPage() {
         <div className="metrics-card-container">
           <div className="metric-stat-item">
             <div className="metric-stat-info">
-              <span className="metric-stat-number">500+</span>
-              <span className="metric-stat-label">Sự kiện đã tổ chức</span>
+              <span className="metric-stat-number">&le; 15p</span>
+              <span className="metric-stat-label">Tốc độ khớp ca mục tiêu</span>
             </div>
           </div>
 
           <div className="metric-stat-item">
             <div className="metric-stat-info">
-              <span className="metric-stat-number">5.000+</span>
-              <span className="metric-stat-label">Nhân sự sự kiện chuyên nghiệp</span>
+              <span className="metric-stat-number">200m</span>
+              <span className="metric-stat-label">Bán kính Geofence chống gian lận</span>
             </div>
           </div>
 
           <div className="metric-stat-item">
             <div className="metric-stat-info">
-              <span className="metric-stat-number">200+</span>
-              <span className="metric-stat-label">Doanh nghiệp & Đơn vị tổ chức</span>
+              <span className="metric-stat-number">100%</span>
+              <span className="metric-stat-label">Nhân sự eKYC CCCD gắn chip</span>
             </div>
           </div>
 
           <div className="metric-stat-item">
             <div className="metric-stat-info">
-              <span className="metric-stat-number">99.2%</span>
-              <span className="metric-stat-label">Tỷ lệ hài lòng hoàn ca</span>
+              <span className="metric-stat-number">0 VNĐ</span>
+              <span className="metric-stat-label">Phí giam giữ cọc (Non-Escrow)</span>
             </div>
           </div>
         </div>
@@ -474,7 +474,7 @@ export default function LandingPage() {
             <span className="cta-pill">KHỞI ĐỘNG NGAY HÔM NAY</span>
             <h2 className="cta-title">Sẵn sàng tổ chức sự kiện thành công cùng CANi?</h2>
             <p className="cta-subtitle">
-              Gia nhập cùng hơn 200+ doanh nghiệp, đơn vị tổ chức và hàng nghìn Nhân sự sự kiện chuyên nghiệp đang hoạt động trên nền tảng.
+              Giải pháp công nghệ điều phối nhân sự sự kiện thông minh, chuẩn hóa năng lực và tối ưu chi phí vận hành cho mọi đơn vị tổ chức.
             </p>
             <div className="cta-btn-group">
               <button type="button" className="cta-btn-main" onClick={handleHeroCta}>

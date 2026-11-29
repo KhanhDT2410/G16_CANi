@@ -225,7 +225,9 @@ export default function EOSubscriptionTab() {
                 const isFree = plan.price === 0 || plan.planType === 'FREE_TRIAL';
                 const isActiveThisPlan =
                   isCurrentActive &&
-                  (currentSubscription?.planName
+                  (currentSubscription?.planId && plan.planId
+                    ? currentSubscription.planId === plan.planId
+                    : currentSubscription?.planName
                     ? currentSubscription.planName === plan.name
                     : currentSubscription?.planType === plan.planType);
                 const maxEvents = plan.maxEvents || plan.eventQuota || 1;

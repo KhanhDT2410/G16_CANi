@@ -101,6 +101,39 @@ class SubscriptionBillingSecurityTest {
         ReflectionTestUtils.setField(subscriptionService, "payOSOrderRepository", payOSOrderRepository);
         ReflectionTestUtils.setField(subscriptionService, "strictQuotaEnforcement", false);
         ReflectionTestUtils.setField(subscriptionService, "demoEnabled", false);
+
+        lenient().when(planRepository.findAll()).thenReturn(List.of(
+                com.cani.entity.Plan.builder()
+                        .planId(UUID.randomUUID())
+                        .planName("Gói Trải Nghiệm (Khởi Nghiệp)")
+                        .planType(PlanType.FREE_TRIAL)
+                        .price(BigDecimal.ZERO)
+                        .durationDays(30)
+                        .maxEvents(2)
+                        .maxShifts(6)
+                        .maxWorkers(20)
+                        .build(),
+                com.cani.entity.Plan.builder()
+                        .planId(UUID.randomUUID())
+                        .planName("Gói Tiêu Chuẩn")
+                        .planType(PlanType.MATCHING_PLUS)
+                        .price(BigDecimal.valueOf(99000))
+                        .durationDays(30)
+                        .maxEvents(5)
+                        .maxShifts(25)
+                        .maxWorkers(80)
+                        .build(),
+                com.cani.entity.Plan.builder()
+                        .planId(UUID.randomUUID())
+                        .planName("Gói Chuyên Nghiệp (Doanh nghiệp)")
+                        .planType(PlanType.ENTERPRISE)
+                        .price(BigDecimal.valueOf(249000))
+                        .durationDays(30)
+                        .maxEvents(20)
+                        .maxShifts(100)
+                        .maxWorkers(300)
+                        .build()
+        ));
     }
 
     private void seedPendingOrder(long orderCode, UUID eoId, PlanType planType) {

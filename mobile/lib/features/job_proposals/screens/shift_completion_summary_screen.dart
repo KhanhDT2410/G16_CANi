@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/proposal_repository.dart';
 import '../models/proposal_models.dart';
 import '../widgets/shift_workflow_stepper.dart';
+import 'rate_eo_screen.dart';
 
-/// Màn hình Tổng kết Hoàn thành Ca (sau Bước 6/6).
-class ShiftCompletionSummaryScreen extends ConsumerWidget {
+/// Màn hình Tổng kết Hoàn thành Ca (sau khi kết ca; đánh giá Ban tổ chức không bắt buộc).
+class ShiftCompletionSummaryScreen extends ConsumerStatefulWidget {
   final ShiftAssignmentItem assignment;
   final double? checkoutHoursWorked;
   final int? workerSubmittedRating;
@@ -19,6 +20,23 @@ class ShiftCompletionSummaryScreen extends ConsumerWidget {
     this.checkoutHoursWorked,
     this.workerSubmittedRating,
   });
+
+  @override
+  ConsumerState<ShiftCompletionSummaryScreen> createState() =>
+      _ShiftCompletionSummaryScreenState();
+}
+
+class _ShiftCompletionSummaryScreenState
+    extends ConsumerState<ShiftCompletionSummaryScreen> {
+  late ShiftAssignmentItem _assignment;
+  int? _submittedRating;
+
+  @override
+  void initState() {
+    super.initState();
+    _assignment = widget.assignment;
+    _submittedRating = widget.workerSubmittedRating;
+  }
 
   String _formatHm(DateTime dt) {
     final h = dt.hour.toString().padLeft(2, '0');
@@ -38,34 +56,34 @@ class ShiftCompletionSummaryScreen extends ConsumerWidget {
         : hours.toStringAsFixed(2);
   }
 
-  double _resolveEffectiveHours() {
-    if (checkoutHoursWorked != null && checkoutHoursWorked! > 0) {
-      return checkoutHoursWorked!;
+  double _resolveEffectiveHours(ShiftAssignmentItem a) {
+    if (widget.checkoutHoursWorked != null && widget.checkoutHoursWorked! > 0) {
+      return widget.checkoutHoursWorked!;
     }
-    return assignment.resolveEffectiveHours() ?? assignment.plannedHours;
+    return a.resolveEffectiveHours() ?? a.plannedHours;
   }
 
-  double _resolveActualCalculatedPay(double effectiveHours) {
-    if (assignment.actualTotalPay != null && assignment.actualTotalPay! > 0) {
-      return assignment.actualTotalPay!;
+  double _resolveActualCalculatedPay(ShiftAssignmentItem a, double effectiveHours) {
+    if (a.actualTotalPay != null && a.actualTotalPay! > 0) {
+      return a.actualTotalPay!;
     }
-    if (checkoutHoursWorked != null &&
-        checkoutHoursWorked! > 0 &&
-        (assignment.hoursWorked == null || assignment.hoursWorked! <= 0) &&
-        assignment.hourlyWage > 0) {
-      return (assignment.hourlyWage * effectiveHours +
-              assignment.allowance +
-              assignment.emergencyBonus)
+    if (widget.checkoutHoursWorked != null &&
+        widget.checkoutHoursWorked! > 0 &&
+        (a.hoursWorked == null || a.hoursWorked! <= 0) &&
+        a.hourlyWage > 0) {
+      return (a.hourlyWage * effectiveHours +
+              a.allowance +
+              a.emergencyBonus)
           .roundToDouble();
     }
-    return assignment.resolveActualPay();
+    return a.resolveActualPay();
   }
 
-  bool get _isPaymentFullySettled =>
-      assignment.paymentStatus == 'CONFIRMED_FULL' ||
-      assignment.workerConfirmStatus == 'RECEIVED_FULL';
+  bool _isPaymentFullySettled(ShiftAssignmentItem a) =>
+      a.paymentStatus == 'CONFIRMED_FULL' ||
+      a.workerConfirmStatus == 'RECEIVED_FULL';
 
-  void _goToAssignmentsList(BuildContext context, WidgetRef ref) {
+  void _goToAssignmentsList(BuildContext context) {
     ref.invalidate(assignmentsListProvider);
     ref.invalidate(incomeSummaryProvider);
     ref.read(homeTabIndexProvider.notifier).state = 1;
@@ -75,15 +93,40 @@ class ShiftCompletionSummaryScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _openOptionalRating(ShiftAssignmentItem a) async {
+    final rating = await Navigator.push<int>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RateEoScreen(
+          assignment: a,
+          checkoutHoursWorked: widget.checkoutHoursWorked,
+          popWithRatingOnSuccess: true,
+        ),
+      ),
+    );
+    if (rating != null && mounted) {
+      setState(() => _submittedRating = rating);
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final liveList = ref.watch(assignmentsListProvider).valueOrNull;
+    if (liveList != null) {
+      final liveIdx = liveList.indexWhere((item) => item.assignmentId == _assignment.assignmentId);
+      if (liveIdx != -1) {
+        _assignment = liveList[liveIdx];
+      }
+    }
+
     final cani = Theme.of(context).cani;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final a = assignment;
+    final a = _assignment;
+    final isReviewed = a.hasWorkerReviewed == true || _submittedRating != null;
 
-    final effectiveHours = _resolveEffectiveHours();
+    final effectiveHours = _resolveEffectiveHours(a);
     final hoursStr = _formatHours(effectiveHours);
-    final calculatedPay = _resolveActualCalculatedPay(effectiveHours);
+    final calculatedPay = _resolveActualCalculatedPay(a, effectiveHours);
     final finalPay = a.declaredAmount > 0 ? a.declaredAmount : calculatedPay;
     final extraPay = a.allowance + a.emergencyBonus;
     final baseHourlyAmount = (a.hourlyWage * effectiveHours).roundToDouble();
@@ -163,7 +206,9 @@ class ShiftCompletionSummaryScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Bạn đã hoàn tất trọn vẹn quy trình 6/6 bước',
+                    isReviewed
+                        ? 'Bạn đã hoàn tất trọn vẹn quy trình 6/6 bước'
+                        : 'Đã hoàn tất điểm danh kết ca làm việc',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -283,15 +328,15 @@ class ShiftCompletionSummaryScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: _isPaymentFullySettled ? cani.successBg : cani.warningBg,
+                          color: _isPaymentFullySettled(a) ? cani.successBg : cani.warningBg,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          _isPaymentFullySettled ? 'Đã nhận đủ' : 'Chờ đối soát',
+                          _isPaymentFullySettled(a) ? 'Đã nhận đủ' : 'Chờ đối soát',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: _isPaymentFullySettled ? cani.success : cani.warning,
+                            color: _isPaymentFullySettled(a) ? cani.success : cani.warning,
                           ),
                         ),
                       ),
@@ -360,10 +405,10 @@ class ShiftCompletionSummaryScreen extends ConsumerWidget {
                   _ReviewRow(
                     cani: cani,
                     title: 'Đánh giá bạn đã gửi Ban tổ chức',
-                    rating: workerSubmittedRating,
-                    fallbackStatus: (a.hasWorkerReviewed == true || workerSubmittedRating != null)
+                    rating: _submittedRating,
+                    fallbackStatus: isReviewed
                         ? 'Đã gửi đánh giá'
-                        : 'Chưa gửi đánh giá',
+                        : 'Chưa gửi đánh giá (không bắt buộc)',
                   ),
                   Divider(height: 20, color: cani.border),
                   _ReviewRow(
@@ -387,44 +432,71 @@ class ShiftCompletionSummaryScreen extends ConsumerWidget {
         ),
         child: SafeArea(
           top: false,
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
-                    side: BorderSide(color: cani.border),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: Text(
-                    'Quay lại chi tiết ca',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              if (!isReviewed) ...[
+                OutlinedButton.icon(
+                  onPressed: () => _openOptionalRating(a),
+                  icon: const Icon(Icons.star_outline_rounded, size: 18, color: Color(0xFFF59E0B)),
+                  label: Text(
+                    'Đánh giá Ban tổ chức (Không bắt buộc)',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: cani.textMain,
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => _goToAssignmentsList(context, ref),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: cani.brand,
-                    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFFBEB),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: const BorderSide(color: Color(0xFFFDE68A)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text(
-                    'Về danh sách ca làm',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
-                  ),
                 ),
+                const SizedBox(height: 10),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+                        side: BorderSide(color: cani.border),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text(
+                        'Quay lại chi tiết ca',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: cani.textMain,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => _goToAssignmentsList(context),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: cani.brand,
+                        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text(
+                        'Về danh sách ca làm',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

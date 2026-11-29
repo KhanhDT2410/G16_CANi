@@ -7,7 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:cani/core/utils/app_error_formatter.dart';
 import '../data/proposal_repository.dart';
 import '../models/proposal_models.dart';
-import 'rate_eo_screen.dart';
+import 'shift_completion_summary_screen.dart';
 
 class AttendanceQrScannerScreen extends ConsumerStatefulWidget {
   final ShiftAssignmentItem assignment;
@@ -151,7 +151,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
       if (!mounted) return;
 
       // 4. Hiển thị Dialog kết quả thành công
-      final action = await showDialog<String>(
+      await showDialog<String>(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
@@ -230,17 +230,13 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
             ],
           ),
           actions: [
-            if (!widget.isCheckin && widget.assignment.hasWorkerReviewed != true) ...[
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, 'DONE'),
-                child: const Text('Để sau'),
-              ),
+            if (!widget.isCheckin)
               FilledButton.icon(
-                onPressed: () => Navigator.pop(ctx, 'RATE'),
-                icon: const Icon(Icons.star_rate_rounded, size: 18),
-                label: const Text('Đánh giá Ban tổ chức (Bước 6)'),
-              ),
-            ] else
+                onPressed: () => Navigator.pop(ctx, 'SUMMARY'),
+                icon: const Icon(Icons.emoji_events_rounded, size: 18),
+                label: const Text('Xem tổng kết ca'),
+              )
+            else
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, 'DONE'),
                 child: const Text('Xác nhận & Hoàn tất'),
@@ -249,12 +245,21 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
         ),
       );
       if (!mounted) return;
-      if (action == 'RATE' && !widget.isCheckin) {
+      if (!widget.isCheckin) {
+        ShiftAssignmentItem latestAssignment = widget.assignment;
+        try {
+          final updatedList = await ref.read(assignmentsListProvider.future);
+          final idx = updatedList.indexWhere((a) => a.assignmentId == widget.assignment.assignmentId);
+          if (idx != -1) {
+            latestAssignment = updatedList[idx];
+          }
+        } catch (_) {}
+        if (!mounted) return;
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => RateEoScreen(
-              assignment: widget.assignment,
+            builder: (_) => ShiftCompletionSummaryScreen(
+              assignment: latestAssignment,
               checkoutHoursWorked: result.hoursWorked,
             ),
           ),

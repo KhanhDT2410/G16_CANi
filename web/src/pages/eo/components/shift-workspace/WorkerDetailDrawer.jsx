@@ -39,6 +39,7 @@ export default function WorkerDetailDrawer({
 }) {
   const [drawerTab, setDrawerTab] = useState('work');
   const [showFullPhone, setShowFullPhone] = useState(false);
+  const fetchedWorkerIdRef = React.useRef(null);
   const [profileState, setProfileState] = useState({
     workerId: null,
     loading: false,
@@ -55,7 +56,7 @@ export default function WorkerDetailDrawer({
 
   useEffect(() => {
     if (drawerTab !== 'profile' || !targetProfileId) return undefined;
-    if (profileState.workerId === targetProfileId && (profileState.data || profileState.loading)) {
+    if (fetchedWorkerIdRef.current === targetProfileId && profileState.data) {
       return undefined;
     }
 
@@ -66,11 +67,13 @@ export default function WorkerDetailDrawer({
       .getWorkerProfile(targetProfileId)
       .then((data) => {
         if (!cancelled) {
+          fetchedWorkerIdRef.current = targetProfileId;
           setProfileState({ workerId: targetProfileId, loading: false, error: null, data });
         }
       })
       .catch((err) => {
         if (!cancelled) {
+          fetchedWorkerIdRef.current = null;
           setProfileState({
             workerId: targetProfileId,
             loading: false,
@@ -83,7 +86,8 @@ export default function WorkerDetailDrawer({
     return () => {
       cancelled = true;
     };
-  }, [drawerTab, targetProfileId, profileState.workerId, profileState.data, profileState.loading]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawerTab, targetProfileId]);
 
   useEffect(() => {
     if (!item) return undefined;

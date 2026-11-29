@@ -122,6 +122,7 @@ const EventCreationWizardModal = ({
     hourlyWage: 50000,
     allowance: 0,
     maxDistanceKm: 15,
+    dressCode: '',
     imageUrl: '',
     performedSkillId: null,
     requiredSkills: [],
@@ -226,6 +227,7 @@ const EventCreationWizardModal = ({
       hourlyWage: hWage,
       allowance: Number(shift.allowance || 0),
       maxDistanceKm: Number(shift.maxDistanceKm || 15),
+      dressCode: shift.dressCode || '',
       imageUrl: shift.imageUrl || '',
       performedSkillId: shift.performedSkillId || null,
       requiredSkills: Array.isArray(shift.requiredSkills) ? shift.requiredSkills : [],
@@ -604,6 +606,7 @@ const EventCreationWizardModal = ({
         requiredWorkers: Math.max(1, Number(currentShift.requiredWorkers || 1)),
         hourlyWage: Number(currentShift.hourlyWage || 0),
         allowance: Math.max(0, Number(currentShift.allowance || 0)),
+        dressCode: currentShift.dressCode?.trim() || '',
         imageUrl: currentShift.imageUrl?.trim() || null,
         performedSkillId: currentShift.performedSkillId || null,
         requiredSkills: Array.isArray(currentShift.requiredSkills) ? currentShift.requiredSkills : [],
@@ -1909,6 +1912,17 @@ const EventCreationWizardModal = ({
                     ))}
                   </ul>
                 )}
+              </div>
+
+              <div className="eo-form-group" style={{ marginBottom: '0.85rem' }}>
+                <label>Trang Phục Yêu Cầu</label>
+                <input
+                  type="text"
+                  className="eo-form-input"
+                  placeholder="Ví dụ: Áo sơ mi trắng, quần tây đen"
+                  value={currentShift.dressCode || ''}
+                  onChange={(e) => setCurrentShift({ ...currentShift, dressCode: e.target.value })}
+                />
               </div>
 
               <ShiftSkillSelector

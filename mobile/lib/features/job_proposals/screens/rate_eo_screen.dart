@@ -11,11 +11,13 @@ import 'shift_completion_summary_screen.dart';
 class RateEoScreen extends ConsumerStatefulWidget {
   final ShiftAssignmentItem assignment;
   final double? checkoutHoursWorked;
+  final bool popWithRatingOnSuccess;
 
   const RateEoScreen({
     super.key,
     required this.assignment,
     this.checkoutHoursWorked,
+    this.popWithRatingOnSuccess = false,
   });
 
   @override
@@ -56,6 +58,10 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
   void _goToCompletionSummary({int? submittedRating}) {
     ref.invalidate(assignmentsListProvider);
     ref.invalidate(incomeSummaryProvider);
+    if (widget.popWithRatingOnSuccess) {
+      Navigator.pop(context, submittedRating ?? _rating);
+      return;
+    }
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(

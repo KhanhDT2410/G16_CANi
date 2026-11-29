@@ -108,10 +108,17 @@ export function useSubscription() {
   }, [loadSubscriptionData]);
 
   // Khởi tạo thanh toán VietQR qua PayOS Gateway (Thanh toán thật - Redirect trực tiếp)
-  const handlePurchasePayOS = async (planType) => {
-    setPurchasingPlan(planType);
+  const handlePurchasePayOS = async (planOrType) => {
+    const planObj = typeof planOrType === 'string'
+      ? { planType: planOrType }
+      : (planOrType || {});
+    const purchasingKey = planObj.planId || planObj.planType;
+    setPurchasingPlan(purchasingKey);
     try {
-      const result = await eoService.purchaseSubscriptionPayOS({ planType });
+      const result = await eoService.purchaseSubscriptionPayOS({
+        ...(planObj.planId ? { planId: planObj.planId } : {}),
+        planType: planObj.planType,
+      });
       if (result) {
         if (!result.checkoutUrl || result.amount === 0) {
           showToast('Kích hoạt Gói Trải Nghiệm Khởi Nghiệp thành công!', 'success');

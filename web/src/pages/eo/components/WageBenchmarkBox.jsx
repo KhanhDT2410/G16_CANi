@@ -5,7 +5,6 @@ import {
   MIN_LEGAL_HOURLY_WAGE,
   buildEvidenceWageBenchmark,
   classifyJobTier,
-  detectRegionFromAddress,
   validateJobType,
 } from '../utils/shiftValidation';
 
@@ -35,7 +34,6 @@ export default function WageBenchmarkBox({
   const cacheRef = useRef({});
 
   const trimmedRole = String(jobType || '').trim();
-  const detectedRegion = detectRegionFromAddress(venueAddress, venueLat, venueLng);
 
   // Khi EO đổi tên vị trí, reset override để tự phân loại lại theo từ khóa mới
   useEffect(() => {
@@ -64,7 +62,7 @@ export default function WageBenchmarkBox({
 
     const startIso = parsedStart.toISOString();
     const endIso = safeEnd.toISOString();
-    const cacheKey = `${detectedRegion.regionCode}|${trimmedRole.toLowerCase()}|${selectedTierOverride || 'AUTO'}|${startIso.slice(0, 16)}|${endIso.slice(0, 16)}`;
+    const cacheKey = `${venueAddress}|${venueLat ?? ''}|${venueLng ?? ''}|${trimmedRole.toLowerCase()}|${selectedTierOverride || 'AUTO'}|${startIso.slice(0, 16)}|${endIso.slice(0, 16)}`;
 
     if (cacheRef.current[cacheKey]) {
       setApiBenchmark(cacheRef.current[cacheKey]);
@@ -75,8 +73,8 @@ export default function WageBenchmarkBox({
     const timer = setTimeout(async () => {
       try {
         const res = await eoService.getWageRecommendation({
-          regionCode: detectedRegion.regionCode,
-          city: detectedRegion.city,
+          regionCode: null,
+          city: null,
           venueAddress,
           venueLat,
           venueLng,
@@ -101,8 +99,6 @@ export default function WageBenchmarkBox({
   }, [
     roleError,
     trimmedRole,
-    detectedRegion.regionCode,
-    detectedRegion.city,
     venueAddress,
     venueLat,
     venueLng,

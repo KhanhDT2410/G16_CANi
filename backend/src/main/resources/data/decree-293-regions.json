@@ -1,0 +1,681 @@
+{
+  "decree": "Nghị định 293/2025/NĐ-CP (hiệu lực từ 01/01/2026)",
+  "provinces": [
+    {
+      "code": "HN",
+      "name": "TP. Hà Nội",
+      "displayLabel": "Hà Nội",
+      "legacyCity": "HANOI",
+      "defaultRegion": "REGION_1",
+      "aliases": ["ha noi", "hanoi"],
+      "areas": {
+        "REGION_1": [
+          "hoan kiem", "cua nam", "ba dinh", "ngoc ha", "giang vo", "hai ba trung", "vinh tuy", "bach mai",
+          "dong da", "kim lien", "van mieu", "quoc tu giam", "lang", "o cho dua", "hong ha", "linh nam",
+          "hoang mai", "vinh hung", "tuong mai", "dinh cong", "hoang liet", "yen so", "thanh xuan", "khuong dinh",
+          "phuong liet", "cau giay", "nghia do", "yen hoa", "tay ho", "phu thuong", "tay tuu", "phu dien",
+          "xuan dinh", "dong ngac", "thuong cat", "tu liem", "nam tu liem", "bac tu liem", "xuan phuong",
+          "tay mo", "dai mo", "long bien", "bo de", "viet hung", "phuc loi", "ha dong", "duong noi",
+          "yen nghia", "phu luong", "kien hung", "chuong my", "son tay", "tung thien",
+          "thanh tri", "dai thanh", "nam phu", "ngoc hoi", "thuong phuc", "thuong tin", "chuong duong",
+          "hong van", "phu xuyen", "thanh oai", "binh minh", "tam hung", "dan hoa", "phu nghia",
+          "xuan mai", "tran phu", "hoa phu", "quang bi", "yen bai", "doai phuong", "thach that",
+          "ha bang", "tay phuong", "hoa lac", "yen xuan", "quoc oai", "hung dao", "kieu phu", "phu cat",
+          "hoai duc", "duong hoa", "son dong", "an khanh", "gia lam", "thuan an", "bat trang", "phu dong",
+          "thu lam", "dong anh", "phuc thinh", "thien loc", "vinh thanh", "me linh", "yen lang", "tien thang",
+          "quang minh", "soc son", "da phuc", "noi bai", "trung gia", "kim anh", "o dien", "lien minh", "thanh liet"
+        ],
+        "REGION_2": [
+          "ba vi", "my duc", "ung hoa", "phuc tho", "dan phuong", "van dinh", "huong son", "hong son",
+          "suoi hai", "vat lai", "co do", "bat bat", "quang oai", "hoa xa", "ung thien", "phuc son", "minh chau"
+        ]
+      }
+    },
+    {
+      "code": "HCM",
+      "name": "TP. Hồ Chí Minh",
+      "displayLabel": "TP. Hồ Chí Minh",
+      "legacyCity": "TP_HCM",
+      "defaultRegion": "REGION_1",
+      "aliases": ["tp ho chi minh", "ho chi minh", "tp hcm", "tphcm", "hcm", "sai gon", "saigon", "secc", "binh duong", "ba ria vung tau"],
+      "areas": {
+        "REGION_1": [
+          "thu duc", "sai gon", "tan dinh", "ben thanh", "ban co", "xom chieu", "cho lon",
+          "quan 1", "quan 3", "quan 4", "quan 5", "quan 6", "quan 7", "quan 8", "quan 10", "quan 11", "quan 12",
+          "binh thanh", "phu nhuan", "tan binh", "go vap", "tan phu", "binh tan", "nha be", "binh chanh", "cu chi", "hoc mon",
+          "thu dau mot", "di an", "thuan an", "tan uyen", "ben cat", "phu my", "vung tau", "thang tam", "thang nhat", "rach dua"
+        ],
+        "REGION_2": [
+          "con dao", "can gio", "binh khanh", "an thoi dong", "thanh an",
+          "ba ria", "long huong", "tam long", "kim long", "chau duc", "ngai giao", "nghia thanh", "long hai", "long dien",
+          "bau bang", "dau tieng", "phu giao", "bac tan uyen", "dat do", "xuyen moc", "ho tram"
+        ]
+      }
+    },
+    {
+      "code": "HP",
+      "name": "TP. Hải Phòng",
+      "displayLabel": "Hải Phòng",
+      "legacyCity": null,
+      "defaultRegion": "REGION_1",
+      "aliases": ["hai phong", "hai duong"],
+      "areas": {
+        "REGION_1": [
+          "thuy nguyen", "thien huong", "hoa binh", "nam trieu", "bach dang", "luu kiem", "le ich moc",
+          "hong bang", "hong an", "ngo quyen", "gia vien", "le chan", "an bien", "hai an", "dong hai",
+          "kien an", "phu lien", "nam do son", "do son", "hung dao", "duong kinh", "an duong", "an hai", "an phong",
+          "le thanh nghi", "viet hoa", "thanh dong", "nam dong", "tan hung", "thach khoi", "tu minh", "ai quoc",
+          "chu van an", "chi linh", "tran hung dao", "nguyen trai", "tran nhan tong", "le dai hanh", "kinh mon",
+          "nguyen dai nang", "tran lieu", "bac an phu", "pham su manh", "nhi chieu",
+          "an hung", "an khanh", "an quang", "an truong", "an lao", "kien thuy", "kien minh", "kien hai", "kien hung",
+          "nghi duong", "quyet thang", "tien lang", "tan minh", "tien minh", "chan hung", "hung thang", "vinh bao",
+          "nguyen binh khiem", "vinh am", "vinh hai", "vinh hoa", "vinh thuan", "vinh thinh", "viet khe", "nam an phu",
+          "nam sach", "thai tan", "hop tien", "tran phu", "an phu", "cam giang", "tue tinh", "mao dien", "ke sat",
+          "binh giang", "duong an", "thuong hong", "gia loc", "yet kieu", "gia phuc", "truong tan", "tu ky", "tan ky",
+          "dai son", "chi minh", "lac phuong", "nguyen giap", "nguyen luong bang", "phu thai", "lai khe", "an thanh", "kim thanh",
+          "cat hai", "cat ba"
+        ],
+        "REGION_2": [
+          "bach long vi", "thanh ha", "ha tay", "ha bac", "ha nam", "ha dong",
+          "ninh giang", "vinh lai", "khuc thua du", "tan an", "hong chau",
+          "thanh mien", "bac thanh mien", "nam thanh mien", "hai hung"
+        ]
+      }
+    },
+    {
+      "code": "DN",
+      "name": "TP. Đà Nẵng",
+      "displayLabel": "Đà Nẵng",
+      "legacyCity": "DANANG",
+      "defaultRegion": "REGION_2",
+      "aliases": ["da nang", "danang", "quang nam"],
+      "aliasRegionHints": {
+        "quang nam": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "hai chau", "hoa cuong", "thanh khe", "an khe", "an hai", "son tra", "ngu hanh son",
+          "hoa khanh", "hai van", "lien chieu", "cam le", "hoa xuan",
+          "tam ky", "quang phu", "huong tra", "ban thach", "hoi an", "hoi an dong", "hoi an tay",
+          "hoa vang", "hoa tien", "ba na", "tan hiep", "hoang sa"
+        ],
+        "REGION_3": [
+          "dien ban", "dien ban dong", "an thang", "dien ban bac", "dien ban tay",
+          "nui thanh", "tam my", "tam anh", "duc phu", "tam xuan", "tam hai", "tay ho",
+          "chien dan", "phu ninh", "thang binh", "thang an", "thang truong", "thang dien", "thang phu",
+          "dong duong", "que son trung", "que son", "xuan phu", "nong son", "que phuoc",
+          "duy nghia", "nam phuoc", "duy xuyen", "thu bon", "go noi", "dai loc", "ha nha",
+          "thuong duc", "vu gia", "phu thuan"
+        ],
+        "REGION_4": [
+          "hiep duc", "tien phuoc", "bac tra my", "nam tra my", "phuoc son", "nam giang", "dong giang", "tay giang"
+        ]
+      }
+    },
+    {
+      "code": "CT",
+      "name": "TP. Cần Thơ",
+      "displayLabel": "Cần Thơ",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["can tho", "soc trang", "hau giang"],
+      "aliasRegionHints": {
+        "soc trang": "REGION_3",
+        "hau giang": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "phu loi", "my xuyen", "ninh kieu", "cai khe", "tan an", "an binh", "thoi an dong",
+          "binh thuy", "long tuyen", "cai rang", "hung phu", "o mon", "thoi long", "phuoc thoi",
+          "trung nhut", "thot not", "thuan hung", "tan loc", "soc trang"
+        ],
+        "REGION_3": [
+          "vi thanh", "vi tan", "dai thanh", "nga bay", "vinh phuoc", "vinh chau", "khanh hoa", "nga nam", "my quoi",
+          "tan long", "phong dien", "nhon ai", "truong long", "thoi lai", "dong thuan", "truong xuan", "truong thanh",
+          "co do", "dong hiep", "thanh phu", "thoi hung", "trung hung", "vinh thanh", "vinh trinh", "thanh an",
+          "thanh quoi", "hoa luu", "thanh xuan", "tan hoa", "truong long tay", "chau thanh", "dong phuoc",
+          "phu huu", "vinh hai", "lai hoa"
+        ],
+        "REGION_4": [
+          "ke sach", "long phu", "my tu", "thanh tri", "tran de", "cu lao dung", "phung hiep", "long my", "vi thuy"
+        ]
+      }
+    },
+    {
+      "code": "HUE",
+      "name": "TP. Huế",
+      "displayLabel": "Huế",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["tp hue", "hue", "thua thien hue"],
+      "areas": {
+        "REGION_2": [
+          "thuan an", "hoa chau", "my thuong", "vy da", "thuan hoa", "an cuu", "thuy xuan",
+          "kim long", "huong an", "phu xuan", "duong no"
+        ],
+        "REGION_3": [
+          "phong dien", "phong thai", "phong dinh", "phong phu", "phong quang", "huong tra", "kim tra",
+          "huong thuy", "phu bai", "thanh thuy", "dan dien", "quang dien", "binh dien", "phu vinh",
+          "phu ho", "phu vang", "vinh loc", "hung loc", "loc an", "phu loc", "chan may", "lang co",
+          "long quang", "nam dong", "khe tre"
+        ],
+        "REGION_4": ["a luoi"]
+      }
+    },
+    {
+      "code": "QN",
+      "name": "Tỉnh Quảng Ninh",
+      "displayLabel": "Quảng Ninh",
+      "legacyCity": null,
+      "defaultRegion": "REGION_1",
+      "aliases": ["quang ninh"],
+      "areas": {
+        "REGION_1": [
+          "an sinh", "dong trieu", "binh khe", "mao khe", "hoang que", "yen tu", "vang danh", "uong bi",
+          "dong mai", "hiep hoa", "quang yen", "ha an", "phong coc", "lien hoa", "tuan chau", "viet hung",
+          "bai chay", "ha tu", "ha lam", "cao xanh", "hong gai", "ha long", "hoanh bo",
+          "mong cai", "mong cai 1", "mong cai 2", "mong cai 3",
+          "quang la", "thong nhat", "hai son", "hai ninh", "vinh thuc"
+        ],
+        "REGION_2": ["mong duong", "quang hanh", "cam pha", "cua ong", "hai hoa"],
+        "REGION_3": ["tien yen", "dien xa", "dong ngu", "hai lang", "quang tan", "dam ha", "quang ha", "duong hoa", "quang duc", "cai chien", "van don"],
+        "REGION_4": ["ba che", "binh lieu", "co to"]
+      }
+    },
+    {
+      "code": "BN",
+      "name": "Tỉnh Bắc Ninh",
+      "displayLabel": "Bắc Ninh",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["bac ninh", "bac giang"],
+      "areas": {
+        "REGION_2": [
+          "kinh bac", "vo cuong", "vu ninh", "hap linh", "nam son", "tu son", "tam son", "dong nguyen", "phu khe",
+          "thuan thanh", "mao dien", "tram lo", "tri qua", "song lieu", "ninh xa", "que vo", "phuong lieu", "nhan hoa",
+          "dao vien", "bong lai", "tu lan", "viet yen", "nenh", "van ha", "bac giang", "da mai", "tien phong", "tan an",
+          "yen dung", "tan tien", "canh thuy", "chi lang", "phu lang", "yen phong", "van mon", "tam giang", "yen trung",
+          "tam da", "tien du", "lien bao", "tan chi", "dai dong", "phat tich", "gia binh", "nhan thang", "dai lai",
+          "cao duc", "dong cuu", "luong tai", "lam thao", "trung chinh", "trung kenh", "dong viet"
+        ],
+        "REGION_3": [
+          "lang giang", "my thai", "kep", "tan dinh", "tien luc", "tan yen", "ngoc thien", "nha nam",
+          "phuc hoa", "quang trung", "hop thinh", "hiep hoa", "hoang van", "xuan cam"
+        ],
+        "REGION_4": ["son dong", "luc ngan", "luc nam", "yen the"]
+      }
+    },
+    {
+      "code": "HY",
+      "name": "Tỉnh Hưng Yên",
+      "displayLabel": "Hưng Yên",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["hung yen", "thai binh"],
+      "aliasRegionHints": {
+        "thai binh": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "pho hien", "son nam", "hong chau", "my hao", "duong hao", "thuong hong", "thai binh",
+          "tran lam", "tran hung dao", "tra ly", "vu phuc", "tan hung", "yen my", "viet yen",
+          "hoan long", "nguyen van linh", "nhu quynh", "lac dao", "dai dong", "nghia tru",
+          "phung cong", "van giang", "me so"
+        ],
+        "REGION_3": [
+          "hoang hoa tham", "tien lu", "tien hoa", "quang hung", "doan dao", "tien tien", "tong tran",
+          "luong bang", "nghia dan", "hiep cuong", "duc hop", "an thi", "xuan truc", "pham ngu lao",
+          "nguyen trai", "hong quang", "khoai chau", "trieu viet vuong", "viet tien", "chi minh", "chau ninh",
+          "thai thuy", "dong thuy anh", "bac thuy anh", "thuy anh", "nam thuy anh", "bac thai ninh",
+          "thai ninh", "dong thai ninh", "nam thai ninh", "tay thai ninh", "tay thuy anh",
+          "tien hai", "tay tien hai", "ai quoc", "dong chau", "dong tien hai", "nam cuong", "hung phu", "nam tien hai"
+        ],
+        "REGION_4": ["hung ha", "quynh phu", "kien xuong", "vu thu", "dong hung", "kim dong", "phu cu"]
+      }
+    },
+    {
+      "code": "NB",
+      "name": "Tỉnh Ninh Bình",
+      "displayLabel": "Ninh Bình",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["ninh binh", "nam dinh", "ha nam"],
+      "aliasRegionHints": {
+        "ha nam": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "tay hoa lu", "hoa lu", "nam hoa lu", "dong hoa lu", "nam dinh", "thien truong",
+          "dong a", "vi khe", "thanh nam", "truong thi", "hong quang", "my loc"
+        ],
+        "REGION_3": [
+          "tam diep", "yen son", "trung son", "yen thang", "ha nam", "phu ly", "phu van", "chau son",
+          "liem tuyen", "duy tien", "duy tan", "dong van", "duy ha", "tien son", "le ho", "nguyen uy",
+          "ly thuong kiet", "kim thanh", "tam chuc", "kim bang", "gia vien", "dai hoang", "gia hung",
+          "gia phong", "gia van", "gia tran", "yen khanh", "khanh nhac", "khanh thien", "khanh hoi",
+          "khanh trung", "nam truc"
+        ],
+        "REGION_4": ["nho quan", "yen mo", "kim son", "binh luc", "ly nhan", "thanh liem", "hai hau", "giao thuy", "nghia hung", "xuan truong", "truc ninh", "vu ban", "y yen"]
+      }
+    },
+    {
+      "code": "PT",
+      "name": "Tỉnh Phú Thọ",
+      "displayLabel": "Phú Thọ",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["phu tho", "vinh phuc", "hoa binh"],
+      "aliasRegionHints": {
+        "hoa binh": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "viet tri", "nong trang", "thanh mieu", "van phu", "vinh phuc", "vinh yen", "phuc yen",
+          "xuan hoa", "hoa binh", "ky son", "tan hoa", "thong nhat", "hy cuong", "yen lac", "te lo",
+          "lien chau", "tam hong", "nguyet duc", "binh nguyen", "xuan lang", "binh xuyen", "binh tuyen",
+          "luong son", "cao duong", "lien son", "thinh minh"
+        ],
+        "REGION_3": [
+          "phong chau", "au co", "lam thao", "xuan lung", "phung nguyen", "ban nguyen", "phu ninh",
+          "dan chu", "phu my", "tram than", "binh phu", "thanh ba", "quang yen", "hoang cuong",
+          "dong thanh", "chi tien", "lien minh", "tam nong", "tho van", "van xuan", "hien quan",
+          "tam son", "song lo", "hai luu", "yen lang", "lap thach", "tien lu", "thai hoa", "lien hoa",
+          "hop ly", "son dong", "tam dao", "dai dinh", "dao tru", "tam duong", "hoi thinh", "hoang an",
+          "tam duong bac", "vinh tuong"
+        ],
+        "REGION_4": ["cam khe", "doan hung", "ha hoa", "thanh son", "thanh thuy", "tan son", "yen lap", "mai chau", "kim boi", "lac son", "yen thuy", "da bac", "cao phong", "tan lac", "lac thuy"]
+      }
+    },
+    {
+      "code": "TNG",
+      "name": "Tỉnh Thái Nguyên",
+      "displayLabel": "Thái Nguyên",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["thai nguyen", "bac kan"],
+      "aliasRegionHints": {
+        "bac kan": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "phan dinh phung", "linh son", "tich luong", "gia sang", "quyet thang", "quan trieu",
+          "pho yen", "van xuan", "trung thanh", "phuc thuan", "song cong", "ba xuyen", "bach quang",
+          "tan cuong", "dai phuc", "thanh cong"
+        ],
+        "REGION_3": [
+          "duc xuan", "bac kan", "dai tu", "duc luong", "phu thinh", "la bang", "phu lac", "an khanh",
+          "quan chu", "van phu", "phu xuyen", "phu binh", "tan thanh", "diem thuy", "kha son", "tan khanh",
+          "dong hy", "quang son", "trai cau", "nam hoa", "van han", "van lang", "phu luong", "vo tranh",
+          "yen trach", "hop thanh", "phong quang"
+        ],
+        "REGION_4": ["dinh hoa", "vo nhai", "cho moi", "cho don", "na ri", "ngan son", "ba be", "pac nam", "bach thong"]
+      }
+    },
+    {
+      "code": "LCI",
+      "name": "Tỉnh Lào Cai",
+      "displayLabel": "Lào Cai",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["lao cai", "yen bai"],
+      "aliasRegionHints": {
+        "yen bai": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": ["cam duong", "lao cai", "coc san", "hop thanh", "gia phu"],
+        "REGION_3": [
+          "van phu", "yen bai", "nam cuong", "au lau", "sa pa", "sapa", "phong hai", "xuan quang",
+          "bao thang", "tang loong", "muong bo", "ban ho", "ta phin", "ta van", "ngu chi son"
+        ],
+        "REGION_4": ["bac ha", "bat xat", "bao yen", "muong khuong", "si ma cai", "van ban", "luc yen", "mu cang chai", "tram tau", "tran yen", "van chan", "van yen", "yen binh", "nghia lo"]
+      }
+    },
+    {
+      "code": "TQ",
+      "name": "Tỉnh Tuyên Quang",
+      "displayLabel": "Tuyên Quang",
+      "legacyCity": null,
+      "defaultRegion": "REGION_4",
+      "aliases": ["tuyen quang", "ha giang"],
+      "areas": {
+        "REGION_3": ["my lam", "minh xuan", "nong tien", "an tuong", "binh thuan", "ha giang 1", "ha giang 2", "ngoc duong"],
+        "REGION_4": ["meo vac", "dong van", "yen minh", "quan ba", "vi xuyen", "bac me", "hoang su phi", "xin man", "bac quang", "quang binh", "chiem hoa", "ham yen", "lam binh", "na hang", "son duong", "yen son"]
+      }
+    },
+    {
+      "code": "LS",
+      "name": "Tỉnh Lạng Sơn",
+      "displayLabel": "Lạng Sơn",
+      "legacyCity": null,
+      "defaultRegion": "REGION_4",
+      "aliases": ["lang son"],
+      "areas": {
+        "REGION_3": ["tam thanh", "luong van tri", "ky lua", "dong kinh"],
+        "REGION_4": ["bac son", "binh gia", "cao loc", "chi lang", "dinh lap", "huu lung", "loc binh", "trang dinh", "van lang", "van quan"]
+      }
+    },
+    {
+      "code": "CB",
+      "name": "Tỉnh Cao Bằng",
+      "displayLabel": "Cao Bằng",
+      "legacyCity": null,
+      "defaultRegion": "REGION_4",
+      "aliases": ["cao bang"],
+      "areas": {
+        "REGION_3": ["thuc phan", "nung tri cao", "tan giang"],
+        "REGION_4": ["bao lac", "bao lam", "ha lang", "ha quang", "hoa an", "nguyen binh", "quang hoa", "thach an", "trung khanh"]
+      }
+    },
+    {
+      "code": "SL",
+      "name": "Tỉnh Sơn La",
+      "displayLabel": "Sơn La",
+      "legacyCity": null,
+      "defaultRegion": "REGION_4",
+      "aliases": ["son la"],
+      "areas": {
+        "REGION_3": ["to hieu", "chieng an", "chieng coi", "chieng sinh"],
+        "REGION_4": ["moc chau", "van ho", "mai son", "yen chau", "thuan chau", "muong la", "bac yen", "phu yen", "song ma", "sop cop", "quynh nhai"]
+      }
+    },
+    {
+      "code": "DB",
+      "name": "Tỉnh Điện Biên",
+      "displayLabel": "Điện Biên",
+      "legacyCity": null,
+      "defaultRegion": "REGION_4",
+      "aliases": ["dien bien"],
+      "areas": {
+        "REGION_3": ["dien bien phu", "muong thanh", "muong phang", "na tau"],
+        "REGION_4": ["muong lay", "dien bien dong", "muong ang", "muong cha", "muong nhe", "nam po", "tua chua", "tuan giao"]
+      }
+    },
+    {
+      "code": "LCU",
+      "name": "Tỉnh Lai Châu",
+      "displayLabel": "Lai Châu",
+      "legacyCity": null,
+      "defaultRegion": "REGION_4",
+      "aliases": ["lai chau"],
+      "areas": {
+        "REGION_3": ["tan phong", "doan ket"],
+        "REGION_4": ["muong te", "nam nhun", "phong tho", "sin ho", "tam duong", "tan uyen", "than uyen"]
+      }
+    },
+    {
+      "code": "TH",
+      "name": "Tỉnh Thanh Hóa",
+      "displayLabel": "Thanh Hóa",
+      "legacyCity": null,
+      "defaultRegion": "REGION_3",
+      "aliases": ["thanh hoa"],
+      "areas": {
+        "REGION_2": [
+          "hac thanh", "quang phu", "dong quang", "dong son", "dong tien", "ham rong", "nguyet vien",
+          "sam son", "nam sam son", "bim son", "quang trung", "ngoc son", "tan dan", "hai linh",
+          "tinh gia", "dao duy tu", "hai binh", "truc lam", "nghi son", "truong lam", "cac son"
+        ],
+        "REGION_3": ["ha trung", "hau loc", "nga son", "hoang hoa", "nong cong", "thieu hoa", "yen dinh", "tho xuan", "quang xuong", "trieu son"],
+        "REGION_4": ["ba thuoc", "cam thuy", "lang chanh", "muong lat", "ngoc lac", "nhu thanh", "nhu xuan", "quan hoa", "quan son", "thach thanh", "thuong xuan", "vinh loc"]
+      }
+    },
+    {
+      "code": "NA",
+      "name": "Tỉnh Nghệ An",
+      "displayLabel": "Nghệ An",
+      "legacyCity": null,
+      "defaultRegion": "REGION_3",
+      "aliases": ["nghe an"],
+      "areas": {
+        "REGION_2": ["hoang mai", "tan mai", "truong vinh", "thanh vinh", "vinh hung", "vinh phu", "vinh loc", "cua lo", "hung nguyen", "yen trung", "nghi loc", "vinh"],
+        "REGION_3": ["quynh luu", "yen thanh", "dien chau", "do luong", "nam dan", "nghia dan", "thai hoa"],
+        "REGION_4": ["anh son", "con cuong", "ky son", "quy chau", "quy hop", "que phong", "tan ky", "thanh chuong", "tuong duong"]
+      }
+    },
+    {
+      "code": "HT",
+      "name": "Tỉnh Hà Tĩnh",
+      "displayLabel": "Hà Tĩnh",
+      "legacyCity": null,
+      "defaultRegion": "REGION_4",
+      "aliases": ["ha tinh"],
+      "areas": {
+        "REGION_3": ["song tri", "hai ninh", "hoanh son", "vung ang", "thanh sen", "tran phu", "ha huy tap", "thach lac", "dong tien", "thach khe", "cam binh", "ky hoa", "ky anh", "hong linh"],
+        "REGION_4": ["cam xuyen", "can loc", "duc tho", "huong khe", "huong son", "loc ha", "nghi xuan", "thach ha", "vu quang"]
+      }
+    },
+    {
+      "code": "QT",
+      "name": "Tỉnh Quảng Trị",
+      "displayLabel": "Quảng Trị",
+      "legacyCity": null,
+      "defaultRegion": "REGION_3",
+      "aliases": ["quang tri", "quang binh"],
+      "areas": {
+        "REGION_2": ["dong hoi", "dong thuan", "dong son", "dong ha", "nam dong ha"],
+        "REGION_3": ["ba don", "bac gianh", "quang trach", "bo trach", "quang ninh", "le thuy", "vinh linh", "cua tung", "ben quan", "cua viet"],
+        "REGION_4": ["minh hoa", "tuyen hoa", "dakrong", "huong hoa", "gio linh", "trieu phong", "hai lang", "cam lo", "con co"]
+      }
+    },
+    {
+      "code": "QNG",
+      "name": "Tỉnh Quảng Ngãi",
+      "displayLabel": "Quảng Ngãi",
+      "legacyCity": null,
+      "defaultRegion": "REGION_3",
+      "aliases": ["quang ngai", "kon tum"],
+      "aliasRegionHints": {
+        "kon tum": "REGION_4"
+      },
+      "areas": {
+        "REGION_3": [
+          "truong quang trong", "cam thanh", "nghia lo", "kon tum", "dak cam", "dak bla",
+          "tinh khe", "an phu", "binh minh", "binh chuong", "binh son", "van tuong", "dong son",
+          "truong giang", "ba gia", "son tinh", "tho phong", "ngok bay", "ia chim", "dak ro wa",
+          "dak pxi", "dak mar", "dak ui", "dak ha", "ngok reo"
+        ],
+        "REGION_4": ["ba to", "duc pho", "ly son", "minh long", "mo duc", "nghia hanh", "son ha", "son tay", "tra bong", "tu nghia", "dak glei", "dak to", "ia hdrai", "kon plong", "kon ray", "ngoc hoi", "sa thay", "tu mo rong"]
+      }
+    },
+    {
+      "code": "GL",
+      "name": "Tỉnh Gia Lai",
+      "displayLabel": "Gia Lai",
+      "legacyCity": null,
+      "defaultRegion": "REGION_4",
+      "aliases": ["gia lai", "binh dinh"],
+      "areas": {
+        "REGION_3": ["quy nhon", "quy nhon dong", "quy nhon tay", "quy nhon nam", "quy nhon bac", "pleiku", "hoi phu", "thong nhat", "dien hong", "an phu", "bien ho", "gao"],
+        "REGION_4": ["an nhon", "hoai nhon", "phu cat", "phu my", "tay son", "tuy phuoc", "van canh", "vinh thanh", "an khe", "ayun pa", "chu pah", "chu prong", "chu puh", "chu se", "dak doa", "dak po", "duc co", "ia grai", "ia pa", "khang", "krong pa", "mang yang", "phu thien"]
+      }
+    },
+    {
+      "code": "KH",
+      "name": "Tỉnh Khánh Hòa",
+      "displayLabel": "Khánh Hòa",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["khanh hoa", "ninh thuan"],
+      "aliasRegionHints": {
+        "ninh thuan": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "nha trang", "bac nha trang", "tay nha trang", "nam nha trang", "bac cam ranh", "cam ranh",
+          "cam linh", "ba ngoi", "ninh hoa", "dong ninh hoa", "hoa thang", "phan rang", "dong hai",
+          "ninh chu", "bao an", "do vinh", "nam cam ranh", "bac ninh hoa", "tan dinh", "nam ninh hoa",
+          "tay ninh hoa", "hoa tri", "thuan bac", "cong hai"
+        ],
+        "REGION_3": [
+          "dai lanh", "tu bong", "van thang", "van ninh", "van hung", "dien khanh", "dien lac", "dien dien",
+          "suoi hiep", "dien tho", "dien lam", "cam lam", "suoi dau", "cam hiep", "cam an",
+          "ninh phuoc", "phuoc huu", "phuoc hau", "phuoc dinh", "ninh hai", "xuan hai", "vinh hai",
+          "ninh son", "lam son", "anh dung", "my son", "thuan nam", "ca na", "phuoc ha"
+        ],
+        "REGION_4": ["khanh son", "khanh vinh", "truong sa", "bac ai"]
+      }
+    },
+    {
+      "code": "LD",
+      "name": "Tỉnh Lâm Đồng",
+      "displayLabel": "Lâm Đồng",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["lam dong", "binh thuan", "dak nong"],
+      "aliasRegionHints": {
+        "dak nong": "REGION_3",
+        "binh thuan": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "da lat", "xuan huong", "cam ly", "lam vien", "xuan truong", "lang biang",
+          "bao loc", "1 bao loc", "2 bao loc", "3 bao loc", "blao",
+          "ham thang", "binh thuan", "mui ne", "phu thuy", "phan thiet", "tien thanh", "tuyen quang"
+        ],
+        "REGION_3": [
+          "la gi", "phuoc hoi", "bac gia nghia", "nam gia nghia", "dong gia nghia", "gia nghia",
+          "hiep thanh", "duc trong", "tan hoi", "ta hine", "ta nang", "dinh van", "lam ha", "di linh",
+          "hoa ninh", "hoa bac", "dinh trang thuong", "bao thuan", "son dien", "gia hiep", "tan hai",
+          "dong giang", "la da", "ham thuan bac", "ham thuan", "hong son", "ham liem", "ham thanh",
+          "ham kiem", "tan thanh", "ham thuan nam", "tan lap", "ninh gia"
+        ],
+        "REGION_4": ["bao lam", "cat tien", "da huoai", "da teh", "dam rong", "don duong", "lac duong", "cu jut", "dak glong", "dak mil", "dak rlap", "dak song", "krong no", "tuy duc", "bac binh", "duc linh", "phu quy", "tanh linh", "tuy phong"]
+      }
+    },
+    {
+      "code": "DL",
+      "name": "Tỉnh Đắk Lắk",
+      "displayLabel": "Đắk Lắk",
+      "legacyCity": null,
+      "defaultRegion": "REGION_3",
+      "aliases": ["dak lak", "daklak", "phu yen"],
+      "areas": {
+        "REGION_3": [
+          "buon ma thuot", "tan an", "tan lap", "xuan dai", "song cau", "thanh nhat", "ea kao",
+          "tuy hoa", "phu yen", "binh kien", "dong hoa", "hoa hiep", "hoa phu", "xuan tho",
+          "xuan canh", "xuan loc", "hoa xuan"
+        ],
+        "REGION_4": ["buon don", "buon ho", "cu kuin", "cu mgar", "ea hleo", "ea kar", "ea sup", "krong ana", "krong bong", "krong buk", "krong nang", "krong pak", "lak", "mdrak", "dong xuan", "phu hoa", "son hoa", "song hinh", "tay hoa", "tuy an"]
+      }
+    },
+    {
+      "code": "DNI",
+      "name": "Tỉnh Đồng Nai",
+      "displayLabel": "Đồng Nai",
+      "legacyCity": null,
+      "defaultRegion": "REGION_1",
+      "aliases": ["dong nai", "binh phuoc"],
+      "aliasRegionHints": {
+        "binh phuoc": "REGION_2"
+      },
+      "areas": {
+        "REGION_1": [
+          "bien hoa", "tran bien", "tam hiep", "long binh", "trang dai", "ho nai", "long hung",
+          "binh loc", "bao vinh", "xuan lap", "long khanh", "hang gon", "tan trieu", "phuoc tan", "tam phuoc",
+          "dai phuoc", "nhon trach", "phuoc an", "phuoc thai", "long phuoc", "binh an", "long thanh",
+          "an phuoc", "an vien", "binh minh", "trang bom", "bau ham", "hung thinh", "dau giay",
+          "gia kiem", "thong nhat", "xuan duong", "xuan dong", "xuan dinh", "xuan phu", "xuan loc",
+          "xuan hoa", "xuan thanh", "xuan bac", "tri an", "tan an", "phu ly", "vinh cuu"
+        ],
+        "REGION_2": ["dong xoai", "binh phuoc", "chon thanh", "minh hung", "nha bich", "dinh quan", "cam my"],
+        "REGION_3": ["phuoc long", "binh long", "an loc", "loc ninh", "bu dang", "tan phu", "hon quan", "dong phu", "bu gia map", "bu dop", "phu rieng"]
+      }
+    },
+    {
+      "code": "TN",
+      "name": "Tỉnh Tây Ninh",
+      "displayLabel": "Tây Ninh",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["tay ninh", "long an"],
+      "areas": {
+        "REGION_1": [
+          "long an", "tan an", "khanh hau", "an ninh", "hiep hoa", "hau nghia", "hoa khanh",
+          "duc lap", "my hanh", "duc hoa", "thanh loi", "binh duc", "luong hoa", "ben luc",
+          "my yen", "phuoc ly", "my loc", "can giuoc", "phuoc vinh tay", "tan tap", "can duoc"
+        ],
+        "REGION_2": ["tan ninh", "hoa thanh", "trang bang", "binh minh", "ninh thanh", "long hoa", "thanh dien", "an tinh", "go dau", "gia loc"],
+        "REGION_3": ["thanh phuoc", "cau khoi", "duong minh chau", "chau thanh", "tan bien", "tan chau", "ben cau", "duc hue", "kien tuong", "thu thua", "tan tru"],
+        "REGION_4": ["moc hoa", "tan hung", "tan thanh", "thanh hoa", "vinh hung"]
+      }
+    },
+    {
+      "code": "VL",
+      "name": "Tỉnh Vĩnh Long",
+      "displayLabel": "Vĩnh Long",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["vinh long", "ben tre", "tra vinh"],
+      "areas": {
+        "REGION_2": [
+          "thanh duc", "long chau", "phuoc hau", "tan hanh", "tan ngai", "binh minh", "cai von", "dong thanh",
+          "an hoi", "phu khuong", "ben tre", "son dong", "phu tan", "long duc", "tra vinh", "nguyet hoa", "hoa thuan",
+          "phu tuc", "giao long", "tien thuy", "tan phu"
+        ],
+        "REGION_3": [
+          "duyen hai", "truong long hoa", "cai nhum", "tan long hoi", "nhon phu", "binh phuoc", "an binh",
+          "long ho", "phu quoi", "dong khoi", "mo cay", "thanh thoi", "an dinh", "huong my", "tan thuy",
+          "bao thanh", "ba tri", "tan xuan", "my chanh hoa", "an ngai trung", "an hiep", "thoi thuan",
+          "thanh phuoc", "binh dai", "thanh tri", "loc thuan", "chau hung", "phu thuan", "long huu", "hung nhuong"
+        ],
+        "REGION_4": ["binh tan", "mang thit", "tam binh", "tra on", "vung liem", "cho lach", "giong trom", "thanh phu", "cang long", "cau ke", "cau ngang", "chau thanh", "tieu can", "tra cu"]
+      }
+    },
+    {
+      "code": "DT",
+      "name": "Tỉnh Đồng Tháp",
+      "displayLabel": "Đồng Tháp",
+      "legacyCity": null,
+      "defaultRegion": "REGION_3",
+      "aliases": ["dong thap", "tien giang"],
+      "areas": {
+        "REGION_2": ["my tho", "dao thanh", "my phong", "thoi son", "trung an", "tan huong", "chau thanh", "long hung", "long dinh", "vinh kim", "kim son", "binh trung"],
+        "REGION_3": ["go cong", "long thuan", "son qui", "binh xuan", "my phuoc tay", "thanh hoa", "cai lay", "nhi quy", "an binh", "hong ngu", "thuong lac", "cao lanh", "my ngai", "sa dec"],
+        "REGION_4": ["cai be", "cho gao", "go cong dong", "go cong tay", "tan phuoc", "tan phu dong", "lap vo", "lai vung", "tam nong", "tan hong", "thanh binh", "thap muoi"]
+      }
+    },
+    {
+      "code": "AG",
+      "name": "Tỉnh An Giang",
+      "displayLabel": "An Giang",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["an giang", "kien giang"],
+      "aliasRegionHints": {
+        "kien giang": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": [
+          "long xuyen", "binh duc", "my thoi", "chau doc", "vinh te", "vinh thong", "rach gia",
+          "ha tien", "to chau", "my hoa hung", "tien hai", "phu quoc", "tho chau"
+        ],
+        "REGION_3": [
+          "tan chau", "long phu", "tan an", "chau phong", "vinh xuong", "chau phu", "my duc",
+          "vinh thanh trung", "binh my", "thanh my tay", "dao huu canh", "phu my", "phu tan"
+        ],
+        "REGION_4": ["an phu", "cho moi", "thoai son", "tinh bien", "tri ton", "an bien", "an minh", "chau thanh", "giang thanh", "giong rieng", "go quao", "hon dat", "kien hai", "kien luong", "tan hiep", "u minh thuong", "vinh thuan"]
+      }
+    },
+    {
+      "code": "CM",
+      "name": "Tỉnh Cà Mau",
+      "displayLabel": "Cà Mau",
+      "legacyCity": null,
+      "defaultRegion": "REGION_2",
+      "aliases": ["ca mau", "bac lieu"],
+      "aliasRegionHints": {
+        "bac lieu": "REGION_3"
+      },
+      "areas": {
+        "REGION_2": ["an xuyen", "ly van lam", "tan thanh", "hoa thanh", "bac lieu", "vinh trach", "hiep thanh"],
+        "REGION_3": [
+          "gia rai", "lang tron", "u minh", "nguyen phich", "khanh lam", "khanh an", "khanh binh",
+          "da bac", "khanh hung", "song doc", "tran van thoi", "dat moi", "nam can", "tam giang",
+          "luong the tran", "hung my", "cai nuoc", "tan hung", "phu my", "phong thanh", "hoa binh",
+          "vinh my", "vinh hau"
+        ],
+        "REGION_4": ["dam doi", "ngoc hien", "phu tan", "thoi binh", "dong hai", "hong dan", "phuoc long", "vinh loi"]
+      }
+    }
+  ]
+}

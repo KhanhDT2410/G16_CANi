@@ -81,6 +81,40 @@ const EventCreationWizardModal = ({
   const [wageMode, setWageMode] = useState('HOURLY'); // 'HOURLY' | 'PER_SHIFT'
   const [shiftPackageWage, setShiftPackageWage] = useState(200000);
   const [currentShiftBenchmark, setCurrentShiftBenchmark] = useState(null);
+  const [apiResolvedRegion, setApiResolvedRegion] = useState(null);
+
+  const wizardActiveAddress = newEvent.venueAddress || createdEvent?.venueAddress || '';
+  const wizardActiveLat = newEvent.venueLat ?? createdEvent?.venueLat ?? null;
+  const wizardActiveLng = newEvent.venueLng ?? createdEvent?.venueLng ?? null;
+  const wizardHasLocation = Boolean(
+    String(wizardActiveAddress || '').trim() || newEvent.locationPicked || createdEvent?.eventId
+  );
+
+  React.useEffect(() => {
+    setApiResolvedRegion(null);
+    if (!isOpen || !wizardHasLocation) {
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await eoService.resolveWageRegion({
+          address: wizardActiveAddress,
+          lat: wizardActiveLat,
+          lng: wizardActiveLng,
+        });
+        if (!cancelled && res) {
+          setApiResolvedRegion(res);
+        }
+      } catch {
+        // Giữ fallback client-side trong resolveWageRegionInfo khi offline
+      }
+    }, 280);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isOpen, wizardHasLocation, wizardActiveAddress, wizardActiveLat, wizardActiveLng]);
 
   const toDateTimeInputVal = (date) => {
     if (!date) return '';
@@ -145,7 +179,8 @@ const EventCreationWizardModal = ({
     activeAddress,
     activeLat,
     activeLng,
-    Boolean(newEvent.locationPicked || createdEvent?.eventId)
+    Boolean(newEvent.locationPicked || createdEvent?.eventId),
+    apiResolvedRegion
   );
   const floorInfo = regionInfo.isResolved
     ? { wage: regionInfo.wage, regionLabel: regionInfo.regionLabel }
@@ -209,7 +244,7 @@ const EventCreationWizardModal = ({
     const parsedChecklist = normalizeChecklistItems(shift.checklistItems || shift.checklist);
     const customArrival =
       shift.arrivalTime && shift.startTime &&
-      new Date(shift.arrivalTime).getTime() !== new Date(shift.startTime).getTime()
+        new Date(shift.arrivalTime).getTime() !== new Date(shift.startTime).getTime()
         ? toDateTimeInputVal(shift.arrivalTime)
         : '';
 
@@ -256,7 +291,7 @@ const EventCreationWizardModal = ({
     const quickWageCheck = validateShiftWageAgainstFloor({
       hourlyWage: safeWage,
       benchmark: currentShiftBenchmark,
-      city: regionInfo.city,
+      resolvedRegion: apiResolvedRegion,
       venueAddress: activeAddress,
       venueLat: activeLat,
       venueLng: activeLng,
@@ -333,8 +368,8 @@ const EventCreationWizardModal = ({
   const currentDurationHours = getDurationHours(currentShift.startTime, currentShift.endTime);
   const currentShiftTotal =
     currentDurationHours *
-      Math.max(1, Number(currentShift.requiredWorkers || 1)) *
-      Math.max(0, Number(currentShift.hourlyWage || 0)) +
+    Math.max(1, Number(currentShift.requiredWorkers || 1)) *
+    Math.max(0, Number(currentShift.hourlyWage || 0)) +
     Math.max(0, Number(currentShift.allowance || 0));
 
   const riskAnalysis = calculateShiftRiskAnalysis(currentShift, activeAddress, activeLat, activeLng);
@@ -556,7 +591,7 @@ const EventCreationWizardModal = ({
     const wageCheck = validateShiftWageAgainstFloor({
       hourlyWage: currentShift.hourlyWage,
       benchmark: currentShiftBenchmark,
-      city: regionInfo.city,
+      resolvedRegion: apiResolvedRegion,
       venueAddress: activeAddress,
       venueLat: activeLat,
       venueLng: activeLng,
@@ -750,7 +785,7 @@ const EventCreationWizardModal = ({
     const invalidShift = shiftsList.find((s) => {
       const check = validateShiftWageAgainstFloor({
         hourlyWage: s.hourlyWage,
-        city: regionInfo.city,
+        resolvedRegion: apiResolvedRegion,
         venueAddress: activeAddress,
         venueLat: activeLat,
         venueLng: activeLng,
@@ -760,7 +795,7 @@ const EventCreationWizardModal = ({
     if (invalidShift) {
       const check = validateShiftWageAgainstFloor({
         hourlyWage: invalidShift.hourlyWage,
-        city: regionInfo.city,
+        resolvedRegion: apiResolvedRegion,
         venueAddress: activeAddress,
         venueLat: activeLat,
         venueLng: activeLng,
@@ -781,8 +816,8 @@ const EventCreationWizardModal = ({
     const hrs = getDurationHours(s?.startTime, s?.endTime);
     return (
       hrs *
-        Math.max(1, Number(s?.requiredWorkers || 1)) *
-        Math.max(0, Number(s?.hourlyWage || 0)) +
+      Math.max(1, Number(s?.requiredWorkers || 1)) *
+      Math.max(0, Number(s?.hourlyWage || 0)) +
       Math.max(0, Number(s?.allowance || 0))
     );
   };
@@ -1274,24 +1309,24 @@ const EventCreationWizardModal = ({
                         {((shift.performedSkillId || shift.performedSkillName) ||
                           (Array.isArray(shift.skillRequirements) && shift.skillRequirements.length > 0) ||
                           (Array.isArray(shift.requiredSkills) && shift.requiredSkills.length > 0)) && (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.4rem' }}>
-                            {(shift.performedSkillName || skillNameMap[shift.performedSkillId]) && (
-                              <span
-                                style={{
-                                  fontSize: '0.72rem',
-                                  padding: '0.15rem 0.5rem',
-                                  borderRadius: '999px',
-                                  backgroundColor: '#ecfdf5',
-                                  color: '#047857',
-                                  border: '1px solid #a7f3d0',
-                                  fontWeight: 700,
-                                }}
-                              >
-                                Kỹ năng chính: {shift.performedSkillName || skillNameMap[shift.performedSkillId]}
-                              </span>
-                            )}
-                            {Array.isArray(shift.skillRequirements) && shift.skillRequirements.length > 0
-                              ? shift.skillRequirements.map((req) => (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.4rem' }}>
+                              {(shift.performedSkillName || skillNameMap[shift.performedSkillId]) && (
+                                <span
+                                  style={{
+                                    fontSize: '0.72rem',
+                                    padding: '0.15rem 0.5rem',
+                                    borderRadius: '999px',
+                                    backgroundColor: '#ecfdf5',
+                                    color: '#047857',
+                                    border: '1px solid #a7f3d0',
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  Kỹ năng chính: {shift.performedSkillName || skillNameMap[shift.performedSkillId]}
+                                </span>
+                              )}
+                              {Array.isArray(shift.skillRequirements) && shift.skillRequirements.length > 0
+                                ? shift.skillRequirements.map((req) => (
                                   <span
                                     key={req.skillId}
                                     style={{
@@ -1308,7 +1343,7 @@ const EventCreationWizardModal = ({
                                     {req.skillName || skillNameMap[req.skillId] || 'Kỹ năng'}
                                   </span>
                                 ))
-                              : (shift.requiredSkills || []).map((skillId) => (
+                                : (shift.requiredSkills || []).map((skillId) => (
                                   <span
                                     key={skillId}
                                     style={{
@@ -1324,8 +1359,8 @@ const EventCreationWizardModal = ({
                                     Bắt buộc: {skillNameMap[skillId] || 'Kỹ năng yêu cầu'}
                                   </span>
                                 ))}
-                          </div>
-                        )}
+                            </div>
+                          )}
 
                         {shift.description && (
                           <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: '0.35rem', fontStyle: 'italic' }}>
@@ -1848,14 +1883,14 @@ const EventCreationWizardModal = ({
                     riskAnalysis.level === 'HIGH'
                       ? '#fef2f2'
                       : riskAnalysis.level === 'MEDIUM'
-                      ? '#fffbeb'
-                      : '#f0fdf4',
+                        ? '#fffbeb'
+                        : '#f0fdf4',
                   border:
                     riskAnalysis.level === 'HIGH'
                       ? '1px solid #fecaca'
                       : riskAnalysis.level === 'MEDIUM'
-                      ? '1px solid #fde68a'
-                      : '1px solid #bbf7d0',
+                        ? '1px solid #fde68a'
+                        : '1px solid #bbf7d0',
                   borderRadius: '0.6rem',
                   padding: '0.75rem 1rem',
                   marginBottom: '1rem',
@@ -1870,8 +1905,8 @@ const EventCreationWizardModal = ({
                         riskAnalysis.level === 'HIGH'
                           ? '#dc2626'
                           : riskAnalysis.level === 'MEDIUM'
-                          ? '#b45309'
-                          : '#15803d',
+                            ? '#b45309'
+                            : '#15803d',
                     }}
                   >
                     {riskAnalysis.label}
@@ -1997,8 +2032,8 @@ const EventCreationWizardModal = ({
                   {submitting
                     ? 'Đang lưu...'
                     : editingShiftIndex !== null
-                    ? `Lưu Cập Nhật Ca #${editingShiftIndex + 1}`
-                    : 'Lưu Ca Làm Việc'}
+                      ? `Lưu Cập Nhật Ca #${editingShiftIndex + 1}`
+                      : 'Lưu Ca Làm Việc'}
                 </button>
               </div>
             </form>

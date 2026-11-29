@@ -1,7 +1,7 @@
 /**
  * Shared validation & Region × JobTier wage benchmark helpers (Bảng A - NĐ 293/2025/NĐ-CP).
- * Backend (/api/v1/wage-recommendations) là Single Source of Truth; helper client-side chỉ dùng
- * để kiểm tra sàn pháp lý và hiển thị tạm khi offline/đang chờ API.
+ * Backend (/api/v1/wage-recommendations & /resolve-region) là Single Source of Truth cho phân vùng
+ * 34 tỉnh/thành (cấp Phường/Xã/Đặc khu). Helper client-side chỉ giữ fallback nhẹ khi offline.
  */
 
 export const ROLES = [
@@ -28,7 +28,7 @@ export const JOB_TIER_BENCHMARKS = [
   {
     code: 'TIER_2_SERVICE',
     label: 'Giao tiếp & Dịch vụ',
-    description: 'Lễ tân, đón tiếp, hướng dẫn khách, phục vụ bàn, thu ngân',
+    description: 'Lễ tân, check-in, hướng dẫn khách, phục vụ bàn, thu ngân',
     minMult: 1.3,
     recMult: 1.55,
     maxMult: 1.8,
@@ -36,7 +36,7 @@ export const JOB_TIER_BENCHMARKS = [
   {
     code: 'TIER_3_PHYSICAL',
     label: 'Thể lực / An ninh',
-    description: 'Bốc xếp, lắp đặt sân khấu, bảo vệ, an ninh',
+    description: 'Bốc xếp, setup sân khấu, bảo vệ, an ninh',
     minMult: 1.5,
     recMult: 1.85,
     maxMult: 2.2,
@@ -44,7 +44,7 @@ export const JOB_TIER_BENCHMARKS = [
   {
     code: 'TIER_4_PROMOTION',
     label: 'PG / PB bán hàng & Pha chế',
-    description: 'PG/PB bán hàng, giới thiệu sản phẩm, hoạt náo, pha chế',
+    description: 'PG/PB bán hàng, sampling, roadshow, pha chế',
     minMult: 2.0,
     recMult: 2.8,
     maxMult: 4.0,
@@ -147,7 +147,7 @@ export const WAGE_RECOMMENDATIONS_MAP = {
   'Điều phối sự kiện': buildRoleDefaultFromTier('TIER_5_TECHNICAL', 'Kinh nghiệm quản lý nhóm'),
   'Kỹ thuật âm thanh - ánh sáng': buildRoleDefaultFromTier('TIER_5_TECHNICAL', 'Chuyên môn thiết bị sự kiện'),
   'Bảo vệ / An ninh': buildRoleDefaultFromTier('TIER_3_PHYSICAL', 'Thể lực tốt, giữ trật tự'),
-  'Hậu cần / Setup sự kiện': buildRoleDefaultFromTier('TIER_3_PHYSICAL', 'Sức khỏe tốt, khuân vác, lắp đặt sự kiện'),
+  'Hậu cần / Setup sự kiện': buildRoleDefaultFromTier('TIER_3_PHYSICAL', 'Sức khỏe tốt, khuân vác, setup'),
   'PG / PB': buildRoleDefaultFromTier('TIER_4_PROMOTION', 'Ngoại hình, giới thiệu sản phẩm'),
 };
 
@@ -162,7 +162,6 @@ export const STATUTORY_HOURLY_FLOORS = {
   REGION_2: { wage: 22700, regionLabel: 'Vùng II', decree: 'Nghị định 293/2025/NĐ-CP (từ 01/01/2026)' },
   REGION_3: { wage: 20000, regionLabel: 'Vùng III', decree: 'Nghị định 293/2025/NĐ-CP (từ 01/01/2026)' },
   REGION_4: { wage: 17800, regionLabel: 'Vùng IV', decree: 'Nghị định 293/2025/NĐ-CP (từ 01/01/2026)' },
-  // Legacy keys cho tương thích ngược
   HANOI: { wage: 25500, regionLabel: 'Vùng I (Hà Nội)', decree: 'Nghị định 293/2025/NĐ-CP (từ 01/01/2026)' },
   TP_HCM: { wage: 25500, regionLabel: 'Vùng I (TP.HCM)', decree: 'Nghị định 293/2025/NĐ-CP (từ 01/01/2026)' },
   DANANG: { wage: 22700, regionLabel: 'Vùng II (Đà Nẵng)', decree: 'Nghị định 293/2025/NĐ-CP (từ 01/01/2026)' },
@@ -176,10 +175,7 @@ export function isGibberishOrSpam(text, { allowShortEventAcronyms = false } = {}
   const str = String(text).trim().toLowerCase();
   if (str.length < 2) return false;
 
-  if (allowShortEventAcronyms && VALID_EVENT_ROLE_ACRONYMS.has(str)) {
-    return false;
-  }
-
+  if (allowShortEventAcronyms && VALID_EVENT_ROLE_ACRONYMS.has(str)) return false;
   if (/(.)\1{3,}/.test(str)) return true;
   if (/(.{2})\1{2,}/.test(str)) return true;
 
@@ -221,18 +217,14 @@ export function isGibberishOrSpam(text, { allowShortEventAcronyms = false } = {}
     if (/^\d+$/.test(w)) continue;
     if (allowShortEventAcronyms && VALID_EVENT_ROLE_ACRONYMS.has(w)) continue;
     const cleanWord = w.replace(/[^\p{L}]/gu, '');
-    if (cleanWord.length >= minVowellessLen && !VOWELS_REGEX.test(cleanWord)) {
-      return true;
-    }
+    if (cleanWord.length >= minVowellessLen && !VOWELS_REGEX.test(cleanWord)) return true;
   }
 
   if (VOWELLESS_CONSONANT_RUN_REGEX.test(str)) return true;
 
   const nonSpace = str.replace(/\s+/g, '');
   if (nonSpace.length >= 5 && !VOWELS_REGEX.test(nonSpace) && !/^\d+$/.test(nonSpace)) {
-    if (!(allowShortEventAcronyms && VALID_EVENT_ROLE_ACRONYMS.has(nonSpace))) {
-      return true;
-    }
+    if (!(allowShortEventAcronyms && VALID_EVENT_ROLE_ACRONYMS.has(nonSpace))) return true;
   }
 
   return false;
@@ -264,321 +256,391 @@ export function validateJobType(rawJobType) {
 }
 
 /**
- * Phân giải địa bàn sự kiện toàn quốc về 4 Vùng lương tối thiểu theo NĐ 293/2025/NĐ-CP.
+ * Fallback nhẹ phía client khi chưa kịp nhận phản hồi từ GET /api/v1/wage-recommendations/resolve-region.
+ * Phân giải chính thức 34 tỉnh/thành (cấp Phường/Xã/Đặc khu) luôn nằm ở Backend GeoWageRegionResolver.
  */
 export function detectRegionFromAddress(address = '', lat = null, lng = null) {
-  const nLat = Number(lat);
-  const nLng = Number(lng);
-  if (Number.isFinite(nLat) && Number.isFinite(nLng) && (nLat !== 0 || nLng !== 0)) {
-    if (nLat >= 20.5 && nLat <= 21.45 && nLng >= 105.2 && nLng <= 106.1) {
-      return { regionCode: 'REGION_1', city: 'HANOI', regionLabel: 'Vùng I (Hà Nội)', wage: 25500 };
-    }
-    if (nLat >= 15.8 && nLat <= 16.35 && nLng >= 107.8 && nLng <= 108.4) {
-      return { regionCode: 'REGION_2', city: 'DANANG', regionLabel: 'Vùng II (Đà Nẵng)', wage: 22700 };
-    }
-    if (nLat >= 10.3 && nLat <= 11.2 && nLng >= 106.3 && nLng <= 107.15) {
-      return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I (TP. Hồ Chí Minh)', wage: 25500 };
-    }
-  }
-
   const norm = normalizeAscii(address);
   if (norm) {
     const padded = ` ${norm.replace(/[^a-z0-9]+/g, ' ')} `;
-    const matchAny = (kws) =>
-      kws.some((kw) => padded.includes(` ${kw.replace(/[^a-z0-9]+/g, ' ').trim()} `));
+    const matchAny = (kws) => kws.some((kw) => padded.includes(` ${kw} `));
 
-    if (matchAny(['da nang', 'danang', 'hai chau', 'son tra', 'thanh khe', 'ngu hanh son', 'lien chieu', 'cam le', 'hoa vang'])) {
-      return { regionCode: 'REGION_2', city: 'DANANG', regionLabel: 'Vùng II (Đà Nẵng)', wage: 22700 };
-    }
-    if (matchAny(['ha noi', 'hanoi', 'ba dinh', 'cau giay', 'hoan kiem', 'dong da', 'tay ho', 'hai ba trung', 'nam tu liem', 'bac tu liem', 'thanh xuan', 'ha dong', 'long bien', 'hoang mai', 'hoa lac', 'thach that', 'gia lam', 'dong anh', 'soc son'])) {
-      return { regionCode: 'REGION_1', city: 'HANOI', regionLabel: 'Vùng I (Hà Nội)', wage: 25500 };
-    }
-    if (matchAny(['ho chi minh', 'tp hcm', 'tphcm', 'sai gon', 'saigon', 'secc', 'thu duc', 'binh thanh', 'phu nhuan', 'tan binh', 'go vap', 'tan phu', 'binh tan', 'nha be', 'binh chanh'])) {
-      return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I (TP. Hồ Chí Minh)', wage: 25500 };
-    }
-    if (matchAny(['ha giang', 'cao bang', 'bac kan', 'dien bien', 'lai chau', 'son la', 'dak nong', 'gia nghia', 'hau giang', 'vi thanh'])) {
-      return { regionCode: 'REGION_4', city: null, regionLabel: 'Vùng IV', wage: 17800 };
-    }
-    if (matchAny(['ha nam', 'phu ly', 'ninh thuan', 'phan rang', 'binh thuan', 'phan thiet', 'quang ngai', 'phu yen', 'tuy hoa', 'quang binh', 'dong hoi', 'quang tri', 'dong ha', 'ha tinh', 'lao cai', 'sapa', 'sa pa', 'hoa binh', 'tuyen quang', 'lang son', 'yen bai', 'gia lai', 'pleiku', 'kon tum', 'binh phuoc', 'dong xoai', 'ben tre', 'tra vinh', 'vinh long', 'dong thap', 'cao lanh', 'sa dec', 'bac lieu', 'ca mau', 'soc trang'])) {
-      return { regionCode: 'REGION_3', city: null, regionLabel: 'Vùng III', wage: 20000 };
-    }
-    if (matchAny(['can tho', 'thai nguyen', 'bac ninh', 'bac giang', 'hai duong', 'hung yen', 'vinh phuc', 'viet tri', 'phu tho', 'ninh binh', 'thanh hoa', 'vinh', 'nghe an', 'hue', 'thua thien hue', 'nha trang', 'khanh hoa', 'da lat', 'lam dong', 'quy nhon', 'binh dinh', 'buon ma thuot', 'dak lak', 'long an', 'tan an', 'tien giang', 'my tho', 'tay ninh', 'long xuyen', 'an giang', 'kien giang', 'phu quoc', 'rach gia', 'thai binh', 'nam dinh', 'quang nam', 'tam ky', 'hoi an'])) {
-      return { regionCode: 'REGION_2', city: 'DANANG', regionLabel: 'Vùng II', wage: 22700 };
-    }
-    if (matchAny(['hai phong', 'binh duong', 'thu dau mot', 'di an', 'thuan an', 'dong nai', 'bien hoa', 'ba ria', 'vung tau', 'quang ninh', 'ha long'])) {
-      return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I', wage: 25500 };
-    }
-  }
+      if (matchAny(['da nang', 'danang', 'quang nam'])) {
+        return { regionCode: 'REGION_2', city: 'DANANG', regionLabel: 'Vùng II (Đà Nẵng)', wage: 22700, minPossibleWage: 17800, resolved: true };
+      }
+      if (matchAny(['ha noi', 'hanoi'])) {
+        return { regionCode: 'REGION_1', city: 'HANOI', regionLabel: 'Vùng I (Hà Nội)', wage: 25500, minPossibleWage: 22700, resolved: true };
+      }
+        if (matchAny(['ho chi minh', 'tp hcm', 'tphcm', 'hcm', 'sai gon', 'saigon', 'secc', 'binh duong', 'ba ria vung tau'])) {
+          return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I (TP. Hồ Chí Minh)', wage: 25500, minPossibleWage: 22700, resolved: true };
+        }
+          if (matchAny(['hai phong', 'hai duong'])) {
+            return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I (Hải Phòng)', wage: 25500, minPossibleWage: 22700, resolved: true };
+          }
+            if (matchAny(['dong nai', 'binh phuoc'])) {
+              return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I', wage: 25500, minPossibleWage: 20000, resolved: true };
+            }
+              if (matchAny(['quang ninh'])) {
+                return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I', wage: 25500, minPossibleWage: 17800, resolved: true };
+              }
+                if (matchAny([
+                  'can tho', 'soc trang', 'hau giang',
+                  'hue', 'thua thien hue',
+                  'bac ninh', 'bac giang',
+                  'hung yen', 'thai binh',
+                  'ninh binh', 'ha nam', 'nam dinh',
+                  'phu tho', 'vinh phuc', 'hoa binh',
+                  'thai nguyen', 'bac kan',
+                  'lao cai', 'yen bai',
+                  'khanh hoa', 'ninh thuan',
+                  'lam dong', 'dak nong', 'dac nong', 'binh thuan',
+                  'vinh long', 'ben tre', 'tra vinh',
+                  'an giang', 'kien giang',
+                  'ca mau', 'bac lieu',
+                  'tay ninh', 'long an',
+                ])) {
+                  return { regionCode: 'REGION_2', city: 'DANANG', regionLabel: 'Vùng II', wage: 22700, minPossibleWage: 17800, resolved: true };
+                }
+                if (matchAny([
+                  'thanh hoa', 'nghe an',
+                  'quang tri', 'quang binh',
+                  'quang ngai', 'kon tum',
+                  'dak lak', 'dac lak', 'phu yen',
+                  'dong thap', 'tien giang',
+                ])) {
+                  return { regionCode: 'REGION_3', city: null, regionLabel: 'Vùng III', wage: 20000, minPossibleWage: 17800, resolved: true };
+                }
+                if (matchAny(['tuyen quang', 'ha giang', 'lang son', 'cao bang', 'son la', 'dien bien', 'lai chau', 'ha tinh', 'gia lai', 'binh dinh'])) {
+                  return { regionCode: 'REGION_4', city: null, regionLabel: 'Vùng IV', wage: 17800, minPossibleWage: 17800, resolved: true };
+                }
+              }
 
-  return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I (TP. Hồ Chí Minh)', wage: 25500 };
-}
+              const nLat = Number(lat);
+              const nLng = Number(lng);
+              if (Number.isFinite(nLat) && Number.isFinite(nLng) && (nLat !== 0 || nLng !== 0)) {
+                if (nLat >= 20.5 && nLat <= 21.45 && nLng >= 105.2 && nLng <= 106.1) {
+                  return { regionCode: 'REGION_1', city: 'HANOI', regionLabel: 'Vùng I (Hà Nội)', wage: 25500, minPossibleWage: 22700, resolved: true };
+                }
+                if (nLat >= 15.8 && nLat <= 16.35 && nLng >= 107.8 && nLng <= 108.4) {
+                  return { regionCode: 'REGION_2', city: 'DANANG', regionLabel: 'Vùng II (Đà Nẵng)', wage: 22700, minPossibleWage: 17800, resolved: true };
+                }
+                if (nLat >= 10.3 && nLat <= 11.2 && nLng >= 106.3 && nLng <= 107.15) {
+                  return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I (TP. Hồ Chí Minh)', wage: 25500, minPossibleWage: 22700, resolved: true };
+                }
+              }
 
-export function detectCityFromAddress(address = '', lat = null, lng = null) {
-  return detectRegionFromAddress(address, lat, lng).city || 'TP_HCM';
-}
+              return { regionCode: 'REGION_1', city: 'TP_HCM', regionLabel: 'Vùng I (TP. Hồ Chí Minh)', wage: 25500, minPossibleWage: 17800, resolved: false };
+            }
 
-export function resolveWageRegionInfo(address = '', lat = null, lng = null, hasPickedLocation = false) {
-  const hasAddress = Boolean(String(address || '').trim());
-  const isDefaultSeccPin =
-    lat != null &&
-    lng != null &&
-    Math.abs(Number(lat) - 10.7328) < 0.0005 &&
-    Math.abs(Number(lng) - 106.7214) < 0.0005;
+            export function detectCityFromAddress(address = '', lat = null, lng = null) {
+              return detectRegionFromAddress(address, lat, lng).city || 'TP_HCM';
+            }
 
-  if (!hasAddress && (!hasPickedLocation || isDefaultSeccPin)) {
-    return {
-      isResolved: false,
-      regionCode: null,
-      city: null,
-      regionLabel: 'Chưa xác định khu vực',
-      wage: null,
-      decree: null,
-    };
-  }
+            export function resolveWageRegionInfo(
+              address = '',
+              lat = null,
+              lng = null,
+              hasPickedLocation = false,
+              apiResolvedRegion = null
+            ) {
+              const hasAddress = Boolean(String(address || '').trim());
+              const isDefaultSeccPin =
+                lat != null &&
+                lng != null &&
+                Math.abs(Number(lat) - 10.7328) < 0.0005 &&
+                Math.abs(Number(lng) - 106.7214) < 0.0005;
 
-  const detected = detectRegionFromAddress(address, lat, lng);
-  const floorInfo = STATUTORY_HOURLY_FLOORS[detected.regionCode] || STATUTORY_HOURLY_FLOORS.REGION_1;
-  return {
-    isResolved: true,
-    regionCode: detected.regionCode,
-    city: detected.city,
-    regionLabel: detected.regionLabel || floorInfo.regionLabel,
-    wage: detected.wage || floorInfo.wage,
-    decree: floorInfo.decree,
-  };
-}
+              if (!hasAddress && (!hasPickedLocation || isDefaultSeccPin)) {
+                return {
+                  isResolved: false,
+                  regionCode: null,
+                  city: null,
+                  regionLabel: 'Chưa xác định khu vực',
+                  wage: null,
+                  decree: null,
+                  matchedArea: null,
+                };
+              }
 
-function roundToThousand(val) {
-  return Math.round((Number(val) || 0) / 1000) * 1000;
-}
+              if (apiResolvedRegion && apiResolvedRegion.regionCode) {
+                return {
+                  isResolved: Boolean(apiResolvedRegion.resolved),
+                  regionCode: apiResolvedRegion.regionCode,
+                  city: apiResolvedRegion.legacyCity || null,
+                  regionLabel: apiResolvedRegion.regionLabel || apiResolvedRegion.regionName,
+                  wage: Number(apiResolvedRegion.legalFloorHourly || 25500),
+                  decree: apiResolvedRegion.decree || STATUTORY_HOURLY_FLOORS.REGION_1.decree,
+                  matchedArea: apiResolvedRegion.matchedArea || null,
+                };
+              }
 
-function computeClientTimeAndLeadAdjustments(startTime) {
-  const d = startTime ? new Date(startTime) : null;
-  if (!d || isNaN(d.getTime())) {
-    return {
-      timeMultiplier: 1,
-      timeFactorText: 'Khung giờ ban ngày tiêu chuẩn: giữ nguyên hệ số 100%.',
-      leadMultiplier: 1,
-      leadFactorText: null,
-    };
-  }
-  const hour = d.getHours();
-  const day = d.getDay();
-  const isWeekend = day === 0 || day === 6;
+              const detected = detectRegionFromAddress(address, lat, lng);
+              const floorInfo = STATUTORY_HOURLY_FLOORS[detected.regionCode] || STATUTORY_HOURLY_FLOORS.REGION_1;
+              return {
+                isResolved: detected.resolved,
+                regionCode: detected.regionCode,
+                city: detected.city,
+                regionLabel: detected.regionLabel || floorInfo.regionLabel,
+                wage: detected.wage || floorInfo.wage,
+                decree: floorInfo.decree,
+                matchedArea: null,
+              };
+            }
 
-  let timeMultiplier = 1;
-  let timeFactorText = 'Khung giờ ban ngày ngày thường (06h–18h): áp dụng hệ số chuẩn 100%.';
-  if (isWeekend && (hour < 6 || hour >= 18)) {
-    timeMultiplier = hour >= 22 || hour < 6 ? 1.35 : 1.15;
-    timeFactorText = 'Khung giờ tối/đêm cuối tuần: điều chỉnh theo nhu cầu cao điểm.';
-  } else if (isWeekend) {
-    timeMultiplier = 1.1;
-    timeFactorText = 'Khung giờ ban ngày cuối tuần: điều chỉnh +10%.';
-  } else if (hour >= 22 || hour < 6) {
-    timeMultiplier = 1.3;
-    timeFactorText = 'Khung giờ ban đêm (22h–06h): cộng tối thiểu +30% (Điều 98 BLLĐ 2019).';
-  } else if (hour >= 18) {
-    timeMultiplier = 1.1;
-    timeFactorText = 'Khung giờ buổi tối (18h–22h): điều chỉnh +10%.';
-  }
+            function roundToThousand(val) {
+              return Math.round((Number(val) || 0) / 1000) * 1000;
+            }
 
-  const hoursUntilStart = (d.getTime() - Date.now()) / (1000 * 60 * 60);
-  let leadMultiplier = 1;
-  let leadFactorText = null;
-  if (hoursUntilStart < 24) {
-    leadMultiplier = 1.2;
-    leadFactorText = 'Độ gấp tuyển dụng [Khẩn cấp < 24h]: cộng +20%.';
-  } else if (hoursUntilStart < 72) {
-    leadMultiplier = 1.1;
-    leadFactorText = 'Độ gấp tuyển dụng [Cận ngày 24h–72h]: cộng +10%.';
-  }
+            function computeClientTimeAndLeadAdjustments(startTime) {
+              const d = startTime ? new Date(startTime) : null;
+              if (!d || isNaN(d.getTime())) {
+                return {
+                  timeMultiplier: 1,
+                  timeFactorText: 'Khung giờ ban ngày tiêu chuẩn: giữ nguyên hệ số 100%.',
+                  leadMultiplier: 1,
+                  leadFactorText: null,
+                };
+              }
+              const hour = d.getHours();
+              const day = d.getDay();
+              const isWeekend = day === 0 || day === 6;
 
-  return { timeMultiplier, timeFactorText, leadMultiplier, leadFactorText };
-}
+              let timeMultiplier = 1;
+              let timeFactorText = 'Khung giờ ban ngày ngày thường (06h–18h): áp dụng hệ số chuẩn 100%.';
+              if (isWeekend && (hour < 6 || hour >= 18)) {
+                timeMultiplier = hour >= 22 || hour < 6 ? 1.35 : 1.15;
+                timeFactorText = 'Khung giờ tối/đêm cuối tuần: điều chỉnh theo nhu cầu cao điểm.';
+              } else if (isWeekend) {
+                timeMultiplier = 1.1;
+                timeFactorText = 'Khung giờ ban ngày cuối tuần: điều chỉnh +10%.';
+              } else if (hour >= 22 || hour < 6) {
+                timeMultiplier = 1.3;
+                timeFactorText = 'Khung giờ ban đêm (22h–06h): cộng tối thiểu +30% (Điều 98 BLLĐ 2019).';
+              } else if (hour >= 18) {
+                timeMultiplier = 1.1;
+                timeFactorText = 'Khung giờ buổi tối (18h–22h): điều chỉnh +10%.';
+              }
 
-/**
- * Tổng hợp khung thù lao tham chiếu Region × JobTier (ưu tiên tuyệt đối kết quả Backend API).
- */
-export function buildEvidenceWageBenchmark({
-  jobType,
-  jobTier = null,
-  startTime,
-  venueAddress,
-  venueLat = null,
-  venueLng = null,
-  apiBenchmark,
-}) {
-  const detectedRegion = detectRegionFromAddress(venueAddress, venueLat, venueLng);
-  const decree = STATUTORY_HOURLY_FLOORS[detectedRegion.regionCode]?.decree || STATUTORY_HOURLY_FLOORS.REGION_1.decree;
-  const trimmedRole = String(jobType || '').trim();
+              const hoursUntilStart = (d.getTime() - Date.now()) / (1000 * 60 * 60);
+              let leadMultiplier = 1;
+              let leadFactorText = null;
+              if (hoursUntilStart < 24) {
+                leadMultiplier = 1.2;
+                leadFactorText = 'Độ gấp tuyển dụng [Khẩn cấp < 24h]: cộng +20%.';
+              } else if (hoursUntilStart < 72) {
+                leadMultiplier = 1.1;
+                leadFactorText = 'Độ gấp tuyển dụng [Cận ngày 24h–72h]: cộng +10%.';
+              }
 
-  if (apiBenchmark && Number(apiBenchmark.suggestedWage) > 0) {
-    const sampleCount = Number(apiBenchmark.platformSampleCount || 0);
-    const catalogMatched = Boolean(apiBenchmark.catalogMatched);
-    return {
-      city: apiBenchmark.city || detectedRegion.city,
-      regionCode: apiBenchmark.regionCode || detectedRegion.regionCode,
-      regionName: apiBenchmark.regionName || detectedRegion.regionLabel,
-      jobTier: apiBenchmark.jobTier || classifyJobTier(trimmedRole, jobTier),
-      jobTierLabel: apiBenchmark.jobTierLabel || TIER_MAP[classifyJobTier(trimmedRole, jobTier)]?.label,
-      minWage: Number(apiBenchmark.minWage || detectedRegion.wage),
-      suggestedWage: Number(apiBenchmark.suggestedWage),
-      maxWage: Number(apiBenchmark.maxWage || Number(apiBenchmark.suggestedWage) + 15000),
-      legalFloorWage: Number(apiBenchmark.legalFloorWage || detectedRegion.wage),
-      legalRegionLabel: apiBenchmark.legalRegionLabel || detectedRegion.regionLabel,
-      legalReference: apiBenchmark.legalReference || decree,
-      nightHourRatio: Number(apiBenchmark.nightHourRatio || 0),
-      platformSampleCount: sampleCount,
-      platformAvgWage: apiBenchmark.platformAvgWage ? Number(apiBenchmark.platformAvgWage) : null,
-      catalogMatched,
-      sourceLabel: apiBenchmark.jobTierLabel
-        ? `Bảng A (${apiBenchmark.regionName || detectedRegion.regionLabel} · ${apiBenchmark.jobTierLabel})`
-        : 'Biểu Ma trận Region × JobTier',
-      evidenceFactors: Array.isArray(apiBenchmark.evidenceFactors) ? apiBenchmark.evidenceFactors : [],
-      explanation: apiBenchmark.explanation || '',
-    };
-  }
+              return { timeMultiplier, timeFactorText, leadMultiplier, leadFactorText };
+            }
 
-  // Fallback tạm khi offline hoặc đang chờ phản hồi API
-  const resolvedTierCode = classifyJobTier(trimmedRole, jobTier);
-  const tierMeta = TIER_MAP[resolvedTierCode] || TIER_MAP.TIER_1_GENERAL;
-  const { timeMultiplier, timeFactorText, leadMultiplier, leadFactorText } =
-    computeClientTimeAndLeadAdjustments(startTime);
+            /**
+             * Tổng hợp khung thù lao tham chiếu Region × JobTier (ưu tiên tuyệt đối kết quả Backend API).
+             */
+            export function buildEvidenceWageBenchmark({
+              jobType,
+              jobTier = null,
+              startTime,
+              venueAddress,
+              venueLat = null,
+              venueLng = null,
+              apiBenchmark,
+            }) {
+              const detectedRegion = detectRegionFromAddress(venueAddress, venueLat, venueLng);
+              const decree = STATUTORY_HOURLY_FLOORS[detectedRegion.regionCode]?.decree || STATUTORY_HOURLY_FLOORS.REGION_1.decree;
+              const trimmedRole = String(jobType || '').trim();
 
-  const combined = timeMultiplier * leadMultiplier;
-  const floorWage = detectedRegion.wage;
-  const suggestedWage = Math.max(floorWage, roundToThousand(floorWage * tierMeta.recMult * combined));
-  const minWage = Math.max(floorWage, roundToThousand(floorWage * tierMeta.minMult * combined));
-  const maxWage = Math.max(suggestedWage + 5000, roundToThousand(floorWage * tierMeta.maxMult * combined));
+              if (apiBenchmark && Number(apiBenchmark.suggestedWage) > 0) {
+                const sampleCount = Number(apiBenchmark.platformSampleCount || 0);
+                const catalogMatched = Boolean(apiBenchmark.catalogMatched);
+                return {
+                  city: apiBenchmark.city || detectedRegion.city,
+                  regionCode: apiBenchmark.regionCode || detectedRegion.regionCode,
+                  regionName: apiBenchmark.regionName || detectedRegion.regionLabel,
+                  jobTier: apiBenchmark.jobTier || classifyJobTier(trimmedRole, jobTier),
+                  jobTierLabel: apiBenchmark.jobTierLabel || TIER_MAP[classifyJobTier(trimmedRole, jobTier)]?.label,
+                  minWage: Number(apiBenchmark.minWage || detectedRegion.wage),
+                  suggestedWage: Number(apiBenchmark.suggestedWage),
+                  maxWage: Number(apiBenchmark.maxWage || Number(apiBenchmark.suggestedWage) + 15000),
+                  legalFloorWage: Number(apiBenchmark.legalFloorWage || detectedRegion.wage),
+                  legalRegionLabel: apiBenchmark.legalRegionLabel || detectedRegion.regionLabel,
+                  legalReference: apiBenchmark.legalReference || decree,
+                  nightHourRatio: Number(apiBenchmark.nightHourRatio || 0),
+                  platformSampleCount: sampleCount,
+                  platformAvgWage: apiBenchmark.platformAvgWage ? Number(apiBenchmark.platformAvgWage) : null,
+                  catalogMatched,
+                  sourceLabel: apiBenchmark.jobTierLabel
+                    ? `Bảng A (${apiBenchmark.regionName || detectedRegion.regionLabel} · ${apiBenchmark.jobTierLabel})`
+                    : 'Biểu Ma trận Region × JobTier',
+                  evidenceFactors: Array.isArray(apiBenchmark.evidenceFactors) ? apiBenchmark.evidenceFactors : [],
+                  explanation: apiBenchmark.explanation || '',
+                };
+              }
 
-  const evidenceFactors = [
-    `Sàn pháp lý ${detectedRegion.regionLabel}: ${floorWage.toLocaleString('vi-VN')} đ/giờ theo ${decree}.`,
-    `Nhóm công việc [${tierMeta.label}]: hệ số Bảng A ${tierMeta.minMult.toFixed(2)}x – ${tierMeta.maxMult.toFixed(2)}x.`,
-    timeFactorText,
-  ];
-  if (leadFactorText) evidenceFactors.push(leadFactorText);
+              const resolvedTierCode = classifyJobTier(trimmedRole, jobTier);
+              const tierMeta = TIER_MAP[resolvedTierCode] || TIER_MAP.TIER_1_GENERAL;
+              const { timeMultiplier, timeFactorText, leadMultiplier, leadFactorText } =
+                computeClientTimeAndLeadAdjustments(startTime);
 
-  return {
-    city: detectedRegion.city,
-    regionCode: detectedRegion.regionCode,
-    regionName: detectedRegion.regionLabel,
-    jobTier: resolvedTierCode,
-    jobTierLabel: tierMeta.label,
-    minWage,
-    suggestedWage,
-    maxWage,
-    legalFloorWage: floorWage,
-    legalRegionLabel: detectedRegion.regionLabel,
-    legalReference: decree,
-    nightHourRatio: 0,
-    platformSampleCount: 0,
-    platformAvgWage: null,
-    catalogMatched: true,
-    sourceLabel: `Bảng A (${detectedRegion.regionLabel} · ${tierMeta.label})`,
-    evidenceFactors,
-    explanation: '',
-  };
-}
+              const combined = timeMultiplier * leadMultiplier;
+              const floorWage = detectedRegion.wage;
+              const suggestedWage = Math.max(floorWage, roundToThousand(floorWage * tierMeta.recMult * combined));
+              const minWage = Math.max(floorWage, roundToThousand(floorWage * tierMeta.minMult * combined));
+              const maxWage = Math.max(suggestedWage + 5000, roundToThousand(floorWage * tierMeta.maxMult * combined));
 
-export const MIN_LEGAL_HOURLY_WAGE = 17800;
-export const MIN_LEGAL_HOURLY_WAGE_ERROR =
-  'Mức thù lao không được thấp hơn mức tối thiểu quy định theo Nghị định 293/2025/NĐ-CP';
+              const evidenceFactors = [
+                `Sàn pháp lý ${detectedRegion.regionLabel}: ${floorWage.toLocaleString('vi-VN')} đ/giờ theo ${decree}.`,
+                `Nhóm công việc [${tierMeta.label}]: hệ số Bảng A ${tierMeta.minMult.toFixed(2)}x – ${tierMeta.maxMult.toFixed(2)}x.`,
+                timeFactorText,
+              ];
+              if (leadFactorText) evidenceFactors.push(leadFactorText);
 
-export function validateShiftWageAgainstFloor({
-  hourlyWage,
-  benchmark = null,
-  city = null,
-  venueAddress = '',
-  venueLat = null,
-  venueLng = null,
-} = {}) {
-  const detected = detectRegionFromAddress(venueAddress, venueLat, venueLng);
-  const statutoryFloor =
-    (city && STATUTORY_HOURLY_FLOORS[city]) ||
-    STATUTORY_HOURLY_FLOORS[detected.regionCode] ||
-    STATUTORY_HOURLY_FLOORS.REGION_1;
+              return {
+                city: detectedRegion.city,
+                regionCode: detectedRegion.regionCode,
+                regionName: detectedRegion.regionLabel,
+                jobTier: resolvedTierCode,
+                jobTierLabel: tierMeta.label,
+                minWage,
+                suggestedWage,
+                maxWage,
+                legalFloorWage: floorWage,
+                legalRegionLabel: detectedRegion.regionLabel,
+                legalReference: decree,
+                nightHourRatio: 0,
+                platformSampleCount: 0,
+                platformAvgWage: null,
+                catalogMatched: true,
+                sourceLabel: `Bảng A (${detectedRegion.regionLabel} · ${tierMeta.label})`,
+                evidenceFactors,
+                explanation: '',
+              };
+            }
 
-  const targetFloorWage = Number(benchmark?.legalFloorWage || statutoryFloor.wage);
-  const regionLabel = benchmark?.legalRegionLabel || detected.regionLabel || statutoryFloor.regionLabel;
-  const numWage = Math.round(Number(hourlyWage || 0));
-  const minFloor = Number(benchmark?.minWage || benchmark?.suggestedWage || targetFloorWage);
+            export const MIN_LEGAL_HOURLY_WAGE = 17800;
+            export const MIN_LEGAL_HOURLY_WAGE_ERROR =
+              'Mức thù lao không được thấp hơn mức tối thiểu quy định theo Nghị định 293/2025/NĐ-CP';
 
-  if (!Number.isFinite(numWage) || numWage < targetFloorWage) {
-    return {
-      isValid: false,
-      error: `Mức thù lao không được thấp hơn mức tối thiểu quy định của ${regionLabel}: ${targetFloorWage.toLocaleString('vi-VN')} VNĐ/giờ (theo ${statutoryFloor.decree})`,
-      warning: null,
-      floorWage: targetFloorWage,
-      recommendedMinWage: minFloor,
-    };
-  }
+            export function validateShiftWageAgainstFloor({
+              hourlyWage,
+              benchmark = null,
+              resolvedRegion = null,
+              city = null,
+              venueAddress = '',
+              venueLat = null,
+              venueLng = null,
+            } = {}) {
+              const detected = detectRegionFromAddress(venueAddress, venueLat, venueLng);
+              const decree = STATUTORY_HOURLY_FLOORS.REGION_1.decree;
 
-  if (numWage < minFloor) {
-    return {
-      isValid: true,
-      error: null,
-      warning: `Gợi ý: Mức thù lao thấp hơn mức tham chiếu (${minFloor.toLocaleString('vi-VN')} VNĐ/giờ), có thể ảnh hưởng tốc độ nhận ca.`,
-      floorWage: targetFloorWage,
-      recommendedMinWage: minFloor,
-      isBelowAdmin: true,
-    };
-  }
+              let targetFloorWage;
+              let regionLabel;
 
-  return {
-    isValid: true,
-    error: null,
-    warning: null,
-    floorWage: targetFloorWage,
-    recommendedMinWage: minFloor,
-  };
-}
+              if (benchmark?.legalFloorWage) {
+                targetFloorWage = Number(benchmark.legalFloorWage);
+                regionLabel = benchmark.legalRegionLabel || detected.regionLabel;
+              } else if (resolvedRegion?.legalFloorHourly || resolvedRegion?.wage) {
+                targetFloorWage = Number(resolvedRegion.legalFloorHourly || resolvedRegion.wage);
+                regionLabel = resolvedRegion.regionLabel || resolvedRegion.regionName || detected.regionLabel;
+              } else if (detected.resolved) {
+                // Khi API resolve-region chưa phản hồi kịp (hoặc đang offline), dùng mức sàn thấp nhất có thể
+                // trong tỉnh đó để không chặn nhầm xã/đặc khu ngoại thành (VD: Cần Giờ Vùng II, Năm Căn Vùng III);
+                // Backend EoEventService vẫn đối chiếu chính xác đến cấp Phường/Xã/Đặc khu khi lưu.
+                targetFloorWage = detected.minPossibleWage ?? MIN_LEGAL_HOURLY_WAGE;
+                regionLabel =
+                  targetFloorWage === detected.wage
+                    ? detected.regionLabel
+                    : `${detected.regionLabel} (mức sàn tối thiểu địa bàn)`;
+              } else if (city && STATUTORY_HOURLY_FLOORS[city]) {
+                targetFloorWage = STATUTORY_HOURLY_FLOORS[city].wage;
+                regionLabel = STATUTORY_HOURLY_FLOORS[city].regionLabel;
+              } else {
+                // Khi chưa có thông tin địa chỉ cụ thể, giữ sàn an toàn 17.800 VNĐ/giờ ở client
+                // để không chặn nhầm sự kiện ở Vùng II/III/IV; Backend sẽ kiểm soát chính xác theo địa bàn sự kiện.
+                targetFloorWage = MIN_LEGAL_HOURLY_WAGE;
+                regionLabel = 'theo Nghị định 293/2025/NĐ-CP';
+              }
 
-export function normalizeShiftJobType(jobType) {
-  return String(jobType || '')
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLowerCase();
-}
+              const numWage = Math.round(Number(hourlyWage || 0));
+              const minFloor = Number(benchmark?.minWage || benchmark?.suggestedWage || targetFloorWage);
 
-function toMinuteEpoch(dateInput) {
-  if (!dateInput) return null;
-  const ms = new Date(dateInput).getTime();
-  if (!Number.isFinite(ms)) return null;
-  return Math.floor(ms / 60000);
-}
+              if (!Number.isFinite(numWage) || numWage < targetFloorWage) {
+                return {
+                  isValid: false,
+                  error: `Mức thù lao không được thấp hơn mức tối thiểu quy định của ${regionLabel}: ${targetFloorWage.toLocaleString('vi-VN')} VNĐ/giờ (theo ${decree})`,
+                  warning: null,
+                  floorWage: targetFloorWage,
+                  recommendedMinWage: minFloor,
+                };
+              }
 
-export function validateDuplicateShift(
-  candidate,
-  existingShifts = [],
-  { excludeShiftId = null, excludeIndex = null } = {}
-) {
-  if (!candidate || !Array.isArray(existingShifts) || existingShifts.length === 0) {
-    return null;
-  }
-  const candidateRole = normalizeShiftJobType(candidate.jobType);
-  const candidateStart = toMinuteEpoch(candidate.startTime);
-  const candidateEnd = toMinuteEpoch(candidate.endTime);
-  if (!candidateRole || candidateStart === null || candidateEnd === null) {
-    return null;
-  }
+              if (numWage < minFloor) {
+                return {
+                  isValid: true,
+                  error: null,
+                  warning: `Gợi ý: Mức thù lao thấp hơn mức tham chiếu (${minFloor.toLocaleString('vi-VN')} VNĐ/giờ), có thể ảnh hưởng tốc độ nhận ca.`,
+                  floorWage: targetFloorWage,
+                  recommendedMinWage: minFloor,
+                  isBelowAdmin: true,
+                };
+              }
 
-  const duplicate = existingShifts.find((sh, idx) => {
-    if (!sh) return false;
-    if (String(sh.status || '').toUpperCase() === 'CANCELLED') return false;
-    if (excludeIndex !== null && excludeIndex !== undefined && idx === excludeIndex) return false;
-    if (excludeShiftId && sh.shiftId && String(sh.shiftId) === String(excludeShiftId)) return false;
+              return {
+                isValid: true,
+                error: null,
+                warning: null,
+                floorWage: targetFloorWage,
+                recommendedMinWage: minFloor,
+              };
+            }
 
-    const existingRole = normalizeShiftJobType(sh.jobType);
-    const existingStart = toMinuteEpoch(sh.startTime);
-    const existingEnd = toMinuteEpoch(sh.endTime);
-    return (
-      existingRole === candidateRole &&
-      existingStart === candidateStart &&
-      existingEnd === candidateEnd
-    );
-  });
+            export function normalizeShiftJobType(jobType) {
+              return String(jobType || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .toLowerCase();
+            }
 
-  if (!duplicate) return null;
-  const trimmedRole = String(candidate.jobType || '').trim();
-  return `Đã tồn tại ca "${trimmedRole}" trong cùng khung giờ này. Vui lòng chọn giờ khác hoặc tăng số nhân sự cần tuyển ở ca đã có.`;
-}
+            function toMinuteEpoch(dateInput) {
+              if (!dateInput) return null;
+              const ms = new Date(dateInput).getTime();
+              if (!Number.isFinite(ms)) return null;
+              return Math.floor(ms / 60000);
+            }
+
+            export function validateDuplicateShift(
+              candidate,
+              existingShifts = [],
+              { excludeShiftId = null, excludeIndex = null } = {}
+            ) {
+              if (!candidate || !Array.isArray(existingShifts) || existingShifts.length === 0) {
+                return null;
+              }
+              const candidateRole = normalizeShiftJobType(candidate.jobType);
+              const candidateStart = toMinuteEpoch(candidate.startTime);
+              const candidateEnd = toMinuteEpoch(candidate.endTime);
+              if (!candidateRole || candidateStart === null || candidateEnd === null) {
+                return null;
+              }
+
+              const duplicate = existingShifts.find((sh, idx) => {
+                if (!sh) return false;
+                if (String(sh.status || '').toUpperCase() === 'CANCELLED') return false;
+                if (excludeIndex !== null && excludeIndex !== undefined && idx === excludeIndex) return false;
+                if (excludeShiftId && sh.shiftId && String(sh.shiftId) === String(excludeShiftId)) return false;
+
+                const existingRole = normalizeShiftJobType(sh.jobType);
+                const existingStart = toMinuteEpoch(sh.startTime);
+                const existingEnd = toMinuteEpoch(sh.endTime);
+                return (
+                  existingRole === candidateRole &&
+                  existingStart === candidateStart &&
+                  existingEnd === candidateEnd
+                );
+              });
+
+              if (!duplicate) return null;
+              const trimmedRole = String(candidate.jobType || '').trim();
+              return `Đã tồn tại ca "${trimmedRole}" trong cùng khung giờ này. Vui lòng chọn giờ khác hoặc tăng số nhân sự cần tuyển ở ca đã có.`;
+            }

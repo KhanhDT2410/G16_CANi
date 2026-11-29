@@ -209,8 +209,8 @@ export default function LandingPage() {
             {/* Floating Badge 2: Radar AI Speed (Top Right) */}
             <div className="hero-float-badge badge-top-right">
               <div>
-                <div className="badge-title">Điều phối tự động</div>
-                <div className="badge-value">&le; 15 phút khớp ca</div>
+                <div className="badge-title">Điều phối thông minh</div>
+                <div className="badge-value">Tối ưu kỹ năng &amp; vị trí</div>
               </div>
             </div>
 
@@ -221,7 +221,7 @@ export default function LandingPage() {
                 <div className="profile-role">100% nhân sự định danh eKYC CCCD &amp; Thẩm định AI Gemini</div>
               </div>
               <div className="profile-rating">
-                <span>★ 4.9 / 5.0</span>
+                <span>100 Trust Score</span>
               </div>
             </div>
           </div>
@@ -235,8 +235,8 @@ export default function LandingPage() {
         <div className="metrics-card-container">
           <div className="metric-stat-item">
             <div className="metric-stat-info">
-              <span className="metric-stat-number">&le; 15p</span>
-              <span className="metric-stat-label">Tốc độ khớp ca mục tiêu</span>
+              <span className="metric-stat-number">7 Bậc</span>
+              <span className="metric-stat-label">Khung kỹ năng chuẩn hóa BR-64</span>
             </div>
           </div>
 
@@ -295,7 +295,7 @@ export default function LandingPage() {
             <ul className="product-specs-list">
               <li>
                 <div>
-                  <strong>Ghép ca thông minh 15km:</strong> Quét các ca làm việc gần vị trí nhất theo thời gian thực, chủ động ứng tuyển chỉ trong 15 phút.
+                  <strong>Ghép ca thông minh 15km:</strong> Quét các ca làm việc gần vị trí nhất theo thời gian thực, chủ động ứng tuyển ngay khi có ca mới.
                 </div>
               </li>
               <li>
@@ -355,7 +355,7 @@ export default function LandingPage() {
               </li>
               <li>
                 <div>
-                  <strong>Hệ thống ghép ca tự động:</strong> Ghép nối tức thì với nguồn nhân lực đã xác thực danh tính trong 15 phút, loại bỏ nỗi lo thiếu người giờ chót.
+                  <strong>Hệ thống ghép ca tự động:</strong> Ghép nối tự động với nguồn nhân lực đã xác thực danh tính, loại bỏ nỗi lo thiếu người giờ chót.
                 </div>
               </li>
               <li>
@@ -451,7 +451,7 @@ export default function LandingPage() {
             <div className="step-number-tag">02</div>
             <h3 className="step-title">Ghép ca thông minh & Khớp ứng viên</h3>
             <p className="step-desc">
-              Hệ thống tự động kích hoạt thuật toán ghép nối, gửi thông báo đẩy đến Nhân sự đạt chuẩn trong khu vực và chốt danh sách trong 15 phút.
+              Hệ thống tự động kích hoạt thuật toán ghép nối, gửi thông báo đẩy đến Nhân sự đạt chuẩn trong khu vực và tự động chốt danh sách ca.
             </p>
           </div>
 

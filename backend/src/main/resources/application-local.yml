@@ -53,5 +53,5 @@ cani:
   auth:
     supabase:
       url: ${SUPABASE_URL:https://hgnilsojrauajmyslhug.supabase.co}
-      anon-key: ${SUPABASE_ANON_KEY:}
-      service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+      anon-key: ${SUPABASE_ANON_KEY:eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhnbmlsc29qcmF1YWpteXNsaHVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4MDU3MDcsImV4cCI6MjEwNzM4MTcwN30.25kiZ2qaQXl6oM3eJOHDCMYKR544OCsHNOwaVvhaGyw}
+      service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhnbmlsc29qcmF1YWpteXNsaHVnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5MTgwNTcwNywiZXhwIjoyMTA3MzgxNzA3fQ.oMCaRewmNAAB9_TlNn4PXxmCKyBonjQabeCAJkyKUEY}

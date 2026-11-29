@@ -36,6 +36,11 @@ export default function EOModals({
           (Array.isArray(e.shifts) && e.shifts.some((s) => s.shiftId === shifts.editingShift.shiftId))
       ) || null
     : null;
+  const paymentShift = payments?.selectedAssignment?.shiftId
+    ? eventList
+        .flatMap((e) => e.shifts || [])
+        .find((s) => s.shiftId === payments.selectedAssignment.shiftId) || null
+    : null;
 
   const {
     promptTarget,
@@ -77,6 +82,7 @@ export default function EOModals({
             isOpen={payments.showPaymentModal}
             onClose={() => (payments.closePaymentModal ? payments.closePaymentModal() : payments.setShowPaymentModal(false))}
             selectedAssignment={payments.selectedAssignment}
+            shift={paymentShift}
             paymentForm={payments.paymentForm}
             setPaymentForm={payments.setPaymentForm}
             onSubmit={payments.handleDeclarePayment}

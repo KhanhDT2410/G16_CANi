@@ -13,6 +13,8 @@ import EmergencyTriggerButton from './EmergencyTriggerButton';
 import { resolveAssetUrl } from '../utils/resolveAssetUrl';
 import WorkerDetailDrawer from './shift-workspace/WorkerDetailDrawer';
 import QuickEvidenceReviewModal from './shift-workspace/QuickEvidenceReviewModal';
+import ShiftEndSummaryModal from './ShiftEndSummaryModal';
+import { isShiftReadyForEndSummary } from '../utils/wageCalculationHelpers';
 import {
   canEoConfirmWorker,
   formatTimeShort,
@@ -42,6 +44,7 @@ export default function ShiftWorkspacePage({
   onReloadEvents,
   onOpenPaymentDeclaration,
   onOpenPaymentQueue,
+  onOpenVoucher,
   skillTaxonomy = [],
   targetAssignmentId = null,
 }) {
@@ -63,6 +66,7 @@ export default function ShiftWorkspacePage({
   const [drawerWorkerId, setDrawerWorkerId] = useState(null);
   const [evidenceQueueState, setEvidenceQueueState] = useState({ isOpen: false, initialIndex: 0 });
   const [highlightedAssignmentId, setHighlightedAssignmentId] = useState(null);
+  const [showEndSummaryModal, setShowEndSummaryModal] = useState(false);
 
   // QR Attendance Modal
   const [showQrModal, setShowQrModal] = useState(false);
@@ -93,6 +97,7 @@ export default function ShiftWorkspacePage({
     if (shift?.shiftId) {
       setSelectedIds([]);
       setDrawerWorkerId(null);
+      setShowEndSummaryModal(false);
       setCurrentPage(1);
       loadAttendance({ silent: false });
     }
@@ -296,6 +301,11 @@ export default function ShiftWorkspacePage({
   const paidCount = attendanceList.filter((a) => a.paymentStatus === 'CONFIRMED_FULL').length;
   const pendingPayCount = attendanceList.filter((a) => a.paymentStatus === 'DECLARED_PENDING_WORKER').length;
   const allShifts = (event.shifts || []).filter((s) => s.status !== 'CANCELLED');
+  const endSummaryBanner = isShiftReadyForEndSummary({
+    shift,
+    dynamicStatusCode: dynStatus.code,
+    attendanceList,
+  });
 
   const handleVerify = async (assignmentId, verifyPayload = null) => {
     setVerifyingId(assignmentId);
@@ -615,6 +625,17 @@ export default function ShiftWorkspacePage({
             <EmergencyTriggerButton shift={shift} event={event} />
           )}
 
+          {attendanceList.length > 0 && (
+            <button
+              type="button"
+              className="eo-btn-secondary"
+              style={{ padding: '0.48rem 0.9rem', fontSize: '0.82rem', color: '#0f766e', borderColor: '#99f6e4', background: '#f0fdfa', fontWeight: 700 }}
+              onClick={() => setShowEndSummaryModal(true)}
+            >
+              Tổng kết ca làm
+            </button>
+          )}
+
           {onOpenInvite && (
             <button
               type="button"
@@ -708,6 +729,41 @@ export default function ShiftWorkspacePage({
           </div>
         )}
       </div>
+
+      {endSummaryBanner.showEndBanner && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+            padding: '0.85rem 1.25rem',
+            borderRadius: '12px',
+            background: 'linear-gradient(90deg, #ecfdf5 0%, #eff6ff 100%)',
+            border: '1px solid #a7f3d0',
+          }}
+        >
+          <div>
+            <strong style={{ color: '#065f46', fontSize: '0.9rem' }}>
+              {endSummaryBanner.isShiftCompleted
+                ? 'Ca làm việc đã kết thúc — sẵn sàng tổng kết & quyết toán thù lao'
+                : 'Tất cả nhân sự vào ca đã hoàn thành điểm danh kết ca'}
+            </strong>
+            <div style={{ fontSize: '0.78rem', color: '#047857', marginTop: '0.15rem' }}>
+              Kiểm tra tổng giờ thực tế, thù lao theo giờ, đánh giá nhân sự và xuất phiếu chi tổng hợp.
+            </div>
+          </div>
+          <button
+            type="button"
+            className="eo-btn-primary"
+            style={{ padding: '0.45rem 0.95rem', fontSize: '0.82rem', background: '#059669', border: 'none' }}
+            onClick={() => setShowEndSummaryModal(true)}
+          >
+            Xem màn tổng kết kết thúc ca
+          </button>
+        </div>
+      )}
 
       {/* 3. BẢNG QUẢN LÝ NHÂN SỰ GỌN (TỐI ƯU CHO 40+ WORKER) */}
       <section className="eo-events-section-card">
@@ -1397,6 +1453,34 @@ export default function ShiftWorkspacePage({
             onReloadEvents ? Promise.resolve(onReloadEvents({ silent: true })) : Promise.resolve(),
           ]);
         }}
+      />
+
+      <ShiftEndSummaryModal
+        isOpen={showEndSummaryModal}
+        onClose={() => setShowEndSummaryModal(false)}
+        shift={shift}
+        event={event}
+        attendanceList={attendanceList}
+        onOpenVoucher={
+          onOpenVoucher
+            ? () => {
+                setShowEndSummaryModal(false);
+                onOpenVoucher();
+              }
+            : undefined
+        }
+        onOpenWorkerDetail={(item) => {
+          setShowEndSummaryModal(false);
+          setDrawerWorkerId(item.assignmentId);
+        }}
+        onOpenPaymentQueue={
+          onOpenPaymentQueue
+            ? (items) => {
+                setShowEndSummaryModal(false);
+                onOpenPaymentQueue(items);
+              }
+            : undefined
+        }
       />
     </div>
   );

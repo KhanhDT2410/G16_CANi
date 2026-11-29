@@ -39,7 +39,10 @@ public class ShiftAssignmentResponseDto {
     private Boolean spRatingAwarded;
     private String inviteOverrideReason;
     private BigDecimal hourlyWage;
+    private BigDecimal allowance;
     private BigDecimal emergencyBonus;
+    private BigDecimal plannedTotalPay;
+    private BigDecimal actualTotalPay;
     private BigDecimal totalPay;
     private AssignmentStatus status;
     private AssignmentSource source;

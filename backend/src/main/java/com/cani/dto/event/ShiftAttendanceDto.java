@@ -54,6 +54,10 @@ public class ShiftAttendanceDto {
     private String paymentProofUrl;
     private String externalRef;
     private Instant declaredAt;
+    private BigDecimal hourlyWage;
+    private BigDecimal allowance;
+    private BigDecimal emergencyBonus;
+    private BigDecimal plannedWage;
     private BigDecimal agreedWage;
     private BigDecimal declaredAmount;
     private String paymentMethod;

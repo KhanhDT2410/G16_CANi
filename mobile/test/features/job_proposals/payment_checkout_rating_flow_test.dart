@@ -288,9 +288,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fakeRepo.submitReviewCalled, isTrue);
+    expect(find.text('Hoàn thành ca làm việc!'), findsOneWidget);
+    expect(find.text('Đánh giá Ban tổ chức · Bước 6/6'), findsNothing);
+
+    await tester.tap(find.text('Về danh sách ca làm'));
+    await tester.pumpAndSettle();
+
     expect(container.read(homeTabIndexProvider), 1);
     expect(find.text('Trang danh sách ca'), findsOneWidget);
-    expect(find.text('Đánh giá Ban tổ chức · Bước 6/6'), findsNothing);
+    expect(find.text('Hoàn thành ca làm việc!'), findsNothing);
     expect(find.text('Mở đánh giá'), findsNothing);
   });
 }

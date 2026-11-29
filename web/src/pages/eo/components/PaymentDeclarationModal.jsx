@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { eoService } from '../../../services/eoService';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
 import { roundVndAmount } from '../utils/eventHelpers';
+import { computeActualHoursBreakdown } from '../utils/wageCalculationHelpers';
+import PaymentHoursBreakdownBox from './PaymentHoursBreakdownBox';
 
 /**
  * PaymentDeclarationModal
@@ -16,6 +18,7 @@ const PaymentDeclarationModal = ({
   paymentForm,
   setPaymentForm,
   selectedAssignment,
+  shift = null,
   queueInfo = null,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -44,6 +47,7 @@ const PaymentDeclarationModal = ({
     paymentForm.declaredAmount || selectedAssignment.agreedWage || selectedAssignment.agreedAmount || 0
   );
   const hasBankInfo = Boolean(bankCode && accountNumber);
+  const hoursBreakdown = computeActualHoursBreakdown({ assignment: selectedAssignment, shift });
 
   const dynamicVietQrUrl = buildWorkerVietQrUrl(selectedAssignment, amount);
 
@@ -129,6 +133,12 @@ const PaymentDeclarationModal = ({
               value={`${selectedAssignment.workerName} (${selectedAssignment.jobType || 'Nhân sự'})`}
             />
           </div>
+
+          <PaymentHoursBreakdownBox
+            breakdown={hoursBreakdown}
+            currentAmount={paymentForm.declaredAmount}
+            onApplyAmount={(val) => setPaymentForm((prev) => ({ ...prev, declaredAmount: val }))}
+          />
 
           <div className="eo-form-group">
             <label>Số Tiền Đã Trả (VNĐ) *</label>

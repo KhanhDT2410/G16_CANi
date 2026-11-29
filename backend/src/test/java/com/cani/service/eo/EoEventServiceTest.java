@@ -2756,4 +2756,54 @@ class EoEventServiceTest {
         assertEquals(5, saved.getRating());
     }
 
+    @Test
+    @DisplayName("UC-85 - getShiftAttendanceList() - Trả đủ hourlyWage, allowance, emergencyBonus, plannedWage và ưu tiên agreedWage từ Payment")
+    void getShiftAttendanceList_Uc85_ReturnsWageBreakdownAndPrefersPaymentAgreedAmount() {
+        UUID shiftId = UUID.randomUUID();
+        UUID assignmentId = UUID.randomUUID();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Instant start = Instant.now().minus(4, ChronoUnit.HOURS);
+        Instant end = Instant.now();
+        Shift mockShift = Shift.builder()
+                .shiftId(shiftId)
+                .event(mockEvent)
+                .jobType("Lễ tân")
+                .startTime(start)
+                .endTime(end)
+                .hourlyWage(BigDecimal.valueOf(50000))
+                .allowance(BigDecimal.valueOf(15000))
+                .build();
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(assignmentId)
+                .shift(mockShift)
+                .status(AssignmentStatus.COMPLETED)
+                .emergencyBonus(BigDecimal.valueOf(25000))
+                .build();
+        Payment payEntity = Payment.builder()
+                .assignmentId(assignmentId)
+                .status(PaymentStatus.NOT_DECLARED)
+                .agreedAmount(BigDecimal.valueOf(140000))
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(mockShift));
+        when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(sa));
+        when(attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)).thenReturn(Optional.empty());
+        when(paymentRepository.findByAssignmentId(assignmentId)).thenReturn(Optional.of(payEntity));
+        when(reviewRepository.findByAssignmentIdAndReviewerId(eq(assignmentId), any())).thenReturn(Optional.empty());
+
+        List<ShiftAttendanceDto> list = eoEventService.getShiftAttendanceList(userId, shiftId);
+
+        assertNotNull(list);
+        assertEquals(1, list.size());
+        ShiftAttendanceDto dto = list.get(0);
+        assertEquals(0, BigDecimal.valueOf(50000).compareTo(dto.getHourlyWage()));
+        assertEquals(0, BigDecimal.valueOf(15000).compareTo(dto.getAllowance()));
+        assertEquals(0, BigDecimal.valueOf(25000).compareTo(dto.getEmergencyBonus()));
+        // plannedWage = 4h * 50,000 + 15,000 + 25,000 = 240,000
+        assertEquals(0, BigDecimal.valueOf(240000).compareTo(dto.getPlannedWage()));
+        // agreedWage ưu tiên lấy từ Payment.agreedAmount = 140,000
+        assertEquals(0, BigDecimal.valueOf(140000).compareTo(dto.getAgreedWage()));
+    }
+
 }

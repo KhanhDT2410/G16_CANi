@@ -16,6 +16,7 @@ import '../widgets/shift_workflow_stepper.dart';
 import 'attendance_qr_scanner_screen.dart';
 import 'my_disputes_screen.dart';
 import 'rate_eo_screen.dart';
+import 'shift_completion_summary_screen.dart';
 import 'shift_payment_screen.dart';
 import '../widgets/eo_public_profile_sheet.dart';
 import '../../ekyc/screens/card_scanner_screen.dart';
@@ -570,14 +571,22 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
     }
   }
 
+  Future<void> _openCompletionSummaryScreen() async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShiftCompletionSummaryScreen(
+          assignment: _assignment,
+          checkoutHoursWorked: _assignment.hoursWorked,
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleBottomAction() async {
     if (_isCompleted) {
       if (_assignment.hasWorkerReviewed == true) {
-        CaniSnackBar.show(
-          context,
-          message: 'Bạn đã hoàn thành ca và gửi đánh giá Ban tổ chức.',
-          tone: CaniNoticeTone.info,
-        );
+        await _openCompletionSummaryScreen();
         return;
       }
       await _openRatingScreen();
@@ -1357,11 +1366,14 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
       isActionDisabled = true;
     } else if (isCompleted) {
       if (isReviewed) {
-        return const SizedBox.shrink();
+        solidColor = cani.success;
+        iconData = Icons.emoji_events_rounded;
+        label = 'XEM TỔNG KẾT HOÀN THÀNH CA';
+      } else {
+        useBrandGradient = true;
+        iconData = Icons.star_rate_rounded;
+        label = 'ĐÁNH GIÁ BAN TỔ CHỨC';
       }
-      useBrandGradient = true;
-      iconData = Icons.star_rate_rounded;
-      label = 'ĐÁNH GIÁ BAN TỔ CHỨC';
     } else if (!isCheckedIn) {
       if (_isBeforeCheckinWindow) {
         final gate = _earliestCheckinTime;

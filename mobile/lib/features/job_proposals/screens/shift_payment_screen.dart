@@ -368,7 +368,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                           ),
                           const SizedBox(height: 12),
 
-                          // Số tiền thỏa thuận vs BTC khai báo
+                          // Bảng tính thù lao minh bạch (UC-85) & đối soát BTC khai báo
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
@@ -376,33 +376,77 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: cani.border),
                             ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            child: Builder(
+                              builder: (context) {
+                                final effectiveHours = a.resolveEffectiveHours();
+                                String fmtHours(double h) =>
+                                    ((h * 10 - (h * 10).round()).abs() < 0.001)
+                                        ? h.toStringAsFixed(1)
+                                        : h.toStringAsFixed(2);
+                                final hoursLabel = a.checkoutTime != null && effectiveHours != null
+                                    ? '${fmtHours(effectiveHours)} giờ (đã kết ca)'
+                                    : (a.checkinTime != null && effectiveHours != null
+                                        ? '${fmtHours(effectiveHours)} giờ (tạm tính từ lúc vào ca)'
+                                        : 'theo kế hoạch ${fmtHours(a.plannedHours)} giờ');
+                                final extraPay = a.allowance + a.emergencyBonus;
+                                final actualCalculatedPay = a.resolveActualPay();
+
+                                return Column(
                                   children: [
-                                    Text('Thù lao thỏa thuận', style: TextStyle(fontSize: 12.5, color: cani.textMuted)),
-                                    Text(
-                                      formatVndCurrency(a.totalPay),
-                                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: cani.textMain),
+                                    _PaymentSummaryRow(
+                                      cani: cani,
+                                      label: 'Đơn giá / giờ',
+                                      value: '${formatVndCurrency(a.hourlyWage)}/giờ',
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text('Ban tổ chức khai báo thanh toán', style: TextStyle(fontSize: 12.5, color: cani.textMuted)),
-                                    Text(
-                                      a.declaredAmount > 0 ? formatVndCurrency(a.declaredAmount) : 'Chưa khai báo',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w900,
-                                        color: a.declaredAmount > 0 ? cani.success : cani.textMuted,
+                                    const SizedBox(height: 6),
+                                    _PaymentSummaryRow(
+                                      cani: cani,
+                                      label: 'Thời gian làm thực tế',
+                                      value: hoursLabel,
+                                    ),
+                                    if (extraPay > 0) ...[
+                                      const SizedBox(height: 6),
+                                      _PaymentSummaryRow(
+                                        cani: cani,
+                                        label: 'Phụ cấp / Thưởng khẩn cấp',
+                                        value: '+${formatVndCurrency(extraPay)}',
+                                        valueColor: cani.brand,
                                       ),
+                                    ],
+                                    const SizedBox(height: 6),
+                                    _PaymentSummaryRow(
+                                      cani: cani,
+                                      label: 'Thù lao thỏa thuận',
+                                      value: formatVndCurrency(a.plannedTotalPay ?? a.totalPay),
                                     ),
-                                  ],
-                                ),
+                                    Divider(height: 14, color: cani.border),
+                                    _PaymentSummaryRow(
+                                      cani: cani,
+                                      label: 'Thù lao thực tính theo giờ',
+                                      value: formatVndCurrency(actualCalculatedPay),
+                                      isBold: true,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            'Ban tổ chức khai báo thanh toán',
+                                            style: TextStyle(fontSize: 12.5, color: cani.textMuted),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          a.declaredAmount > 0 ? formatVndCurrency(a.declaredAmount) : 'Chưa khai báo',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w900,
+                                            color: a.declaredAmount > 0 ? cani.success : cani.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                 if (a.paymentMethod != null && a.paymentMethod!.isNotEmpty) ...[
                                   const SizedBox(height: 6),
                                   Row(
@@ -463,7 +507,9 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                     ],
                                   ),
                                 ],
-                              ],
+                                  ],
+                                );
+                              },
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -1100,6 +1146,48 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PaymentSummaryRow extends StatelessWidget {
+  final CaniTokens cani;
+  final String label;
+  final String value;
+  final Color? valueColor;
+  final bool isBold;
+
+  const _PaymentSummaryRow({
+    required this.cani,
+    required this.label,
+    required this.value,
+    this.valueColor,
+    this.isBold = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 12.5, color: cani.textMuted),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          value,
+          textAlign: TextAlign.right,
+          style: TextStyle(
+            fontSize: isBold ? 13.5 : 12.5,
+            fontWeight: isBold ? FontWeight.w800 : FontWeight.w700,
+            color: valueColor ?? cani.textMain,
+          ),
+        ),
+      ],
     );
   }
 }

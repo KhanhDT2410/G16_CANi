@@ -1,12 +1,12 @@
 /* ==========================================================================
-   EventCreatePage.css - Trang Tạo Sự Kiện & Thiết Lập Ca Làm Việc (Full Page Workspace)
+   EventCreatePage.css - Trang Tạo Sự Kiện & Thiết Lập Ca Làm Việc (CANi Design System)
    ========================================================================== */
 
 .ecw-page-container {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  padding-bottom: 2.5rem;
+  padding-bottom: 3rem;
   animation: ecwFadeIn 0.24s ease-out;
 }
 
@@ -27,10 +27,10 @@
   border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 2px 10px rgba(11, 27, 61, 0.04);
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.15rem;
 }
 
 .ecw-header-top {
@@ -41,18 +41,25 @@
   gap: 0.85rem;
 }
 
+.ecw-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
 .ecw-back-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  background: #ffffff;
-  color: #374151;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  padding: 6px 14px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.84rem;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
   cursor: pointer;
@@ -60,9 +67,9 @@
 }
 
 .ecw-back-btn:hover {
-  background: #f8fafc;
-  color: #0f172a;
-  border-color: #94a3b8;
+  background: #eff6ff;
+  color: #2857b8;
+  border-color: #bfdbfe;
 }
 
 .ecw-header-titles {
@@ -72,48 +79,57 @@
 }
 
 .ecw-eyebrow {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #2563eb;
+  color: #5b86e5;
 }
 
 .ecw-header-titles h1 {
   margin: 0;
   font-family: var(--font-display, 'Be Vietnam Pro', sans-serif);
-  font-size: 1.35rem;
+  font-size: 1.38rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #0b1b3d;
+  letter-spacing: -0.015em;
 }
 
 .ecw-draft-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.45rem;
   font-size: 0.78rem;
-  font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 4px;
+  font-weight: 600;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
   background: #ecfdf5;
-  color: #059669;
+  color: #065f46;
   border: 1px solid #a7f3d0;
   line-height: 1.25;
   white-space: nowrap;
+}
+
+.ecw-draft-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
 }
 
 /* 3-Step Stepper */
 .ecw-stepper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .ecw-step-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.7rem 0.95rem;
+  gap: 0.8rem;
+  padding: 0.75rem 1rem;
   border-radius: 12px;
   border: 1.5px solid #e2e8f0;
   background: #f8fafc;
@@ -126,27 +142,27 @@
   cursor: pointer;
 }
 
-.ecw-step-item.is-clickable:hover {
+.ecw-step-item.is-clickable:hover:not(.is-active) {
   border-color: #93c5fd;
   background: #f0f9ff;
 }
 
 .ecw-step-item.is-active {
-  border-color: #2563eb;
-  background: #eff6ff;
-  color: #1e3a8a;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+  border-color: #5b86e5;
+  background: linear-gradient(135deg, rgba(91, 134, 229, 0.08) 0%, rgba(54, 209, 220, 0.08) 100%);
+  color: #0b1b3d;
+  box-shadow: 0 4px 12px rgba(91, 134, 229, 0.12);
 }
 
 .ecw-step-item.is-passed {
-  border-color: #86efac;
-  background: #f0fdf4;
-  color: #166534;
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
 }
 
 .ecw-step-num {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -159,8 +175,9 @@
 }
 
 .ecw-step-item.is-active .ecw-step-num {
-  background: #2563eb;
+  background: linear-gradient(135deg, #5b86e5 0%, #36d1dc 100%);
   color: #ffffff;
+  box-shadow: 0 3px 10px rgba(91, 134, 229, 0.3);
 }
 
 .ecw-step-item.is-passed .ecw-step-num {
@@ -176,7 +193,7 @@
 }
 
 .ecw-step-title {
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -200,8 +217,733 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  padding: 1.6rem 1.75rem;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  padding: 1.75rem;
+  box-shadow: 0 4px 16px rgba(11, 27, 61, 0.04);
+}
+
+/* Step Intro & Section Blocks */
+.ecw-step-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-bottom: 1.35rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ecw-step-intro h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0b1b3d;
+  letter-spacing: -0.01em;
+}
+
+.ecw-step-intro p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.ecw-section-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.ecw-section-block {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.25rem 1.35rem;
+}
+
+.ecw-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ecw-section-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0b1b3d;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.ecw-section-accent {
+  width: 4px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5b86e5 0%, #36d1dc 100%);
+  flex-shrink: 0;
+}
+
+.ecw-section-accent.is-cyan {
+  background: #36d1dc;
+}
+
+.ecw-section-hint {
+  font-size: 0.76rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* Improved Form Inputs inside Wizard */
+.ecw-main-card .eo-form-group:last-child {
+  margin-bottom: 0;
+}
+
+.ecw-main-card .eo-form-input,
+.ecw-main-card .eo-form-textarea,
+.ecw-main-card .eo-form-select {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  border-radius: 10px;
+  color: #0f172a;
+}
+
+.ecw-main-card .eo-form-input:focus,
+.ecw-main-card .eo-form-textarea:focus,
+.ecw-main-card .eo-form-select:focus {
+  border-color: #5b86e5;
+  box-shadow: 0 0 0 3px rgba(91, 134, 229, 0.16);
+}
+
+/* Poster & Shift Image Dropzone */
+.ecw-upload-dropzone {
+  width: 100%;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 1.15rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.ecw-upload-dropzone:hover:not(:disabled) {
+  border-color: #5b86e5;
+  background: #eff6ff;
+}
+
+.ecw-upload-dropzone:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.ecw-upload-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #5b86e5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ecw-upload-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0b1b3d;
+}
+
+.ecw-upload-sub {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.ecw-poster-preview {
+  margin-top: 0.5rem;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.ecw-poster-preview img {
+  width: 100%;
+  max-height: 230px;
+  object-fit: cover;
+  display: block;
+}
+
+.ecw-poster-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ecw-poster-status {
+  font-size: 0.8rem;
+  color: #065f46;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ecw-poster-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ecw-text-btn {
+  background: none;
+  border: none;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.ecw-text-btn.is-primary {
+  color: #2857b8;
+}
+
+.ecw-text-btn.is-primary:hover {
+  background: #eff6ff;
+}
+
+.ecw-text-btn.is-danger {
+  color: #dc2626;
+}
+
+.ecw-text-btn.is-danger:hover {
+  background: #fef2f2;
+}
+
+/* Unified Wizard Action Buttons */
+.ecw-footer-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ecw-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ecw-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.68rem 1.35rem;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #5b86e5 0%, #36d1dc 100%);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(91, 134, 229, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.ecw-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(91, 134, 229, 0.38);
+}
+
+.ecw-btn-primary:disabled {
+  background: #94a3b8;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.ecw-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.ecw-btn-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0b1b3d;
+}
+
+.ecw-btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ecw-btn-draft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 10px;
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.ecw-btn-draft:hover:not(:disabled) {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+
+.ecw-btn-draft:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Step 2: Event Context Banner & Shift Cards */
+.ecw-context-banner {
+  background: linear-gradient(135deg, rgba(91, 134, 229, 0.08) 0%, rgba(54, 209, 220, 0.08) 100%);
+  border: 1px solid rgba(91, 134, 229, 0.28);
+  border-radius: 12px;
+  padding: 0.95rem 1.15rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.ecw-context-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #2857b8;
+  margin-bottom: 0.2rem;
+}
+
+.ecw-context-value {
+  font-size: 0.88rem;
+  color: #0b1b3d;
+  font-weight: 600;
+}
+
+.ecw-context-duration {
+  color: #5b86e5;
+  margin-left: 0.4rem;
+  font-weight: 700;
+}
+
+.ecw-split-actions {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ecw-split-btn {
+  background: #ffffff;
+  color: #2857b8;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 0.42rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ecw-split-btn:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #5b86e5;
+}
+
+.ecw-split-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ecw-shifts-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0b1b3d;
+}
+
+.ecw-shifts-totals {
+  color: #2857b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.ecw-shift-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.05rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: 0 2px 8px rgba(11, 27, 61, 0.03);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ecw-shift-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(11, 27, 61, 0.06);
+}
+
+.ecw-shift-card.is-editing {
+  background: #f8faff;
+  border: 2px solid #5b86e5;
+  box-shadow: 0 4px 14px rgba(91, 134, 229, 0.14);
+}
+
+.ecw-shift-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ecw-shift-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.ecw-shift-index-badge {
+  background: #eff6ff;
+  color: #2857b8;
+  border: 1px solid #dbeafe;
+  font-weight: 700;
+  font-size: 0.76rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+}
+
+.ecw-shift-job-name {
+  font-size: 1rem;
+  color: #0b1b3d;
+  font-weight: 700;
+}
+
+.ecw-shift-wage-inline {
+  font-size: 0.84rem;
+  color: #065f46;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ecw-pill-tag {
+  font-size: 0.73rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ecw-pill-tag.is-success {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.ecw-pill-tag.is-warning {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.ecw-pill-tag.is-primary {
+  background: #eff6ff;
+  color: #2857b8;
+  border: 1px solid #bfdbfe;
+}
+
+.ecw-pill-tag.is-neutral {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.ecw-shift-meta-row {
+  font-size: 0.82rem;
+  color: #475569;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ecw-shift-card-actions {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.ecw-shift-btn-edit {
+  background: #eff6ff;
+  color: #2857b8;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 0.42rem 0.8rem;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ecw-shift-btn-edit.is-active,
+.ecw-shift-btn-edit:hover {
+  background: #5b86e5;
+  border-color: #5b86e5;
+  color: #ffffff;
+}
+
+.ecw-shift-btn-delete {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 0.42rem 0.75rem;
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ecw-shift-btn-delete:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+/* Shift Form Card */
+.ecw-shift-form-card {
+  background: #f8fafc;
+  padding: 1.35rem;
+  border-radius: 14px;
+  border: 1.5px solid #cbd5e1;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ecw-shift-form-card.is-editing {
+  border: 2px solid #5b86e5;
+  background: #f8faff;
+}
+
+.ecw-shift-form-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ecw-shift-form-head h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0b1b3d;
+}
+
+.ecw-segmented-toggle {
+  display: inline-flex;
+  background: #e2e8f0;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 2px;
+}
+
+.ecw-segmented-btn {
+  padding: 0.36rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 7px;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+
+.ecw-segmented-btn.is-active {
+  background: #5b86e5;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(91, 134, 229, 0.28);
+}
+
+.ecw-cost-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1.1rem;
+  background: linear-gradient(135deg, rgba(91, 134, 229, 0.08) 0%, rgba(54, 209, 220, 0.08) 100%);
+  border-radius: 12px;
+  border: 1px solid rgba(91, 134, 229, 0.28);
+}
+
+.ecw-cost-preview-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ecw-cost-preview-amount {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #2857b8;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Step 3: Review & Confirm */
+.ecw-review-summary-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 1.15rem;
+}
+
+.ecw-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem 1.25rem;
+}
+
+.ecw-review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ecw-review-item.is-full {
+  grid-column: 1 / -1;
+}
+
+.ecw-review-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ecw-review-value {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #0b1b3d;
+  word-break: break-word;
+}
+
+.ecw-review-total-bar {
+  margin-top: 1rem;
+  padding-top: 0.95rem;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ecw-review-total-amount {
+  font-size: 1.22rem;
+  font-weight: 800;
+  color: #065f46;
+  font-variant-numeric: tabular-nums;
+}
+
+.ecw-review-shifts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1.15rem;
+}
+
+.ecw-review-shift-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+}
+
+.ecw-policy-banner {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 0.5rem;
+}
+
+.ecw-policy-title {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #065f46;
+  margin-bottom: 0.3rem;
+}
+
+.ecw-policy-desc {
+  font-size: 0.83rem;
+  color: #047857;
+  margin: 0;
+  line-height: 1.5;
 }
 
 /* Right Sticky Summary Sidebar */
@@ -210,9 +952,10 @@
   top: 84px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
+  border-top: 3px solid #5b86e5;
   border-radius: 16px;
   padding: 1.35rem;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 4px 16px rgba(11, 27, 61, 0.05);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -220,12 +963,22 @@
 
 .ecw-summary-title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #0b1b3d;
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.ecw-summary-step-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2857b8;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
 }
 
 .ecw-summary-poster {
@@ -245,7 +998,7 @@
 .ecw-summary-rows {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.65rem;
   font-size: 0.83rem;
 }
 
@@ -263,7 +1016,7 @@
 }
 
 .ecw-summary-label {
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   color: #64748b;
   font-weight: 600;
 }
@@ -282,6 +1035,7 @@
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .ecw-summary-kpi {
@@ -292,7 +1046,7 @@
 
 .ecw-summary-kpi.is-full {
   grid-column: 1 / -1;
-  padding-top: 0.5rem;
+  padding-top: 0.55rem;
   border-top: 1px dashed #cbd5e1;
 }
 
@@ -304,12 +1058,12 @@
 
 .ecw-summary-kpi strong {
   font-size: 1rem;
-  color: #0f172a;
+  color: #0b1b3d;
   font-weight: 800;
 }
 
 .ecw-summary-kpi strong.is-money {
-  color: #059669;
+  color: #065f46;
   font-size: 1.08rem;
 }
 
@@ -322,8 +1076,8 @@
 .ecw-summary-shift-item {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
   font-size: 0.78rem;
   display: flex;
   justify-content: space-between;
@@ -331,19 +1085,19 @@
   gap: 0.5rem;
 }
 
-/* Role Quick Chips & Validation Error */
+/* Role Quick Chips & Validation Error (Shared with ShiftCreateModal & EditShiftModal) */
 .ecw-role-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
+  gap: 0.42rem;
+  margin-top: 0.55rem;
 }
 
 .ecw-role-chip {
   font-size: 0.78rem;
-  font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 4px;
+  font-weight: 600;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
   border: 1px solid #cbd5e1;
   background: #ffffff;
   color: #475569;
@@ -357,15 +1111,16 @@
 }
 
 .ecw-role-chip:hover {
-  border-color: #60a5fa;
-  color: #1d4ed8;
+  border-color: #5b86e5;
+  color: #2857b8;
   background: #eff6ff;
 }
 
 .ecw-role-chip.is-active {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: linear-gradient(135deg, #5b86e5 0%, #36d1dc 100%);
+  border-color: transparent;
   color: #ffffff;
+  box-shadow: 0 2px 8px rgba(91, 134, 229, 0.28);
 }
 
 .ecw-field-error {
@@ -375,7 +1130,7 @@
   font-weight: 600;
 }
 
-/* Evidence-Based Wage Benchmark Box */
+/* Evidence-Based Wage Benchmark Box (Shared with WageBenchmarkBox) */
 .ecw-wage-placeholder {
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
@@ -397,10 +1152,10 @@
 }
 
 .ecw-wage-benchmark-card {
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
   border-radius: 12px;
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1.05rem;
   margin-bottom: 0.9rem;
   display: flex;
   flex-direction: column;
@@ -433,10 +1188,10 @@
 .ecw-wage-source-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -460,8 +1215,8 @@
 
 .ecw-wage-range-title {
   font-size: 0.84rem;
-  font-weight: 600;
-  color: #0c4a6e;
+  font-weight: 700;
+  color: #0b1b3d;
 }
 
 .ecw-wage-optimal-line {
@@ -470,7 +1225,7 @@
 }
 
 .ecw-wage-sample-note {
-  color: #0369a1;
+  color: #2857b8;
   font-weight: 600;
 }
 
@@ -483,12 +1238,12 @@
 
 .ecw-wage-preset-btn {
   font-size: 0.78rem;
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid #7dd3fc;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid #93c5fd;
   background: #ffffff;
-  color: #0284c7;
-  font-weight: 500;
+  color: #2857b8;
+  font-weight: 600;
   cursor: pointer;
   line-height: 1.25;
   white-space: nowrap;
@@ -499,24 +1254,20 @@
 }
 
 .ecw-wage-preset-btn:hover {
-  background: #f0f9ff;
-  border-color: #0284c7;
-}
-
-.ecw-wage-preset-btn:hover {
-  background: #e0f2fe;
+  background: #dbeafe;
+  border-color: #5b86e5;
 }
 
 .ecw-wage-preset-btn.is-recommended {
-  border-color: #0284c7;
-  background: #e0f2fe;
-  color: #0369a1;
+  border-color: #5b86e5;
+  background: #dbeafe;
+  color: #1e40af;
   font-weight: 700;
 }
 
 .ecw-wage-preset-btn.is-selected {
-  background: #0284c7;
-  border-color: #0284c7;
+  background: #5b86e5;
+  border-color: #5b86e5;
   color: #ffffff;
   font-weight: 700;
 }
@@ -533,7 +1284,7 @@
 }
 
 .ecw-wage-evidence-block {
-  border-top: 1px dashed #bae6fd;
+  border-top: 1px dashed #bfdbfe;
   padding-top: 0.55rem;
 }
 
@@ -547,7 +1298,7 @@
   align-items: center;
   font-size: 0.76rem;
   font-weight: 700;
-  color: #0369a1;
+  color: #2857b8;
   cursor: pointer;
 }
 
@@ -591,7 +1342,15 @@
   }
 
   .ecw-main-card {
-    padding: 1.1rem;
+    padding: 1.15rem;
+  }
+
+  .ecw-section-block {
+    padding: 1rem;
+  }
+
+  .ecw-review-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -602,5 +1361,20 @@
 
   .ecw-summary-kpis {
     grid-template-columns: 1fr;
+  }
+
+  .ecw-footer-bar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .ecw-footer-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .ecw-footer-actions > button,
+  .ecw-footer-bar > button {
+    width: 100%;
   }
 }

@@ -1,15 +1,10 @@
 import { useMemo } from 'react';
 import { resolveEventEstimatedCost } from '../utils/eventHelpers';
+import './EODashboard.css';
 
 /**
  * EOOverviewAnalytics
  * Trung Tâm Báo Cáo Hiệu Quả Vận Hành & Ngân Sách Nhân Sự Sự Kiện (Executive Operations & Staffing Analytics)
- * 
- * Giá trị nghiệp vụ thực tế 100%:
- * 1. Thẻ chỉ số ngân sách nhân sự: Dự toán quỹ lương, Đã quyết toán chi trả, Cần chi trả còn lại, Tiến độ tuyển dụng (Fill rate).
- * 2. Biểu đồ hình CỘT ĐỨNG (Vertical Column Chart): So sánh Dự toán quỹ lương vs Chi phí thực tế đã thanh toán.
- * 3. Cơ cấu chi phí nhân sự theo chuyên môn: Phân bổ quỹ lương theo từng vị trí (F&B, PG, Setup, Điều phối).
- * 4. Bảng quy mô & tiến độ sự kiện: Đối chiếu số ca, tỷ lệ lấp đầy nhân sự, dự toán và thực chi từng sự kiện.
  */
 export default function EOOverviewAnalytics({ events = [], onSelectEvent }) {
   // 1. Lọc danh sách sự kiện chưa hủy
@@ -107,7 +102,7 @@ export default function EOOverviewAnalytics({ events = [], onSelectEvent }) {
     }
 
     const totalCalculatedCost = list.reduce((sum, item) => sum + item.totalCost, 0) || 1;
-    const colors = ['#1d4ed8', '#2563eb', '#3b82f6', '#60a5fa', '#0284c7', '#64748b'];
+    const colors = ['#5B86E5', '#36D1DC', '#2857B8', '#10B981', '#0284C7', '#64748B'];
 
     return list.map((item, idx) => ({
       ...item,
@@ -140,11 +135,9 @@ export default function EOOverviewAnalytics({ events = [], onSelectEvent }) {
 
   if (!activeEvents || activeEvents.length === 0 || eventsFinancialData.length === 0) {
     return (
-      <div className="eo-widget-card animate-fade-in-up" style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#64748b' }}>
-        <h4 style={{ margin: '0 0 0.5rem', fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>
-          Chưa Có Dữ Liệu Vận Hành & Ngân Sách
-        </h4>
-        <p style={{ margin: '0 auto', maxWidth: '480px', fontSize: '0.85rem', lineHeight: 1.5 }}>
+      <div className="eod-empty-card animate-fade-in-up">
+        <h4>Chưa Có Dữ Liệu Vận Hành &amp; Ngân Sách</h4>
+        <p>
           Khi bạn tạo và xuất bản các sự kiện, hệ thống sẽ tự động tổng hợp chi phí nhân sự, tiến độ tuyển dụng và cơ cấu vị trí việc làm tại đây.
         </p>
       </div>
@@ -152,394 +145,240 @@ export default function EOOverviewAnalytics({ events = [], onSelectEvent }) {
   }
 
   return (
-    <section aria-labelledby="eo-analytics-title" className="eo-overview-analytics-container" style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      
-      <h2 id="eo-analytics-title" className="eo-overview-section-title">Tình hình ngân sách &amp; chi trả</h2>
-      {/* =========================================================================
-          KHỐI 1: BÁO CÁO NGÂN SÁCH THỰC TẾ (3 THẺ ĐỒNG NHẤT, KHÔNG VIỀN CẦU VỒNG)
-          ========================================================================= */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-        {/* Thẻ 1: Dự Toán Ngân Sách Nhân Sự */}
-        <div className="eo-widget-card" style={{ padding: '1.15rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Dự Toán Ngân Sách
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-main)', margin: '0.35rem 0 0.2rem' }}>
-            {formatCurrency(totalSummary.totalEstimatedBudget)} đ
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-            Quỹ lương dự kiến cho {activeEvents.length} sự kiện
-          </div>
+    <section aria-labelledby="eo-analytics-title" className="eod-analytics-section">
+      <div className="eod-section-header">
+        <h2 id="eo-analytics-title" className="eod-section-title">
+          <span className="eod-section-accent" aria-hidden="true" />
+          <span>Tình hình ngân sách &amp; chi trả</span>
+        </h2>
+      </div>
+
+      {/* KHỐI 1: DẢI 4 CHỈ SỐ TÀI CHÍNH & LẤP ĐẦY THỰC TẾ */}
+      <div className="eod-finance-grid">
+        <div className="eod-finance-card">
+          <span className="eod-finance-label">Dự Toán Ngân Sách</span>
+          <span className="eod-finance-value">{formatCurrency(totalSummary.totalEstimatedBudget)} đ</span>
+          <span className="eod-finance-sub">Quỹ lương dự kiến cho {activeEvents.length} sự kiện</span>
         </div>
 
-        {/* Thẻ 2: Đã Quyết Toán Chi Trả */}
-        <div className="eo-widget-card" style={{ padding: '1.15rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Đã Quyết Toán Chi Trả
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#047857', margin: '0.35rem 0 0.2rem' }}>
-            {formatCurrency(totalSummary.totalPaidAmount)} đ
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-            Tiền công đã thanh toán cho nhân sự
-          </div>
+        <div className="eod-finance-card">
+          <span className="eod-finance-label">Đã Quyết Toán Chi Trả</span>
+          <span className="eod-finance-value is-success">{formatCurrency(totalSummary.totalPaidAmount)} đ</span>
+          <span className="eod-finance-sub">Tiền công đã thanh toán cho nhân sự</span>
         </div>
 
-        {/* Thẻ 3: Cần Chi Trả Còn Lại */}
-        <div className="eo-widget-card" style={{ padding: '1.15rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Dự toán còn lại
-          </div>
-          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: totalSummary.totalRemainingAmount > 0 ? '#b45309' : '#0f172a', margin: '0.35rem 0 0.2rem' }}>
+        <div className="eod-finance-card">
+          <span className="eod-finance-label">Dự toán còn lại</span>
+          <span className={`eod-finance-value ${totalSummary.totalRemainingAmount > 0 ? 'is-warning' : ''}`}>
             {formatCurrency(totalSummary.totalRemainingAmount)} đ
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-            Dự toán trừ tiền đã quyết toán
-          </div>
+          </span>
+          <span className="eod-finance-sub">Dự toán trừ tiền đã quyết toán</span>
+        </div>
+
+        <div className="eod-finance-card">
+          <span className="eod-finance-label">Tỷ Lệ Lấp Đầy TB</span>
+          <span className="eod-finance-value is-primary">{totalSummary.overallFillRate}%</span>
+          <span className="eod-finance-sub">
+            {totalSummary.totalConfirmed}/{totalSummary.totalRequired} nhân sự đã chốt
+          </span>
         </div>
       </div>
 
-      {/* =========================================================================
-          KHỐI 2: GRID 2 CỘT: BIỂU ĐỒ HÌNH CỘT ĐỨNG & CƠ CẤU CHI PHÍ THEO VAI TRÒ
-          ========================================================================= */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '1.25rem', alignItems: 'stretch' }}>
-        
+      {/* KHỐI 2: BIỂU ĐỒ CỘT ĐỨNG & CƠ CẤU CHI PHÍ THEO VAI TRÒ */}
+      <div className="eod-charts-grid">
         {/* CỘT TRÁI: BIỂU ĐỒ HÌNH CỘT ĐỨNG SO SÁNH DỰ TOÁN VS THỰC CHI */}
-        <div className="eo-widget-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div className="eod-panel-card">
+          <div className="eod-panel-head">
             <div>
-              <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
-                Biểu Đồ Ngân Sách & Chi Trả Nhân Sự
-              </h4>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: '#64748b' }}>
-                Cột 1: Dự toán quỹ lương &bull; Cột 2: Đã quyết toán chi trả
-              </p>
+              <h4 className="eod-panel-title">Biểu Đồ Ngân Sách &amp; Chi Trả Nhân Sự</h4>
+              <p className="eod-panel-sub">Cột 1: Dự toán quỹ lương &bull; Cột 2: Đã quyết toán chi trả</p>
             </div>
 
-            {/* Legend chú thích màu sắc cột kép */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', fontSize: '0.72rem', fontWeight: 600 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ width: 10, height: 10, backgroundColor: 'var(--color-primary-active)', borderRadius: 2 }} />
-                <span style={{ color: '#475569' }}>Dự toán</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ width: 10, height: 10, backgroundColor: '#10b981', borderRadius: 2 }} />
-                <span style={{ color: '#475569' }}>Đã chi trả</span>
-              </div>
+            <div className="eod-chart-legend">
+              <span className="eod-legend-item">
+                <span className="eod-legend-dot is-budget" />
+                <span>Dự toán</span>
+              </span>
+              <span className="eod-legend-item">
+                <span className="eod-legend-dot is-paid" />
+                <span>Đã chi trả</span>
+              </span>
             </div>
           </div>
 
-          {/* VÙNG VẼ BIỂU ĐỒ CỘT ĐỨNG (Không dùng flex: 1 để tránh flex-basis: 0% làm sập height: 0px khi xếp 1 cột trên Mobile) */}
           {chartMax > 0 ? (
-          <div style={{ position: 'relative', height: '240px', minHeight: '240px', width: '100%' }}>
-            
-            {/* 1. Các vạch gióng ngang trục tung Y (Horizontal Grid Lines) */}
-            <div style={{ position: 'absolute', top: 8, left: 42, right: 0, bottom: 48 }}>
-              {yAxisTicks.map((tick, tIdx) => {
-                const topPos = 100 - tick.percent;
-                return (
+            <div className="eod-chart-canvas">
+              <div className="eod-chart-gridlines">
+                {yAxisTicks.map((tick, tIdx) => (
                   <div
                     key={tIdx}
-                    style={{
-                      position: 'absolute',
-                      top: `${topPos}%`,
-                      left: 0,
-                      right: 0,
-                      borderTop: tick.percent === 0 ? '1px solid #cbd5e1' : '1px dashed #f1f5f9',
-                      display: 'flex',
-                      alignItems: 'center',
-                    }}
+                    className={`eod-chart-gridline ${tick.percent === 0 ? 'is-zero' : ''}`}
+                    style={{ top: `${100 - tick.percent}%` }}
                   >
-                    <span
-                      style={{
-                        position: 'absolute',
-                        left: -42,
-                        fontSize: '0.68rem',
-                        fontWeight: 600,
-                        color: '#94a3b8',
-                        width: 38,
-                        textAlign: 'right',
-                        transform: 'translateY(-50%)',
-                      }}
-                    >
-                      {formatShortCurrency(tick.val)}
-                    </span>
+                    <span className="eod-chart-y-label">{formatShortCurrency(tick.val)}</span>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
 
-            {/* 2. Các nhóm cột đứng (Vertical Columns Group) */}
-            <div
-              style={{
-                position: 'absolute',
-                top: 8,
-                left: 46,
-                right: 4,
-                bottom: 0,
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'space-around',
-                gap: '4px',
-                zIndex: 2,
-              }}
-            >
-              {eventsFinancialData.slice(0, 4).map((item) => {
-                const budgetHeightPercent = (item.estimatedBudget / chartMax) * 100;
-                const paidHeightPercent = (item.paidAmount / chartMax) * 100;
+              <div className="eod-chart-bars-wrap">
+                {eventsFinancialData.slice(0, 4).map((item) => {
+                  const budgetHeightPercent = (item.estimatedBudget / chartMax) * 100;
+                  const paidHeightPercent = (item.paidAmount / chartMax) * 100;
 
-                return (
-                  <div
-                    key={item.eventId}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      minWidth: 0,
-                      maxWidth: '110px',
-                      flex: 1,
-                    }}
-                  >
-                    {/* Cặp 2 cột đứng song song (height 184px khớp chính xác với 240 - 8 - 48) */}
-                    <div
-                      style={{
-                        height: '184px',
-                        display: 'flex',
-                        alignItems: 'flex-end',
-                        gap: '4px',
-                        width: '100%',
-                        justifyContent: 'center',
-                        position: 'relative',
-                      }}
-                    >
-                      {/* Cột 1: Dự toán ngân sách (Indigo) */}
-                      <div
-                        style={{
-                          width: 'clamp(10px, 3.2vw, 20px)',
-                          height: `${budgetHeightPercent}%`,
-                          background: 'var(--color-primary-active)',
-                          borderRadius: '5px 5px 0 0',
-                          boxShadow: '0 2px 6px rgba(99, 102, 241, 0.25)',
-                          transition: 'height 0.4s ease',
-                          position: 'relative',
-                        }}
-                        title={`Dự toán: ${formatCurrency(item.estimatedBudget)} đ`}
-                      />
+                  return (
+                    <div key={item.eventId} className="eod-chart-group">
+                      <div className="eod-chart-bars-pair">
+                        <div
+                          className="eod-bar-budget"
+                          style={{ height: `${budgetHeightPercent}%` }}
+                          title={`Dự toán: ${formatCurrency(item.estimatedBudget)} đ`}
+                        />
+                        <div
+                          className="eod-bar-paid"
+                          style={{ height: `${paidHeightPercent}%` }}
+                          title={`Đã chi trả: ${formatCurrency(item.paidAmount)} đ`}
+                        />
+                      </div>
 
-                      {/* Cột 2: Đã thanh toán (Green) */}
-                      <div
-                        style={{
-                          width: 'clamp(10px, 3.2vw, 20px)',
-                          height: `${paidHeightPercent}%`,
-                          background: 'linear-gradient(180deg, #10b981 0%, #059669 100%)',
-                          borderRadius: '5px 5px 0 0',
-                          boxShadow: '0 2px 6px rgba(16, 185, 129, 0.25)',
-                          transition: 'height 0.4s ease',
-                          position: 'relative',
-                        }}
-                        title={`Đã chi trả: ${formatCurrency(item.paidAmount)} đ`}
-                      />
+                      <div className="eod-chart-x-axis">
+                        <span className="eod-chart-x-name" title={item.name}>
+                          {item.name}
+                        </span>
+                        <span className={`eod-chart-x-badge ${item.fillRate >= 100 ? 'is-full' : 'is-partial'}`}>
+                          {item.totalConfirmed}/{item.totalRequired} NS ({item.fillRate}%)
+                        </span>
+                      </div>
                     </div>
-
-                    {/* Nhãn trục X dưới chân cột (height 48px khớp với bottom: 48 của trục Y) */}
-                    <div
-                      style={{
-                        height: '48px',
-                        paddingTop: '6px',
-                        textAlign: 'center',
-                        width: '100%',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          color: '#1e293b',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          maxWidth: '100%',
-                          display: 'block',
-                        }}
-                        title={item.name}
-                      >
-                        {item.name}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '0.65rem',
-                          fontWeight: 700,
-                          color: item.fillRate >= 100 ? '#047857' : '#0369a1',
-                          backgroundColor: item.fillRate >= 100 ? '#ecfdf5' : '#f0f9ff',
-                          padding: '1px 4px',
-                          borderRadius: 4,
-                          marginTop: '2px',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {item.totalConfirmed}/{item.totalRequired} NS ({item.fillRate}%)
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-
-          </div>
           ) : (
             <p className="eo-analytics-empty">Chưa có chi phí dự toán hoặc khoản chi trả.</p>
           )}
         </div>
 
         {/* CỘT PHẢI: Cơ Cấu Chi Phí Lương Theo Vị Trí Chuyên Môn */}
-        <div className="eo-widget-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem', gap: '0.5rem' }}>
+        <div className="eod-panel-card">
+          <div className="eod-panel-head">
             <div>
-              <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
-                Cơ Cấu Chi Phí Lương Theo Vị Trí
-              </h4>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: '#64748b' }}>
-                Phân bổ quỹ lương theo từng nhóm chuyên môn ca làm
-              </p>
+              <h4 className="eod-panel-title">Cơ Cấu Chi Phí Lương Theo Vị Trí</h4>
+              <p className="eod-panel-sub">Phân bổ quỹ lương theo từng nhóm chuyên môn ca làm</p>
             </div>
-            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#1d4ed8', backgroundColor: '#eff6ff', padding: '3px 8px', borderRadius: 6, whiteSpace: 'nowrap', flexShrink: 0 }}>
-              {roleCostBreakdown.length} vị trí
-            </span>
+            <span className="eod-role-count-pill">{roleCostBreakdown.length} vị trí</span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem', flex: 1, justifyContent: 'center' }}>
-            {roleCostBreakdown.map((item, idx) => (
-              <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', flexWrap: 'wrap', gap: '4px' }}>
-                  <span style={{ fontWeight: 600, color: '#334155' }}>
-                    {item.role} <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>({item.totalWorkers} người)</span>
-                  </span>
-                  <span style={{ fontWeight: 700, color: '#0f172a' }}>
-                    {formatCurrency(item.totalCost)} đ <span style={{ fontSize: '0.72rem', color: '#64748b' }}>({item.percent}%)</span>
-                  </span>
+          <div className="eod-role-list">
+            {roleCostBreakdown.length === 0 ? (
+              <p className="eo-analytics-empty">Chưa có dữ liệu phân bổ chi phí theo vị trí.</p>
+            ) : (
+              roleCostBreakdown.map((item, idx) => (
+                <div key={idx} className="eod-role-item">
+                  <div className="eod-role-row">
+                    <span className="eod-role-name">
+                      {item.role} <span className="eod-role-workers">({item.totalWorkers} người)</span>
+                    </span>
+                    <span className="eod-role-cost">
+                      {formatCurrency(item.totalCost)} đ{' '}
+                      <span className="eod-role-percent">({item.percent}%)</span>
+                    </span>
+                  </div>
+                  <div className="eod-role-track">
+                    <div
+                      className="eod-role-fill"
+                      style={{
+                        width: `${Math.min(100, Math.max(6, item.percent))}%`,
+                        backgroundColor: item.color || '#5B86E5',
+                      }}
+                    />
+                  </div>
                 </div>
-                <div style={{ width: '100%', height: '8px', backgroundColor: '#f1f5f9', borderRadius: 4, overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      width: `${Math.min(100, Math.max(6, item.percent))}%`,
-                      height: '100%',
-                      backgroundColor: item.color || 'var(--color-primary-active)',
-                      borderRadius: 4,
-                      transition: 'width 0.4s ease-in-out',
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
-
       </div>
 
-      {/* =========================================================================
-          KHỐI 3: BẢNG QUY MÔ & TIẾN ĐỘ NGÂN SÁCH CÁC SỰ KIỆN ĐANG QUẢN LÝ
-          (CHUẨN ENTERPRISE, 1 NÚT THAO TÁC DUY NHẤT)
-          ========================================================================= */}
-      <div className="eo-widget-card" style={{ padding: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+      {/* KHỐI 3: BẢNG QUY MÔ & TIẾN ĐỘ NGÂN SÁCH CÁC SỰ KIỆN ĐANG QUẢN LÝ */}
+      <div className="eod-panel-card">
+        <div className="eod-panel-head">
           <div>
-            <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
-              Quy Mô & Tiến Độ Ngân Sách Các Sự Kiện Đang Quản Lý
-            </h4>
-            <p style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: '#64748b' }}>
+            <h4 className="eod-panel-title">Quy Mô &amp; Tiến Độ Ngân Sách Các Sự Kiện Đang Quản Lý</h4>
+            <p className="eod-panel-sub">
               Đối chiếu số ca, tiến độ lấp đầy nhân sự, dự toán quỹ lương và số tiền đã chi trả từng sự kiện
             </p>
           </div>
-          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+          <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
             Hiển thị <strong>{eventsFinancialData.length}</strong> sự kiện
           </span>
         </div>
 
-        {eventsFinancialData.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8', fontSize: '0.85rem' }}>
-            Chưa có sự kiện nào đang hoạt động.
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="sub-table" style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  <th style={{ padding: '10px 12px' }}>Tên Sự Kiện</th>
-                  <th style={{ padding: '10px 12px' }}>Thời Gian / Địa Điểm</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'center' }}>Số Ca</th>
-                  <th style={{ padding: '10px 12px' }}>Lấp Đầy Nhân Sự</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Dự Toán Quỹ Lương</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Đã Quyết Toán</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Cần Chi Trả</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'center' }}>Thao Tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {eventsFinancialData.slice(0, 5).map((item) => (
-                  <tr
-                    key={item.eventId}
-                    style={{ borderBottom: '1px solid #f1f5f9', fontSize: '0.85rem', transition: 'background 0.2s' }}
-                    className="table-row-hover"
-                  >
-                    <td style={{ padding: '12px', fontWeight: 700, color: '#0f172a' }}>
-                      {item.name}
-                    </td>
-                    <td style={{ padding: '12px', color: '#64748b', maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      <div>{item.eventDate ? new Date(item.eventDate).toLocaleDateString('vi-VN') : 'Chưa định ngày'}</div>
-                      <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{item.venueAddress || 'Chưa cập nhật địa chỉ'}</div>
-                    </td>
-                    <td style={{ padding: '12px', textAlign: 'center', fontWeight: 600 }}>
-                      <span style={{ backgroundColor: '#f1f5f9', padding: '3px 8px', borderRadius: 6, fontSize: '0.78rem' }}>
-                        {item.shiftsCount} ca
+        <div className="eod-table-wrap">
+          <table className="eod-table">
+            <thead>
+              <tr>
+                <th>Tên Sự Kiện</th>
+                <th>Thời Gian / Địa Điểm</th>
+                <th style={{ textAlign: 'center' }}>Số Ca</th>
+                <th>Lấp Đầy Nhân Sự</th>
+                <th style={{ textAlign: 'right' }}>Dự Toán Quỹ Lương</th>
+                <th style={{ textAlign: 'right' }}>Đã Quyết Toán</th>
+                <th style={{ textAlign: 'right' }}>Cần Chi Trả</th>
+                <th style={{ textAlign: 'center' }}>Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {eventsFinancialData.slice(0, 5).map((item) => (
+                <tr key={item.eventId}>
+                  <td style={{ fontWeight: 700, color: '#0b1b3d' }}>{item.name}</td>
+                  <td style={{ color: '#475569', maxWidth: '210px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div>{item.eventDate ? new Date(item.eventDate).toLocaleDateString('vi-VN') : 'Chưa định ngày'}</div>
+                    <div style={{ fontSize: '0.73rem', color: '#94a3b8' }}>{item.venueAddress || 'Chưa cập nhật địa chỉ'}</div>
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <span className="eod-shift-pill">{item.shiftsCount} ca</span>
+                  </td>
+                  <td className="eod-fill-cell">
+                    <div className="eod-fill-meta">
+                      <span style={{ fontWeight: 600, color: '#334155' }}>
+                        {item.totalConfirmed}/{item.totalRequired} người
                       </span>
-                    </td>
-                    <td style={{ padding: '12px', minWidth: '140px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', marginBottom: 3 }}>
-                        <span style={{ fontWeight: 600, color: '#334155' }}>{item.totalConfirmed}/{item.totalRequired} người</span>
-                        <span style={{ fontWeight: 700, color: item.fillRate >= 100 ? '#10b981' : 'var(--color-primary-active)' }}>{item.fillRate}%</span>
-                      </div>
-                      <div style={{ width: '100%', height: '5px', backgroundColor: '#f1f5f9', borderRadius: 3, overflow: 'hidden' }}>
-                        <div
-                          style={{
-                            width: `${Math.min(100, Math.max(5, item.fillRate))}%`,
-                            height: '100%',
-                            backgroundColor: item.fillRate >= 100 ? '#10b981' : 'var(--color-primary-active)',
-                            borderRadius: 3,
-                          }}
-                        />
-                      </div>
-                    </td>
-                    <td style={{ padding: '12px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>
-                      {formatCurrency(item.estimatedBudget)} đ
-                    </td>
-                    <td style={{ padding: '12px', textAlign: 'right', fontWeight: 700, color: '#047857' }}>
-                      {formatCurrency(item.paidAmount)} đ
-                    </td>
-                    <td style={{ padding: '12px', textAlign: 'right', fontWeight: 700, color: item.remainingAmount > 0 ? '#b45309' : '#64748b' }}>
-                      {formatCurrency(item.remainingAmount)} đ
-                    </td>
-                    <td style={{ padding: '12px', textAlign: 'center' }}>
-                      {/* DUY NHẤT 1 NÚT HÀNH ĐỘNG */}
-                      <button
-                        type="button"
-                        className="eo-btn-secondary"
-                        style={{ padding: '4px 10px', fontSize: '0.75rem', borderRadius: 6 }}
-                        onClick={() => onSelectEvent?.(item.event)}
-                      >
-                        Chi tiết &rarr;
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                      <span style={{ fontWeight: 700, color: item.fillRate >= 100 ? '#059669' : '#2857b8' }}>
+                        {item.fillRate}%
+                      </span>
+                    </div>
+                    <div className="eod-fill-track">
+                      <div
+                        className={`eod-fill-bar ${item.fillRate >= 100 ? 'is-full' : 'is-partial'}`}
+                        style={{ width: `${Math.min(100, Math.max(5, item.fillRate))}%` }}
+                      />
+                    </div>
+                  </td>
+                  <td className="eod-table-num" style={{ color: '#0b1b3d' }}>
+                    {formatCurrency(item.estimatedBudget)} đ
+                  </td>
+                  <td className="eod-table-num" style={{ color: '#059669' }}>
+                    {formatCurrency(item.paidAmount)} đ
+                  </td>
+                  <td className="eod-table-num" style={{ color: item.remainingAmount > 0 ? '#b45309' : '#64748b' }}>
+                    {formatCurrency(item.remainingAmount)} đ
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <button
+                      type="button"
+                      className="eod-btn-detail"
+                      onClick={() => onSelectEvent?.(item.event)}
+                    >
+                      <span>Chi tiết</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-
     </section>
   );
 }

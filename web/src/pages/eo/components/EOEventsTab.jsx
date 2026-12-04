@@ -264,65 +264,39 @@ export default function EOEventsTab({
 
       {/* PHÂN KHU LƯU TRỮ SỰ KIỆN ĐÃ HỦY */}
       {hasEventData && activeSubTab === 'cancelled' && (
-        <div className="eo-widget-card animate-fade-in-up" style={{ padding: '1.5rem' }}>
-          <div style={{ marginBottom: '1.25rem' }}>
-            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#991b1b' }}>
+        <div className="ev-archive-card animate-fade-in-up">
+          <div className="ev-archive-head">
+            <h3>
               Khu Vực Lưu Trữ Sự Kiện &amp; Ca Làm Việc Đã Hủy
             </h3>
-            <p style={{ margin: '0.25rem 0 0', fontSize: '0.84rem', color: '#64748b' }}>
+            <p>
               Các sự kiện và ca làm việc đã hủy được lưu trữ tại đây nhằm phục vụ việc đối soát lịch sử.
             </p>
           </div>
 
           {archivedCount === 0 ? (
-            <div style={{ padding: '2.5rem', textAlign: 'center', color: '#94a3b8' }}>
+            <div className="ev-archive-empty">
               Hiện không có sự kiện hay ca làm việc nào bị hủy.
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               {cancelledEventsList.length > 0 && (
                 <div>
-                  <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.92rem', color: '#dc2626', fontWeight: 700 }}>
+                  <h4 className="ev-archive-section-title">
                     Sự kiện đã hủy ({cancelledEventsList.length})
                   </h4>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <div className="ev-archive-list">
                     {cancelledEventsList.map((evt) => (
-                      <div
-                        key={evt.eventId}
-                        style={{
-                          padding: '0.9rem 1.15rem',
-                          borderRadius: '10px',
-                          backgroundColor: '#fef2f2',
-                          border: '1px solid #fecaca',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          flexWrap: 'wrap',
-                          gap: '0.75rem',
-                        }}
-                      >
+                      <div key={evt.eventId} className="ev-archive-item">
                         <div>
-                          <div style={{ fontWeight: 700, color: '#64748b', textDecoration: 'line-through' }}>
-                            {evt.name}
-                          </div>
-                          <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+                          <div className="ev-archive-name">{evt.name}</div>
+                          <div className="ev-archive-meta">
                             Địa chỉ: {evt.venueAddress} • {evt.totalShifts || 0} ca làm việc
                           </div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           {formatStatusBadge('CANCELLED')}
-                          <span
-                            style={{
-                              background: '#fee2e2',
-                              color: '#991b1b',
-                              borderRadius: '8px',
-                              padding: '0.35rem 0.75rem',
-                              fontSize: '0.78rem',
-                              fontWeight: 700,
-                            }}
-                          >
-                            Đã lưu trữ hồ sơ
-                          </span>
+                          <span className="ev-archive-badge">Đã lưu trữ hồ sơ</span>
                         </div>
                       </div>
                     ))}
@@ -332,29 +306,14 @@ export default function EOEventsTab({
 
               {cancelledShiftsFromActiveEvents.length > 0 && (
                 <div>
-                  <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.92rem', color: '#dc2626', fontWeight: 700 }}>
+                  <h4 className="ev-archive-section-title">
                     Ca làm việc đã hủy trong các sự kiện ({cancelledShiftsFromActiveEvents.length})
                   </h4>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <div className="ev-archive-list">
                     {cancelledShiftsFromActiveEvents.map((sh) => (
-                      <div
-                        key={sh.shiftId}
-                        style={{
-                          padding: '0.8rem 1.15rem',
-                          borderRadius: '10px',
-                          backgroundColor: '#fff1f2',
-                          border: '1px solid #fecdd3',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          flexWrap: 'wrap',
-                          gap: '0.75rem',
-                        }}
-                      >
+                      <div key={sh.shiftId} className="ev-archive-item is-shift">
                         <div>
-                          <strong style={{ color: '#64748b', textDecoration: 'line-through' }}>
-                            Ca: {sh.jobType}
-                          </strong>
+                          <strong className="ev-archive-name">Ca: {sh.jobType}</strong>
                           <span style={{ marginLeft: '0.75rem', fontSize: '0.82rem', color: '#94a3b8' }}>
                             Thuộc sự kiện: <strong>{sh.eventName}</strong>
                           </span>
@@ -562,23 +521,26 @@ export default function EOEventsTab({
                             </div>
                           </td>
 
-                          {/* Cột 3: Tiến độ nhân sự (gọn, không nhồi hộp màu) */}
+                          {/* Cột 3: Tiến độ nhân sự */}
                           <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                              <div className="table-workers-cell" style={{ justifyContent: 'space-between' }}>
-                                <span className="workers-count" style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.82rem' }}>
+                            <div className="ev-workers-cell-stack">
+                              <div className="ev-workers-meta-top">
+                                <span className="ev-workers-count">
                                   {confirmedTotal}/{requiredTotal} người
                                 </span>
-                                <span style={{ fontSize: '0.73rem', fontWeight: 700, color: '#2563eb' }}>
+                                <span className={`ev-workers-pct ${fillPct >= 100 ? 'is-full' : ''}`}>
                                   {fillPct}%
                                 </span>
                               </div>
 
                               <div className="ev-fill-bar-track">
-                                <div className="ev-fill-bar-progress" style={{ width: `${fillPct}%` }} />
+                                <div
+                                  className={`ev-fill-bar-progress ${fillPct >= 100 ? 'is-full' : ''}`}
+                                  style={{ width: `${fillPct}%` }}
+                                />
                               </div>
 
-                              <div style={{ fontSize: '0.73rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <div className="ev-shift-sub-row">
                                 <span>
                                   {activeShifts.length > 0
                                     ? `${activeShifts.length} ca làm việc`
@@ -587,7 +549,7 @@ export default function EOEventsTab({
                                       : 'Chưa thiết lập ca'}
                                 </span>
                                 {understaffedSummary.count > 0 && (
-                                  <span style={{ color: '#dc2626', fontWeight: 700 }}>
+                                  <span className="ev-understaffed-alert">
                                     • Thiếu sát giờ ({understaffedSummary.count} ca)
                                   </span>
                                 )}
@@ -604,7 +566,7 @@ export default function EOEventsTab({
 
                           {/* Cột 5: Trạng thái & Đăng tuyển nhanh */}
                           <td onClick={(e) => e.stopPropagation()}>
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.35rem' }}>
+                            <div className="ev-status-stack">
                               {formatStatusBadge(evt)}
                               {(() => {
                                 if (evt.status !== 'DRAFT') return null;
@@ -614,20 +576,10 @@ export default function EOEventsTab({
                                   return (
                                     <button
                                       type="button"
+                                      className="ev-draft-action-btn is-warning"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         onOpenEditEvent?.(evt);
-                                      }}
-                                      style={{
-                                        background: '#ffffff',
-                                        color: '#b45309',
-                                        border: '1px solid #fde68a',
-                                        borderRadius: '6px',
-                                        padding: '0.28rem 0.65rem',
-                                        fontSize: '0.73rem',
-                                        fontWeight: 700,
-                                        cursor: 'pointer',
-                                        whiteSpace: 'nowrap',
                                       }}
                                     >
                                       Sửa lại thời gian
@@ -638,20 +590,10 @@ export default function EOEventsTab({
                                   return (
                                     <button
                                       type="button"
+                                      className="ev-draft-action-btn is-outline"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         onOpenAddShift?.(evt.eventId);
-                                      }}
-                                      style={{
-                                        background: '#eff6ff',
-                                        color: '#1d4ed8',
-                                        border: '1px solid #bfdbfe',
-                                        borderRadius: '6px',
-                                        padding: '0.28rem 0.65rem',
-                                        fontSize: '0.73rem',
-                                        fontWeight: 700,
-                                        cursor: 'pointer',
-                                        whiteSpace: 'nowrap',
                                       }}
                                     >
                                       + Thêm ca làm
@@ -661,20 +603,10 @@ export default function EOEventsTab({
                                 return (
                                   <button
                                     type="button"
+                                    className="ev-draft-action-btn is-publish"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       onOpenConfirmPublish(evt);
-                                    }}
-                                    style={{
-                                      background: '#2563eb',
-                                      color: '#ffffff',
-                                      border: 'none',
-                                      borderRadius: '6px',
-                                      padding: '0.28rem 0.65rem',
-                                      fontSize: '0.73rem',
-                                      fontWeight: 700,
-                                      cursor: 'pointer',
-                                      whiteSpace: 'nowrap',
                                     }}
                                   >
                                     Đăng Tuyển Ngay

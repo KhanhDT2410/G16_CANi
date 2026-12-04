@@ -1,0 +1,712 @@
+/* ==========================================================================
+   EODashboard.css - CANi EO Dashboard (EOMetricsGrid & EOOverviewAnalytics)
+   ========================================================================== */
+
+/* 1. KPI Metrics Grid (3 Core Operational Cards) */
+.eod-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.eod-metric-card {
+  position: relative;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 10px rgba(11, 27, 61, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  min-width: 0;
+}
+
+.eod-metric-card:hover {
+  transform: translateY(-2px);
+  border-color: #bfdbfe;
+  box-shadow: 0 8px 22px rgba(91, 134, 229, 0.1);
+}
+
+.eod-metric-glow {
+  position: absolute;
+  top: -18px;
+  right: -18px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.eod-metric-glow.is-blue {
+  background: radial-gradient(circle, rgba(91, 134, 229, 0.18) 0%, transparent 70%);
+}
+
+.eod-metric-glow.is-cyan {
+  background: radial-gradient(circle, rgba(54, 209, 220, 0.2) 0%, transparent 70%);
+}
+
+.eod-metric-glow.is-emerald {
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, transparent 70%);
+}
+
+.eod-metric-body {
+  padding: 1.2rem 1.3rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  position: relative;
+  z-index: 1;
+}
+
+.eod-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.eod-metric-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.eod-metric-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.eod-metric-icon.is-blue {
+  background: #eff6ff;
+  color: #5b86e5;
+}
+
+.eod-metric-icon.is-cyan {
+  background: #ecfeff;
+  color: #0891b2;
+}
+
+.eod-metric-icon.is-emerald {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.eod-metric-value-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.eod-metric-number {
+  font-family: var(--font-display, 'Be Vietnam Pro', sans-serif);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #0b1b3d;
+  font-variant-numeric: tabular-nums;
+}
+
+.eod-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.eod-metric-pill.is-emerald {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.eod-metric-pill.is-blue {
+  background: #eff6ff;
+  color: #2857b8;
+  border: 1px solid #bfdbfe;
+}
+
+.eod-metric-progress-track {
+  width: 100%;
+  height: 6px;
+  background: #f1f5f9;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.eod-metric-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5b86e5 0%, #36d1dc 100%);
+  transition: width 0.35s ease;
+}
+
+.eod-metric-footer {
+  background: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+  padding: 0.65rem 1.3rem;
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eod-metric-link {
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: #2857b8;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.eod-metric-link:hover {
+  color: #5b86e5;
+}
+
+/* 2. Analytics Container & Section Title */
+.eod-analytics-section {
+  margin-top: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.eod-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.eod-section-title {
+  margin: 0;
+  font-family: var(--font-display, 'Be Vietnam Pro', sans-serif);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0b1b3d;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.eod-section-accent {
+  width: 4px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5b86e5 0%, #36d1dc 100%);
+  flex-shrink: 0;
+}
+
+/* Empty State */
+.eod-empty-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: #64748b;
+  box-shadow: 0 2px 10px rgba(11, 27, 61, 0.04);
+}
+
+.eod-empty-card h4 {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0b1b3d;
+}
+
+.eod-empty-card p {
+  margin: 0 auto;
+  max-width: 480px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* 3. Financial Summary Strip (4 Real Cards) */
+.eod-finance-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.eod-finance-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+  box-shadow: 0 2px 8px rgba(11, 27, 61, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.eod-finance-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.eod-finance-value {
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: #0b1b3d;
+  font-variant-numeric: tabular-nums;
+}
+
+.eod-finance-value.is-success {
+  color: #059669;
+}
+
+.eod-finance-value.is-warning {
+  color: #b45309;
+}
+
+.eod-finance-value.is-primary {
+  color: #2857b8;
+}
+
+.eod-finance-sub {
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+/* 4. 2-Column Charts Grid */
+.eod-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.eod-panel-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.3rem 1.35rem;
+  box-shadow: 0 2px 10px rgba(11, 27, 61, 0.04);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eod-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.2rem;
+}
+
+.eod-panel-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0b1b3d;
+}
+
+.eod-panel-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.eod-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.eod-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.eod-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.eod-legend-dot.is-budget {
+  background: #5b86e5;
+}
+
+.eod-legend-dot.is-paid {
+  background: #36d1dc;
+}
+
+/* Vertical Column Chart */
+.eod-chart-canvas {
+  position: relative;
+  height: 240px;
+  min-height: 240px;
+  width: 100%;
+}
+
+.eod-chart-gridlines {
+  position: absolute;
+  top: 8px;
+  left: 44px;
+  right: 0;
+  bottom: 48px;
+}
+
+.eod-chart-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  align-items: center;
+}
+
+.eod-chart-gridline.is-zero {
+  border-top: 1px solid #cbd5e1;
+}
+
+.eod-chart-y-label {
+  position: absolute;
+  left: -44px;
+  width: 40px;
+  text-align: right;
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: #94a3b8;
+  transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+}
+
+.eod-chart-bars-wrap {
+  position: absolute;
+  top: 8px;
+  left: 48px;
+  right: 4px;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 6px;
+  z-index: 2;
+}
+
+.eod-chart-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 112px;
+  flex: 1;
+}
+
+.eod-chart-bars-pair {
+  height: 184px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.eod-bar-budget {
+  width: clamp(12px, 3vw, 22px);
+  background: linear-gradient(180deg, #5b86e5 0%, #2857b8 100%);
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 2px 6px rgba(91, 134, 229, 0.24);
+  transition: height 0.4s ease, opacity 0.15s ease;
+}
+
+.eod-bar-paid {
+  width: clamp(12px, 3vw, 22px);
+  background: linear-gradient(180deg, #36d1dc 0%, #0891b2 100%);
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 2px 6px rgba(54, 209, 220, 0.24);
+  transition: height 0.4s ease, opacity 0.15s ease;
+}
+
+.eod-chart-group:hover .eod-bar-budget,
+.eod-chart-group:hover .eod-bar-paid {
+  opacity: 0.9;
+}
+
+.eod-chart-x-axis {
+  height: 48px;
+  padding-top: 6px;
+  text-align: center;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eod-chart-x-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0b1b3d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: block;
+}
+
+.eod-chart-x-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-top: 3px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.eod-chart-x-badge.is-full {
+  color: #065f46;
+  background: #ecfdf5;
+}
+
+.eod-chart-x-badge.is-partial {
+  color: #2857b8;
+  background: #eff6ff;
+}
+
+/* Role Cost Breakdown */
+.eod-role-count-pill {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #2857b8;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.eod-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.eod-role-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.eod-role-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.83rem;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.eod-role-name {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.eod-role-workers {
+  font-size: 0.73rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.eod-role-cost {
+  font-weight: 700;
+  color: #0b1b3d;
+  font-variant-numeric: tabular-nums;
+}
+
+.eod-role-percent {
+  font-size: 0.73rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.eod-role-track {
+  width: 100%;
+  height: 8px;
+  background: #f1f5f9;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.eod-role-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease-in-out;
+}
+
+/* 5. Events Budget & Staffing Table */
+.eod-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.eod-table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+
+.eod-table thead tr {
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.eod-table th {
+  padding: 0.7rem 0.85rem;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.eod-table td {
+  padding: 0.8rem 0.85rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.85rem;
+  vertical-align: middle;
+}
+
+.eod-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.eod-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.eod-table-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.eod-shift-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #334155;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+.eod-fill-cell {
+  min-width: 145px;
+}
+
+.eod-fill-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eod-fill-track {
+  width: 100%;
+  height: 6px;
+  background: #f1f5f9;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.eod-fill-bar {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.eod-fill-bar.is-full {
+  background: #10b981;
+}
+
+.eod-fill-bar.is-partial {
+  background: linear-gradient(90deg, #5b86e5 0%, #36d1dc 100%);
+}
+
+.eod-btn-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.38rem 0.78rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0b1b3d;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.eod-btn-detail:hover {
+  background: #eff6ff;
+  border-color: #5b86e5;
+  color: #2857b8;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1120px) {
+  .eod-finance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .eod-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .eod-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .eod-finance-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -919,238 +919,242 @@ const EventCreationWizardModal = ({
       {/* BƯỚC 1: THÔNG TIN SỰ KIỆN */}
       {currentStep === 1 && (
         <form onSubmit={handleStep1Submit} className="animate-fade-in-up">
-          <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
-            Bước 1: Khởi Tạo Sự Kiện & Địa Điểm
-          </h3>
-          <p style={{ fontSize: '0.86rem', color: '#64748b', margin: '0 0 1.25rem' }}>
-            Nhập tên sự kiện, khung giờ tổ chức và ghim chính xác địa điểm để CANi đối chiếu sàn lương vùng và bán kính tuyển dụng.
-          </p>
-
-          <div className="eo-form-group">
-            <label>Tên Sự Kiện *</label>
-            <input
-              type="text"
-              required
-              className="eo-form-input"
-              style={{
-                borderColor: step1Errors.name ? '#ef4444' : undefined,
-                boxShadow: step1Errors.name ? '0 0 0 1px #ef4444' : undefined,
-              }}
-              placeholder="Ví dụ: Triển lãm Công nghệ TechExpo 2026"
-              value={newEvent.name}
-              onChange={(e) => {
-                setNewEvent({ ...newEvent, name: e.target.value });
-                if (step1Errors.name) setStep1Errors((prev) => ({ ...prev, name: null }));
-              }}
-              onBlur={() => {
-                const val = newEvent.name?.trim() || '';
-                if (!val) {
-                  setStep1Errors((prev) => ({ ...prev, name: 'Vui lòng nhập tên sự kiện.' }));
-                } else if (val.length < 6) {
-                  setStep1Errors((prev) => ({ ...prev, name: 'Tên sự kiện quá ngắn (tối thiểu 6 ký tự).' }));
-                } else if (isGibberishOrSpam(val)) {
-                  setStep1Errors((prev) => ({
-                    ...prev,
-                    name: 'Tên sự kiện không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa (vui lòng nhập tên có nghĩa).',
-                  }));
-                }
-              }}
-            />
-            {step1Errors.name && <div className="ecw-field-error">{step1Errors.name}</div>}
-          </div>
-
-          <div className="eo-form-group">
-            <label>Mô Tả Quy Mô Sự Kiện</label>
-            <textarea
-              rows="2"
-              className="eo-form-textarea"
-              style={{
-                borderColor: step1Errors.description ? '#ef4444' : undefined,
-                boxShadow: step1Errors.description ? '0 0 0 1px #ef4444' : undefined,
-              }}
-              placeholder="Mô tả quy mô (ví dụ: hội nghị 300 khách, khu vực sảnh A, yêu cầu tác phong...)"
-              value={newEvent.description}
-              onChange={(e) => {
-                setNewEvent({ ...newEvent, description: e.target.value });
-                if (step1Errors.description) setStep1Errors((prev) => ({ ...prev, description: null }));
-              }}
-              onBlur={() => {
-                const val = newEvent.description?.trim() || '';
-                if (val) {
-                  if (val.length < 3) {
-                    setStep1Errors((prev) => ({ ...prev, description: 'Mô tả sự kiện quá ngắn (tối thiểu 3 ký tự nếu nhập).' }));
-                  } else if (isGibberishOrSpam(val)) {
-                    setStep1Errors((prev) => ({ ...prev, description: 'Mô tả sự kiện không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa.' }));
-                  }
-                }
-              }}
-            />
-            {step1Errors.description && <div className="ecw-field-error">{step1Errors.description}</div>}
-          </div>
-
-          <div className="eo-form-row">
-            <div className="eo-form-group">
-              <label>Thời Gian Bắt Đầu Sự Kiện *</label>
-              <input
-                type="datetime-local"
-                min={toDateTimeLocalInput(new Date())}
-                required
-                className="eo-form-input"
-                style={{
-                  borderColor: step1Errors.startTime || step1Errors.time ? '#ef4444' : undefined,
-                }}
-                value={newEvent.startTime || ''}
-                onChange={(e) => {
-                  const nextStart = e.target.value;
-                  const nextData = { ...newEvent, startTime: nextStart };
-                  setNewEvent(nextData);
-                  const tErrs = validateEventTimeRange(nextStart, nextData.endTime, { allowPastStart: false });
-                  setStep1Errors((prev) => ({
-                    ...prev,
-                    startTime: tErrs.startTime || null,
-                    endTime: tErrs.endTime || null,
-                    time: tErrs.time || null,
-                  }));
-                }}
-              />
-            </div>
-            <div className="eo-form-group">
-              <label>Thời Gian Kết Thúc Sự Kiện *</label>
-              <input
-                type="datetime-local"
-                min={newEvent.startTime || toDateTimeLocalInput(new Date())}
-                required
-                className="eo-form-input"
-                style={{
-                  borderColor: step1Errors.endTime || step1Errors.time ? '#ef4444' : undefined,
-                }}
-                value={newEvent.endTime || ''}
-                onChange={(e) => {
-                  const nextEnd = e.target.value;
-                  const nextData = { ...newEvent, endTime: nextEnd };
-                  setNewEvent(nextData);
-                  const tErrs = validateEventTimeRange(nextData.startTime, nextEnd, { allowPastStart: false });
-                  setStep1Errors((prev) => ({
-                    ...prev,
-                    startTime: tErrs.startTime || null,
-                    endTime: tErrs.endTime || null,
-                    time: tErrs.time || null,
-                  }));
-                }}
-              />
+          <div className="ecw-step-intro">
+            <div>
+              <h3>Bước 1: Khởi Tạo Sự Kiện &amp; Địa Điểm</h3>
+              <p>
+                Nhập tên sự kiện, khung giờ tổ chức và ghim chính xác địa điểm để CANi đối chiếu sàn lương vùng và bán kính tuyển dụng.
+              </p>
             </div>
           </div>
-          {(step1Errors.time || step1Errors.startTime || step1Errors.endTime) && (
-            <div className="ecw-field-error" style={{ marginTop: '-0.5rem', marginBottom: '0.75rem' }}>
-              {step1Errors.time || step1Errors.startTime || step1Errors.endTime}
-            </div>
-          )}
 
-          <div className="eo-form-group">
-            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Ảnh Poster / Banner Sự Kiện (Tùy chọn)</span>
-              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Hỗ trợ JPG, PNG, WEBP, GIF (Tối đa 5MB)</span>
-            </label>
+          <div className="ecw-section-stack">
+            <section className="ecw-section-block" aria-label="Thông tin cơ bản sự kiện">
+              <div className="ecw-section-head">
+                <h4 className="ecw-section-title">
+                  <span className="ecw-section-accent" aria-hidden="true" />
+                  <span>1. Thông tin cơ bản &amp; Poster</span>
+                </h4>
+              </div>
 
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <input
-                type="file"
-                ref={eventFileInputRef}
-                accept="image/*"
-                style={{ display: 'none' }}
-                onChange={handleEventImageUpload}
-              />
-              <button
-                type="button"
-                disabled={uploadingEventImg}
-                onClick={() => eventFileInputRef.current?.click()}
-                className="eo-btn-secondary"
-                style={{
-                  fontSize: '0.825rem',
-                  padding: '0.5rem 1rem',
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                  cursor: uploadingEventImg ? 'not-allowed' : 'pointer',
-                }}
-              >
-                {uploadingEventImg ? 'Đang tải ảnh lên...' : 'Tải ảnh từ máy tính'}
-              </button>
-              {!newEvent.imageUrl && (
-                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Chưa tải ảnh banner</span>
-              )}
-            </div>
-
-            {newEvent.imageUrl && (
-              <div
-                style={{
-                  marginTop: '0.5rem',
-                  borderRadius: '0.75rem',
-                  border: '1px solid #cbd5e1',
-                  overflow: 'hidden',
-                  backgroundColor: '#f8fafc',
-                }}
-              >
-                <img
-                  src={newEvent.imageUrl}
-                  alt="Ảnh bìa sự kiện"
-                  style={{ width: '100%', maxHeight: '240px', objectFit: 'cover', display: 'block' }}
-                  onError={(e) => {
-                    e.target.style.display = 'none';
+              <div className="eo-form-group">
+                <label>Tên Sự Kiện *</label>
+                <input
+                  type="text"
+                  required
+                  className={`eo-form-input ${step1Errors.name ? 'has-error' : ''}`}
+                  placeholder="Ví dụ: Triển lãm Công nghệ TechExpo 2026"
+                  value={newEvent.name}
+                  onChange={(e) => {
+                    setNewEvent({ ...newEvent, name: e.target.value });
+                    if (step1Errors.name) setStep1Errors((prev) => ({ ...prev, name: null }));
+                  }}
+                  onBlur={() => {
+                    const val = newEvent.name?.trim() || '';
+                    if (!val) {
+                      setStep1Errors((prev) => ({ ...prev, name: 'Vui lòng nhập tên sự kiện.' }));
+                    } else if (val.length < 6) {
+                      setStep1Errors((prev) => ({ ...prev, name: 'Tên sự kiện quá ngắn (tối thiểu 6 ký tự).' }));
+                    } else if (isGibberishOrSpam(val)) {
+                      setStep1Errors((prev) => ({
+                        ...prev,
+                        name: 'Tên sự kiện không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa (vui lòng nhập tên có nghĩa).',
+                      }));
+                    }
                   }}
                 />
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '0.5rem 0.9rem',
-                    backgroundColor: '#ffffff',
-                    borderTop: '1px solid #e2e8f0',
+                {step1Errors.name && <div className="ecw-field-error">{step1Errors.name}</div>}
+              </div>
+
+              <div className="eo-form-group">
+                <label>Mô Tả Quy Mô Sự Kiện</label>
+                <textarea
+                  rows="3"
+                  className={`eo-form-textarea ${step1Errors.description ? 'has-error' : ''}`}
+                  placeholder="Mô tả quy mô (ví dụ: hội nghị 300 khách, khu vực sảnh A, yêu cầu tác phong...)"
+                  value={newEvent.description}
+                  onChange={(e) => {
+                    setNewEvent({ ...newEvent, description: e.target.value });
+                    if (step1Errors.description) setStep1Errors((prev) => ({ ...prev, description: null }));
                   }}
-                >
-                  <span style={{ fontSize: '0.82rem', color: '#15803d', fontWeight: 600 }}>
-                    Đã tải ảnh poster sự kiện lên thành công
+                  onBlur={() => {
+                    const val = newEvent.description?.trim() || '';
+                    if (val) {
+                      if (val.length < 3) {
+                        setStep1Errors((prev) => ({ ...prev, description: 'Mô tả sự kiện quá ngắn (tối thiểu 3 ký tự nếu nhập).' }));
+                      } else if (isGibberishOrSpam(val)) {
+                        setStep1Errors((prev) => ({ ...prev, description: 'Mô tả sự kiện không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa.' }));
+                      }
+                    }
+                  }}
+                />
+                {step1Errors.description && <div className="ecw-field-error">{step1Errors.description}</div>}
+              </div>
+
+              <div className="eo-form-group">
+                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  <span>Ảnh Poster / Banner Sự Kiện (Tùy chọn)</span>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>
+                    Hỗ trợ JPG, PNG, WEBP, GIF (Tối đa 5MB)
                   </span>
+                </label>
+
+                <input
+                  type="file"
+                  ref={eventFileInputRef}
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={handleEventImageUpload}
+                />
+
+                {!newEvent.imageUrl ? (
                   <button
                     type="button"
-                    onClick={() => setNewEvent({ ...newEvent, imageUrl: '' })}
-                    style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: '0.82rem', cursor: 'pointer', fontWeight: 700 }}
+                    disabled={uploadingEventImg}
+                    onClick={() => eventFileInputRef.current?.click()}
+                    className="ecw-upload-dropzone"
                   >
-                    Gỡ ảnh
+                    <span className="ecw-upload-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                    </span>
+                    <span className="ecw-upload-title">
+                      {uploadingEventImg ? 'Đang tải ảnh lên...' : 'Tải ảnh từ máy tính'}
+                    </span>
+                    <span className="ecw-upload-sub">
+                      Chưa tải ảnh banner • Nhấn vào đây để chọn tệp ảnh từ thiết bị
+                    </span>
                   </button>
+                ) : (
+                  <div className="ecw-poster-preview">
+                    <img
+                      src={newEvent.imageUrl}
+                      alt="Ảnh bìa sự kiện"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                      }}
+                    />
+                    <div className="ecw-poster-bar">
+                      <span className="ecw-poster-status">
+                        Đã tải ảnh poster sự kiện lên thành công
+                      </span>
+                      <div className="ecw-poster-actions">
+                        <button
+                          type="button"
+                          disabled={uploadingEventImg}
+                          onClick={() => eventFileInputRef.current?.click()}
+                          className="ecw-text-btn is-primary"
+                        >
+                          {uploadingEventImg ? 'Đang tải...' : 'Đổi ảnh'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNewEvent({ ...newEvent, imageUrl: '' })}
+                          className="ecw-text-btn is-danger"
+                        >
+                          Gỡ ảnh
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="ecw-section-block" aria-label="Thời gian và địa điểm tổ chức">
+              <div className="ecw-section-head">
+                <h4 className="ecw-section-title">
+                  <span className="ecw-section-accent is-cyan" aria-hidden="true" />
+                  <span>2. Thời gian &amp; Địa điểm tổ chức</span>
+                </h4>
+              </div>
+
+              <div className="eo-form-row">
+                <div className="eo-form-group">
+                  <label>Thời Gian Bắt Đầu Sự Kiện *</label>
+                  <input
+                    type="datetime-local"
+                    min={toDateTimeLocalInput(new Date())}
+                    required
+                    className={`eo-form-input ${step1Errors.startTime || step1Errors.time ? 'has-error' : ''}`}
+                    value={newEvent.startTime || ''}
+                    onChange={(e) => {
+                      const nextStart = e.target.value;
+                      const nextData = { ...newEvent, startTime: nextStart };
+                      setNewEvent(nextData);
+                      const tErrs = validateEventTimeRange(nextStart, nextData.endTime, { allowPastStart: false });
+                      setStep1Errors((prev) => ({
+                        ...prev,
+                        startTime: tErrs.startTime || null,
+                        endTime: tErrs.endTime || null,
+                        time: tErrs.time || null,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className="eo-form-group">
+                  <label>Thời Gian Kết Thúc Sự Kiện *</label>
+                  <input
+                    type="datetime-local"
+                    min={newEvent.startTime || toDateTimeLocalInput(new Date())}
+                    required
+                    className={`eo-form-input ${step1Errors.endTime || step1Errors.time ? 'has-error' : ''}`}
+                    value={newEvent.endTime || ''}
+                    onChange={(e) => {
+                      const nextEnd = e.target.value;
+                      const nextData = { ...newEvent, endTime: nextEnd };
+                      setNewEvent(nextData);
+                      const tErrs = validateEventTimeRange(nextData.startTime, nextEnd, { allowPastStart: false });
+                      setStep1Errors((prev) => ({
+                        ...prev,
+                        startTime: tErrs.startTime || null,
+                        endTime: tErrs.endTime || null,
+                        time: tErrs.time || null,
+                      }));
+                    }}
+                  />
                 </div>
               </div>
-            )}
+              {(step1Errors.time || step1Errors.startTime || step1Errors.endTime) && (
+                <div className="ecw-field-error" style={{ marginTop: '-0.5rem', marginBottom: '0.85rem' }}>
+                  {step1Errors.time || step1Errors.startTime || step1Errors.endTime}
+                </div>
+              )}
+
+              <VenueLocationPicker
+                address={newEvent.venueAddress}
+                lat={newEvent.venueLat}
+                lng={newEvent.venueLng}
+                coordinatesConfirmed={newEvent.venueCoordinatesConfirmed}
+                onLocationChange={({ address, lat, lng, locationPicked, venueCoordinatesConfirmed }) => {
+                  setNewEvent((prev) => ({
+                    ...prev,
+                    venueAddress: address,
+                    venueLat: lat,
+                    venueLng: lng,
+                    locationPicked,
+                    venueCoordinatesConfirmed,
+                  }));
+                  if (step1Errors.venueAddress) {
+                    setStep1Errors((prev) => ({ ...prev, venueAddress: null }));
+                  }
+                }}
+                required
+              />
+              {step1Errors.venueAddress && <div className="ecw-field-error">{step1Errors.venueAddress}</div>}
+            </section>
           </div>
 
-          <VenueLocationPicker
-            address={newEvent.venueAddress}
-            lat={newEvent.venueLat}
-            lng={newEvent.venueLng}
-            coordinatesConfirmed={newEvent.venueCoordinatesConfirmed}
-            onLocationChange={({ address, lat, lng, locationPicked, venueCoordinatesConfirmed }) => {
-              setNewEvent((prev) => ({
-                ...prev,
-                venueAddress: address,
-                venueLat: lat,
-                venueLng: lng,
-                locationPicked,
-                venueCoordinatesConfirmed,
-              }));
-              if (step1Errors.venueAddress) {
-                setStep1Errors((prev) => ({ ...prev, venueAddress: null }));
-              }
-            }}
-            required
-          />
-          {step1Errors.venueAddress && <div className="ecw-field-error">{step1Errors.venueAddress}</div>}
-
-          <div className="eo-modal-footer">
-            <button type="button" className="eo-btn-secondary" onClick={handleRequestCancelWizard}>
+          <div className="ecw-footer-bar">
+            <button type="button" className="ecw-btn-secondary" onClick={handleRequestCancelWizard}>
               Hủy Bỏ
             </button>
-            <button type="submit" disabled={submitting} className="eo-btn-primary">
-              {submitting ? 'Đang lưu...' : createdEvent ? 'Lưu Thay Đổi & Tiếp Tục' : 'Tiếp Tục Sang Bước 2'}
+            <button type="submit" disabled={submitting} className="ecw-btn-primary">
+              <span>{submitting ? 'Đang lưu...' : createdEvent ? 'Lưu Thay Đổi & Tiếp Tục' : 'Tiếp Tục Sang Bước 2'}</span>
+              <span aria-hidden="true">&rarr;</span>
             </button>
           </div>
         </form>
@@ -1159,12 +1163,10 @@ const EventCreationWizardModal = ({
       {/* BƯỚC 2: TẠO & CHỈNH SỬA CA LÀM VIỆC */}
       {currentStep === 2 && (
         <div className="animate-fade-in-up">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div className="ecw-step-intro">
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
-                Bước 2: Thiết Lập Danh Sách Ca Làm Việc
-              </h3>
-              <p style={{ fontSize: '0.85rem', color: '#64748b', margin: '0.25rem 0 0' }}>
+              <h3>Bước 2: Thiết Lập Danh Sách Ca Làm Việc</h3>
+              <p>
                 Sự kiện: <strong>{createdEvent?.name || newEvent.name}</strong>. Các ca làm việc phải nằm trong khung giờ sự kiện.
               </p>
             </div>
@@ -1172,8 +1174,7 @@ const EventCreationWizardModal = ({
             {!isAddingShift && (
               <button
                 type="button"
-                className="eo-btn-primary"
-                style={{ fontSize: '0.85rem', padding: '0.55rem 1.05rem' }}
+                className="ecw-btn-primary"
                 onClick={() => {
                   setEditingShiftIndex(null);
                   setShiftErrors({});
@@ -1185,51 +1186,29 @@ const EventCreationWizardModal = ({
             )}
           </div>
 
-          <div
-            style={{
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '0.75rem',
-              padding: '0.9rem 1rem',
-              marginBottom: '1.25rem',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-            }}
-          >
+          <div className="ecw-context-banner">
             <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e40af', marginBottom: '0.15rem' }}>
+              <div className="ecw-context-label">
                 Khung giờ sự kiện ({floorInfo.regionLabel}):
               </div>
-              <div style={{ fontSize: '0.88rem', color: '#0f172a', fontWeight: 600 }}>
+              <div className="ecw-context-value">
                 {formatDateTimeDisplay(createdEvent?.startTime || newEvent.startTime)} đến{' '}
                 {formatDateTimeDisplay(createdEvent?.endTime || newEvent.endTime)}
-                <span style={{ color: '#2563eb', marginLeft: '0.4rem', fontWeight: 700 }}>
+                <span className="ecw-context-duration">
                   ({getDurationHours(createdEvent?.startTime || newEvent.startTime, createdEvent?.endTime || newEvent.endTime)} giờ)
                 </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 600 }}>Chia nhanh thời gian:</span>
+            <div className="ecw-split-actions">
+              <span style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600 }}>Chia nhanh thời gian:</span>
               {[2, 3].map((cnt) => (
                 <button
                   key={cnt}
                   type="button"
                   disabled={submitting}
                   onClick={() => handleQuickSplit(cnt)}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    color: '#2563eb',
-                    border: '1px solid #93c5fd',
-                    borderRadius: '0.45rem',
-                    padding: '0.4rem 0.75rem',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: submitting ? 'not-allowed' : 'pointer',
-                  }}
+                  className="ecw-split-btn"
                 >
                   Chia {cnt} Ca
                 </button>
@@ -1238,10 +1217,10 @@ const EventCreationWizardModal = ({
           </div>
 
           {shiftsList.length > 0 && (
-            <div style={{ marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#334155', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ marginBottom: '1.35rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div className="ecw-shifts-header-row">
                 <span>Danh sách ca đã thêm ({shiftsList.length} ca):</span>
-                <span style={{ color: '#2563eb' }}>
+                <span className="ecw-shifts-totals">
                   Tổng: {totalWorkers} nhân sự • Dự toán: {totalEstimatedCost.toLocaleString('vi-VN')} đ
                 </span>
               </div>
@@ -1253,42 +1232,22 @@ const EventCreationWizardModal = ({
                 return (
                   <div
                     key={shift.shiftId || idx}
-                    style={{
-                      backgroundColor: isEditingThis ? '#eff6ff' : '#ffffff',
-                      border: isEditingThis ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                      borderRadius: '0.75rem',
-                      padding: '1rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.75rem',
-                    }}
+                    className={`ecw-shift-card ${isEditingThis ? 'is-editing' : ''}`}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+                    <div className="ecw-shift-card-top">
                       <div style={{ flex: 1, minWidth: '220px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
-                          <span style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', fontWeight: 700, fontSize: '0.82rem', padding: '0.2rem 0.55rem', borderRadius: '0.35rem' }}>
-                            Ca #{idx + 1}
-                          </span>
-                          <strong style={{ fontSize: '1rem', color: '#0f172a' }}>{shift.jobType}</strong>
-                          <span style={{ fontSize: '0.85rem', color: '#16a34a', fontWeight: 600 }}>
+                        <div className="ecw-shift-title-row">
+                          <span className="ecw-shift-index-badge">Ca #{idx + 1}</span>
+                          <strong className="ecw-shift-job-name">{shift.jobType}</strong>
+                          <span className="ecw-shift-wage-inline">
                             {shift.requiredWorkers} người x {Number(shift.hourlyWage || 0).toLocaleString('vi-VN')} đ/h
                           </span>
-                          <span
-                            style={{
-                              fontSize: '0.74rem',
-                              padding: '0.15rem 0.5rem',
-                              borderRadius: '999px',
-                              backgroundColor: parsedTasks.length > 0 ? '#f0fdf4' : '#fffbeb',
-                              color: parsedTasks.length > 0 ? '#15803d' : '#b45309',
-                              border: parsedTasks.length > 0 ? '1px solid #bbf7d0' : '1px solid #fde68a',
-                              fontWeight: 600,
-                            }}
-                          >
+                          <span className={`ecw-pill-tag ${parsedTasks.length > 0 ? 'is-success' : 'is-warning'}`}>
                             {parsedTasks.length > 0 ? `${parsedTasks.length} đầu việc` : 'Chưa có đầu việc'}
                           </span>
                         </div>
 
-                        <div style={{ fontSize: '0.82rem', color: '#64748b', display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
+                        <div className="ecw-shift-meta-row">
                           <span>
                             Thời gian: {sHours}h (
                             {new Date(shift.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} -{' '}
@@ -1301,7 +1260,7 @@ const EventCreationWizardModal = ({
                               </span>
                             )}
                           <span>
-                            Dự toán ca: <strong>{computeShiftCost(shift).toLocaleString('vi-VN')} đ</strong>
+                            Dự toán ca: <strong style={{ color: '#0b1b3d' }}>{computeShiftCost(shift).toLocaleString('vi-VN')} đ</strong>
                           </span>
                           {shift.allowance > 0 && <span>Phụ cấp: {Number(shift.allowance).toLocaleString('vi-VN')} đ</span>}
                         </div>
@@ -1309,19 +1268,9 @@ const EventCreationWizardModal = ({
                         {((shift.performedSkillId || shift.performedSkillName) ||
                           (Array.isArray(shift.skillRequirements) && shift.skillRequirements.length > 0) ||
                           (Array.isArray(shift.requiredSkills) && shift.requiredSkills.length > 0)) && (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.4rem' }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.45rem' }}>
                               {(shift.performedSkillName || skillNameMap[shift.performedSkillId]) && (
-                                <span
-                                  style={{
-                                    fontSize: '0.72rem',
-                                    padding: '0.15rem 0.5rem',
-                                    borderRadius: '999px',
-                                    backgroundColor: '#ecfdf5',
-                                    color: '#047857',
-                                    border: '1px solid #a7f3d0',
-                                    fontWeight: 700,
-                                  }}
-                                >
+                                <span className="ecw-pill-tag is-success">
                                   Kỹ năng chính: {shift.performedSkillName || skillNameMap[shift.performedSkillId]}
                                 </span>
                               )}
@@ -1329,33 +1278,14 @@ const EventCreationWizardModal = ({
                                 ? shift.skillRequirements.map((req) => (
                                   <span
                                     key={req.skillId}
-                                    style={{
-                                      fontSize: '0.72rem',
-                                      padding: '0.15rem 0.5rem',
-                                      borderRadius: '999px',
-                                      backgroundColor: req.requirementType === 'PREFERRED' ? '#f8fafc' : '#eff6ff',
-                                      color: req.requirementType === 'PREFERRED' ? '#475569' : '#1d4ed8',
-                                      border: req.requirementType === 'PREFERRED' ? '1px solid #cbd5e1' : '1px solid #bfdbfe',
-                                      fontWeight: 600,
-                                    }}
+                                    className={`ecw-pill-tag ${req.requirementType === 'PREFERRED' ? 'is-neutral' : 'is-primary'}`}
                                   >
                                     {req.requirementType === 'PREFERRED' ? 'Ưu tiên' : 'Bắt buộc'}:{' '}
                                     {req.skillName || skillNameMap[req.skillId] || 'Kỹ năng'}
                                   </span>
                                 ))
                                 : (shift.requiredSkills || []).map((skillId) => (
-                                  <span
-                                    key={skillId}
-                                    style={{
-                                      fontSize: '0.72rem',
-                                      padding: '0.15rem 0.5rem',
-                                      borderRadius: '999px',
-                                      backgroundColor: '#eff6ff',
-                                      color: '#1d4ed8',
-                                      border: '1px solid #bfdbfe',
-                                      fontWeight: 600,
-                                    }}
-                                  >
+                                  <span key={skillId} className="ecw-pill-tag is-primary">
                                     Bắt buộc: {skillNameMap[skillId] || 'Kỹ năng yêu cầu'}
                                   </span>
                                 ))}
@@ -1363,42 +1293,24 @@ const EventCreationWizardModal = ({
                           )}
 
                         {shift.description && (
-                          <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: '0.35rem', fontStyle: 'italic' }}>
+                          <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: '0.4rem', fontStyle: 'italic' }}>
                             &ldquo;{shift.description}&rdquo;
                           </div>
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                      <div className="ecw-shift-card-actions">
                         <button
                           type="button"
                           onClick={() => handleStartEditShift(shift, idx)}
-                          style={{
-                            backgroundColor: isEditingThis ? '#2563eb' : '#eff6ff',
-                            color: isEditingThis ? '#ffffff' : '#1d4ed8',
-                            border: '1px solid #93c5fd',
-                            borderRadius: '0.45rem',
-                            padding: '0.45rem 0.85rem',
-                            fontSize: '0.8rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
+                          className={`ecw-shift-btn-edit ${isEditingThis ? 'is-active' : ''}`}
                         >
                           {isEditingThis ? 'Đang sửa ca này' : 'Chỉnh sửa ca'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteShift(shift.shiftId, idx)}
-                          style={{
-                            backgroundColor: '#fef2f2',
-                            color: '#dc2626',
-                            border: '1px solid #fecaca',
-                            borderRadius: '0.45rem',
-                            padding: '0.45rem 0.75rem',
-                            fontSize: '0.8rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
+                          className="ecw-shift-btn-delete"
                         >
                           Xóa Ca
                         </button>
@@ -1406,11 +1318,11 @@ const EventCreationWizardModal = ({
                     </div>
 
                     {shift.imageUrl && (
-                      <div style={{ borderRadius: '0.5rem', overflow: 'hidden', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+                      <div className="ecw-poster-preview" style={{ marginTop: 0 }}>
                         <img
                           src={shift.imageUrl}
                           alt={shift.jobType}
-                          style={{ width: '100%', maxHeight: '180px', objectFit: 'cover', display: 'block' }}
+                          style={{ maxHeight: '180px' }}
                           onError={(e) => {
                             e.target.style.display = 'none';
                           }}
@@ -1426,16 +1338,10 @@ const EventCreationWizardModal = ({
           {isAddingShift && (
             <form
               onSubmit={handleSaveShift}
-              style={{
-                backgroundColor: '#f8fafc',
-                padding: '1.35rem',
-                borderRadius: '0.85rem',
-                border: editingShiftIndex !== null ? '2px solid #2563eb' : '1.5px solid #cbd5e1',
-                marginBottom: '1.5rem',
-              }}
+              className={`ecw-shift-form-card ${editingShiftIndex !== null ? 'is-editing' : ''}`}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
-                <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#1e40af' }}>
+              <div className="ecw-shift-form-head">
+                <h4>
                   {editingShiftIndex !== null
                     ? `Đang Chỉnh Sửa Ca #${editingShiftIndex + 1}`
                     : `Thông Tin Ca Làm Việc ${shiftsList.length > 0 ? `Thứ ${shiftsList.length + 1}` : 'Đầu Tiên'}`}
@@ -1448,23 +1354,20 @@ const EventCreationWizardModal = ({
                       setShiftErrors({});
                       setIsAddingShift(false);
                     }}
-                    style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+                    className="ecw-text-btn"
+                    style={{ color: '#64748b' }}
                   >
                     Thu Gọn
                   </button>
                 )}
               </div>
 
-              <div className="eo-form-group">
+              <div className="eo-form-group" style={{ marginBottom: 0 }}>
                 <label>Vị Trí / Vai Trò Cần Tuyển *</label>
                 <input
                   type="text"
                   list="wizard-roles-list"
-                  className="eo-form-input"
-                  style={{
-                    borderColor: shiftErrors.jobType ? '#ef4444' : undefined,
-                    boxShadow: shiftErrors.jobType ? '0 0 0 1px #ef4444' : undefined,
-                  }}
+                  className={`eo-form-input ${shiftErrors.jobType ? 'has-error' : ''}`}
                   placeholder="Chọn gợi ý hoặc tự nhập chức danh hợp lệ (VD: MC song ngữ, Barista, Kỹ thuật LED...)"
                   value={currentShift.jobType}
                   onChange={(e) => handleRoleChange(e.target.value)}
@@ -1495,16 +1398,12 @@ const EventCreationWizardModal = ({
                 </div>
               </div>
 
-              <div className="eo-form-group">
+              <div className="eo-form-group" style={{ marginBottom: 0 }}>
                 <label>Mô Tả Nhiệm Vụ Công Việc Trong Ca *</label>
                 <textarea
                   rows="2"
                   required
-                  className="eo-form-textarea"
-                  style={{
-                    borderColor: shiftErrors.description ? '#ef4444' : undefined,
-                    boxShadow: shiftErrors.description ? '0 0 0 1px #ef4444' : undefined,
-                  }}
+                  className={`eo-form-textarea ${shiftErrors.description ? 'has-error' : ''}`}
                   placeholder="VD: Hỗ trợ đón tiếp khách, hướng dẫn vị trí, điều phối micro..."
                   value={currentShift.description}
                   onChange={(e) => {
@@ -1523,60 +1422,71 @@ const EventCreationWizardModal = ({
                 {shiftErrors.description && <div className="ecw-field-error">{shiftErrors.description}</div>}
               </div>
 
-              <div className="eo-form-group">
-                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="eo-form-group" style={{ marginBottom: 0 }}>
+                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                   <span>Ảnh Minh Họa Ca Làm / Đồng Phục (Tùy chọn)</span>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Hỗ trợ JPG, PNG, WEBP, GIF (Tối đa 5MB)</span>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>
+                    Hỗ trợ JPG, PNG, WEBP, GIF (Tối đa 5MB)
+                  </span>
                 </label>
 
-                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <input
-                    type="file"
-                    ref={shiftFileInputRef}
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={handleShiftImageUpload}
-                  />
+                <input
+                  type="file"
+                  ref={shiftFileInputRef}
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={handleShiftImageUpload}
+                />
+
+                {!currentShift.imageUrl ? (
                   <button
                     type="button"
                     disabled={uploadingShiftImg}
                     onClick={() => shiftFileInputRef.current?.click()}
-                    className="eo-btn-secondary"
-                    style={{ fontSize: '0.825rem', padding: '0.5rem 1rem', fontWeight: 600, whiteSpace: 'nowrap' }}
+                    className="ecw-upload-dropzone"
+                    style={{ padding: '0.85rem 1rem' }}
                   >
-                    {uploadingShiftImg ? 'Đang tải ảnh lên...' : 'Tải ảnh từ máy tính'}
+                    <span className="ecw-upload-title">
+                      {uploadingShiftImg ? 'Đang tải ảnh lên...' : 'Tải ảnh từ máy tính'}
+                    </span>
+                    <span className="ecw-upload-sub">Chưa chọn ảnh minh họa cho ca này</span>
                   </button>
-                  {!currentShift.imageUrl && (
-                    <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Chưa chọn ảnh minh họa cho ca này</span>
-                  )}
-                </div>
-
-                {currentShift.imageUrl && (
-                  <div style={{ marginTop: '0.5rem', borderRadius: '0.625rem', border: '1px solid #cbd5e1', overflow: 'hidden', backgroundColor: '#ffffff' }}>
+                ) : (
+                  <div className="ecw-poster-preview">
                     <img
                       src={currentShift.imageUrl}
                       alt="Ảnh minh họa ca làm"
-                      style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', display: 'block' }}
+                      style={{ maxHeight: '220px' }}
                       onError={(e) => {
                         e.target.style.display = 'none';
                       }}
                     />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.45rem 0.85rem', borderTop: '1px solid #e2e8f0' }}>
-                      <span style={{ fontSize: '0.8rem', color: '#15803d', fontWeight: 600 }}>Đã tải ảnh minh họa ca làm việc</span>
-                      <button
-                        type="button"
-                        onClick={() => setCurrentShift({ ...currentShift, imageUrl: '' })}
-                        style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 700 }}
-                      >
-                        Gỡ ảnh
-                      </button>
+                    <div className="ecw-poster-bar">
+                      <span className="ecw-poster-status">Đã tải ảnh minh họa ca làm việc</span>
+                      <div className="ecw-poster-actions">
+                        <button
+                          type="button"
+                          disabled={uploadingShiftImg}
+                          onClick={() => shiftFileInputRef.current?.click()}
+                          className="ecw-text-btn is-primary"
+                        >
+                          {uploadingShiftImg ? 'Đang tải...' : 'Đổi ảnh'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentShift({ ...currentShift, imageUrl: '' })}
+                          className="ecw-text-btn is-danger"
+                        >
+                          Gỡ ảnh
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="eo-form-row">
-                <div className="eo-form-group">
+                <div className="eo-form-group" style={{ marginBottom: 0 }}>
                   <label>Thời Gian Bắt Đầu *</label>
                   <input
                     type="datetime-local"
@@ -1587,7 +1497,7 @@ const EventCreationWizardModal = ({
                     onChange={(e) => handleShiftTimeChange('startTime', e.target.value)}
                   />
                 </div>
-                <div className="eo-form-group">
+                <div className="eo-form-group" style={{ marginBottom: 0 }}>
                   <label>Thời Gian Kết Thúc *</label>
                   <input
                     type="datetime-local"
@@ -1634,39 +1544,21 @@ const EventCreationWizardModal = ({
                 error={validateShiftArrivalTime(currentShift.arrivalTime, currentShift.startTime)}
               />
 
-              <div className="eo-form-group" style={{ marginBottom: '0.75rem' }}>
+              <div className="eo-form-group" style={{ marginBottom: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <label style={{ margin: 0 }}>Hình Thức Tính Thù Lao *</label>
-                  <div style={{ display: 'inline-flex', backgroundColor: '#e2e8f0', padding: '3px', borderRadius: '8px' }}>
+                  <div className="ecw-segmented-toggle">
                     <button
                       type="button"
                       onClick={() => handleSwitchWageMode('HOURLY')}
-                      style={{
-                        padding: '0.35rem 0.85rem',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        borderRadius: '6px',
-                        border: 'none',
-                        cursor: 'pointer',
-                        backgroundColor: wageMode === 'HOURLY' ? '#2563eb' : 'transparent',
-                        color: wageMode === 'HOURLY' ? '#ffffff' : '#334155',
-                      }}
+                      className={`ecw-segmented-btn ${wageMode === 'HOURLY' ? 'is-active' : ''}`}
                     >
                       Tính theo giờ (VNĐ/giờ)
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSwitchWageMode('PER_SHIFT')}
-                      style={{
-                        padding: '0.35rem 0.85rem',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        borderRadius: '6px',
-                        border: 'none',
-                        cursor: 'pointer',
-                        backgroundColor: wageMode === 'PER_SHIFT' ? '#2563eb' : 'transparent',
-                        color: wageMode === 'PER_SHIFT' ? '#ffffff' : '#334155',
-                      }}
+                      className={`ecw-segmented-btn ${wageMode === 'PER_SHIFT' ? 'is-active' : ''}`}
                     >
                       Tính theo ca (Trọn gói/ca)
                     </button>
@@ -1984,23 +1876,12 @@ const EventCreationWizardModal = ({
                 jobType={currentShift.jobType}
               />
 
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.35rem',
-                  padding: '0.85rem 1rem',
-                  backgroundColor: '#eff6ff',
-                  borderRadius: '0.6rem',
-                  marginBottom: '1rem',
-                  border: '1px solid #bfdbfe',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.875rem', color: '#1e40af' }}>
+              <div className="ecw-cost-preview">
+                <div className="ecw-cost-preview-top">
+                  <span style={{ fontSize: '0.875rem', color: '#0b1b3d', fontWeight: 600 }}>
                     Dự toán thù lao ca này: <strong>{currentDurationHours}h x {currentShift.requiredWorkers} người</strong>
                   </span>
-                  <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#1d4ed8' }}>
+                  <span className="ecw-cost-preview-amount">
                     {currentShiftTotal.toLocaleString('vi-VN')} đ
                   </span>
                 </div>
@@ -2013,7 +1894,7 @@ const EventCreationWizardModal = ({
                 {editingShiftIndex !== null && (
                   <button
                     type="button"
-                    className="eo-btn-secondary"
+                    className="ecw-btn-secondary"
                     onClick={() => {
                       setEditingShiftIndex(null);
                       setShiftErrors({});
@@ -2026,8 +1907,7 @@ const EventCreationWizardModal = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="eo-btn-primary"
-                  style={{ background: '#2563eb' }}
+                  className="ecw-btn-primary"
                 >
                   {submitting
                     ? 'Đang lưu...'
@@ -2039,21 +1919,19 @@ const EventCreationWizardModal = ({
             </form>
           )}
 
-          <div className="eo-modal-footer">
-            <button type="button" className="eo-btn-secondary" onClick={() => setCurrentStep(1)}>
-              Quay Lại Bước 1
+          <div className="ecw-footer-bar">
+            <button type="button" className="ecw-btn-secondary" onClick={() => setCurrentStep(1)}>
+              <span aria-hidden="true">&larr;</span>
+              <span>Quay Lại Bước 1</span>
             </button>
             <button
               type="button"
-              className="eo-btn-primary"
+              className="ecw-btn-primary"
               disabled={shiftsList.length === 0}
               onClick={handleProceedToStep3}
-              style={{
-                background: shiftsList.length > 0 ? '#2563eb' : '#94a3b8',
-                cursor: shiftsList.length > 0 ? 'pointer' : 'not-allowed',
-              }}
             >
-              Tiếp Tục Sang Bước 3
+              <span>Tiếp Tục Sang Bước 3</span>
+              <span aria-hidden="true">&rarr;</span>
             </button>
           </div>
         </div>
@@ -2062,19 +1940,20 @@ const EventCreationWizardModal = ({
       {/* BƯỚC 3: XÁC NHẬN & KÍCH HOẠT */}
       {currentStep === 3 && (
         <div className="animate-fade-in-up">
-          <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
-            Bước 3: Xác Nhận Thông Tin & Kích Hoạt Tìm Kiếm Nhân Sự
-          </h3>
-          <p style={{ fontSize: '0.86rem', color: '#64748b', margin: '0 0 1.25rem' }}>
-            Kiểm tra lại toàn bộ thông tin sự kiện, địa chỉ và các ca làm việc trước khi lưu bản nháp hoặc đăng tuyển ngay.
-          </p>
+          <div className="ecw-step-intro">
+            <div>
+              <h3>Bước 3: Xác Nhận Thông Tin &amp; Kích Hoạt Tìm Kiếm Nhân Sự</h3>
+              <p>
+                Kiểm tra lại toàn bộ thông tin sự kiện, địa chỉ và các ca làm việc trước khi lưu bản nháp hoặc đăng tuyển ngay.
+              </p>
+            </div>
+          </div>
 
           {(newEvent.imageUrl || createdEvent?.imageUrl) && (
-            <div style={{ marginBottom: '1.25rem', borderRadius: '0.75rem', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}>
+            <div className="ecw-poster-preview" style={{ marginTop: 0, marginBottom: '1.15rem' }}>
               <img
                 src={newEvent.imageUrl || createdEvent?.imageUrl}
                 alt={createdEvent?.name || newEvent.name}
-                style={{ width: '100%', maxHeight: '240px', objectFit: 'cover', display: 'block' }}
                 onError={(e) => {
                   e.target.style.display = 'none';
                 }}
@@ -2082,82 +1961,104 @@ const EventCreationWizardModal = ({
             </div>
           )}
 
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.25rem', marginBottom: '1.25rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem', gap: '1rem' }}>
-              <span style={{ color: '#64748b', fontSize: '0.875rem' }}>Tên sự kiện:</span>
-              <strong style={{ color: '#0f172a', textAlign: 'right' }}>{createdEvent?.name || newEvent.name}</strong>
+          <div className="ecw-review-summary-card">
+            <div className="ecw-review-grid">
+              <div className="ecw-review-item is-full">
+                <span className="ecw-review-label">Tên sự kiện</span>
+                <span className="ecw-review-value" style={{ fontSize: '1.02rem', fontWeight: 800 }}>
+                  {createdEvent?.name || newEvent.name}
+                </span>
+              </div>
+
+              <div className="ecw-review-item">
+                <span className="ecw-review-label">Thời gian tổ chức</span>
+                <span className="ecw-review-value">
+                  {formatDateTimeDisplay(createdEvent?.startTime || newEvent.startTime)} &rarr;{' '}
+                  {formatDateTimeDisplay(createdEvent?.endTime || newEvent.endTime)}
+                </span>
+              </div>
+
+              <div className="ecw-review-item">
+                <span className="ecw-review-label">Địa chỉ tổ chức</span>
+                <span className="ecw-review-value">
+                  {activeAddress || 'Chưa cập nhật địa chỉ cụ thể'}
+                </span>
+              </div>
+
+              <div className="ecw-review-item">
+                <span className="ecw-review-label">Tổng số ca làm việc</span>
+                <span className="ecw-review-value">{shiftsList.length} ca</span>
+              </div>
+
+              <div className="ecw-review-item">
+                <span className="ecw-review-label">Tổng nhân sự cần tuyển</span>
+                <span className="ecw-review-value" style={{ color: '#2857b8', fontWeight: 700 }}>
+                  {totalWorkers} nhân sự
+                </span>
+              </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem', gap: '1rem' }}>
-              <span style={{ color: '#64748b', fontSize: '0.875rem', whiteSpace: 'nowrap' }}>Địa chỉ tổ chức:</span>
-              <span style={{ fontWeight: 600, color: '#1e293b', textAlign: 'right' }}>
-                {activeAddress || 'Chưa cập nhật địa chỉ cụ thể'}
+
+            <div className="ecw-review-total-bar">
+              <span style={{ color: '#475569', fontSize: '0.88rem', fontWeight: 700 }}>
+                Tổng dự toán thù lao ca:
               </span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem', gap: '1rem' }}>
-              <span style={{ color: '#64748b', fontSize: '0.875rem' }}>Thời gian tổ chức:</span>
-              <span style={{ fontWeight: 600, color: '#1e293b', textAlign: 'right' }}>
-                {formatDateTimeDisplay(createdEvent?.startTime || newEvent.startTime)} - {formatDateTimeDisplay(createdEvent?.endTime || newEvent.endTime)}
-              </span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-              <span style={{ color: '#64748b', fontSize: '0.875rem' }}>Tổng số ca làm việc:</span>
-              <strong>{shiftsList.length} ca</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-              <span style={{ color: '#64748b', fontSize: '0.875rem' }}>Tổng nhân sự cần tuyển:</span>
-              <strong style={{ color: '#2563eb' }}>{totalWorkers} nhân sự</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.6rem', borderTop: '1px dashed #cbd5e1' }}>
-              <span style={{ color: '#64748b', fontSize: '0.875rem' }}>Tổng dự toán thù lao ca:</span>
-              <strong style={{ color: '#16a34a', fontSize: '1.08rem' }}>{totalEstimatedCost.toLocaleString('vi-VN')} đ</strong>
+              <strong className="ecw-review-total-amount">
+                {totalEstimatedCost.toLocaleString('vi-VN')} đ
+              </strong>
             </div>
           </div>
 
-          <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '0.75rem', padding: '1.1rem', marginBottom: '1.5rem' }}>
-            <div style={{ fontWeight: 700, color: '#15803d', marginBottom: '0.35rem' }}>
-              Chính Sách Gói Dịch Vụ & Hạn Mức Sự Kiện
+          {shiftsList.length > 0 && (
+            <div className="ecw-review-shifts-list" aria-label="Danh sách các ca đã thiết lập">
+              {shiftsList.map((shift, idx) => (
+                <div key={shift.shiftId || idx} className="ecw-review-shift-row">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                    <span className="ecw-shift-index-badge">Ca #{idx + 1}</span>
+                    <strong style={{ color: '#0b1b3d', fontSize: '0.9rem' }}>{shift.jobType}</strong>
+                    <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                      {new Date(shift.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} –{' '}
+                      {new Date(shift.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', fontSize: '0.84rem', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ color: '#2857b8', fontWeight: 700 }}>{shift.requiredWorkers} nhân sự</span>
+                    <strong style={{ color: '#0b1b3d' }}>{computeShiftCost(shift).toLocaleString('vi-VN')} đ</strong>
+                  </div>
+                </div>
+              ))}
             </div>
-            <p style={{ fontSize: '0.83rem', color: '#166534', margin: 0, lineHeight: 1.5 }}>
+          )}
+
+          <div className="ecw-policy-banner">
+            <div className="ecw-policy-title">
+              Chính Sách Gói Dịch Vụ &amp; Hạn Mức Sự Kiện
+            </div>
+            <p className="ecw-policy-desc">
               Khi bấm <strong>Đăng Tuyển &amp; Tìm Người Ngay</strong>, hệ thống sẽ trừ <strong>1 sự kiện</strong> trong gói dịch vụ của bạn. Nếu bấm <strong>Lưu Bản Nháp</strong>, sự kiện sẽ được lưu lại mà chưa trừ lượt gói cước.
             </p>
           </div>
 
-          <div className="eo-modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <button type="button" className="eo-btn-secondary" onClick={() => setCurrentStep(2)} disabled={submitting}>
-              Quay Lại Sửa Ca
+          <div className="ecw-footer-bar">
+            <button type="button" className="ecw-btn-secondary" onClick={() => setCurrentStep(2)} disabled={submitting}>
+              <span aria-hidden="true">&larr;</span>
+              <span>Quay Lại Sửa Ca</span>
             </button>
 
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="ecw-footer-actions">
               <button
                 type="button"
                 onClick={handleSaveAsDraft}
                 disabled={submitting}
-                style={{
-                  background: '#fffbeb',
-                  color: '#b45309',
-                  border: '1px solid #fcd34d',
-                  borderRadius: '0.55rem',
-                  padding: '0.75rem 1.35rem',
-                  fontSize: '0.9rem',
-                  fontWeight: 700,
-                  cursor: submitting ? 'not-allowed' : 'pointer',
-                }}
+                className="ecw-btn-draft"
               >
                 Lưu Bản Nháp
               </button>
 
               <button
                 type="button"
-                className="eo-btn-primary"
+                className="ecw-btn-primary"
                 disabled={submitting}
                 onClick={handleActivateMatching}
-                style={{
-                  background: '#2563eb',
-                  padding: '0.75rem 1.75rem',
-                  fontSize: '0.95rem',
-                  fontWeight: 700,
-                  boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)',
-                }}
               >
                 {submitting ? 'Đang đăng tuyển...' : 'Đăng Tuyển & Tìm Người Ngay'}
               </button>
@@ -2176,9 +2077,13 @@ const EventCreationWizardModal = ({
       <div className="ecw-page-container">
         <header className="ecw-header-card">
           <div className="ecw-header-top">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <div className="ecw-header-left">
               <button type="button" className="ecw-back-btn" onClick={handleRequestCancelWizard}>
-                &larr; Quay lại danh sách sự kiện
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                  <line x1="19" y1="12" x2="5" y2="12" />
+                  <polyline points="12 19 5 12 12 5" />
+                </svg>
+                <span>Quay lại danh sách sự kiện</span>
               </button>
               <div className="ecw-header-titles">
                 <span className="ecw-eyebrow">Quy trình thiết lập 3 bước</span>
@@ -2187,7 +2092,10 @@ const EventCreationWizardModal = ({
             </div>
 
             {createdEvent?.eventId && (
-              <span className="ecw-draft-pill">Đã lưu bản nháp sự kiện</span>
+              <span className="ecw-draft-pill">
+                <span className="ecw-draft-dot" aria-hidden="true" />
+                <span>Đã lưu bản nháp sự kiện</span>
+              </span>
             )}
           </div>
 
@@ -2221,7 +2129,7 @@ const EventCreationWizardModal = ({
           <aside className="ecw-summary-card" aria-label="Tóm tắt sự kiện">
             <h2 className="ecw-summary-title">
               <span>Tóm Tắt Sự Kiện</span>
-              <span style={{ fontSize: '0.74rem', color: '#2563eb', fontWeight: 700 }}>
+              <span className="ecw-summary-step-pill">
                 Bước {currentStep}/3
               </span>
             </h2>

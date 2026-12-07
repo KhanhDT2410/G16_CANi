@@ -35,7 +35,13 @@ public class FaqController {
             @RequestParam(value = "targetRole", required = false) FaqTargetRole targetRole
     ) {
         List<FaqPublicResponseDto> result = faqService.getPublicFaqs(category, targetRole);
-        return ResponseEntity.ok(ApiResponse.ok(result, "Lấy danh sách câu hỏi thường gặp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        "Lấy danh sách câu hỏi thường gặp thành công"
+                )
+        );
     }
 
     /**
@@ -47,7 +53,13 @@ public class FaqController {
             @PathVariable("id") UUID id
     ) {
         FaqPublicResponseDto result = faqService.getPublicFaqById(id);
-        return ResponseEntity.ok(ApiResponse.ok(result, "Lấy thông tin chi tiết câu hỏi thường gặp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        "Lấy thông tin chi tiết câu hỏi thường gặp thành công"
+                )
+        );
     }
 
     /**
@@ -61,9 +73,14 @@ public class FaqController {
         org.springframework.core.io.Resource resource = faqService.loadFaqImage(filename);
         String contentType = "image/jpeg";
         String lower = filename.toLowerCase();
-        if (lower.endsWith(".png")) contentType = "image/png";
-        else if (lower.endsWith(".webp")) contentType = "image/webp";
-        else if (lower.endsWith(".gif")) contentType = "image/gif";
+
+        if (lower.endsWith(".png")) {
+            contentType = "image/png";
+        } else if (lower.endsWith(".webp")) {
+            contentType = "image/webp";
+        } else if (lower.endsWith(".gif")) {
+            contentType = "image/gif";
+        }
 
         return ResponseEntity.ok()
                 .contentType(org.springframework.http.MediaType.parseMediaType(contentType))

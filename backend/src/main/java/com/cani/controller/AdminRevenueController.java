@@ -45,7 +45,13 @@ public class AdminRevenueController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to
     ) {
         RevenueSummaryResponseDto summary = revenueService.getRevenueSummary(from, to);
-        return ResponseEntity.ok(ApiResponse.ok(summary, "Lấy dữ liệu tổng quan doanh thu thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        summary,
+                        "Lấy dữ liệu tổng quan doanh thu thành công"
+                )
+        );
     }
 
     /**
@@ -60,10 +66,21 @@ public class AdminRevenueController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "packageType", required = false) PlanType packageType,
-            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(
+                    size = 20,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
     ) {
-        Page<RevenueTransactionDto> page = revenueService.getRevenueTransactions(from, to, status, packageType, pageable);
-        return ResponseEntity.ok(ApiResponse.ok(page, "Lấy danh sách giao dịch doanh thu thành công"));
+        Page<RevenueTransactionDto> page =
+                revenueService.getRevenueTransactions(from, to, status, packageType, pageable);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        page,
+                        "Lấy danh sách giao dịch doanh thu thành công"
+                )
+        );
     }
 
     /**
@@ -75,7 +92,13 @@ public class AdminRevenueController {
             @PathVariable("id") java.util.UUID id
     ) {
         RevenueTransactionDto detail = revenueService.getTransactionDetail(id);
-        return ResponseEntity.ok(ApiResponse.ok(detail, "Lấy chi tiết giao dịch thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        detail,
+                        "Lấy chi tiết giao dịch thành công"
+                )
+        );
     }
 
     /**
@@ -90,8 +113,15 @@ public class AdminRevenueController {
             @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to
     ) {
-        RevenueAnalyticsResponseDto analytics = revenueService.getRevenueAnalytics(period, from, to);
-        return ResponseEntity.ok(ApiResponse.ok(analytics, "Lấy dữ liệu phân tích doanh thu thành công"));
+        RevenueAnalyticsResponseDto analytics =
+                revenueService.getRevenueAnalytics(period, from, to);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        analytics,
+                        "Lấy dữ liệu phân tích doanh thu thành công"
+                )
+        );
     }
 }
 

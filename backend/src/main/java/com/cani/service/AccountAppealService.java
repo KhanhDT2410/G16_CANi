@@ -57,10 +57,15 @@ public class AccountAppealService {
         String email = request.getEmail().trim().toLowerCase();
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản có email: " + email));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Không tìm thấy tài khoản có email: " + email
+                ));
 
         if (user.getStatus() != UserStatus.LOCKED && user.getStatus() != UserStatus.SUSPENDED) {
-            throw new BadRequestException("Tài khoản của bạn hiện đang ở trạng thái " + user.getStatus() + ", không cần nộp đơn giải trình mở khóa.");
+            throw new BadRequestException(
+                    "Tài khoản của bạn hiện đang ở trạng thái " + user.getStatus()
+                            + ", không cần nộp đơn giải trình mở khóa."
+            );
         }
 
         // Chống spam: Không cho phép nộp đơn mới nếu đang có đơn chờ xử lý
@@ -69,7 +74,10 @@ public class AccountAppealService {
                 List.of(AccountAppealStatus.SUBMITTED, AccountAppealStatus.UNDER_REVIEW)
         );
         if (hasPending) {
-            throw new BadRequestException("Tài khoản của bạn đã có đơn giải trình đang chờ Quản trị viên xét duyệt. Vui lòng kiên nhẫn chờ phản hồi từ Ban Quản trị.");
+            throw new BadRequestException(
+                    "Tài khoản của bạn đã có đơn giải trình đang chờ Quản trị viên xét duyệt. "
+                            + "Vui lòng kiên nhẫn chờ phản hồi từ Ban Quản trị."
+            );
         }
 
         String lockReason = findLatestLockReason(user.getUserId());
@@ -149,7 +157,10 @@ public class AccountAppealService {
      */
     public AccountAppealResponseDto getAppealDetail(UUID appealId) {
         AccountAppeal appeal = accountAppealRepository.findById(appealId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giải trình có ID: " + appealId));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Không tìm thấy đơn giải trình có ID: " + appealId
+                ));
+
         return mapToDto(appeal);
     }
 
@@ -157,16 +168,27 @@ public class AccountAppealService {
      * Admin phê duyệt (APPROVED) mở khóa hoặc từ chối (REJECTED) đơn giải trình
      */
     @Transactional
-    public AccountAppealResponseDto reviewAppeal(UUID adminUserId, UUID appealId, ReviewAccountAppealRequestDto request) {
+    public AccountAppealResponseDto reviewAppeal(
+            UUID adminUserId,
+            UUID appealId,
+            ReviewAccountAppealRequestDto request
+    ) {
         AccountAppeal appeal = accountAppealRepository.findById(appealId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giải trình có ID: " + appealId));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Không tìm thấy đơn giải trình có ID: " + appealId
+                ));
 
-        if (appeal.getStatus() == AccountAppealStatus.APPROVED || appeal.getStatus() == AccountAppealStatus.REJECTED) {
-            throw new BadRequestException("Đơn giải trình này đã được xử lý trước đó với kết quả: " + appeal.getStatus());
+        if (appeal.getStatus() == AccountAppealStatus.APPROVED
+                || appeal.getStatus() == AccountAppealStatus.REJECTED) {
+            throw new BadRequestException(
+                    "Đơn giải trình này đã được xử lý trước đó với kết quả: " + appeal.getStatus()
+            );
         }
 
         User adminUser = userRepository.findById(adminUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin Quản trị viên: " + adminUserId));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Không tìm thấy thông tin Quản trị viên: " + adminUserId
+                ));
 
         String decision = request.getDecision().trim().toUpperCase();
         User targetUser = appeal.getUser();
@@ -250,16 +272,31 @@ public class AccountAppealService {
             ext = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
         }
         if (!ALLOWED_APPEAL_EXTENSIONS.contains(ext)) {
-            throw new BadRequestException("Định dạng tệp không hợp lệ. Chấp nhận: " + String.join(", ", ALLOWED_APPEAL_EXTENSIONS));
+            throw new BadRequestException(
+                    "Định dạng tệp không hợp lệ. Chấp nhận: "
+                            + String.join(", ", ALLOWED_APPEAL_EXTENSIONS)
+            );
         }
 
         try {
-            String savedFilename = "appeal_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
+            String savedFilename = "appeal_"
+                    + UUID.randomUUID().toString().replace("-", "")
+                    + "." + ext;
+
             return supabaseStorageService != null
                     ? supabaseStorageService.uploadWithLocalFallback(
-                            "appeals", APPEAL_UPLOAD_DIR, "/api/v1/public/account-appeals/attachments/", savedFilename, file)
+                            "appeals",
+                            APPEAL_UPLOAD_DIR,
+                            "/api/v1/public/account-appeals/attachments/",
+                            savedFilename,
+                            file
+                    )
                     : SupabaseStorageService.saveLocally(
-                            APPEAL_UPLOAD_DIR, "/api/v1/public/account-appeals/attachments/", savedFilename, file);
+                            APPEAL_UPLOAD_DIR,
+                            "/api/v1/public/account-appeals/attachments/",
+                            savedFilename,
+                            file
+                    );
         } catch (java.io.IOException e) {
             log.error("Lỗi khi lưu tệp minh chứng giải trình: {}", e.getMessage(), e);
             throw new BadRequestException("Không thể lưu tài liệu minh chứng. Vui lòng thử lại.");
@@ -271,11 +308,18 @@ public class AccountAppealService {
      */
     public org.springframework.core.io.Resource loadEvidenceAttachment(String filename) {
         try {
-            if (filename == null || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+            if (filename == null
+                    || filename.contains("..")
+                    || filename.contains("/")
+                    || filename.contains("\\")) {
                 throw new BadRequestException("Tên tệp không hợp lệ");
             }
-            java.nio.file.Path filePath = java.nio.file.Paths.get(APPEAL_UPLOAD_DIR).resolve(filename).normalize();
-            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(filePath.toUri());
+            java.nio.file.Path filePath = java.nio.file.Paths.get(APPEAL_UPLOAD_DIR)
+                    .resolve(filename)
+                    .normalize();
+            org.springframework.core.io.Resource resource =
+                    new org.springframework.core.io.UrlResource(filePath.toUri());
+
             if (resource.exists() && resource.isReadable()) {
                 return resource;
             }
@@ -291,7 +335,11 @@ public class AccountAppealService {
     public String findLatestLockReason(UUID userId) {
         try {
             Optional<AuditLog> opt = auditLogRepository
-                    .findTopByEntityTypeAndEntityIdAndActionOrderByCreatedAtDesc("USER", userId, "UPDATE_USER_STATUS");
+                    .findTopByEntityTypeAndEntityIdAndActionOrderByCreatedAtDesc(
+                            "USER",
+                            userId,
+                            "UPDATE_USER_STATUS"
+                    );
 
             if (opt.isPresent()) {
                 String newValues = opt.get().getNewValues();
@@ -299,7 +347,9 @@ public class AccountAppealService {
                     JsonNode node = objectMapper.readTree(newValues);
                     if (node.has("reason") && !node.get("reason").isNull()) {
                         String r = node.get("reason").asText();
-                        if (!r.isBlank()) return r;
+                        if (!r.isBlank()) {
+                            return r;
+                        }
                     }
                 }
             }

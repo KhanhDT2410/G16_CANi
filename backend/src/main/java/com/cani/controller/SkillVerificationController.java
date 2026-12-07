@@ -41,7 +41,13 @@ public class SkillVerificationController {
     ) {
         UUID workerId = resolveWorkerId(authentication, explicitWorkerId);
         List<WorkerSkillResponseDto> declared = verificationService.declareSkills(workerId, request);
-        return ResponseEntity.ok(ApiResponse.ok(declared, "Khai báo kỹ năng thành công (Tier 1: Tự khai báo, 0 SP_verify)"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        declared,
+                        "Khai báo kỹ năng thành công (Tier 1: Tự khai báo, 0 SP_verify)"
+                )
+        );
     }
 
     /**
@@ -54,7 +60,13 @@ public class SkillVerificationController {
     ) {
         UUID workerId = resolveWorkerId(authentication, explicitWorkerId);
         List<WorkerSkillResponseDto> list = verificationService.getWorkerSkills(workerId);
-        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách kỹ năng thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        list,
+                        "Lấy danh sách kỹ năng thành công"
+                )
+        );
     }
 
     /**
@@ -72,9 +84,16 @@ public class SkillVerificationController {
 
         log.info("Received skill verification submission [workerId={}, skillId={}]", workerId, skillId);
 
-        SkillVerificationResponseDto response = verificationService.submitVerification(workerId, file, skillId, notes);
+        SkillVerificationResponseDto response =
+                verificationService.submitVerification(workerId, file, skillId, notes);
+
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(response, buildVerificationMessage(response)));
+                .body(
+                        ApiResponse.ok(
+                                response,
+                                buildVerificationMessage(response)
+                        )
+                );
     }
 
     /**
@@ -86,8 +105,15 @@ public class SkillVerificationController {
             Authentication authentication
     ) {
         User user = extractUser(authentication);
-        SkillVerificationResponseDto detail = verificationService.getVerificationDetail(verificationId, user);
-        return ResponseEntity.ok(ApiResponse.ok(detail, "Lấy chi tiết yêu cầu xác minh kỹ năng thành công"));
+        SkillVerificationResponseDto detail =
+                verificationService.getVerificationDetail(verificationId, user);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        detail,
+                        "Lấy chi tiết yêu cầu xác minh kỹ năng thành công"
+                )
+        );
     }
 
     /**
@@ -103,8 +129,20 @@ public class SkillVerificationController {
             Authentication authentication
     ) {
         UUID workerId = resolveWorkerId(authentication, explicitWorkerId);
-        SkillVerificationResponseDto response = verificationService.resubmitVerification(verificationId, workerId, file, skillId, notes);
-        return ResponseEntity.ok(ApiResponse.ok(response, buildVerificationMessage(response)));
+        SkillVerificationResponseDto response = verificationService.resubmitVerification(
+                verificationId,
+                workerId,
+                file,
+                skillId,
+                notes
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        buildVerificationMessage(response)
+                )
+        );
     }
 
     /**
@@ -117,8 +155,15 @@ public class SkillVerificationController {
             Authentication authentication
     ) {
         UUID workerId = resolveWorkerId(authentication, explicitWorkerId);
-        SkillVerificationResponseDto response = verificationService.retryVerification(verificationId, workerId);
-        return ResponseEntity.ok(ApiResponse.ok(response, buildVerificationMessage(response)));
+        SkillVerificationResponseDto response =
+                verificationService.retryVerification(verificationId, workerId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        buildVerificationMessage(response)
+                )
+        );
     }
 
     /**
@@ -130,8 +175,15 @@ public class SkillVerificationController {
             Authentication authentication
     ) {
         UUID workerId = resolveWorkerId(authentication, explicitWorkerId);
-        List<SkillVerificationResponseDto> history = verificationService.getWorkerVerificationHistory(workerId);
-        return ResponseEntity.ok(ApiResponse.ok(history, "Lấy lịch sử xác thực kỹ năng thành công"));
+        List<SkillVerificationResponseDto> history =
+                verificationService.getWorkerVerificationHistory(workerId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        history,
+                        "Lấy lịch sử xác thực kỹ năng thành công"
+                )
+        );
     }
 
     /**
@@ -144,7 +196,13 @@ public class SkillVerificationController {
     ) {
         UUID workerId = resolveWorkerId(authentication, explicitWorkerId);
         List<WorkerSkillPointDto> points = verificationService.getWorkerSkillPoints(workerId);
-        return ResponseEntity.ok(ApiResponse.ok(points, "Lấy bảng điểm kỹ năng thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        points,
+                        "Lấy bảng điểm kỹ năng thành công"
+                )
+        );
     }
 
     /**
@@ -153,7 +211,13 @@ public class SkillVerificationController {
     @GetMapping("/taxonomy")
     public ResponseEntity<ApiResponse<List<Skill>>> getTaxonomy() {
         List<Skill> skills = verificationService.getTaxonomy();
-        return ResponseEntity.ok(ApiResponse.ok(skills, "Lấy danh mục kỹ năng chuẩn thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        skills,
+                        "Lấy danh mục kỹ năng chuẩn thành công"
+                )
+        );
     }
 
     /**
@@ -163,8 +227,17 @@ public class SkillVerificationController {
     public ResponseEntity<ApiResponse<Skill>> createCustomSkill(
             @Valid @RequestBody CreateCustomSkillRequestDto request
     ) {
-        Skill skill = verificationService.getOrCreateCustomSkill(request.getName(), request.getCategory());
-        return ResponseEntity.ok(ApiResponse.ok(skill, "Lưu kỹ năng thành công"));
+        Skill skill = verificationService.getOrCreateCustomSkill(
+                request.getName(),
+                request.getCategory()
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        skill,
+                        "Lưu kỹ năng thành công"
+                )
+        );
     }
 
     /**
@@ -173,7 +246,13 @@ public class SkillVerificationController {
     @GetMapping("/tiers/config")
     public ResponseEntity<ApiResponse<List<TierConfigDto>>> getTierConfig() {
         List<TierConfigDto> configs = verificationService.getTierConfigs();
-        return ResponseEntity.ok(ApiResponse.ok(configs, "Lấy cấu hình ngưỡng Tier thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        configs,
+                        "Lấy cấu hình ngưỡng Tier thành công"
+                )
+        );
     }
 
     /**
@@ -187,7 +266,13 @@ public class SkillVerificationController {
             Authentication authentication
     ) {
         User currentUser = extractUser(authentication);
-        Resource file = verificationService.loadAuthorizedCertificateDocument(filename, currentUser, expires, sig);
+        Resource file = verificationService.loadAuthorizedCertificateDocument(
+                filename,
+                currentUser,
+                expires,
+                sig
+        );
+
         String lower = filename.toLowerCase();
         MediaType mediaType = MediaType.IMAGE_JPEG;
         if (lower.endsWith(".png")) {
@@ -197,8 +282,12 @@ public class SkillVerificationController {
         } else if (lower.endsWith(".pdf")) {
             mediaType = MediaType.APPLICATION_PDF;
         }
+
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.getFilename() + "\"")
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + file.getFilename() + "\""
+                )
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
                 .contentType(mediaType)
                 .body(file);
@@ -212,8 +301,15 @@ public class SkillVerificationController {
     public ResponseEntity<ApiResponse<List<SkillVerificationResponseDto>>> getAllVerifications(
             @RequestParam(value = "status", required = false) SkillVerificationStatus status
     ) {
-        List<SkillVerificationResponseDto> all = verificationService.getAllVerificationsForAdmin(status);
-        return ResponseEntity.ok(ApiResponse.ok(all, "Lấy danh sách toàn bộ hồ sơ thẩm định kỹ năng thành công"));
+        List<SkillVerificationResponseDto> all =
+                verificationService.getAllVerificationsForAdmin(status);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        all,
+                        "Lấy danh sách toàn bộ hồ sơ thẩm định kỹ năng thành công"
+                )
+        );
     }
 
     /**
@@ -225,8 +321,17 @@ public class SkillVerificationController {
             @PathVariable("id") UUID verificationId,
             Authentication authentication
     ) {
-        SkillVerificationResponseDto detail = verificationService.getVerificationDetail(verificationId, extractUser(authentication));
-        return ResponseEntity.ok(ApiResponse.ok(detail, "Lấy chi tiết hồ sơ thẩm định thành công"));
+        SkillVerificationResponseDto detail = verificationService.getVerificationDetail(
+                verificationId,
+                extractUser(authentication)
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        detail,
+                        "Lấy chi tiết hồ sơ thẩm định thành công"
+                )
+        );
     }
 
     /**
@@ -242,8 +347,15 @@ public class SkillVerificationController {
         User admin = extractUser(authentication);
         UUID adminUserId = admin != null ? admin.getUserId() : null;
 
-        SkillVerificationResponseDto response = verificationService.revokeVerification(verificationId, adminUserId, reason);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Đã thu hồi chứng nhận kỹ năng và khấu trừ điểm SP thành công"));
+        SkillVerificationResponseDto response =
+                verificationService.revokeVerification(verificationId, adminUserId, reason);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã thu hồi chứng nhận kỹ năng và khấu trừ điểm SP thành công"
+                )
+        );
     }
 
     private String buildVerificationMessage(SkillVerificationResponseDto response) {

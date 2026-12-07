@@ -190,8 +190,11 @@ public class DirectChatService {
         ChatConversation conv = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Phòng trò chuyện", "id", conversationId));
 
-        ChatParticipant participant = participantRepository.findByConversationIdAndUserId(conversationId, currentUserId)
-                .orElseThrow(() -> new AccessDeniedException("Bạn không có quyền truy cập cuộc trò chuyện này"));
+        ChatParticipant participant = participantRepository
+                .findByConversationIdAndUserId(conversationId, currentUserId)
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Bạn không có quyền truy cập cuộc trò chuyện này"
+                ));
 
         // Reset tin chưa đọc
         if (participant.getUnreadCount() != null && participant.getUnreadCount() > 0) {
@@ -279,7 +282,11 @@ public class DirectChatService {
                 .build();
     }
 
-    private ChatConversationSummaryDto buildSummary(ChatConversation conv, ChatParticipant myParticipant, UUID currentUserId) {
+    private ChatConversationSummaryDto buildSummary(
+            ChatConversation conv,
+            ChatParticipant myParticipant,
+            UUID currentUserId
+    ) {
         String shiftCode = null;
         String shiftName = null;
 
@@ -317,6 +324,10 @@ public class DirectChatService {
             }
         }
 
+        String resolvedTargetName = targetUserName != null
+                ? targetUserName
+                : (shiftName != null ? shiftName : "Nhóm trao đổi");
+
         return ChatConversationSummaryDto.builder()
                 .id(conv.getId())
                 .type(conv.getType())
@@ -324,7 +335,7 @@ public class DirectChatService {
                 .shiftCode(shiftCode)
                 .shiftName(shiftName)
                 .targetUserId(targetUserId)
-                .targetUserName(targetUserName != null ? targetUserName : (shiftName != null ? shiftName : "Nhóm trao đổi"))
+                .targetUserName(resolvedTargetName)
                 .targetUserAvatar(targetUserAvatar)
                 .targetUserRole(targetUserRole)
                 .targetUserPhone(targetUserPhone != null ? targetUserPhone : "—")
@@ -335,7 +346,9 @@ public class DirectChatService {
     }
 
     private String formatShiftCode(UUID shiftId) {
-        if (shiftId == null) return "SH-0000";
+        if (shiftId == null) {
+            return "SH-0000";
+        }
         String clean = shiftId.toString().replace("-", "").toUpperCase();
         return "SH-" + (clean.length() >= 6 ? clean.substring(0, 6) : clean);
     }

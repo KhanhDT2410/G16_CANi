@@ -104,7 +104,11 @@ public class PayOSService {
                                 .status(data.path("status").asText("PENDING"))
                                 .build();
                     } else {
-                        log.warn("PayOS trả về mã không thành công: {} - {}", code, root.path("desc").asText());
+                        log.warn(
+                                "PayOS trả về mã không thành công: {} - {}",
+                                code,
+                                root.path("desc").asText()
+                        );
                     }
                 }
             } catch (Exception e) {
@@ -119,12 +123,14 @@ public class PayOSService {
         if (fallbackAccNum == null || fallbackAccNum.isBlank()) {
             if (!hasPayOSCredentials()) {
                 throw new AppException(
-                        "Cổng thanh toán PayOS chưa được cấu hình (thiếu PAYOS_CLIENT_ID / PAYOS_API_KEY / PAYOS_CHECKSUM_KEY).",
+                        "Cổng thanh toán PayOS chưa được cấu hình "
+                                + "(thiếu PAYOS_CLIENT_ID / PAYOS_API_KEY / PAYOS_CHECKSUM_KEY).",
                         HttpStatus.SERVICE_UNAVAILABLE
                 );
             }
             throw new AppException(
-                    "Không thể khởi tạo phiên thanh toán PayOS VietQR. Vui lòng kiểm tra cấu hình cổng thanh toán hoặc thử lại sau.",
+                    "Không thể khởi tạo phiên thanh toán PayOS VietQR. "
+                            + "Vui lòng kiểm tra cấu hình cổng thanh toán hoặc thử lại sau.",
                     HttpStatus.BAD_GATEWAY
             );
         }

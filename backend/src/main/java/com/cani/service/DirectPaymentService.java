@@ -77,17 +77,31 @@ public class DirectPaymentService {
         Worker worker = assignment.getWorker();
 
         if (eo == null || worker == null || shift == null) {
-            log.warn("Không đủ thông tin để tạo bản ghi Payment cho assignment {}", assignment.getAssignmentId());
+            log.warn(
+                    "Không đủ thông tin để tạo bản ghi Payment cho assignment {}",
+                    assignment.getAssignmentId()
+            );
             return null;
         }
 
         // Tính thù lao dự kiến chuẩn xác qua BigDecimal (chống làm tròn sai số qua double)
         BigDecimal agreedAmount = BigDecimal.ZERO;
-        if (shift.getHourlyWage() != null && shift.getStartTime() != null && shift.getEndTime() != null) {
-            long minutes = Math.max(60, Duration.between(shift.getStartTime(), shift.getEndTime()).toMinutes());
-            BigDecimal hours = BigDecimal.valueOf(minutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-            BigDecimal shiftAllowance = shift.getAllowance() != null ? shift.getAllowance() : BigDecimal.ZERO;
-            BigDecimal emergencyBonus = assignment.getEmergencyBonus() != null ? assignment.getEmergencyBonus() : BigDecimal.ZERO;
+        if (shift.getHourlyWage() != null
+                && shift.getStartTime() != null
+                && shift.getEndTime() != null) {
+            long minutes = Math.max(
+                    60,
+                    Duration.between(shift.getStartTime(), shift.getEndTime()).toMinutes()
+            );
+            BigDecimal hours = BigDecimal.valueOf(minutes)
+                    .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+            BigDecimal shiftAllowance = shift.getAllowance() != null
+                    ? shift.getAllowance()
+                    : BigDecimal.ZERO;
+            BigDecimal emergencyBonus = assignment.getEmergencyBonus() != null
+                    ? assignment.getEmergencyBonus()
+                    : BigDecimal.ZERO;
+
             agreedAmount = shift.getHourlyWage().multiply(hours)
                     .add(shiftAllowance)
                     .add(emergencyBonus);
@@ -112,7 +126,9 @@ public class DirectPaymentService {
     @Transactional
     public PaymentResponseDto declarePayment(UUID eoId, DeclarePaymentRequestDto dto) {
         ShiftAssignment assignment = assignmentRepository.findById(dto.getAssignmentId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phân công công việc: " + dto.getAssignmentId()));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy phân công công việc: " + dto.getAssignmentId()
+                ));
 
         Payment payment = paymentRepository.findByAssignmentId(dto.getAssignmentId())
                 .orElseGet(() -> {
@@ -125,17 +141,24 @@ public class DirectPaymentService {
                 });
 
         if (payment == null || payment.getEventOrganizer() == null) {
-            throw new com.cani.exception.BadRequestException("Không đủ thông tin sự kiện/ca làm hoặc nhân sự để khởi tạo thanh toán.");
+            throw new com.cani.exception.BadRequestException(
+                    "Không đủ thông tin sự kiện/ca làm hoặc nhân sự để khởi tạo thanh toán."
+            );
         }
 
         if (!payment.getEventOrganizer().getEoId().equals(eoId)) {
-            throw new com.cani.exception.AppException("Bạn không có quyền khai báo thanh toán cho phân công này.", org.springframework.http.HttpStatus.FORBIDDEN);
+            throw new com.cani.exception.AppException(
+                    "Bạn không có quyền khai báo thanh toán cho phân công này.",
+                    HttpStatus.FORBIDDEN
+            );
         }
 
         if (assignment.getStatus() == com.cani.entity.enums.AssignmentStatus.CHECKED_IN
                 && !Boolean.TRUE.equals(assignment.getEoConfirmed())) {
             throw new com.cani.exception.BadRequestException(
-                    "Vui lòng bấm Duyệt công (xác nhận hoàn thành công việc) cho nhân sự trước khi khai báo thanh toán.");
+                    "Vui lòng bấm Duyệt công (xác nhận hoàn thành công việc) "
+                            + "cho nhân sự trước khi khai báo thanh toán."
+            );
         }
 
         payment.setDeclaredAmount(dto.getDeclaredAmount());
@@ -205,8 +228,11 @@ public class DirectPaymentService {
     private static final String METHOD_CASH = "CASH";
 
     private String formatVnd(BigDecimal amount) {
-        if (amount == null) return "—";
-        java.text.NumberFormat nf = java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("vi-VN"));
+        if (amount == null) {
+            return "—";
+        }
+        java.text.NumberFormat nf = java.text.NumberFormat
+                .getIntegerInstance(java.util.Locale.forLanguageTag("vi-VN"));
         return nf.format(amount.setScale(0, RoundingMode.HALF_UP)) + " VNĐ";
     }
 
@@ -215,26 +241,41 @@ public class DirectPaymentService {
     }
 
     private String describeMethod(String method) {
-        if (METHOD_BANK_TRANSFER.equals(method)) return "Chuyển khoản ngân hàng";
-        if (METHOD_CASH.equals(method)) return "Tiền mặt trực tiếp";
+        if (METHOD_BANK_TRANSFER.equals(method)) {
+            return "Chuyển khoản ngân hàng";
+        }
+        if (METHOD_CASH.equals(method)) {
+            return "Tiền mặt trực tiếp";
+        }
         return method != null ? method : "—";
     }
 
     private String describeShift(Shift shift, Event event) {
         String job = shift != null && shift.getJobType() != null ? shift.getJobType() : "ca làm";
-        return event != null && event.getName() != null ? "\"" + job + "\" (" + event.getName() + ")" : "\"" + job + "\"";
+        return event != null && event.getName() != null
+                ? "\"" + job + "\" (" + event.getName() + ")"
+                : "\"" + job + "\"";
     }
 
     private String safe(String value) {
         return value != null && !value.isBlank() ? value : "bạn";
     }
 
-    private Map<String, String> buildPaymentPayload(UUID assignmentId, Shift shift, Event event, String type) {
+    private Map<String, String> buildPaymentPayload(
+            UUID assignmentId,
+            Shift shift,
+            Event event,
+            String type
+    ) {
         Map<String, String> payload = new java.util.HashMap<>();
         payload.put("assignmentId", assignmentId.toString());
         payload.put("type", type);
-        if (shift != null && shift.getShiftId() != null) payload.put("shiftId", shift.getShiftId().toString());
-        if (event != null && event.getEventId() != null) payload.put("eventId", event.getEventId().toString());
+        if (shift != null && shift.getShiftId() != null) {
+            payload.put("shiftId", shift.getShiftId().toString());
+        }
+        if (event != null && event.getEventId() != null) {
+            payload.put("eventId", event.getEventId().toString());
+        }
         return payload;
     }
 
@@ -243,10 +284,27 @@ public class DirectPaymentService {
      * và không kéo dài thời gian giữ transaction vì chờ SMTP. Mọi dữ liệu đã được tính sẵn
      * thành chuỗi trước khi đăng ký callback để không chạm lazy entity ngoài session.
      */
-    private void sendEmailAfterCommit(String toEmail, String subject, String heading, String intro,
-                                      Map<String, String> details, String proofImage, String footerNote) {
-        if (emailService == null) return;
-        Runnable task = () -> emailService.sendPaymentEmail(toEmail, subject, heading, intro, details, proofImage, footerNote);
+    private void sendEmailAfterCommit(
+            String toEmail,
+            String subject,
+            String heading,
+            String intro,
+            Map<String, String> details,
+            String proofImage,
+            String footerNote
+    ) {
+        if (emailService == null) {
+            return;
+        }
+        Runnable task = () -> emailService.sendPaymentEmail(
+                toEmail,
+                subject,
+                heading,
+                intro,
+                details,
+                proofImage,
+                footerNote
+        );
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
                     new org.springframework.transaction.support.TransactionSynchronization() {
@@ -264,12 +322,21 @@ public class DirectPaymentService {
      * Worker xác nhận tình trạng nhận tiền sau khi EO khai báo
      */
     @Transactional
-    public PaymentResponseDto confirmPayment(UUID workerId, UUID assignmentId, ConfirmPaymentRequestDto dto) {
+    public PaymentResponseDto confirmPayment(
+            UUID workerId,
+            UUID assignmentId,
+            ConfirmPaymentRequestDto dto
+    ) {
         Payment payment = paymentRepository.findByAssignmentId(assignmentId)
-                .orElseThrow(() -> new com.cani.exception.ResourceNotFoundException("Không tìm thấy thông tin thanh toán cho ca làm này."));
+                .orElseThrow(() -> new com.cani.exception.ResourceNotFoundException(
+                        "Không tìm thấy thông tin thanh toán cho ca làm này."
+                ));
 
         if (!payment.getWorker().getWorkerId().equals(workerId)) {
-            throw new com.cani.exception.AppException("Bạn không có quyền xác nhận thanh toán này.", org.springframework.http.HttpStatus.FORBIDDEN);
+            throw new com.cani.exception.AppException(
+                    "Bạn không có quyền xác nhận thanh toán này.",
+                    HttpStatus.FORBIDDEN
+            );
         }
 
         if (payment.getStatus() == PaymentStatus.NOT_DECLARED) {
@@ -323,28 +390,42 @@ public class DirectPaymentService {
                     ? dto.getComment().trim()
                     : "Nhân sự xác nhận chưa nhận được thù lao khi kết thúc ca làm việc.";
             try {
-                com.cani.dto.dispute.CreateDisputeRequestDto disputeReq = com.cani.dto.dispute.CreateDisputeRequestDto.builder()
-                        .assignmentId(assignmentId)
-                        .type(com.cani.entity.enums.DisputeType.PAYMENT)
-                        .title("Khiếu nại chưa nhận đủ thù lao")
-                        .description(description)
-                        .build();
+                com.cani.dto.dispute.CreateDisputeRequestDto disputeReq =
+                        com.cani.dto.dispute.CreateDisputeRequestDto.builder()
+                                .assignmentId(assignmentId)
+                                .type(com.cani.entity.enums.DisputeType.PAYMENT)
+                                .title("Khiếu nại chưa nhận đủ thù lao")
+                                .description(description)
+                                .build();
                 disputeService.createDispute(workerUserId, disputeReq);
                 log.info("Đã tự động tạo Dispute thanh toán cho Assignment {}", assignmentId);
             } catch (Exception ex) {
-                log.warn("Không tạo thêm Dispute mới cho Assignment {} (có thể đã tồn tại tranh chấp mở): {}", assignmentId, ex.getMessage());
+                log.warn(
+                        "Không tạo thêm Dispute mới cho Assignment {} (có thể đã tồn tại tranh chấp mở): {}",
+                        assignmentId,
+                        ex.getMessage()
+                );
             }
         }
 
-        log.info("Worker {} xác nhận thanh toán: {} cho Assignment {}", workerId, normalizedConfirmStatus, assignmentId);
+        log.info(
+                "Worker {} xác nhận thanh toán: {} cho Assignment {}",
+                workerId,
+                normalizedConfirmStatus,
+                assignmentId
+        );
 
         Shift loadedShift = loadedAssignment != null ? loadedAssignment.getShift() : null;
         Event loadedEvent = loadedShift != null ? loadedShift.getEvent() : null;
-        if (loadedEvent != null && loadedEvent.getEventOrganizer() != null && loadedEvent.getEventOrganizer().getUser() != null
+        if (loadedEvent != null
+                && loadedEvent.getEventOrganizer() != null
+                && loadedEvent.getEventOrganizer().getUser() != null
                 && loadedEvent.getEventOrganizer().getUser().getUserId() != null) {
             User eoUser = loadedEvent.getEventOrganizer().getUser();
             UUID eoUserId = eoUser.getUserId();
-            String workerName = loadedAssignment.getWorker() != null ? loadedAssignment.getWorker().getFullName() : "Nhân sự";
+            String workerName = loadedAssignment.getWorker() != null
+                    ? loadedAssignment.getWorker().getFullName()
+                    : "Nhân sự";
             String shiftLabel = describeShift(loadedShift, loadedEvent);
             String title;
             String body;
@@ -357,12 +438,14 @@ public class DirectPaymentService {
                 nType = NotificationType.PAYMENT;
             } else if ("RECEIVED_PARTIAL".equals(normalizedConfirmStatus)) {
                 title = "Nhân sự báo mới nhận một phần thù lao";
-                body = workerName + " phản hồi mới nhận một phần thù lao ca " + shiftLabel + ". Vui lòng kiểm tra lại.";
+                body = workerName + " phản hồi mới nhận một phần thù lao ca "
+                        + shiftLabel + ". Vui lòng kiểm tra lại.";
                 statusLabel = "Chỉ nhận một phần";
                 nType = NotificationType.PAYMENT;
             } else {
                 title = "Khiếu nại chưa nhận được thù lao";
-                body = workerName + " báo chưa nhận được thù lao ca " + shiftLabel + ". Hệ thống đã mở hồ sơ tranh chấp.";
+                body = workerName + " báo chưa nhận được thù lao ca "
+                        + shiftLabel + ". Hệ thống đã mở hồ sơ tranh chấp.";
                 statusLabel = "Chưa nhận được (Mở tranh chấp)";
                 nType = NotificationType.DISPUTE;
             }
@@ -403,7 +486,8 @@ public class DirectPaymentService {
                     body,
                     details,
                     saved.getPaymentProofUrl(),
-                    "Bạn có thể xem lại chứng từ và trạng thái đối soát trực tiếp trong màn Quản lý ca làm việc trên CANi Web."
+                    "Bạn có thể xem lại chứng từ và trạng thái đối soát trực tiếp "
+                            + "trong màn Quản lý ca làm việc trên CANi Web."
             );
         }
 
@@ -411,7 +495,9 @@ public class DirectPaymentService {
     }
 
     private void updateEventTotalPaid(UUID eventId) {
-        if (eventId == null || eventRepository == null) return;
+        if (eventId == null || eventRepository == null) {
+            return;
+        }
         eventRepository.findById(eventId).ifPresent(event -> {
             List<Payment> payments = paymentRepository.findByEventId(eventId);
             if (payments != null) {
@@ -466,19 +552,29 @@ public class DirectPaymentService {
     @Transactional(readOnly = true)
     public PaymentResponseDto getPaymentByAssignment(UUID assignmentId, UUID callerId, boolean isAdmin) {
         Payment payment = paymentRepository.findByAssignmentId(assignmentId)
-                .orElseThrow(() -> new AppException("Không tìm thấy thông tin thanh toán của ca làm việc", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new AppException(
+                        "Không tìm thấy thông tin thanh toán của ca làm việc",
+                        HttpStatus.NOT_FOUND
+                ));
 
         if (!isAdmin) {
             boolean isWorkerOwner = payment.getWorker() != null && (
-                    (payment.getWorker().getUser() != null && callerId != null && callerId.equals(payment.getWorker().getUser().getUserId()))
-                    || (callerId != null && callerId.equals(payment.getWorker().getWorkerId()))
+                    (payment.getWorker().getUser() != null
+                            && callerId != null
+                            && callerId.equals(payment.getWorker().getUser().getUserId()))
+                            || (callerId != null && callerId.equals(payment.getWorker().getWorkerId()))
             );
             boolean isEoOwner = payment.getEventOrganizer() != null && (
-                    (payment.getEventOrganizer().getUser() != null && callerId != null && callerId.equals(payment.getEventOrganizer().getUser().getUserId()))
-                    || (callerId != null && callerId.equals(payment.getEventOrganizer().getEoId()))
+                    (payment.getEventOrganizer().getUser() != null
+                            && callerId != null
+                            && callerId.equals(payment.getEventOrganizer().getUser().getUserId()))
+                            || (callerId != null && callerId.equals(payment.getEventOrganizer().getEoId()))
             );
             if (!isWorkerOwner && !isEoOwner) {
-                throw new AppException("Không tìm thấy thông tin thanh toán của ca làm việc", HttpStatus.NOT_FOUND);
+                throw new AppException(
+                        "Không tìm thấy thông tin thanh toán của ca làm việc",
+                        HttpStatus.NOT_FOUND
+                );
             }
         }
 
@@ -561,11 +657,17 @@ public class DirectPaymentService {
                 disputeId = d.getDisputeId();
                 disputeStatus = d.getStatus() != null ? d.getStatus().name() : null;
                 disputeOutcome = d.getOutcome() != null ? d.getOutcome().name() : null;
-                disputeRationale = d.getFinalDecisionRationale() != null ? d.getFinalDecisionRationale() : d.getDecisionRationale();
+                disputeRationale = d.getFinalDecisionRationale() != null
+                        ? d.getFinalDecisionRationale()
+                        : d.getDecisionRationale();
                 disputeResolution = d.getResolution();
                 disputeResolvedAt = d.getFinalDecidedAt() != null ? d.getFinalDecidedAt() : d.getResolvedAt();
             }
         }
+
+        String maskedBankAccount = w != null
+                ? w.getBankAccountNumberMasked()
+                : com.cani.security.crypto.AesGcmCryptoUtil.mask(bankAccountNumber);
 
         return PaymentResponseDto.builder()
                 .paymentId(p.getPaymentId())
@@ -594,7 +696,7 @@ public class DirectPaymentService {
                 .createdAt(p.getCreatedAt())
                 .bankCode(bankCode)
                 .bankAccountNumber(bankAccountNumber)
-                .bankAccountNumberMasked(w != null ? w.getBankAccountNumberMasked() : com.cani.security.crypto.AesGcmCryptoUtil.mask(bankAccountNumber))
+                .bankAccountNumberMasked(maskedBankAccount)
                 .bankAccountName(bankAccountName)
                 .workerVietQrUrl(workerVietQrUrl)
                 .disputeId(disputeId)

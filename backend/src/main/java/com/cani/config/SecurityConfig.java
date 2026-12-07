@@ -84,7 +84,8 @@ public class SecurityConfig {
                         if (authenticated) {
                             return new AuthorizationDecision(true);
                         }
-                        DocumentAccessTokenService tokenService = documentAccessTokenServiceProvider.getIfAvailable();
+                        DocumentAccessTokenService tokenService =
+                                documentAccessTokenServiceProvider.getIfAvailable();
                         if (tokenService == null) {
                             return new AuthorizationDecision(false);
                         }
@@ -110,7 +111,8 @@ public class SecurityConfig {
                         if (authenticated) {
                             return new AuthorizationDecision(true);
                         }
-                        EkycImageAccessTokenService ekycTokenService = ekycImageAccessTokenServiceProvider.getIfAvailable();
+                        EkycImageAccessTokenService ekycTokenService =
+                                ekycImageAccessTokenServiceProvider.getIfAvailable();
                         if (ekycTokenService == null) {
                             return new AuthorizationDecision(false);
                         }
@@ -143,7 +145,8 @@ public class SecurityConfig {
                 // Module Quản trị danh mục kỹ năng (Skills): Admin & Customer Care
                 .requestMatchers("/api/v1/admin/skills/**").hasAnyRole("ADMIN", "CUSTOMER_CARE")
                 // Thẩm định hồ sơ eKYC Worker và Doanh nghiệp: Customer Care cùng quyền kiểm duyệt với Admin
-                .requestMatchers("/api/v1/admin/ekyc/**", "/api/v1/admin/eo-ekyc/**").hasAnyRole("ADMIN", "CUSTOMER_CARE")
+                .requestMatchers("/api/v1/admin/ekyc/**", "/api/v1/admin/eo-ekyc/**")
+                    .hasAnyRole("ADMIN", "CUSTOMER_CARE")
                 // Module Kháng cáo điểm uy tín Worker (UC-94, SRS FE-10): Customer Care cùng quyền xử lý với Admin
                 // ĐẶT TRƯỚC wildcard /api/v1/admin/** để Customer Care không bị 403 Forbidden.
                 .requestMatchers("/api/v1/admin/account-appeals/**").hasAnyRole("ADMIN", "CUSTOMER_CARE")

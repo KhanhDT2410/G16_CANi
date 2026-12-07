@@ -21,109 +21,139 @@ import java.util.UUID;
 
 @Repository
 public interface ShiftRepository extends JpaRepository<Shift, UUID> {
-        @Lock(LockModeType.PESSIMISTIC_WRITE)
-        @Query("SELECT s FROM Shift s WHERE s.shiftId = :shiftId")
-        Optional<Shift> findByIdForUpdate(@Param("shiftId") UUID shiftId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM Shift s WHERE s.shiftId = :shiftId")
+    Optional<Shift> findByIdForUpdate(@Param("shiftId") UUID shiftId);
 
-        @EntityGraph(attributePaths = {"event", "event.eventOrganizer", "event.eventOrganizer.user"})
-        Optional<Shift> findWithEventDetailsByShiftId(UUID shiftId);
+    @EntityGraph(attributePaths = {"event", "event.eventOrganizer", "event.eventOrganizer.user"})
+    Optional<Shift> findWithEventDetailsByShiftId(UUID shiftId);
 
-        @EntityGraph(attributePaths = {"event", "event.eventOrganizer", "event.eventOrganizer.user"})
-        @Query(value = "SELECT s FROM Shift s ORDER BY COALESCE(s.startTime, s.createdAt) DESC",
+    @EntityGraph(attributePaths = {"event", "event.eventOrganizer", "event.eventOrganizer.user"})
+    @Query(value = "SELECT s FROM Shift s ORDER BY COALESCE(s.startTime, s.createdAt) DESC",
                countQuery = "SELECT COUNT(s) FROM Shift s")
-        Page<Shift> findAllPageWithEventDetails(Pageable pageable);
+    Page<Shift> findAllPageWithEventDetails(Pageable pageable);
 
-        @EntityGraph(attributePaths = {"event", "event.eventOrganizer", "event.eventOrganizer.user"})
-        @Query("SELECT s FROM Shift s ORDER BY COALESCE(s.startTime, s.createdAt) DESC")
-        List<Shift> findAllWithEventDetails();
+    @EntityGraph(attributePaths = {"event", "event.eventOrganizer", "event.eventOrganizer.user"})
+    @Query("SELECT s FROM Shift s ORDER BY COALESCE(s.startTime, s.createdAt) DESC")
+    List<Shift> findAllWithEventDetails();
 
-        List<Shift> findByEvent_EventId(UUID eventId);
+    List<Shift> findByEvent_EventId(UUID eventId);
 
-        List<Shift> findByEvent_EventIdIn(Collection<UUID> eventIds);
+    List<Shift> findByEvent_EventIdIn(Collection<UUID> eventIds);
 
-        List<Shift> findByEvent_EventIdAndStatus(UUID eventId, ShiftStatus status);
+    List<Shift> findByEvent_EventIdAndStatus(UUID eventId, ShiftStatus status);
 
-        List<Shift> findByEvent_EventIdAndStatusNot(UUID eventId, ShiftStatus status);
+    List<Shift> findByEvent_EventIdAndStatusNot(UUID eventId, ShiftStatus status);
 
-        List<Shift> findByStatus(ShiftStatus status);
+    List<Shift> findByStatus(ShiftStatus status);
 
-        long countByStatus(ShiftStatus status);
+    long countByStatus(ShiftStatus status);
 
-        @Query("SELECT s FROM Shift s " +
-                        "LEFT JOIN FETCH s.event e " +
-                        "LEFT JOIN FETCH e.eventOrganizer eo " +
-                        "LEFT JOIN FETCH eo.user " +
-                        "WHERE s.status IS NOT NULL AND s.status NOT IN :excludedStatuses")
-        List<Shift> findByStatusNotInWithEvent(@Param("excludedStatuses") Collection<ShiftStatus> excludedStatuses);
+    @Query("SELECT s FROM Shift s " +
+            "LEFT JOIN FETCH s.event e " +
+            "LEFT JOIN FETCH e.eventOrganizer eo " +
+            "LEFT JOIN FETCH eo.user " +
+            "WHERE s.status IS NOT NULL AND s.status NOT IN :excludedStatuses")
+    List<Shift> findByStatusNotInWithEvent(@Param("excludedStatuses") Collection<ShiftStatus> excludedStatuses);
 
-        @Query("SELECT s FROM Shift s " +
-                        "LEFT JOIN FETCH s.event e " +
-                        "LEFT JOIN FETCH e.eventOrganizer eo " +
-                        "LEFT JOIN FETCH eo.user " +
-                        "WHERE (s.status = :activeStatus " +
-                        "       OR (s.status = :inProgressStatus AND s.emergency = true)) " +
-                        "AND (s.endTime IS NULL OR s.endTime >= :now)")
+    @Query("SELECT s FROM Shift s " +
+            "LEFT JOIN FETCH s.event e " +
+            "LEFT JOIN FETCH e.eventOrganizer eo " +
+            "LEFT JOIN FETCH eo.user " +
+            "WHERE (s.status = :activeStatus " +
+            "       OR (s.status = :inProgressStatus AND s.emergency = true)) " +
+            "AND (s.endTime IS NULL OR s.endTime >= :now)")
 
-        List<Shift> findNearbyCandidateShifts(
-                        @Param("now") Instant now,
-                        @Param("activeStatus") ShiftStatus activeStatus,
-                        @Param("inProgressStatus") ShiftStatus inProgressStatus);
+    List<Shift> findNearbyCandidateShifts(
+            @Param("now") Instant now,
+            @Param("activeStatus") ShiftStatus activeStatus,
+            @Param("inProgressStatus") ShiftStatus inProgressStatus);
 
-        default List<Shift> findNearbyCandidateShifts(Instant now) {
-                return findNearbyCandidateShifts(now, ShiftStatus.ACTIVE, ShiftStatus.IN_PROGRESS);
-        }
+    default List<Shift> findNearbyCandidateShifts(Instant now) {
+        return findNearbyCandidateShifts(now, ShiftStatus.ACTIVE, ShiftStatus.IN_PROGRESS);
+    }
 
-        @Query("SELECT s.hourlyWage FROM Shift s WHERE LOWER(TRIM(s.jobType)) = LOWER(TRIM(:jobType)) AND s.status <> :cancelledStatus AND s.hourlyWage IS NOT NULL")
-        List<java.math.BigDecimal> findHourlyWagesByJobTypeExcludingStatus(
-                        @Param("jobType") String jobType,
-                        @Param("cancelledStatus") ShiftStatus cancelledStatus);
+    @Query("SELECT s.hourlyWage "
+            + "FROM Shift s "
+            + "WHERE LOWER(TRIM(s.jobType)) = LOWER(TRIM(:jobType)) "
+            + "AND s.status <> :cancelledStatus "
+            + "AND s.hourlyWage IS NOT NULL")
+    List<java.math.BigDecimal> findHourlyWagesByJobTypeExcludingStatus(
+            @Param("jobType") String jobType,
+            @Param("cancelledStatus") ShiftStatus cancelledStatus
+    );
 
-        @Query("SELECT s.hourlyWage FROM Shift s WHERE LOWER(TRIM(s.jobType)) = LOWER(TRIM(:jobType)) AND s.status <> :cancelledStatus AND s.hourlyWage IS NOT NULL AND s.createdAt >= :since")
-        List<java.math.BigDecimal> findRecentHourlyWagesByJobTypeExcludingStatus(
-                        @Param("jobType") String jobType,
-                        @Param("cancelledStatus") ShiftStatus cancelledStatus,
-                        @Param("since") Instant since);
+    @Query("SELECT s.hourlyWage "
+            + "FROM Shift s "
+            + "WHERE LOWER(TRIM(s.jobType)) = LOWER(TRIM(:jobType)) "
+            + "AND s.status <> :cancelledStatus "
+            + "AND s.hourlyWage IS NOT NULL "
+            + "AND s.createdAt >= :since")
+    List<java.math.BigDecimal> findRecentHourlyWagesByJobTypeExcludingStatus(
+            @Param("jobType") String jobType,
+            @Param("cancelledStatus") ShiftStatus cancelledStatus,
+            @Param("since") Instant since
+    );
 
-        @Modifying
-        @Query("UPDATE Shift s SET s.confirmedWorkers = s.confirmedWorkers + 1, "
-                        + "s.remainingWorkers = CASE WHEN (s.remainingWorkers > 0) THEN s.remainingWorkers - 1 ELSE 0 END, "
-                        + "s.status = CASE WHEN (s.confirmedWorkers + 1 >= s.requiredWorkers AND s.status = :activeStatus) THEN :fullStatus ELSE s.status END, "
-                        + "s.emergency = CASE WHEN (s.confirmedWorkers + 1 >= s.requiredWorkers) THEN false ELSE s.emergency END, "
-                        + "s.understaffedAlertSent = CASE WHEN (s.confirmedWorkers + 1 >= s.requiredWorkers) THEN false ELSE s.understaffedAlertSent END "
-                        + "WHERE s.shiftId = :shiftId AND s.status IN :eligibleStatuses AND s.confirmedWorkers < s.requiredWorkers")
-        int incrementConfirmedWorkersAtomic(
-                        @Param("shiftId") UUID shiftId,
-                        @Param("eligibleStatuses") List<ShiftStatus> eligibleStatuses,
-                        @Param("activeStatus") ShiftStatus activeStatus,
-                        @Param("fullStatus") ShiftStatus fullStatus);
+    @Modifying
+    @Query("UPDATE Shift s "
+            + "SET s.confirmedWorkers = s.confirmedWorkers + 1, "
+            + "s.remainingWorkers = CASE WHEN (s.remainingWorkers > 0) "
+            + "THEN s.remainingWorkers - 1 ELSE 0 END, "
+            + "s.status = CASE WHEN (s.confirmedWorkers + 1 >= s.requiredWorkers "
+            + "AND s.status = :activeStatus) THEN :fullStatus ELSE s.status END, "
+            + "s.emergency = CASE WHEN (s.confirmedWorkers + 1 >= s.requiredWorkers) "
+            + "THEN false ELSE s.emergency END, "
+            + "s.understaffedAlertSent = CASE WHEN (s.confirmedWorkers + 1 >= s.requiredWorkers) "
+            + "THEN false ELSE s.understaffedAlertSent END "
+            + "WHERE s.shiftId = :shiftId "
+            + "AND s.status IN :eligibleStatuses "
+            + "AND s.confirmedWorkers < s.requiredWorkers")
+    int incrementConfirmedWorkersAtomic(
+            @Param("shiftId") UUID shiftId,
+            @Param("eligibleStatuses") List<ShiftStatus> eligibleStatuses,
+            @Param("activeStatus") ShiftStatus activeStatus,
+            @Param("fullStatus") ShiftStatus fullStatus
+    );
 
-        default int incrementConfirmedWorkersAtomic(UUID shiftId) {
-                return incrementConfirmedWorkersAtomic(
-                                shiftId,
-                                List.of(ShiftStatus.ACTIVE, ShiftStatus.IN_PROGRESS),
-                                ShiftStatus.ACTIVE,
-                                ShiftStatus.FULLY_STAFFED);
-        }
+    default int incrementConfirmedWorkersAtomic(UUID shiftId) {
+        return incrementConfirmedWorkersAtomic(
+                shiftId,
+                List.of(ShiftStatus.ACTIVE, ShiftStatus.IN_PROGRESS),
+                ShiftStatus.ACTIVE,
+                ShiftStatus.FULLY_STAFFED
+        );
+    }
 
-        @Modifying
-        @Query("UPDATE Shift s SET s.confirmedWorkers = CASE WHEN (s.confirmedWorkers > 0) THEN s.confirmedWorkers - 1 ELSE 0 END, "
-                        + "s.remainingWorkers = s.remainingWorkers + 1, "
-                        + "s.status = CASE WHEN (s.status = :fullStatus) THEN :activeStatus ELSE s.status END "
-                        + "WHERE s.shiftId = :shiftId")
-        int decrementConfirmedWorkersAtomic(
-                        @Param("shiftId") UUID shiftId,
-                        @Param("activeStatus") ShiftStatus activeStatus,
-                        @Param("fullStatus") ShiftStatus fullStatus);
+    @Modifying
+    @Query("UPDATE Shift s "
+            + "SET s.confirmedWorkers = CASE WHEN (s.confirmedWorkers > 0) "
+            + "THEN s.confirmedWorkers - 1 ELSE 0 END, "
+            + "s.remainingWorkers = s.remainingWorkers + 1, "
+            + "s.status = CASE WHEN (s.status = :fullStatus) THEN :activeStatus ELSE s.status END "
+            + "WHERE s.shiftId = :shiftId")
+    int decrementConfirmedWorkersAtomic(
+            @Param("shiftId") UUID shiftId,
+            @Param("activeStatus") ShiftStatus activeStatus,
+            @Param("fullStatus") ShiftStatus fullStatus
+    );
 
-        default int decrementConfirmedWorkersAtomic(UUID shiftId) {
-                return decrementConfirmedWorkersAtomic(shiftId, ShiftStatus.ACTIVE, ShiftStatus.FULLY_STAFFED);
-        }
+    default int decrementConfirmedWorkersAtomic(UUID shiftId) {
+        return decrementConfirmedWorkersAtomic(shiftId, ShiftStatus.ACTIVE, ShiftStatus.FULLY_STAFFED);
+    }
 
-        @Modifying
-        @Query(value = "UPDATE shifts SET confirmed_workers = confirmed_workers + :n, "
-                        + "remaining_workers = GREATEST(0, remaining_workers - :n), "
-                        + "emergency = CASE WHEN (confirmed_workers + :n >= required_workers) THEN false ELSE emergency END, "
-                        + "understaffed_alert_sent = CASE WHEN (confirmed_workers + :n >= required_workers) THEN false ELSE understaffed_alert_sent END "
-                        + "WHERE id = :shiftId AND confirmed_workers + :n <= required_workers", nativeQuery = true)
-        int incrementConfirmedWorkersAtomicBy(@Param("shiftId") UUID shiftId, @Param("n") int n);
+    @Modifying
+    @Query(
+            value = "UPDATE shifts "
+                    + "SET confirmed_workers = confirmed_workers + :n, "
+                    + "remaining_workers = GREATEST(0, remaining_workers - :n), "
+                    + "emergency = CASE WHEN (confirmed_workers + :n >= required_workers) "
+                    + "THEN false ELSE emergency END, "
+                    + "understaffed_alert_sent = CASE WHEN (confirmed_workers + :n >= required_workers) "
+                    + "THEN false ELSE understaffed_alert_sent END "
+                    + "WHERE id = :shiftId "
+                    + "AND confirmed_workers + :n <= required_workers",
+            nativeQuery = true
+    )
+    int incrementConfirmedWorkersAtomicBy(@Param("shiftId") UUID shiftId, @Param("n") int n);
 }

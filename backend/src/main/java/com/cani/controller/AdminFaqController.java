@@ -42,10 +42,21 @@ public class AdminFaqController {
             @RequestParam(value = "status", required = false) FaqStatus status,
             @RequestParam(value = "category", required = false) FaqCategory category,
             @RequestParam(value = "targetRole", required = false) FaqTargetRole targetRole,
-            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(
+                    size = 20,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
     ) {
-        Page<FaqResponseDto> page = faqService.getAllFaqs(status, category, targetRole, pageable);
-        return ResponseEntity.ok(ApiResponse.ok(page, "Lấy danh sách quản lý FAQ thành công"));
+        Page<FaqResponseDto> page =
+                faqService.getAllFaqs(status, category, targetRole, pageable);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        page,
+                        "Lấy danh sách quản lý FAQ thành công"
+                )
+        );
     }
 
     /**
@@ -57,7 +68,13 @@ public class AdminFaqController {
             @PathVariable("id") UUID id
     ) {
         FaqResponseDto dto = faqService.getFaqById(id);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy chi tiết FAQ thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy chi tiết FAQ thành công"
+                )
+        );
     }
 
     /**
@@ -71,7 +88,13 @@ public class AdminFaqController {
     ) {
         UUID actorId = currentUserId(authentication);
         FaqResponseDto dto = faqService.createFaq(actorId, req);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Tạo câu hỏi thường gặp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Tạo câu hỏi thường gặp thành công"
+                )
+        );
     }
 
     /**
@@ -86,7 +109,13 @@ public class AdminFaqController {
     ) {
         UUID actorId = currentUserId(authentication);
         FaqResponseDto dto = faqService.updateFaq(actorId, id, req);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Cập nhật câu hỏi thường gặp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Cập nhật câu hỏi thường gặp thành công"
+                )
+        );
     }
 
     /**
@@ -100,7 +129,13 @@ public class AdminFaqController {
     ) {
         UUID actorId = currentUserId(authentication);
         FaqResponseDto dto = faqService.publishFaq(actorId, id);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Xuất bản câu hỏi thường gặp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Xuất bản câu hỏi thường gặp thành công"
+                )
+        );
     }
 
     /**
@@ -114,19 +149,34 @@ public class AdminFaqController {
     ) {
         UUID actorId = currentUserId(authentication);
         FaqResponseDto dto = faqService.archiveFaq(actorId, id);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lưu trữ câu hỏi thường gặp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lưu trữ câu hỏi thường gặp thành công"
+                )
+        );
     }
 
     /**
      * Tải ảnh minh họa FAQ trực tiếp từ thiết bị local lên máy chủ.
      * POST /api/v1/admin/faqs/upload-image
      */
-    @PostMapping(value = "/upload-image", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(
+            value = "/upload-image",
+            consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     public ResponseEntity<ApiResponse<java.util.Map<String, String>>> uploadFaqImage(
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file
     ) {
         String url = faqService.uploadFaqImage(file);
-        return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("url", url), "Tải ảnh từ thiết bị thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        java.util.Map.of("url", url),
+                        "Tải ảnh từ thiết bị thành công"
+                )
+        );
     }
 
     /**
@@ -136,7 +186,13 @@ public class AdminFaqController {
     @GetMapping("/analytics")
     public ResponseEntity<ApiResponse<FaqAnalyticsDto>> getAnalytics() {
         FaqAnalyticsDto dto = faqService.getAnalytics();
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy thống kê FAQ thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy thống kê FAQ thành công"
+                )
+        );
     }
 
     private UUID currentUserId(Authentication authentication) {

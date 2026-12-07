@@ -31,7 +31,13 @@ public class AdminNoShowController {
     public ResponseEntity<ApiResponse<Page<NoShowResponseDto>>> getNoShows(
             @ModelAttribute NoShowFilterRequestDto filter) {
         Page<NoShowResponseDto> result = noShowService.getNoShows(filter);
-        return ResponseEntity.ok(ApiResponse.ok(result, "Lấy danh sách vi phạm No-show thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        "Lấy danh sách vi phạm No-show thành công"
+                )
+        );
     }
 
     /**
@@ -40,7 +46,13 @@ public class AdminNoShowController {
     @GetMapping("/stats")
     public ResponseEntity<ApiResponse<NoShowStatsDto>> getNoShowStats() {
         NoShowStatsDto stats = noShowService.getNoShowStats();
-        return ResponseEntity.ok(ApiResponse.ok(stats, "Lấy thống kê No-show thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        stats,
+                        "Lấy thống kê No-show thành công"
+                )
+        );
     }
 
     /**
@@ -50,7 +62,13 @@ public class AdminNoShowController {
     public ResponseEntity<ApiResponse<java.util.List<NoShowCandidateDto>>> getCandidates(
             @RequestParam(value = "keyword", required = false) String keyword) {
         java.util.List<NoShowCandidateDto> list = noShowService.getCandidateAssignments(keyword);
-        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách phân công chưa điểm danh thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        list,
+                        "Lấy danh sách phân công chưa điểm danh thành công"
+                )
+        );
     }
 
     /**
@@ -59,7 +77,13 @@ public class AdminNoShowController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<NoShowResponseDto>> getNoShowDetail(@PathVariable UUID id) {
         NoShowResponseDto detail = noShowService.getNoShowDetail(id);
-        return ResponseEntity.ok(ApiResponse.ok(detail, "Lấy chi tiết vi phạm No-show thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        detail,
+                        "Lấy chi tiết vi phạm No-show thành công"
+                )
+        );
     }
 
     /**
@@ -72,7 +96,13 @@ public class AdminNoShowController {
             Authentication authentication) {
         UUID actorUserId = SecurityUtils.getCurrentUserId(authentication);
         NoShowResponseDto updated = noShowService.updateNoShowRecord(id, request, actorUserId);
-        return ResponseEntity.ok(ApiResponse.ok(updated, "Cập nhật hồ sơ vắng mặt thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        updated,
+                        "Cập nhật hồ sơ vắng mặt thành công"
+                )
+        );
     }
 
     /**
@@ -90,9 +120,15 @@ public class AdminNoShowController {
                 : NoShowDetectedBy.CUSTOMER_CARE;
 
         String notes = request != null ? request.getNotes() : null;
-        NoShowResponseDto result = noShowService.markNoShow(assignmentId, detectedBy, actorUserId, notes);
+        NoShowResponseDto result =
+                noShowService.markNoShow(assignmentId, detectedBy, actorUserId, notes);
 
-        return ResponseEntity.ok(ApiResponse.ok(result, "Xác nhận nhân sự vắng mặt (No-show) thành công"));
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        "Xác nhận nhân sự vắng mặt (No-show) thành công"
+                )
+        );
     }
 
     /**
@@ -101,6 +137,12 @@ public class AdminNoShowController {
     @PostMapping("/scan")
     public ResponseEntity<ApiResponse<NoShowScanResultDto>> triggerScan() {
         NoShowScanResultDto scanResult = noShowService.scanAndProcessNoShows();
-        return ResponseEntity.ok(ApiResponse.ok(scanResult, scanResult.getMessage()));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        scanResult,
+                        scanResult.getMessage()
+                )
+        );
     }
 }

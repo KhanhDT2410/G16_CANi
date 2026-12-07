@@ -20,15 +20,29 @@ public interface SupportConversationRepository extends JpaRepository<SupportConv
     Optional<SupportConversation> findByDisputeIdAndDisputeParty(UUID disputeId, String disputeParty);
     List<SupportConversation> findByDisputeIdIsNotNull();
     List<SupportConversation> findByDisputeIdIsNotNullAndUnreadStaffCountGreaterThan(Integer minCount);
-    List<SupportConversation> findByDisputeIdIsNotNullAndUserIdAndUnreadUserCountGreaterThan(UUID userId, Integer minCount);
+
+    List<SupportConversation> findByDisputeIdIsNotNullAndUserIdAndUnreadUserCountGreaterThan(
+            UUID userId,
+            Integer minCount
+    );
+
     List<SupportConversation> findByDisputeIdIn(Collection<UUID> disputeIds);
 
-    @Query("SELECT COALESCE(SUM(c.unreadStaffCount), 0) FROM SupportConversation c WHERE c.disputeId IS NULL")
+    @Query("SELECT COALESCE(SUM(c.unreadStaffCount), 0) "
+            + "FROM SupportConversation c "
+            + "WHERE c.disputeId IS NULL")
     Integer sumUnreadStaffCount();
 
-    @Query("SELECT COUNT(c) FROM SupportConversation c WHERE c.disputeId IS NULL AND c.unreadStaffCount > 0")
+    @Query("SELECT COUNT(c) "
+            + "FROM SupportConversation c "
+            + "WHERE c.disputeId IS NULL "
+            + "AND c.unreadStaffCount > 0")
     int countUnreadStaffConversations();
 
-    @Query("SELECT c FROM SupportConversation c WHERE c.disputeId IS NULL AND c.lastMessageAt IS NOT NULL ORDER BY c.lastMessageAt DESC")
+    @Query("SELECT c "
+            + "FROM SupportConversation c "
+            + "WHERE c.disputeId IS NULL "
+            + "AND c.lastMessageAt IS NOT NULL "
+            + "ORDER BY c.lastMessageAt DESC")
     List<SupportConversation> findRecentSupportConversations(Pageable pageable);
 }

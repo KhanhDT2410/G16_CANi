@@ -37,17 +37,30 @@ public class AdminDashboardController {
     @GetMapping("/metrics")
     public ResponseEntity<ApiResponse<AdminDashboardMetricsResponseDto>> getDashboardMetrics() {
         AdminDashboardMetricsResponseDto metrics = adminDashboardService.getDashboardMetrics();
-        return ResponseEntity.ok(ApiResponse.ok(metrics, "Lấy số liệu vận hành dashboard thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        metrics,
+                        "Lấy số liệu vận hành dashboard thành công"
+                )
+        );
     }
 
     /**
      * API 2: Lấy 10 hoạt động quản trị gần nhất từ bảng audit_logs kèm thông tin Admin thực hiện.
-     * 
+     *
      * GET /api/v1/admin/dashboard/recent-activities
      */
     @GetMapping("/recent-activities")
     public ResponseEntity<ApiResponse<List<AdminRecentActivityResponseDto>>> getRecentActivities() {
-        List<AdminRecentActivityResponseDto> activities = adminDashboardService.getRecentActivities();
-        return ResponseEntity.ok(ApiResponse.ok(activities, "Lấy danh sách hoạt động gần nhất thành công"));
+        List<AdminRecentActivityResponseDto> activities =
+                adminDashboardService.getRecentActivities();
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        activities,
+                        "Lấy danh sách hoạt động gần nhất thành công"
+                )
+        );
     }
 }

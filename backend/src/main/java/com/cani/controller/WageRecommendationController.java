@@ -28,26 +28,44 @@ import java.math.BigDecimal;
 @RestController
 @RequestMapping("/api/v1/wage-recommendations")
 @RequiredArgsConstructor
-@Tag(name = "Wage Recommendation", description = "Đề xuất mức thù lao & phân giải vùng lương theo NĐ 293/2025/NĐ-CP (UC-28)")
+@Tag(
+        name = "Wage Recommendation",
+        description = "Đề xuất mức thù lao & phân giải vùng lương theo NĐ 293/2025/NĐ-CP (UC-28)"
+)
 public class WageRecommendationController {
 
-    private static final String DECREE_LABEL = "Nghị định 293/2025/NĐ-CP (hiệu lực từ 01/01/2026)";
+    private static final String DECREE_LABEL =
+            "Nghị định 293/2025/NĐ-CP (hiệu lực từ 01/01/2026)";
 
     private final WageRecommendationService wageRecommendationService;
     private final GeoWageRegionResolver geoWageRegionResolver;
     private final WageRegionRepository wageRegionRepository;
 
-    @Operation(summary = "Gợi ý mức thù lao ca làm", description = "Tính toán và khuyến nghị mức thù lao theo mô hình Region x JobTier (Bảng A) và tỷ trọng khung giờ thực tế.")
+    @Operation(
+            summary = "Gợi ý mức thù lao ca làm",
+            description = "Tính toán và khuyến nghị mức thù lao theo mô hình Region x JobTier (Bảng A) "
+                    + "và tỷ trọng khung giờ thực tế."
+    )
     @PreAuthorize("hasAnyRole('EVENT_ORGANIZER', 'ADMIN')")
     @PostMapping
     public ResponseEntity<ApiResponse<WageRecommendationResponseDto>> recommendWage(
             @Valid @RequestBody WageRecommendationRequestDto request
     ) {
         WageRecommendationResponseDto response = wageRecommendationService.recommendWage(request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Tính toán mức thù lao khuyến nghị thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Tính toán mức thù lao khuyến nghị thành công"
+                )
+        );
     }
 
-    @Operation(summary = "Phân giải vùng lương tối thiểu theo địa chỉ/tọa độ", description = "Tra cứu vùng lương (Vùng I–IV) và sàn tối thiểu giờ theo Phụ lục 34 tỉnh/thành của Nghị định 293/2025/NĐ-CP.")
+    @Operation(
+            summary = "Phân giải vùng lương tối thiểu theo địa chỉ/tọa độ",
+            description = "Tra cứu vùng lương (Vùng I–IV) và sàn tối thiểu giờ theo Phụ lục 34 tỉnh/thành "
+                    + "của Nghị định 293/2025/NĐ-CP."
+    )
     @PreAuthorize("hasAnyRole('EVENT_ORGANIZER', 'ADMIN')")
     @GetMapping("/resolve-region")
     public ResponseEntity<ApiResponse<ResolveWageRegionResponseDto>> resolveRegion(
@@ -55,7 +73,8 @@ public class WageRecommendationController {
             @RequestParam(required = false) Double lat,
             @RequestParam(required = false) Double lng
     ) {
-        GeoWageRegionResolver.ResolvedRegion resolved = geoWageRegionResolver.resolve(null, null, address, lat, lng);
+        GeoWageRegionResolver.ResolvedRegion resolved =
+                geoWageRegionResolver.resolve(null, null, address, lat, lng);
         WageRegion storedRegion = wageRegionRepository.findById(resolved.regionCode()).orElse(null);
 
         BigDecimal floor = storedRegion != null
@@ -77,6 +96,11 @@ public class WageRecommendationController {
                 .resolved(resolved.resolved())
                 .build();
 
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Phân giải vùng lương thành công"));
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Phân giải vùng lương thành công"
+                )
+        );
     }
 }

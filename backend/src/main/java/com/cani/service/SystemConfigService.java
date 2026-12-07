@@ -139,7 +139,11 @@ public class SystemConfigService {
             responseDtos.add(toResponseDto(savedConfig));
         }
 
-        log.info("Admin {} đã cập nhật hàng loạt {} tham số cấu hình hệ thống", adminUserId, responseDtos.size());
+        log.info(
+                "Admin {} đã cập nhật hàng loạt {} tham số cấu hình hệ thống",
+                adminUserId,
+                responseDtos.size()
+        );
         return responseDtos;
     }
 

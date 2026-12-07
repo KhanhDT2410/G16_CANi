@@ -101,14 +101,21 @@ public class RsAppealService {
                 .action("SUBMIT_RS_APPEAL")
                 .entityType("RS_APPEAL")
                 .entityId(saved.getId())
-                .newValues(String.format("{\"reasonCode\":\"%s\",\"penaltyAmount\":%d}", request.getReasonCode(), penaltyAmount))
+                .newValues(String.format(
+                        "{\"reasonCode\":\"%s\",\"penaltyAmount\":%d}",
+                        request.getReasonCode(),
+                        penaltyAmount
+                ))
                 .build());
 
         // Thông báo cho Worker
         notificationService.sendNotification(
                 worker.getUser(),
                 "Nộp kháng cáo điểm uy tín thành công",
-                String.format("Đơn kháng cáo cho lần trừ -%d điểm uy tín của bạn đã được ghi nhận và đang chờ xử lý.", penaltyAmount),
+                String.format(
+                        "Đơn kháng cáo cho lần trừ -%d điểm uy tín của bạn đã được ghi nhận và đang chờ xử lý.",
+                        penaltyAmount
+                ),
                 NotificationType.RS_APPEAL,
                 "RS_APPEAL",
                 saved.getId()
@@ -118,7 +125,11 @@ public class RsAppealService {
         notificationService.notifyRole(
                 UserRole.CUSTOMER_CARE,
                 "Có đơn kháng cáo điểm uy tín mới",
-                String.format("Nhân sự %s vừa nộp kháng cáo cho lần trừ %d điểm uy tín.", worker.getUser().getFullName(), penaltyAmount),
+                String.format(
+                        "Nhân sự %s vừa nộp kháng cáo cho lần trừ %d điểm uy tín.",
+                        worker.getUser().getFullName(),
+                        penaltyAmount
+                ),
                 NotificationType.RS_APPEAL,
                 "RS_APPEAL",
                 saved.getId()
@@ -212,22 +223,40 @@ public class RsAppealService {
                     .action("APPROVE_RS_APPEAL")
                     .entityType("RS_APPEAL")
                     .entityId(appeal.getId())
-                    .oldValues(String.format("{\"score\":%d,\"status\":\"%s\"}", before, RsAppealStatus.SUBMITTED))
-                    .newValues(String.format("{\"score\":%d,\"status\":\"%s\",\"restored\":%d}", after, RsAppealStatus.APPROVED, restoreAmount))
+                    .oldValues(String.format(
+                            "{\"score\":%d,\"status\":\"%s\"}",
+                            before,
+                            RsAppealStatus.SUBMITTED
+                    ))
+                    .newValues(String.format(
+                            "{\"score\":%d,\"status\":\"%s\",\"restored\":%d}",
+                            after,
+                            RsAppealStatus.APPROVED,
+                            restoreAmount
+                    ))
                     .build());
 
             // Thông báo kết quả cho Worker
             notificationService.sendNotification(
                     worker.getUser(),
                     "Kháng cáo điểm uy tín đã được chấp thuận",
-                    String.format("Kháng cáo của bạn đã được phê duyệt. Bạn đã được khôi phục %d điểm uy tín. Điểm hiện tại: %d.", restoreAmount, after),
+                    String.format(
+                            "Kháng cáo của bạn đã được phê duyệt. Bạn đã được khôi phục %d điểm uy tín. Điểm hiện tại: %d.",
+                            restoreAmount,
+                            after
+                    ),
                     NotificationType.RS_APPEAL,
                     "RS_APPEAL",
                     appeal.getId()
             );
 
-            log.info("Admin/CC {} đã DUYỆT kháng cáo appealId={}, khôi phục {} RS cho workerId={}",
-                    reviewerUserId, appealId, restoreAmount, worker.getWorkerId());
+            log.info(
+                    "Admin/CC {} đã DUYỆT kháng cáo appealId={}, khôi phục {} RS cho workerId={}",
+                    reviewerUserId,
+                    appealId,
+                    restoreAmount,
+                    worker.getWorkerId()
+            );
 
         } else {
             appeal.setStatus(RsAppealStatus.REJECTED);
@@ -238,14 +267,22 @@ public class RsAppealService {
                     .action("REJECT_RS_APPEAL")
                     .entityType("RS_APPEAL")
                     .entityId(appeal.getId())
-                    .newValues(String.format("{\"status\":\"%s\",\"note\":\"%s\"}", RsAppealStatus.REJECTED, request.getDecisionNote()))
+                    .newValues(String.format(
+                            "{\"status\":\"%s\",\"note\":\"%s\"}",
+                            RsAppealStatus.REJECTED,
+                            request.getDecisionNote()
+                    ))
                     .build());
 
             // Thông báo kết quả cho Worker
             notificationService.sendNotification(
                     worker.getUser(),
                     "Kháng cáo điểm uy tín bị từ chối",
-                    String.format("Đơn kháng cáo cho lần trừ %d điểm uy tín đã bị từ chối. Lý do: %s.", appeal.getPenaltyAmount(), request.getDecisionNote()),
+                    String.format(
+                            "Đơn kháng cáo cho lần trừ %d điểm uy tín đã bị từ chối. Lý do: %s.",
+                            appeal.getPenaltyAmount(),
+                            request.getDecisionNote()
+                    ),
                     NotificationType.RS_APPEAL,
                     "RS_APPEAL",
                     appeal.getId()

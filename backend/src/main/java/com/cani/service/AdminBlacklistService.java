@@ -34,12 +34,17 @@ public class AdminBlacklistService {
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
 
-    // TODO: Tích hợp chặn eKYC (VnptEkycClient) và xác thực số điện thoại (AuthService) tự động từ Blacklist trong giai đoạn tiếp theo.
+    // TODO: Tích hợp chặn eKYC (VnptEkycClient) và xác thực số điện thoại (AuthService)
+    // tự động từ Blacklist trong giai đoạn tiếp theo.
 
     /**
      * Danh sách Blacklist có phân trang và bộ lọc theo định danh hoặc loại.
      */
-    public PageResponse<BlacklistResponseDto> getBlacklist(String search, BlacklistIdentifierType identifierType, Pageable pageable) {
+    public PageResponse<BlacklistResponseDto> getBlacklist(
+            String search,
+            BlacklistIdentifierType identifierType,
+            Pageable pageable
+    ) {
         Specification<Blacklist> spec = (root, query, cb) -> {
             var predicates = cb.conjunction();
             if (search != null && !search.isBlank()) {
@@ -63,7 +68,11 @@ public class AdminBlacklistService {
      */
     @Transactional
     public BlacklistResponseDto addToBlacklist(UUID adminId, CreateBlacklistRequestDto request) {
-        if (blacklistRepository.existsByIdentifierAndIdentifierType(request.getIdentifier().trim(), request.getIdentifierType())) {
+        boolean exists = blacklistRepository.existsByIdentifierAndIdentifierType(
+                request.getIdentifier().trim(),
+                request.getIdentifierType()
+        );
+        if (exists) {
             throw new BadRequestException("Định danh này đã nằm trong danh sách đen");
         }
 
@@ -117,7 +126,12 @@ public class AdminBlacklistService {
         }
 
         blacklistRepository.delete(blacklist);
-        log.info("Admin {} xóa bản ghi Blacklist {} (identifier={})", adminId, blacklistId, blacklist.getIdentifier());
+        log.info(
+                "Admin {} xóa bản ghi Blacklist {} (identifier={})",
+                adminId,
+                blacklistId,
+                blacklist.getIdentifier()
+        );
 
         try {
             AuditLog auditLog = AuditLog.builder()

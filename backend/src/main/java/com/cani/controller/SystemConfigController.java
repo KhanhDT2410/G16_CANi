@@ -36,7 +36,13 @@ public class SystemConfigController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<SystemConfigResponseDto>>> getAllConfigs() {
         List<SystemConfigResponseDto> configs = systemConfigService.getAllConfigs();
-        return ResponseEntity.ok(ApiResponse.ok(configs, "Lấy danh sách cấu hình hệ thống thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        configs,
+                        "Lấy danh sách cấu hình hệ thống thành công"
+                )
+        );
     }
 
     /**
@@ -47,8 +53,15 @@ public class SystemConfigController {
     public ResponseEntity<ApiResponse<List<com.cani.dto.admin.config.SystemConfigAuditDto>>> getAuditHistory(
             @RequestParam(value = "key", required = false) String key
     ) {
-        List<com.cani.dto.admin.config.SystemConfigAuditDto> history = systemConfigService.getAuditHistory(key);
-        return ResponseEntity.ok(ApiResponse.ok(history, "Lấy lịch sử kiểm toán cấu hình hệ thống thành công"));
+        List<com.cani.dto.admin.config.SystemConfigAuditDto> history =
+                systemConfigService.getAuditHistory(key);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        history,
+                        "Lấy lịch sử kiểm toán cấu hình hệ thống thành công"
+                )
+        );
     }
 
     /**
@@ -60,7 +73,13 @@ public class SystemConfigController {
             @PathVariable("key") String key
     ) {
         SystemConfigResponseDto config = systemConfigService.getConfigByKey(key);
-        return ResponseEntity.ok(ApiResponse.ok(config, "Lấy thông tin chi tiết cấu hình thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        config,
+                        "Lấy thông tin chi tiết cấu hình thành công"
+                )
+        );
     }
 
     /**
@@ -75,8 +94,15 @@ public class SystemConfigController {
             Authentication authentication
     ) {
         UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
-        SystemConfigResponseDto updated = systemConfigService.updateConfig(key, request, adminUserId);
-        return ResponseEntity.ok(ApiResponse.ok(updated, "Cập nhật cấu hình hệ thống thành công"));
+        SystemConfigResponseDto updated =
+                systemConfigService.updateConfig(key, request, adminUserId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        updated,
+                        "Cập nhật cấu hình hệ thống thành công"
+                )
+        );
     }
 
     /**
@@ -90,8 +116,15 @@ public class SystemConfigController {
             Authentication authentication
     ) {
         UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
-        List<SystemConfigResponseDto> updatedList = systemConfigService.bulkUpdateConfigs(request, adminUserId);
-        return ResponseEntity.ok(ApiResponse.ok(updatedList, "Cập nhật hàng loạt cấu hình hệ thống thành công"));
+        List<SystemConfigResponseDto> updatedList =
+                systemConfigService.bulkUpdateConfigs(request, adminUserId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        updatedList,
+                        "Cập nhật hàng loạt cấu hình hệ thống thành công"
+                )
+        );
     }
 
     /**

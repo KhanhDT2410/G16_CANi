@@ -40,7 +40,13 @@ public class WorkerAppealController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         RsAppealResponseDto response = rsAppealService.submitAppeal(userId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Nộp đơn kháng cáo điểm uy tín thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Nộp đơn kháng cáo điểm uy tín thành công"
+                )
+        );
     }
 
     /**
@@ -53,7 +59,13 @@ public class WorkerAppealController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<RsAppealResponseDto> appeals = rsAppealService.getWorkerAppeals(userId);
-        return ResponseEntity.ok(ApiResponse.ok(appeals, "Lấy danh sách kháng cáo điểm uy tín thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        appeals,
+                        "Lấy danh sách kháng cáo điểm uy tín thành công"
+                )
+        );
     }
 }
 

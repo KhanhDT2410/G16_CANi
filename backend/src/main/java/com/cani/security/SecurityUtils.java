@@ -25,7 +25,9 @@ public final class SecurityUtils {
      * @throws BadRequestException nếu không tìm thấy phiên hợp lệ hoặc danh tính không xác định
      */
     public static UUID getCurrentUserId(Authentication authentication) {
-        Authentication auth = authentication != null ? authentication : SecurityContextHolder.getContext().getAuthentication();
+        Authentication auth = authentication != null
+                ? authentication
+                : SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof User u) {
             return u.getUserId();
         } else if (auth != null && auth.getName() != null) {
@@ -45,7 +47,8 @@ public final class SecurityUtils {
      * @return true nếu có quyền ADMIN, ngược lại false
      */
     public static boolean isAdmin(Authentication authentication) {
-        return authentication != null && authentication.getAuthorities() != null
+        return authentication != null
+                && authentication.getAuthorities() != null
                 && authentication.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ADMIN".equals(a.getAuthority()));
     }

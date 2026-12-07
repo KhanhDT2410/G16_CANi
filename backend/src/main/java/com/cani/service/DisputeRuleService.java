@@ -146,7 +146,13 @@ public class DisputeRuleService {
         rule.setEnabled(request.getEnabled());
 
         DisputeRule saved = disputeRuleRepository.save(rule);
-        log.info("Admin {} cập nhật DisputeRule id={}, code={}, newVersion={}", adminId, saved.getId(), saved.getCode(), saved.getVersion());
+        log.info(
+                "Admin {} cập nhật DisputeRule id={}, code={}, newVersion={}",
+                adminId,
+                saved.getId(),
+                saved.getCode(),
+                saved.getVersion()
+        );
 
         try {
             AuditLog auditLog = AuditLog.builder()

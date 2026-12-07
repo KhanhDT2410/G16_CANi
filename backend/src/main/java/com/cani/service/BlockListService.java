@@ -78,8 +78,11 @@ public class BlockListService {
     public void unblockUser(UUID blockerId, UUID blockedId) {
         log.info("Thực hiện bỏ chặn: blockerId={} -> blockedId={}", blockerId, blockedId);
 
-        BlockList blockList = blockListRepository.findByBlocker_UserIdAndBlocked_UserId(blockerId, blockedId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng này trong danh sách chặn của bạn"));
+        BlockList blockList = blockListRepository
+                .findByBlocker_UserIdAndBlocked_UserId(blockerId, blockedId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Không tìm thấy người dùng này trong danh sách chặn của bạn"
+                ));
 
         blockListRepository.delete(blockList);
         log.info("Đã bỏ chặn thành công cho blockedId: {}", blockedId);

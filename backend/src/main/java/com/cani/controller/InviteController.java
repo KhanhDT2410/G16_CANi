@@ -39,7 +39,13 @@ public class InviteController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         InviteResponseDto response = inviteService.generateShiftInvite(userId, shiftId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Sinh mã mời và liên kết tham gia ca thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Sinh mã mời và liên kết tham gia ca thành công!"
+                )
+        );
     }
 
     /**
@@ -53,7 +59,13 @@ public class InviteController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         InviteResponseDto response = inviteService.getShiftInvite(userId, shiftId);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy thông tin mã mời thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy thông tin mã mời thành công"
+                )
+        );
     }
 
     /**
@@ -64,7 +76,13 @@ public class InviteController {
             @PathVariable("code") String code
     ) {
         InviteResponseDto response = inviteService.getInviteDetails(code);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy thông tin lời mời thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy thông tin lời mời thành công"
+                )
+        );
     }
 
     /**
@@ -77,7 +95,17 @@ public class InviteController {
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        JoinInviteResponseDto response = inviteService.joinViaInviteCode(userId, request.getCode(), request.getOverrideReason());
-        return ResponseEntity.ok(ApiResponse.ok(response, response.getMessage()));
+        JoinInviteResponseDto response = inviteService.joinViaInviteCode(
+                userId,
+                request.getCode(),
+                request.getOverrideReason()
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        response.getMessage()
+                )
+        );
     }
 }

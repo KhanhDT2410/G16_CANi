@@ -89,11 +89,12 @@ public class FaqService {
     // UC-110a: Quản lý FAQ dành cho Admin & Customer Care
     // ------------------------------------------------------------------
 
-    public Page<FaqResponseDto> getAllFaqs(FaqStatus status, FaqCategory category, Pageable pageable) {
-        return getAllFaqs(status, category, null, pageable);
-    }
-
-    public Page<FaqResponseDto> getAllFaqs(FaqStatus status, FaqCategory category, FaqTargetRole targetRole, Pageable pageable) {
+    public Page<FaqResponseDto> getAllFaqs(
+            FaqStatus status,
+            FaqCategory category,
+            FaqTargetRole targetRole,
+            Pageable pageable
+    ) {
         Specification<Faq> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (status != null) {
@@ -127,8 +128,12 @@ public class FaqService {
                 .summary(req.getSummary() != null && !req.getSummary().isBlank() ? req.getSummary().trim() : null)
                 .answer(req.getAnswer().trim())
                 .imageUrl(req.getImageUrl() != null && !req.getImageUrl().isBlank() ? req.getImageUrl().trim() : null)
-                .attachmentUrl(req.getAttachmentUrl() != null && !req.getAttachmentUrl().isBlank() ? req.getAttachmentUrl().trim() : null)
-                .attachmentName(req.getAttachmentName() != null && !req.getAttachmentName().isBlank() ? req.getAttachmentName().trim() : null)
+                .attachmentUrl(req.getAttachmentUrl() != null && !req.getAttachmentUrl().isBlank()
+                        ? req.getAttachmentUrl().trim()
+                        : null)
+                .attachmentName(req.getAttachmentName() != null && !req.getAttachmentName().isBlank()
+                        ? req.getAttachmentName().trim()
+                        : null)
                 .status(FaqStatus.DRAFT)
                 .authorId(authorId)
                 .viewCount(0)
@@ -165,9 +170,15 @@ public class FaqService {
         faq.setQuestion(req.getQuestion().trim());
         faq.setSummary(req.getSummary() != null && !req.getSummary().isBlank() ? req.getSummary().trim() : null);
         faq.setAnswer(req.getAnswer().trim());
-        faq.setImageUrl(req.getImageUrl() != null && !req.getImageUrl().isBlank() ? req.getImageUrl().trim() : null);
-        faq.setAttachmentUrl(req.getAttachmentUrl() != null && !req.getAttachmentUrl().isBlank() ? req.getAttachmentUrl().trim() : null);
-        faq.setAttachmentName(req.getAttachmentName() != null && !req.getAttachmentName().isBlank() ? req.getAttachmentName().trim() : null);
+        faq.setImageUrl(req.getImageUrl() != null && !req.getImageUrl().isBlank()
+                ? req.getImageUrl().trim()
+                : null);
+        faq.setAttachmentUrl(req.getAttachmentUrl() != null && !req.getAttachmentUrl().isBlank()
+                ? req.getAttachmentUrl().trim()
+                : null);
+        faq.setAttachmentName(req.getAttachmentName() != null && !req.getAttachmentName().isBlank()
+                ? req.getAttachmentName().trim()
+                : null);
 
         Faq saved = faqRepository.save(faq);
         recordAudit(actorId, "UPDATE_FAQ", saved, oldValues,
@@ -297,7 +308,9 @@ public class FaqService {
     }
 
     private TicketCategory mapFaqCategoryToTicketCategory(FaqCategory faqCategory) {
-        if (faqCategory == null) return null;
+        if (faqCategory == null) {
+            return null;
+        }
         return switch (faqCategory) {
             case ACCOUNT -> TicketCategory.ACCOUNT;
             case PAYMENT -> TicketCategory.BILLING;
@@ -385,7 +398,9 @@ public class FaqService {
         }
 
         if (!ALLOWED_EXTENSIONS.contains(ext)) {
-            throw new BadRequestException("Chỉ chấp nhận các định dạng ảnh: " + String.join(", ", ALLOWED_EXTENSIONS));
+            throw new BadRequestException(
+                    "Chỉ chấp nhận các định dạng ảnh: " + String.join(", ", ALLOWED_EXTENSIONS)
+            );
         }
 
         if (file.getSize() > 5 * 1024 * 1024) {
@@ -400,7 +415,11 @@ public class FaqService {
 
             String savedFilename = "faq_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
             java.nio.file.Path targetPath = uploadPath.resolve(savedFilename);
-            java.nio.file.Files.copy(file.getInputStream(), targetPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            java.nio.file.Files.copy(
+                    file.getInputStream(),
+                    targetPath,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            );
 
             return "/api/v1/faqs/images/" + savedFilename;
         } catch (java.io.IOException e) {
@@ -417,7 +436,8 @@ public class FaqService {
             }
 
             java.nio.file.Path filePath = java.nio.file.Paths.get(UPLOAD_DIR).resolve(filename).normalize();
-            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(filePath.toUri());
+            org.springframework.core.io.Resource resource =
+                    new org.springframework.core.io.UrlResource(filePath.toUri());
 
             if (resource.exists() && resource.isReadable()) {
                 return resource;

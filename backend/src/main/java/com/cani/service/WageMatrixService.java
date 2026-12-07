@@ -141,7 +141,9 @@ public class WageMatrixService {
                 request.getRegionCode(), request.getJobTier()
         );
         if (existing.isPresent()) {
-            throw new BadRequestException("Cấu hình thù lao cho cặp Vùng và Nhóm công việc này đã tồn tại");
+            throw new BadRequestException(
+                    "Cấu hình thù lao cho cặp Vùng và Nhóm công việc này đã tồn tại"
+            );
         }
 
         WageRegion region = resolveOrDefaultRegion(request.getRegionCode());
@@ -175,7 +177,9 @@ public class WageMatrixService {
                     request.getRegionCode(), request.getJobTier()
             );
             if (duplicate.isPresent() && !duplicate.get().getMatrixId().equals(matrixId)) {
-                throw new BadRequestException("Cấu hình thù lao cho cặp Vùng và Nhóm công việc này đã tồn tại");
+                throw new BadRequestException(
+                        "Cấu hình thù lao cho cặp Vùng và Nhóm công việc này đã tồn tại"
+                );
             }
         }
 
@@ -323,7 +327,9 @@ public class WageMatrixService {
     }
 
     private WageMatrixResponseDto mapToDto(WageMatrix wm, WageRegion region) {
-        BigDecimal floor = region != null ? region.getLegalFloorHourly() : wm.getRegionCode().getDefaultStatutoryFloor();
+        BigDecimal floor = region != null
+                ? region.getLegalFloorHourly()
+                : wm.getRegionCode().getDefaultStatutoryFloor();
         BigDecimal marketMult = (region != null && region.getMarketMultiplier() != null)
                 ? region.getMarketMultiplier()
                 : BigDecimal.ONE;

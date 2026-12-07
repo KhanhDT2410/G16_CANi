@@ -31,10 +31,22 @@ public class AdminBlacklistController {
     public ResponseEntity<ApiResponse<PageResponse<BlacklistResponseDto>>> getBlacklist(
             @RequestParam(value = "search", required = false) String search,
             @RequestParam(value = "type", required = false) BlacklistIdentifierType type,
-            @PageableDefault(page = 0, size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(
+                    page = 0,
+                    size = 10,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
     ) {
-        PageResponse<BlacklistResponseDto> response = adminBlacklistService.getBlacklist(search, type, pageable);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy danh sách đen thành công"));
+        PageResponse<BlacklistResponseDto> response =
+                adminBlacklistService.getBlacklist(search, type, pageable);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy danh sách đen thành công"
+                )
+        );
     }
 
     @PostMapping
@@ -45,7 +57,13 @@ public class AdminBlacklistController {
     ) {
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         BlacklistResponseDto response = adminBlacklistService.addToBlacklist(adminId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Đã thêm vào danh sách đen"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã thêm vào danh sách đen"
+                )
+        );
     }
 
     @DeleteMapping("/{id}")
@@ -56,7 +74,13 @@ public class AdminBlacklistController {
     ) {
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         adminBlacklistService.removeFromBlacklist(adminId, id);
-        return ResponseEntity.ok(ApiResponse.ok(null, "Đã xóa khỏi danh sách đen"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        null,
+                        "Đã xóa khỏi danh sách đen"
+                )
+        );
     }
 
     private UUID resolveAdminId(Authentication authentication, UUID explicitAdminId) {

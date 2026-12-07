@@ -36,7 +36,13 @@ public class AdminAccountAppealController {
     @GetMapping("/pending-count")
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> getPendingCount() {
         long count = accountAppealService.countPendingAppeals();
-        return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("pendingCount", count), "Lấy số lượng đơn giải trình chờ xử lý thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        java.util.Map.of("pendingCount", count),
+                        "Lấy số lượng đơn giải trình chờ xử lý thành công"
+                )
+        );
     }
 
     /**
@@ -45,10 +51,21 @@ public class AdminAccountAppealController {
     @GetMapping
     public ResponseEntity<ApiResponse<Page<AccountAppealResponseDto>>> getAppeals(
             @RequestParam(value = "status", required = false) AccountAppealStatus status,
-            @PageableDefault(size = 15, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(
+                    size = 15,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
     ) {
-        Page<AccountAppealResponseDto> page = accountAppealService.getAdminAppeals(status, pageable);
-        return ResponseEntity.ok(ApiResponse.ok(page, "Lấy danh sách đơn giải trình thành công"));
+        Page<AccountAppealResponseDto> page =
+                accountAppealService.getAdminAppeals(status, pageable);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        page,
+                        "Lấy danh sách đơn giải trình thành công"
+                )
+        );
     }
 
     /**
@@ -59,7 +76,13 @@ public class AdminAccountAppealController {
             @PathVariable("id") UUID id
     ) {
         AccountAppealResponseDto dto = accountAppealService.getAppealDetail(id);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy chi tiết đơn giải trình thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy chi tiết đơn giải trình thành công"
+                )
+        );
     }
 
     /**
@@ -78,6 +101,11 @@ public class AdminAccountAppealController {
                 ? "Chấp thuận đơn giải trình và mở khóa tài khoản thành công!"
                 : "Từ chối đơn giải trình tài khoản thành công!";
 
-        return ResponseEntity.ok(ApiResponse.ok(result, message));
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        message
+                )
+        );
     }
 }

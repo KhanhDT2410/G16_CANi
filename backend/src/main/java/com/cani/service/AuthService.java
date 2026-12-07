@@ -161,10 +161,12 @@ public class AuthService {
                     notificationService.sendNotification(
                             finalUser,
                             "Chào mừng bạn đến với CANi!",
-                            "Vui lòng hoàn tất xác thực danh tính (CCCD) để mở khóa bản đồ việc làm và nhận các ca làm việc gần bạn.",
+                            "Vui lòng hoàn tất xác thực danh tính (CCCD) để mở khóa bản đồ việc làm "
+                                    + "và nhận các ca làm việc gần bạn.",
                             com.cani.entity.enums.NotificationType.SYSTEM,
                             "EKYC",
-                            finalUser.getUserId());
+                            finalUser.getUserId()
+                    );
                 } catch (Exception e) {
                     log.warn("Không thể gửi thông báo chào mừng eKYC: {}", e.getClass().getSimpleName());
                 }
@@ -185,7 +187,10 @@ public class AuthService {
             // Re-throw lỗi xác thực sai mật khẩu từ GoTrue, không nuốt thành lỗi kết nối
             throw e;
         } catch (Exception e) {
-            log.warn("Supabase GoTrue auth failed or unreachable: {}. Falling back to local check...", e.getClass().getSimpleName());
+            log.warn(
+                    "Supabase GoTrue auth failed or unreachable: {}. Falling back to local check...",
+                    e.getClass().getSimpleName()
+            );
         }
 
         UUID userId;
@@ -223,7 +228,9 @@ public class AuthService {
 
         User user = userRepository.findById(userId)
                 .or(() -> userRepository.findByEmail(email))
-                .orElseThrow(() -> new BadRequestException("Không tìm thấy thông tin tài khoản trong hệ thống"));
+                .orElseThrow(() -> new BadRequestException(
+                        "Không tìm thấy thông tin tài khoản trong hệ thống"
+                ));
 
         checkUserNotLocked(user);
 
@@ -340,8 +347,10 @@ public class AuthService {
                             workerRepository.delete(w);
                         } else {
                             log.info(
-                                    "Worker {} đã có dữ liệu thanh toán (Payment), bảo toàn dữ liệu và không xóa khi nâng cấp lên EO",
-                                    w.getWorkerId());
+                                    "Worker {} đã có dữ liệu thanh toán (Payment), "
+                                            + "bảo toàn dữ liệu và không xóa khi nâng cấp lên EO",
+                                    w.getWorkerId()
+                            );
                         }
                     });
                 }
@@ -393,7 +402,10 @@ public class AuthService {
         if (!cleanPhone.isBlank()) {
             userRepository.findByPhone(cleanPhone).ifPresent(existingUser -> {
                 if (!existingUser.getUserId().equals(userId)) {
-                    throw new BadRequestException("Số điện thoại này đã được sử dụng bởi một tài khoản khác trong hệ thống. Vui lòng kiểm tra lại hoặc sử dụng số khác.");
+                    throw new BadRequestException(
+                            "Số điện thoại này đã được sử dụng bởi một tài khoản khác trong hệ thống. "
+                                    + "Vui lòng kiểm tra lại hoặc sử dụng số khác."
+                    );
                 }
             });
         }
@@ -462,7 +474,8 @@ public class AuthService {
         if (user.getStatus() == UserStatus.LOCKED || user.getStatus() == UserStatus.SUSPENDED) {
             String lockReason = accountAppealService != null
                     ? accountAppealService.findLatestLockReason(user.getUserId())
-                    : "Tài khoản bị tạm khóa do vi phạm chính sách hoặc điều khoản hoạt động của hệ thống CANi.";
+                    : "Tài khoản bị tạm khóa do vi phạm chính sách hoặc điều khoản hoạt động "
+                            + "của hệ thống CANi.";
             String appealToken = "appeal-token-" + user.getUserId() + "-" + System.currentTimeMillis();
             throw new AccountLockedException(
                     "Tài khoản của bạn đã bị khóa hoặc tạm ngưng hoạt động",

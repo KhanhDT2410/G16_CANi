@@ -50,7 +50,10 @@ public class DisputeShiftProofCollector {
             collectDirectChatProofs(dispute.getComplainantId(), dispute.getRespondentId(), meta, proofs);
         }
 
-        proofs.sort(Comparator.comparing(ShiftProofDto::getSubmittedAt, Comparator.nullsLast(Comparator.naturalOrder())));
+        proofs.sort(Comparator.comparing(
+                ShiftProofDto::getSubmittedAt,
+                Comparator.nullsLast(Comparator.naturalOrder())
+        ));
         return proofs;
     }
 
@@ -70,11 +73,15 @@ public class DisputeShiftProofCollector {
             List<String> urls = new ArrayList<>();
             if (node.isArray()) {
                 node.forEach(item -> {
-                    if (item.isTextual() && !item.asText().isBlank()) urls.add(item.asText().trim());
+                    if (item.isTextual() && !item.asText().isBlank()) {
+                        urls.add(item.asText().trim());
+                    }
                 });
             } else if (node.isObject() && node.has("proofUrls") && node.get("proofUrls").isArray()) {
                 node.get("proofUrls").forEach(item -> {
-                    if (item.isTextual() && !item.asText().isBlank()) urls.add(item.asText().trim());
+                    if (item.isTextual() && !item.asText().isBlank()) {
+                        urls.add(item.asText().trim());
+                    }
                 });
             }
             return urls.isEmpty() && !trimmed.startsWith("{") ? List.of(trimmed) : urls;
@@ -121,16 +128,31 @@ public class DisputeShiftProofCollector {
                 }
             }
         } catch (Exception e) {
-            log.warn("Không thể đọc checklistProgress của assignment {}: {}", assignment.getAssignmentId(), e.getMessage());
+            log.warn(
+                    "Không thể đọc checklistProgress của assignment {}: {}",
+                    assignment.getAssignmentId(),
+                    e.getMessage()
+            );
         }
     }
 
     private void addChecklistNodeProof(
-            String itemId, JsonNode node, Map<String, String> taskTitles, PartyMeta meta, List<ShiftProofDto> proofs) {
-        if (node == null || !node.isObject()) return;
+            String itemId,
+            JsonNode node,
+            Map<String, String> taskTitles,
+            PartyMeta meta,
+            List<ShiftProofDto> proofs
+    ) {
+        if (node == null || !node.isObject()) {
+            return;
+        }
         String url = textOrNull(node, "evidenceImageUrl");
-        if (url == null) url = textOrNull(node, "proofUrl");
-        if (url == null) return;
+        if (url == null) {
+            url = textOrNull(node, "proofUrl");
+        }
+        if (url == null) {
+            return;
+        }
 
         Instant submittedAt = parseInstantOrNull(textOrNull(node, "evidenceSubmittedAt"));
         if (submittedAt == null) submittedAt = parseInstantOrNull(textOrNull(node, "completedAt"));

@@ -38,7 +38,14 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EventResponseDto created = eoEventService.createEvent(userId, request);
-        return ResponseEntity.ok(ApiResponse.ok(created, "Tạo sự kiện thành công (Trạng thái: DRAFT). Hãy thêm các ca làm việc và xuất bản sự kiện để mở tìm nhân sự."));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        created,
+                        "Tạo sự kiện thành công (Trạng thái: DRAFT). "
+                                + "Hãy thêm các ca làm việc và xuất bản sự kiện để mở tìm nhân sự."
+                )
+        );
     }
 
     /**
@@ -53,7 +60,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EventResponseDto updated = eoEventService.updateEvent(userId, eventId, request);
-        return ResponseEntity.ok(ApiResponse.ok(updated, "Cập nhật sự kiện thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        updated,
+                        "Cập nhật sự kiện thành công!"
+                )
+        );
     }
 
     /**
@@ -68,8 +81,15 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         String reason = body != null ? body.get("reason") : null;
+
         EventResponseDto cancelled = eoEventService.cancelEvent(userId, eventId, reason);
-        return ResponseEntity.ok(ApiResponse.ok(cancelled, "Đã hủy sự kiện thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        cancelled,
+                        "Đã hủy sự kiện thành công!"
+                )
+        );
     }
 
     /**
@@ -84,7 +104,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         ShiftResponseDto shift = eoEventService.addShiftToEvent(userId, eventId, request);
-        return ResponseEntity.ok(ApiResponse.ok(shift, "Thêm ca làm việc thành công vào sự kiện."));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        shift,
+                        "Thêm ca làm việc thành công vào sự kiện."
+                )
+        );
     }
 
     /**
@@ -99,7 +125,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<ShiftResponseDto> shifts = eoEventService.addBulkShifts(userId, eventId, request);
-        return ResponseEntity.ok(ApiResponse.ok(shifts, "Tạo hàng loạt " + shifts.size() + " ca làm việc thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        shifts,
+                        "Tạo hàng loạt " + shifts.size() + " ca làm việc thành công!"
+                )
+        );
     }
 
     /**
@@ -114,7 +146,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         ShiftResponseDto shift = eoEventService.updateShift(userId, shiftId, request);
-        return ResponseEntity.ok(ApiResponse.ok(shift, "Cập nhật ca làm việc thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        shift,
+                        "Cập nhật ca làm việc thành công!"
+                )
+        );
     }
 
     /**
@@ -129,8 +167,15 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         String reason = body != null ? body.get("reason") : "Ban tổ chức hủy ca";
+
         ShiftResponseDto shift = eoEventService.cancelShift(userId, shiftId, reason);
-        return ResponseEntity.ok(ApiResponse.ok(shift, "Đã hủy ca làm việc thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        shift,
+                        "Đã hủy ca làm việc thành công!"
+                )
+        );
     }
 
     /**
@@ -144,7 +189,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         ShiftQrCodeResponseDto qr = eoEventService.generateShiftQr(userId, shiftId);
-        return ResponseEntity.ok(ApiResponse.ok(qr, "Lấy mã QR điểm danh ca thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        qr,
+                        "Lấy mã QR điểm danh ca thành công!"
+                )
+        );
     }
 
     /**
@@ -157,8 +208,15 @@ public class EoEventController {
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        List<ShiftAttendanceDto> attendanceList = eoEventService.getShiftAttendanceList(userId, shiftId);
-        return ResponseEntity.ok(ApiResponse.ok(attendanceList, "Lấy danh sách điểm danh ca thành công!"));
+        List<ShiftAttendanceDto> attendanceList =
+                eoEventService.getShiftAttendanceList(userId, shiftId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        attendanceList,
+                        "Lấy danh sách điểm danh ca thành công!"
+                )
+        );
     }
 
     /**
@@ -172,8 +230,15 @@ public class EoEventController {
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        ShiftAttendanceDto verified = eoEventService.verifyAttendance(userId, assignmentId, request);
-        return ResponseEntity.ok(ApiResponse.ok(verified, "Xác nhận hoàn thành ca và duyệt công cho Worker thành công!"));
+        ShiftAttendanceDto verified =
+                eoEventService.verifyAttendance(userId, assignmentId, request);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        verified,
+                        "Xác nhận hoàn thành ca và duyệt công cho Worker thành công!"
+                )
+        );
     }
 
     /**
@@ -187,8 +252,15 @@ public class EoEventController {
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        com.cani.dto.dispute.DisputeDetailResponseDto dispute = eoEventService.reportIncompleteWork(userId, assignmentId, request);
-        return ResponseEntity.ok(ApiResponse.ok(dispute, "Đã gửi báo cáo công việc không đạt yêu cầu tới Bộ phận CSKH xử lý!"));
+        com.cani.dto.dispute.DisputeDetailResponseDto dispute =
+                eoEventService.reportIncompleteWork(userId, assignmentId, request);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dispute,
+                        "Đã gửi báo cáo công việc không đạt yêu cầu tới Bộ phận CSKH xử lý!"
+                )
+        );
     }
 
     /**
@@ -203,7 +275,14 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         NoShowResponseDto response = eoEventService.reportNoShow(userId, assignmentId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Đã ghi nhận vắng mặt (No-show)! Hệ thống tự động kích hoạt điều phối khẩn cấp để tìm nhân sự thay thế cho sự kiện."));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã ghi nhận vắng mặt (No-show)! "
+                                + "Hệ thống tự động kích hoạt điều phối khẩn cấp để tìm nhân sự thay thế cho sự kiện."
+                )
+        );
     }
 
     /**
@@ -218,7 +297,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         Review review = eoEventService.rateWorker(userId, assignmentId, request);
-        return ResponseEntity.ok(ApiResponse.ok(review, "Đã gửi đánh giá Worker thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        review,
+                        "Đã gửi đánh giá Worker thành công!"
+                )
+        );
     }
 
     /**
@@ -231,7 +316,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<EoWorkerReviewItemDto> list = eoEventService.getWorkerReviewOverview(userId);
-        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách đánh giá nhân sự thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        list,
+                        "Lấy danh sách đánh giá nhân sự thành công"
+                )
+        );
     }
 
     /**
@@ -244,7 +335,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<EventResponseDto> list = eoEventService.getMyEvents(userId);
-        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách sự kiện thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        list,
+                        "Lấy danh sách sự kiện thành công"
+                )
+        );
     }
 
     /**
@@ -259,7 +356,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EoEventPageResponseDto pageResult = eoEventService.getMyEventsPage(userId, page, size);
-        return ResponseEntity.ok(ApiResponse.ok(pageResult, "Lấy danh sách sự kiện phân trang thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        pageResult,
+                        "Lấy danh sách sự kiện phân trang thành công"
+                )
+        );
     }
 
     /**
@@ -273,7 +376,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EventResponseDto detail = eoEventService.getEventDetail(userId, eventId);
-        return ResponseEntity.ok(ApiResponse.ok(detail, "Lấy chi tiết sự kiện thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        detail,
+                        "Lấy chi tiết sự kiện thành công"
+                )
+        );
     }
 
     /**
@@ -287,7 +396,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         eoEventService.deleteEvent(userId, eventId);
-        return ResponseEntity.ok(ApiResponse.ok(null, "Đã xóa sự kiện khỏi danh sách thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        null,
+                        "Đã xóa sự kiện khỏi danh sách thành công!"
+                )
+        );
     }
 
     /**
@@ -301,7 +416,14 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EventResponseDto published = eoEventService.publishEvent(userId, eventId);
-        return ResponseEntity.ok(ApiResponse.ok(published, "Xuất bản sự kiện thành công! Hệ thống đang tự động điều phối Matching tìm Worker phù hợp."));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        published,
+                        "Xuất bản sự kiện thành công! "
+                                + "Hệ thống đang tự động điều phối Matching tìm Worker phù hợp."
+                )
+        );
     }
 
     /**
@@ -315,7 +437,14 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         ShiftResponseDto shift = eoEventService.publishShift(userId, shiftId);
-        return ResponseEntity.ok(ApiResponse.ok(shift, "Đã kích hoạt điều phối tìm Worker cho ca làm việc. Hệ thống gửi đề xuất cho các ứng viên phù hợp (xem log nếu không có ứng viên đạt điều kiện)."));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        shift,
+                        "Đã kích hoạt điều phối tìm Worker cho ca làm việc. "
+                                + "Hệ thống gửi đề xuất cho các ứng viên phù hợp (xem log nếu không có ứng viên đạt điều kiện)."
+                )
+        );
     }
 
     /**
@@ -331,8 +460,16 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EmergencyDispatchRequestDto requestDto = parseEmergencyRequest(radiusKm, body);
-        Map<String, Object> result = eoEventService.triggerEmergencyDispatchWithOptions(userId, shiftId, requestDto);
-        return ResponseEntity.ok(ApiResponse.ok(result, buildEmergencyDispatchResponseMessage(result, false)));
+
+        Map<String, Object> result =
+                eoEventService.triggerEmergencyDispatchWithOptions(userId, shiftId, requestDto);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        buildEmergencyDispatchResponseMessage(result, false)
+                )
+        );
     }
 
     /**
@@ -348,8 +485,16 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EmergencyDispatchRequestDto requestDto = parseEmergencyRequest(radiusKm, body);
-        Map<String, Object> result = eoEventService.redispatchEmergencyDispatch(userId, shiftId, requestDto);
-        return ResponseEntity.ok(ApiResponse.ok(result, buildEmergencyDispatchResponseMessage(result, true)));
+
+        Map<String, Object> result =
+                eoEventService.redispatchEmergencyDispatch(userId, shiftId, requestDto);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        buildEmergencyDispatchResponseMessage(result, true)
+                )
+        );
     }
 
     private EmergencyDispatchRequestDto parseEmergencyRequest(Double radiusKm, Map<String, Object> body) {
@@ -431,10 +576,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         eoEventService.disableEmergencyDispatch(userId, shiftId);
-        return ResponseEntity.ok(ApiResponse.ok(
-                Map.of("shiftId", shiftId, "emergency", false),
-                "Đã tắt chế độ điều phối khẩn cấp cho ca làm việc."
-        ));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        Map.of("shiftId", shiftId, "emergency", false),
+                        "Đã tắt chế độ điều phối khẩn cấp cho ca làm việc."
+                )
+        );
     }
 
     /**
@@ -448,7 +596,13 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<ShiftAttendanceDto> workers = eoEventService.getEventWorkersList(userId, eventId);
-        return ResponseEntity.ok(ApiResponse.ok(workers, "Lấy danh sách nhân sự sự kiện thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        workers,
+                        "Lấy danh sách nhân sự sự kiện thành công!"
+                )
+        );
     }
 
     /**
@@ -456,12 +610,21 @@ public class EoEventController {
      * POST /api/v1/eo/events/upload-image
      */
     @PreAuthorize("hasAnyRole('EVENT_ORGANIZER', 'ADMIN')")
-    @PostMapping(value = "/upload-image", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(
+            value = "/upload-image",
+            consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     public ResponseEntity<ApiResponse<Map<String, String>>> uploadEventImage(
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file
     ) {
         String url = eoEventService.uploadEventImage(file);
-        return ResponseEntity.ok(ApiResponse.ok(Map.of("url", url), "Tải ảnh từ thiết bị lên thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        Map.of("url", url),
+                        "Tải ảnh từ thiết bị lên thành công!"
+                )
+        );
     }
 
     /**
@@ -469,16 +632,27 @@ public class EoEventController {
      * GET /api/v1/eo/events/images/{filename}
      */
     @GetMapping("/images/{filename:.+}")
-    public ResponseEntity<org.springframework.core.io.Resource> getEventImage(@PathVariable("filename") String filename) {
+    public ResponseEntity<org.springframework.core.io.Resource> getEventImage(
+            @PathVariable("filename") String filename
+    ) {
         org.springframework.core.io.Resource resource = eoEventService.loadEventImage(filename);
         String contentType = "image/jpeg";
-        if (filename.toLowerCase().endsWith(".png")) contentType = "image/png";
-        else if (filename.toLowerCase().endsWith(".webp")) contentType = "image/webp";
-        else if (filename.toLowerCase().endsWith(".gif")) contentType = "image/gif";
+        String lower = filename.toLowerCase();
+
+        if (lower.endsWith(".png")) {
+            contentType = "image/png";
+        } else if (lower.endsWith(".webp")) {
+            contentType = "image/webp";
+        } else if (lower.endsWith(".gif")) {
+            contentType = "image/gif";
+        }
 
         return ResponseEntity.ok()
                 .contentType(org.springframework.http.MediaType.parseMediaType(contentType))
-                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .header(
+                        org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + resource.getFilename() + "\""
+                )
                 .body(resource);
     }
 }

@@ -39,7 +39,13 @@ public class DirectChatController {
     ) {
         UUID userId = currentUserId(authentication);
         Map<String, Long> counts = directChatService.getUnreadCount(userId);
-        return ResponseEntity.ok(ApiResponse.ok(counts, "Lấy số lượng tin nhắn chưa đọc thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        counts,
+                        "Lấy số lượng tin nhắn chưa đọc thành công"
+                )
+        );
     }
 
     /**
@@ -52,7 +58,13 @@ public class DirectChatController {
     ) {
         UUID userId = currentUserId(authentication);
         List<ChatConversationSummaryDto> list = directChatService.getMyConversations(userId);
-        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách hội thoại thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        list,
+                        "Lấy danh sách hội thoại thành công"
+                )
+        );
     }
 
     /**
@@ -65,8 +77,15 @@ public class DirectChatController {
             Authentication authentication
     ) {
         UUID userId = currentUserId(authentication);
-        ChatConversationDetailDto dto = directChatService.getOrCreateDirectConversation(userId, targetUserId);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Mở phòng chat 1-1 thành công"));
+        ChatConversationDetailDto dto =
+                directChatService.getOrCreateDirectConversation(userId, targetUserId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Mở phòng chat 1-1 thành công"
+                )
+        );
     }
 
     /**
@@ -79,8 +98,15 @@ public class DirectChatController {
             Authentication authentication
     ) {
         UUID userId = currentUserId(authentication);
-        ChatConversationDetailDto dto = directChatService.getOrCreateShiftConversation(userId, shiftId);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Mở phòng chat ca làm việc thành công"));
+        ChatConversationDetailDto dto =
+                directChatService.getOrCreateShiftConversation(userId, shiftId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Mở phòng chat ca làm việc thành công"
+                )
+        );
     }
 
     /**
@@ -94,7 +120,13 @@ public class DirectChatController {
     ) {
         UUID userId = currentUserId(authentication);
         ChatConversationDetailDto dto = directChatService.getConversationDetail(id, userId);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy chi tiết tin nhắn thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy chi tiết tin nhắn thành công"
+                )
+        );
     }
 
     /**
@@ -109,7 +141,13 @@ public class DirectChatController {
     ) {
         UUID userId = currentUserId(authentication);
         ChatMessageDto dto = directChatService.sendMessage(userId, id, request);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Gửi tin nhắn thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Gửi tin nhắn thành công"
+                )
+        );
     }
 
     private UUID currentUserId(Authentication authentication) {

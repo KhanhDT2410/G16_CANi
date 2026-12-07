@@ -124,7 +124,9 @@ public class AdminShiftService {
             if (batchLogs != null && (!batchLogs.isEmpty() || assignmentIds.size() > 1)) {
                 hasBatchAtt = true;
                 for (AttendanceLog al : batchLogs) {
-                    if (al != null && al.getShiftAssignment() != null && al.getShiftAssignment().getAssignmentId() != null) {
+                    if (al != null
+                            && al.getShiftAssignment() != null
+                            && al.getShiftAssignment().getAssignmentId() != null) {
                         attByAssignmentId.putIfAbsent(al.getShiftAssignment().getAssignmentId(), al);
                     }
                 }
@@ -141,6 +143,12 @@ public class AdminShiftService {
                             ? Optional.ofNullable(attByAssignmentId.get(sa.getAssignmentId()))
                             : attendanceLogRepository.findByShiftAssignment_AssignmentId(sa.getAssignmentId());
 
+                    String attendanceStatus = attLog
+                            .map(al -> al.getAttendanceStatus() != null
+                                    ? al.getAttendanceStatus().name()
+                                    : "NONE")
+                            .orElse("NONE");
+
                     return AdminShiftWorkerDto.builder()
                             .assignmentId(sa.getAssignmentId())
                             .workerId(w != null ? w.getWorkerId() : null)
@@ -153,7 +161,7 @@ public class AdminShiftService {
                             .isGroupLeader(sa.getIsGroupLeader())
                             .checkinTime(attLog.map(AttendanceLog::getCheckinTime).orElse(null))
                             .checkoutTime(attLog.map(AttendanceLog::getCheckoutTime).orElse(null))
-                            .attendanceStatus(attLog.map(al -> al.getAttendanceStatus() != null ? al.getAttendanceStatus().name() : "NONE").orElse("NONE"))
+                            .attendanceStatus(attendanceStatus)
                             .checklistProgress(sa.getChecklistProgress())
                             .proofImageUrl(attLog.map(AttendanceLog::getProofImageUrl).orElse(null))
                             .isOnTime(attLog.map(AttendanceLog::getIsOnTime).orElse(null))
@@ -259,14 +267,19 @@ public class AdminShiftService {
                         notificationService.createAndSend(
                                 sa.getWorker().getUser().getUserId(),
                                 "Ca làm việc đã bị hủy",
-                                "Ca làm việc \"" + shift.getJobType() + "\" (" + eventName + ") đã bị Ban quản trị hủy. Lịch làm việc của bạn đã được giải phóng.",
+                                "Ca làm việc \"" + shift.getJobType() + "\" (" + eventName
+                                        + ") đã bị Ban quản trị hủy. Lịch làm việc của bạn đã được giải phóng.",
                                 NotificationType.ASSIGNMENT,
                                 "SHIFT",
                                 shiftId,
                                 Map.of("shiftId", shiftId.toString(), "reason", reason)
                         );
                     } catch (Exception e) {
-                        log.warn("Không thể gửi thông báo hủy ca tới Worker {}: {}", sa.getWorker().getWorkerId(), e.getMessage());
+                        log.warn(
+                                "Không thể gửi thông báo hủy ca tới Worker {}: {}",
+                                sa.getWorker().getWorkerId(),
+                                e.getMessage()
+                        );
                     }
                 }
             }
@@ -301,7 +314,8 @@ public class AdminShiftService {
                 notificationService.createAndSend(
                         eoUserId,
                         "Ca làm việc bị hủy cưỡng chế bởi Quản trị viên",
-                        "Ca \"" + shift.getJobType() + "\" thuộc sự kiện \"" + eventName + "\" đã bị Ban quản trị hủy cưỡng chế. Lý do: " + reason,
+                        "Ca \"" + shift.getJobType() + "\" thuộc sự kiện \"" + eventName
+                                + "\" đã bị Ban quản trị hủy cưỡng chế. Lý do: " + reason,
                         NotificationType.SYSTEM,
                         "SHIFT",
                         shiftId,
@@ -351,7 +365,8 @@ public class AdminShiftService {
                 notificationService.createAndSend(
                         eoUserId,
                         "Ca làm việc bị tạm đình chỉ",
-                        "Ca \"" + shift.getJobType() + "\" thuộc sự kiện \"" + eventName + "\" đã bị Ban quản trị tạm đình chỉ để rà soát. Lý do: " + reason,
+                        "Ca \"" + shift.getJobType() + "\" thuộc sự kiện \"" + eventName
+                                + "\" đã bị Ban quản trị tạm đình chỉ để rà soát. Lý do: " + reason,
                         NotificationType.SYSTEM,
                         "SHIFT",
                         shiftId,
@@ -371,14 +386,19 @@ public class AdminShiftService {
                         notificationService.createAndSend(
                                 sa.getWorker().getUser().getUserId(),
                                 "Ca làm việc đang tạm đình chỉ",
-                                "Ca \"" + shift.getJobType() + "\" (" + eventName + ") đang bị Ban quản trị tạm đình chỉ để kiểm tra. Lý do: " + reason,
+                                "Ca \"" + shift.getJobType() + "\" (" + eventName
+                                        + ") đang bị Ban quản trị tạm đình chỉ để kiểm tra. Lý do: " + reason,
                                 NotificationType.ASSIGNMENT,
                                 "SHIFT",
                                 shiftId,
                                 Map.of("shiftId", shiftId.toString(), "reason", reason)
                         );
                     } catch (Exception e) {
-                        log.warn("Không thể gửi thông báo tạm đình chỉ ca tới Worker {}: {}", sa.getWorker().getWorkerId(), e.getMessage());
+                        log.warn(
+                                "Không thể gửi thông báo tạm đình chỉ ca tới Worker {}: {}",
+                                sa.getWorker().getWorkerId(),
+                                e.getMessage()
+                        );
                     }
                 }
             }
@@ -402,7 +422,9 @@ public class AdminShiftService {
 
         Event event = shift.getEvent();
         if (event == null || event.getEventOrganizer() == null || event.getEventOrganizer().getUser() == null) {
-            throw new BadRequestException("Không tìm thấy thông tin Nhà tổ chức sự kiện cho ca làm việc này.");
+            throw new BadRequestException(
+                    "Không tìm thấy thông tin Nhà tổ chức sự kiện cho ca làm việc này."
+            );
         }
 
         shift.setAdminNote(reason);
@@ -415,7 +437,8 @@ public class AdminShiftService {
             notificationService.createAndSend(
                     eoUserId,
                     "Cảnh báo từ Quản trị viên về ca làm việc",
-                    "Ban quản trị gửi cảnh báo về ca \"" + shift.getJobType() + "\" (" + eventName + "): " + reason,
+                    "Ban quản trị gửi cảnh báo về ca \"" + shift.getJobType()
+                            + "\" (" + eventName + "): " + reason,
                     NotificationType.SYSTEM,
                     "SHIFT",
                     shiftId,
@@ -425,15 +448,31 @@ public class AdminShiftService {
             log.warn("Không thể gửi thông báo cảnh báo tới EO {}: {}", eoUserId, e.getMessage());
         }
 
-        recordAuditLog(adminUserId, shiftId, "ADMIN_WARN_EO",
+        recordAuditLog(
+                adminUserId,
+                shiftId,
+                "ADMIN_WARN_EO",
                 Collections.emptyMap(),
-                Map.of("warning", reason));
+                Map.of("warning", reason)
+        );
 
-        log.info("Admin {} đã gửi cảnh báo tới EO {} về ca {}. Nội dung: {}", adminUserId, eoUserId, shiftId, reason);
+        log.info(
+                "Admin {} đã gửi cảnh báo tới EO {} về ca {}. Nội dung: {}",
+                adminUserId,
+                eoUserId,
+                shiftId,
+                reason
+        );
         return getShiftDetail(shiftId);
     }
 
-    private void recordAuditLog(UUID adminUserId, UUID shiftId, String action, Map<String, Object> oldVal, Map<String, Object> newVal) {
+    private void recordAuditLog(
+            UUID adminUserId,
+            UUID shiftId,
+            String action,
+            Map<String, Object> oldVal,
+            Map<String, Object> newVal
+    ) {
         try {
             String oldValJson = oldVal != null && !oldVal.isEmpty() ? objectMapper.writeValueAsString(oldVal) : null;
             String newValJson = newVal != null && !newVal.isEmpty() ? objectMapper.writeValueAsString(newVal) : null;
@@ -484,8 +523,12 @@ public class AdminShiftService {
     }
 
     private ShiftStatus resolveRealtimeStatus(Shift s) {
-        if (s == null) return ShiftStatus.ACTIVE;
-        if (s.getStatus() == ShiftStatus.CANCELLED || s.getStatus() == ShiftStatus.SUSPENDED || s.getStatus() == ShiftStatus.DRAFT) {
+        if (s == null) {
+            return ShiftStatus.ACTIVE;
+        }
+        if (s.getStatus() == ShiftStatus.CANCELLED
+                || s.getStatus() == ShiftStatus.SUSPENDED
+                || s.getStatus() == ShiftStatus.DRAFT) {
             return s.getStatus();
         }
         Instant now = Instant.now();

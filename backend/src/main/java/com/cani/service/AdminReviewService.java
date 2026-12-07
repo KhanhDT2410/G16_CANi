@@ -200,9 +200,15 @@ public class AdminReviewService {
             Worker worker = workerOpt.get();
             List<Review> validReviews = reviewRepository.findByRevieweeIdAndIsHiddenFalse(revieweeUserId);
             int count = validReviews.size();
-            BigDecimal avg = count == 0 ? null : BigDecimal.valueOf(
-                    validReviews.stream().filter(r -> r.getRating() != null).mapToInt(Review::getRating).average().orElse(0.0)
-            ).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal avg = count == 0
+                    ? null
+                    : BigDecimal.valueOf(
+                            validReviews.stream()
+                                    .filter(r -> r.getRating() != null)
+                                    .mapToInt(Review::getRating)
+                                    .average()
+                                    .orElse(0.0)
+                    ).setScale(2, RoundingMode.HALF_UP);
 
             worker.setRatingCount(count);
             worker.setRatingAvg(avg);
@@ -233,8 +239,10 @@ public class AdminReviewService {
                         .scoreBefore(currentRs)
                         .scoreAfter(newRs)
                         .reason(isHiding
-                                ? "Điều chỉnh điểm uy tín khi Quản trị viên ẩn đánh giá " + targetReview.getRating() + " sao"
-                                : "Khôi phục hiệu lực điểm uy tín khi Quản trị viên hiện lại đánh giá " + targetReview.getRating() + " sao")
+                                ? "Điều chỉnh điểm uy tín khi Quản trị viên ẩn đánh giá "
+                                        + targetReview.getRating() + " sao"
+                                : "Khôi phục hiệu lực điểm uy tín khi Quản trị viên hiện lại đánh giá "
+                                        + targetReview.getRating() + " sao")
                         .referenceType("REVIEW_MODERATION")
                         .referenceId(targetReview.getReviewId())
                         .build());
@@ -245,7 +253,11 @@ public class AdminReviewService {
                 try {
                     skillProgressionService.recheckTierProgression(worker);
                 } catch (Exception e) {
-                    log.warn("Lỗi khi recheckTierProgression cho worker {}: {}", worker.getWorkerId(), e.getMessage());
+                    log.warn(
+                            "Lỗi khi recheckTierProgression cho worker {}: {}",
+                            worker.getWorkerId(),
+                            e.getMessage()
+                    );
                 }
             }
             return;
@@ -260,9 +272,15 @@ public class AdminReviewService {
             EventOrganizer eo = eoOpt.get();
             List<Review> validReviews = reviewRepository.findByRevieweeIdAndIsHiddenFalse(revieweeUserId);
             int count = validReviews.size();
-            BigDecimal avg = count == 0 ? null : BigDecimal.valueOf(
-                    validReviews.stream().filter(r -> r.getRating() != null).mapToInt(Review::getRating).average().orElse(0.0)
-            ).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal avg = count == 0
+                    ? null
+                    : BigDecimal.valueOf(
+                            validReviews.stream()
+                                    .filter(r -> r.getRating() != null)
+                                    .mapToInt(Review::getRating)
+                                    .average()
+                                    .orElse(0.0)
+                    ).setScale(2, RoundingMode.HALF_UP);
 
             eo.setRatingCount(count);
             eo.setRatingAvg(avg);

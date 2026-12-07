@@ -37,7 +37,13 @@ public class SupportChatController {
     ) {
         UUID userId = currentUserId(authentication);
         SupportConversationDetailDto dto = supportChatService.getMyConversation(userId);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy thông tin hội thoại thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy thông tin hội thoại thành công"
+                )
+        );
     }
 
     /**
@@ -49,7 +55,13 @@ public class SupportChatController {
             @PathVariable UUID shiftId
     ) {
         List<ChatMessageResponseDto> list = supportChatService.getShiftMessages(shiftId);
-        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách tin nhắn ca làm thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        list,
+                        "Lấy danh sách tin nhắn ca làm thành công"
+                )
+        );
     }
 
     /**
@@ -63,20 +75,37 @@ public class SupportChatController {
     ) {
         UUID userId = currentUserId(authentication);
         ChatMessageResponseDto dto = supportChatService.sendUserMessage(userId, request);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Gửi tin nhắn thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Gửi tin nhắn thành công"
+                )
+        );
     }
 
     /**
      * Tải tệp đính kèm / hình ảnh cho phiên chat hỗ trợ.
      * POST /api/v1/support/chat/upload
      */
-    @PostMapping(value = "/upload", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(
+            value = "/upload",
+            consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     public ResponseEntity<ApiResponse<java.util.Map<String, String>>> uploadAttachment(
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file
     ) {
         String url = supportChatService.uploadChatAttachment(file);
-        String name = file.getOriginalFilename() != null ? file.getOriginalFilename() : "tệp đính kèm";
-        return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("url", url, "name", name), "Tải tệp đính kèm thành công"));
+        String name = file.getOriginalFilename() != null
+                ? file.getOriginalFilename()
+                : "tệp đính kèm";
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        java.util.Map.of("url", url, "name", name),
+                        "Tải tệp đính kèm thành công"
+                )
+        );
     }
 
     /**
@@ -90,11 +119,18 @@ public class SupportChatController {
         org.springframework.core.io.Resource resource = supportChatService.loadChatAttachment(filename);
         String lower = filename.toLowerCase();
         String contentType = "application/octet-stream";
-        if (lower.endsWith(".png")) contentType = "image/png";
-        else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) contentType = "image/jpeg";
-        else if (lower.endsWith(".webp")) contentType = "image/webp";
-        else if (lower.endsWith(".gif")) contentType = "image/gif";
-        else if (lower.endsWith(".pdf")) contentType = "application/pdf";
+
+        if (lower.endsWith(".png")) {
+            contentType = "image/png";
+        } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            contentType = "image/jpeg";
+        } else if (lower.endsWith(".webp")) {
+            contentType = "image/webp";
+        } else if (lower.endsWith(".gif")) {
+            contentType = "image/gif";
+        } else if (lower.endsWith(".pdf")) {
+            contentType = "application/pdf";
+        }
 
         return ResponseEntity.ok()
                 .contentType(org.springframework.http.MediaType.parseMediaType(contentType))

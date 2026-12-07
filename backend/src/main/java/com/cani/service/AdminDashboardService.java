@@ -126,7 +126,11 @@ public class AdminDashboardService {
                     .collect(Collectors.toMap(User::getUserId, Function.identity()));
 
         return auditLogs.stream()
-                .map(logEntry -> toActivityDto(logEntry, userMap.get(logEntry.getUserId()), userMap.get(logEntry.getEntityId())))
+                .map(logEntry -> toActivityDto(
+                        logEntry,
+                        userMap.get(logEntry.getUserId()),
+                        userMap.get(logEntry.getEntityId())
+                ))
                 .collect(Collectors.toList());
     }
 

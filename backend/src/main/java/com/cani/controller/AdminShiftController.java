@@ -48,7 +48,13 @@ public class AdminShiftController {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
         Page<AdminShiftSummaryDto> pageResult = adminShiftService.getShifts(query, status, pageable);
         PageResponse<AdminShiftSummaryDto> response = PageResponse.from(pageResult);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy danh sách ca làm việc thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy danh sách ca làm việc thành công"
+                )
+        );
     }
 
     /**
@@ -60,7 +66,13 @@ public class AdminShiftController {
             @PathVariable("id") UUID id
     ) {
         AdminShiftDetailDto dto = adminShiftService.getShiftDetail(id);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy chi tiết ca làm việc thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy chi tiết ca làm việc thành công"
+                )
+        );
     }
 
     /**
@@ -76,7 +88,13 @@ public class AdminShiftController {
     ) {
         UUID adminUserId = resolveAdminUserId(authentication);
         AdminShiftDetailDto dto = adminShiftService.cancelShift(adminUserId, id, request.getReason());
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Hủy ca làm việc cưỡng chế thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Hủy ca làm việc cưỡng chế thành công"
+                )
+        );
     }
 
     /**
@@ -92,7 +110,13 @@ public class AdminShiftController {
     ) {
         UUID adminUserId = resolveAdminUserId(authentication);
         AdminShiftDetailDto dto = adminShiftService.suspendShift(adminUserId, id, request.getReason());
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Tạm đình chỉ ca làm việc thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Tạm đình chỉ ca làm việc thành công"
+                )
+        );
     }
 
     /**
@@ -108,7 +132,13 @@ public class AdminShiftController {
     ) {
         UUID adminUserId = resolveAdminUserId(authentication);
         AdminShiftDetailDto dto = adminShiftService.warnEo(adminUserId, id, request.getReason());
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Đã gửi cảnh báo tới Nhà tổ chức sự kiện thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Đã gửi cảnh báo tới Nhà tổ chức sự kiện thành công"
+                )
+        );
     }
 
     private UUID resolveAdminUserId(Authentication authentication) {

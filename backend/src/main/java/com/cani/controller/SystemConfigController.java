@@ -40,6 +40,18 @@ public class SystemConfigController {
     }
 
     /**
+     * API 1.1: Lấy lịch sử kiểm toán (Audit History) thay đổi cấu hình hệ thống.
+     * GET /api/v1/admin/configs/audit-history?key=
+     */
+    @GetMapping("/audit-history")
+    public ResponseEntity<ApiResponse<List<com.cani.dto.admin.config.SystemConfigAuditDto>>> getAuditHistory(
+            @RequestParam(value = "key", required = false) String key
+    ) {
+        List<com.cani.dto.admin.config.SystemConfigAuditDto> history = systemConfigService.getAuditHistory(key);
+        return ResponseEntity.ok(ApiResponse.ok(history, "Lấy lịch sử kiểm toán cấu hình hệ thống thành công"));
+    }
+
+    /**
      * API 2: Lấy chi tiết thông tin một tham số cấu hình theo key.
      * GET /api/v1/admin/configs/{key}
      */

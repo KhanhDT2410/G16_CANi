@@ -67,6 +67,18 @@ public class AdminRevenueController {
     }
 
     /**
+     * API 2.1: Xem chi tiết đối soát một giao dịch cụ thể theo ID.
+     * GET /api/v1/admin/revenue/transactions/{id}
+     */
+    @GetMapping("/transactions/{id}")
+    public ResponseEntity<ApiResponse<RevenueTransactionDto>> getTransactionDetail(
+            @PathVariable("id") java.util.UUID id
+    ) {
+        RevenueTransactionDto detail = revenueService.getTransactionDetail(id);
+        return ResponseEntity.ok(ApiResponse.ok(detail, "Lấy chi tiết giao dịch thành công"));
+    }
+
+    /**
      * API 3: Xu hướng biến động doanh thu theo chu kỳ (ngày, tuần, tháng).
      * GET /api/v1/admin/revenue/analytics?period=day|week|month&from=&to=
      */

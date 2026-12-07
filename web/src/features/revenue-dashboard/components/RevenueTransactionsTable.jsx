@@ -10,6 +10,7 @@ export const RevenueTransactionsTable = ({
   setStatusFilter,
   packageTypeFilter,
   setPackageTypeFilter,
+  onSelectTransaction,
 }) => {
   const totalPages = Math.ceil(totalElements / pageSize) || 1;
 
@@ -67,18 +68,23 @@ export const RevenueTransactionsTable = ({
               <th>Số Tiền</th>
               <th>Phương Thức</th>
               <th>Trạng Thái</th>
+              <th>Thao Tác</th>
             </tr>
           </thead>
           <tbody>
             {transactions.length === 0 ? (
               <tr>
-                <td colSpan="7" className="rev-table-empty">
+                <td colSpan="8" className="rev-table-empty">
                   Không tìm thấy giao dịch nào phù hợp với bộ lọc.
                 </td>
               </tr>
             ) : (
               transactions.map((tx) => (
-                <tr key={tx.id}>
+                <tr
+                  key={tx.id}
+                  style={{ cursor: onSelectTransaction ? 'pointer' : 'default' }}
+                  onClick={() => onSelectTransaction && onSelectTransaction(tx)}
+                >
                   <td>
                     <span className={`rev-type-tag ${tx.transactionType === 'PACKAGE_SALE' ? 'package' : 'payment'}`}>
                       {tx.transactionType === 'PACKAGE_SALE' ? 'Mua Gói' : 'Chi Trả Ca'}
@@ -99,6 +105,18 @@ export const RevenueTransactionsTable = ({
                     <span className={`rev-badge status-${(tx.status || '').toLowerCase()}`}>
                       {TRANSACTION_STATUS_LABELS[tx.status] || tx.status}
                     </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="rev-btn-page"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onSelectTransaction) onSelectTransaction(tx);
+                      }}
+                    >
+                      Chi tiết
+                    </button>
                   </td>
                 </tr>
               ))

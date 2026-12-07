@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/auth/providers/auth_provider.dart';
+import 'package:cani/features/auth/screens/account_appeal_screen.dart';
 import 'package:cani/features/auth/screens/forgot_password_screen.dart';
 import 'package:cani/features/auth/screens/register_screen.dart';
 import 'package:cani/features/auth/widgets/auth_text_field.dart';
@@ -305,7 +306,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 22),
 
-                  // 8. Chuyển sang Đăng ký
+                  // 8. Chuyển sang Đăng ký & Giải trình khóa tài khoản
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -332,6 +333,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  Center(
+                    child: TextButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AccountAppealScreen(
+                              initialEmail: _emailController.text.trim(),
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        'Tài khoản bị khóa? Gửi đơn giải trình',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   ),
                 ],
               ),

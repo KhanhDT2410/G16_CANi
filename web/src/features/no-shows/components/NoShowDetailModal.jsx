@@ -1,14 +1,34 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   NO_SHOW_DETECTED_BY_LABELS,
+  NO_SHOW_DETECTED_BY_BADGE,
   APPEAL_STATUS_LABELS,
+  APPEAL_STATUS_BADGE,
 } from '../types/noShow.constants';
 
 /**
- * Modal hiển thị chi tiết 1 ca No-show
+ * Modal hiển thị chi tiết & cập nhật 1 ca No-show (< 200 dòng)
  */
-export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal }) => {
+export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal, onUpdate, submitting }) => {
+  const [notes, setNotes] = useState(item?.notes || '');
+
+  useEffect(() => {
+    setNotes(item?.notes || '');
+  }, [item]);
+
   if (!item) return null;
+
+  const handleSaveNotes = () => {
+    if (onUpdate) {
+      onUpdate(item.id, { notes: notes.trim(), triggerReplacement: false });
+    }
+  };
+
+  const handleRequestReplacement = () => {
+    if (onUpdate) {
+      onUpdate(item.id, { notes: notes.trim(), triggerReplacement: true });
+    }
+  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -30,13 +50,8 @@ export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal }) => {
           </div>
 
           <div className="detail-row">
-            <span className="label">Sự kiện</span>
-            <span className="value">{item.eventName}</span>
-          </div>
-
-          <div className="detail-row">
-            <span className="label">Vị trí ca trực</span>
-            <span className="value">{item.shiftRole}</span>
+            <span className="label">Sự kiện &amp; Ca trực</span>
+            <span className="value">{item.eventName} — {item.shiftRole}</span>
           </div>
 
           <div className="detail-row">
@@ -103,17 +118,42 @@ export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal }) => {
             </span>
           </div>
 
-          {item.notes && (
-            <div style={{ marginTop: '8px' }}>
-              <span className="label" style={{ display: 'block', marginBottom: '4px' }}>Ghi chú vi phạm:</span>
-              <div style={{ padding: '10px 12px', background: '#f9fafb', borderRadius: '8px', fontSize: '0.875rem', color: '#374151' }}>
-                {item.notes}
-              </div>
-            </div>
-          )}
+          <div style={{ marginTop: '8px' }}>
+            <label className="label" style={{ display: 'block', marginBottom: '4px', fontWeight: 600 }}>
+              Ghi chú / Lý do xử lý vi phạm:
+            </label>
+            <textarea
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Nhập hoặc cập nhật lý do ghi nhận vắng mặt..."
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.875rem', boxSizing: 'border-box' }}
+            />
+          </div>
         </div>
 
-        <div className="modal-footer">
+        <div className="modal-footer" style={{ flexWrap: 'wrap', gap: '8px' }}>
+          {!item.emergencyDispatched && onUpdate && (
+            <button
+              type="button"
+              className="btn-noshow-scan"
+              style={{ background: '#d97706' }}
+              disabled={submitting}
+              onClick={handleRequestReplacement}
+            >
+              Yêu Cầu Thay Thế Khẩn Cấp
+            </button>
+          )}
+          {onUpdate && (
+            <button
+              type="button"
+              className="btn-noshow-scan"
+              disabled={submitting}
+              onClick={handleSaveNotes}
+            >
+              {submitting ? 'Đang lưu...' : 'Lưu Cập Nhật'}
+            </button>
+          )}
           {item.appealId && onNavigateAppeal && (
             <button
               type="button"
@@ -124,7 +164,7 @@ export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal }) => {
               Xem Đơn Kháng Cáo
             </button>
           )}
-          <button type="button" className="btn-noshow-manual" onClick={onClose}>
+          <button type="button" className="btn-noshow-manual" onClick={onClose} disabled={submitting}>
             Đóng
           </button>
         </div>
@@ -132,4 +172,3 @@ export const NoShowDetailModal = ({ item, onClose, onNavigateAppeal }) => {
     </div>
   );
 };
-

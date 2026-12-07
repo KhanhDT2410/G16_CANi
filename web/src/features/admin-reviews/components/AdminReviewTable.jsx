@@ -21,13 +21,15 @@ const AdminReviewTable = ({
   };
 
   const getStatusBadge = (review) => {
-    if (review.isHidden) {
-      return <span className="status-badge status-hidden">Đã ẩn</span>;
+    if (!review.isHidden && !review.isFlagged) {
+      return <span className="status-badge status-active">Hiển thị</span>;
     }
-    if (review.isFlagged) {
-      return <span className="status-badge status-flagged">Bị gắn cờ</span>;
-    }
-    return <span className="status-badge status-active">Hiển thị</span>;
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+        {review.isHidden && <span className="status-badge status-hidden">Đã ẩn</span>}
+        {review.isFlagged && <span className="status-badge status-flagged">Bị gắn cờ</span>}
+      </div>
+    );
   };
 
   if (loading) {

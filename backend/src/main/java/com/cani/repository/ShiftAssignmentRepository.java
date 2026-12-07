@@ -113,6 +113,15 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     @Query("SELECT sa FROM ShiftAssignment sa " +
            "JOIN FETCH sa.shift s " +
+           "LEFT JOIN FETCH s.event e " +
+           "JOIN FETCH sa.worker w " +
+           "JOIN FETCH w.user u " +
+           "WHERE sa.status = :status " +
+           "ORDER BY s.startTime DESC")
+    List<ShiftAssignment> findAllWithDetailsByStatus(@Param("status") AssignmentStatus status);
+
+    @Query("SELECT sa FROM ShiftAssignment sa " +
+           "JOIN FETCH sa.shift s " +
            "JOIN FETCH sa.worker w " +
            "JOIN FETCH w.user u " +
            "WHERE sa.status = :status " +

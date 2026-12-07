@@ -10,6 +10,7 @@ import 'package:cani/core/network/auth_interceptor.dart';
 import 'package:cani/core/utils/app_error_formatter.dart';
 
 import 'package:cani/features/auth/data/auth_api.dart';
+import 'package:cani/features/auth/models/account_appeal_model.dart';
 import 'package:cani/features/auth/models/auth_request.dart';
 import 'package:cani/features/auth/models/user_dto.dart';
 
@@ -248,5 +249,47 @@ class AuthRepository {
       _storage.delete(key: 'cani_worker_bank_account'),
       _storage.delete(key: 'cani_worker_bank_owner'),
     ]);
+  }
+
+  Future<AccountLockInfoModel> getAccountLockInfo(String email) async {
+    try {
+      return await _api.getAccountLockInfo(email);
+    } catch (e) {
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể tra cứu trạng thái tài khoản.'));
+    }
+  }
+
+  Future<AccountAppealModel?> getAccountAppealStatus(String email) async {
+    try {
+      return await _api.getAccountAppealStatus(email);
+    } catch (e) {
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể tra cứu đơn giải trình.'));
+    }
+  }
+
+  Future<String> uploadAppealEvidence(String filePath, String fileName) async {
+    try {
+      return await _api.uploadAppealEvidence(filePath, fileName);
+    } catch (e) {
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể tải tài liệu minh chứng.'));
+    }
+  }
+
+  Future<AccountAppealModel> submitAccountAppeal({
+    required String email,
+    required String reasonCategory,
+    required String appealContent,
+    String? attachmentUrls,
+  }) async {
+    try {
+      return await _api.submitAccountAppeal(
+        email: email,
+        reasonCategory: reasonCategory,
+        appealContent: appealContent,
+        attachmentUrls: attachmentUrls,
+      );
+    } catch (e) {
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể gửi đơn giải trình.'));
+    }
   }
 }

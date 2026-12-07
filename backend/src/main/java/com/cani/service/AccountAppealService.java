@@ -41,6 +41,14 @@ public class AccountAppealService {
     private final EventOrganizerRepository eventOrganizerRepository;
     private final ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SupabaseStorageService supabaseStorageService;
+
+    private static final String APPEAL_UPLOAD_DIR = "uploads/account-appeals";
+    private static final java.util.Set<String> ALLOWED_APPEAL_EXTENSIONS = java.util.Set.of(
+            "jpg", "jpeg", "png", "webp", "gif", "pdf", "doc", "docx", "txt"
+    );
+
     /**
      * Nộp đơn giải trình / khiếu nại mở khóa tài khoản (Public API cho người dùng bị khóa)
      */
@@ -236,9 +244,45 @@ public class AccountAppealService {
         if (file.getSize() > 10 * 1024 * 1024) {
             throw new BadRequestException("Dung lượng file tối đa là 10MB");
         }
-        String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "evidence.jpg";
-        String cleanName = UUID.randomUUID() + "_" + fileName.replaceAll("[^a-zA-Z0-9.-]", "_");
-        return "https://storage.cani.vn/appeals/" + cleanName;
+        String originalFilename = file.getOriginalFilename();
+        String ext = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            ext = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
+        }
+        if (!ALLOWED_APPEAL_EXTENSIONS.contains(ext)) {
+            throw new BadRequestException("Định dạng tệp không hợp lệ. Chấp nhận: " + String.join(", ", ALLOWED_APPEAL_EXTENSIONS));
+        }
+
+        try {
+            String savedFilename = "appeal_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
+            return supabaseStorageService != null
+                    ? supabaseStorageService.uploadWithLocalFallback(
+                            "appeals", APPEAL_UPLOAD_DIR, "/api/v1/public/account-appeals/attachments/", savedFilename, file)
+                    : SupabaseStorageService.saveLocally(
+                            APPEAL_UPLOAD_DIR, "/api/v1/public/account-appeals/attachments/", savedFilename, file);
+        } catch (java.io.IOException e) {
+            log.error("Lỗi khi lưu tệp minh chứng giải trình: {}", e.getMessage(), e);
+            throw new BadRequestException("Không thể lưu tài liệu minh chứng. Vui lòng thử lại.");
+        }
+    }
+
+    /**
+     * Đọc file tài liệu minh chứng giải trình đã lưu cục bộ
+     */
+    public org.springframework.core.io.Resource loadEvidenceAttachment(String filename) {
+        try {
+            if (filename == null || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+                throw new BadRequestException("Tên tệp không hợp lệ");
+            }
+            java.nio.file.Path filePath = java.nio.file.Paths.get(APPEAL_UPLOAD_DIR).resolve(filename).normalize();
+            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(filePath.toUri());
+            if (resource.exists() && resource.isReadable()) {
+                return resource;
+            }
+            throw new ResourceNotFoundException("Không tìm thấy tài liệu minh chứng", "filename", filename);
+        } catch (java.net.MalformedURLException e) {
+            throw new ResourceNotFoundException("Đường dẫn tệp không hợp lệ", "filename", filename);
+        }
     }
 
     /**

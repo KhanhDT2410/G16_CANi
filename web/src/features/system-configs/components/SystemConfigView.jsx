@@ -1,9 +1,10 @@
-import { useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSystemConfigs } from '../hooks/useSystemConfigs';
 import { getConfigMeta } from '../types/systemConfig.constants';
 import SystemConfigHeader from './SystemConfigHeader';
 import SystemConfigList from './SystemConfigList';
 import SystemConfigEditModal from './SystemConfigEditModal';
+import SystemConfigAuditModal from './SystemConfigAuditModal';
 import MatchingFormulaCard from './MatchingFormulaCard';
 import './SystemConfig.css';
 
@@ -36,6 +37,7 @@ export const SystemConfigView = ({ activeCategory, onCategoryChange }) => {
     fetchConfigs,
   } = useSystemConfigs();
 
+  const [auditModalOpen, setAuditModalOpen] = useState(false);
   const currentCategory = activeCategory || selectedCategory;
 
   // Đồng bộ danh mục được chọn từ Sidebar
@@ -76,6 +78,7 @@ export const SystemConfigView = ({ activeCategory, onCategoryChange }) => {
         onSaveBulk={handleSaveBulk}
         onResetChanges={handleResetChanges}
         onRefresh={fetchConfigs}
+        onOpenAuditHistory={() => setAuditModalOpen(true)}
         saving={saving}
         loading={loading}
       />
@@ -100,6 +103,11 @@ export const SystemConfigView = ({ activeCategory, onCategoryChange }) => {
         onClose={closeEditModal}
         onSave={handleModalSave}
         isSaving={singleSavingKey === editingConfig?.key}
+      />
+
+      <SystemConfigAuditModal
+        isOpen={auditModalOpen}
+        onClose={() => setAuditModalOpen(false)}
       />
     </div>
   );

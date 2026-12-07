@@ -138,6 +138,7 @@ class ShiftAssignmentItem {
   final double? plannedTotalPay;
   final double? actualTotalPay;
   final String status;
+  final String? shiftStatus;
   final bool eoConfirmed;
   final String paymentStatus; // NOT_DECLARED, DECLARED_PENDING_WORKER, CONFIRMED_FULL, CONFIRMED_PARTIAL, DISPUTED
   final double declaredAmount;
@@ -192,6 +193,7 @@ class ShiftAssignmentItem {
     this.plannedTotalPay,
     this.actualTotalPay,
     required this.status,
+    this.shiftStatus,
     this.eoConfirmed = false,
     required this.paymentStatus,
     required this.declaredAmount,
@@ -250,6 +252,7 @@ class ShiftAssignmentItem {
       plannedTotalPay: _parseDouble(json['plannedTotalPay']),
       actualTotalPay: _parseDouble(json['actualTotalPay']),
       status: json['status']?.toString() ?? 'CONFIRMED',
+      shiftStatus: json['shiftStatus']?.toString(),
       eoConfirmed: json['eoConfirmed'] == true,
       paymentStatus: json['paymentStatus']?.toString() ?? 'NOT_DECLARED',
       declaredAmount: (json['declaredAmount'] is num)

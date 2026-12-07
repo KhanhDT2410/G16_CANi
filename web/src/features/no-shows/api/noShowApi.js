@@ -28,10 +28,27 @@ export const noShowApi = {
   },
 
   /**
+   * Lấy danh sách phân công đang CONFIRMED chưa điểm danh để chọn đánh dấu No-show
+   */
+  getCandidates: async (keyword) => {
+    const params = keyword ? { keyword } : {};
+    const response = await apiClient.get('/v1/admin/no-shows/candidates', { params });
+    return response.data?.data || [];
+  },
+
+  /**
    * Đánh dấu No-show thủ công cho một ca làm việc
    */
   markNoShow: async (assignmentId, { notes } = {}) => {
     const response = await apiClient.post(`/v1/admin/no-shows/${assignmentId}/mark`, { notes });
+    return response.data?.data;
+  },
+
+  /**
+   * Cập nhật ghi chú bản ghi No-show hoặc kích hoạt điều phối thay thế
+   */
+  updateNoShow: async (id, payload) => {
+    const response = await apiClient.patch(`/v1/admin/no-shows/${id}`, payload);
     return response.data?.data;
   },
 

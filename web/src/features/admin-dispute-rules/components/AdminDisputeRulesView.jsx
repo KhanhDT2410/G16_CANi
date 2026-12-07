@@ -1,8 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { disputeRuleApi } from '../api/disputeRuleApi';
 import { DisputeRuleModal } from './DisputeRuleModal';
 import { showToast } from '../../../components/common/Toast';
-import { stripEnglishParentheses } from '../../disputes/types/dispute.constants';
 import './AdminDisputeRules.css';
 
 const TYPE_OPTIONS = [
@@ -52,21 +51,25 @@ export const AdminDisputeRulesView = () => {
   const [page, setPage] = useState(1);
   const pageSize = 8;
 
-  const loadRules = async () => {
+  const loadRules = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await disputeRuleApi.getRules();
+      const params = {};
+      if (selectedType !== 'ALL') params.rule_type = selectedType;
+      if (selectedStatus === 'ENABLED') params.enabled = true;
+      if (selectedStatus === 'DISABLED') params.enabled = false;
+      const data = await disputeRuleApi.getRules(params);
       setRules(data);
     } catch {
       showToast('Không thể tải danh sách quy tắc khiếu nại', 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedType, selectedStatus]);
 
   useEffect(() => {
     loadRules();
-  }, []);
+  }, [loadRules]);
 
   const handleSaveRule = async (payload) => {
     try {
@@ -78,22 +81,45 @@ export const AdminDisputeRulesView = () => {
         showToast('Tạo quy tắc mới thành công', 'success');
       }
       await loadRules();
-    } catch {
-      showToast('Thao tác lưu quy tắc thất bại', 'error');
-      throw new Error();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Thao tác lưu quy tắc thất bại', 'error');
+      throw err;
     }
   };
 
-  const handleDeleteRule = async (rule) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn vô hiệu hóa quy tắc "${rule.code}" không?`)) {
-      return;
-    }
-    try {
-      await disputeRuleApi.deleteRule(rule.id);
-      showToast('Đã vô hiệu hóa quy tắc thành công', 'success');
-      await loadRules();
-    } catch {
-      showToast('Vô hiệu hóa quy tắc thất bại', 'error');
+  const handleToggleRule = async (rule) => {
+    if (rule.enabled) {
+      if (!window.confirm(`Bạn có chắc chắn muốn vô hiệu hóa quy tắc "${rule.code}" không?`)) {
+        return;
+      }
+      try {
+        await disputeRuleApi.deleteRule(rule.id);
+        showToast('Đã vô hiệu hóa quy tắc thành công', 'success');
+        await loadRules();
+      } catch (err) {
+        showToast(err.response?.data?.message || 'Vô hiệu hóa quy tắc thất bại', 'error');
+      }
+    } else {
+      try {
+        await disputeRuleApi.updateRule(rule.id, {
+          code: rule.code,
+          behavior: rule.behavior,
+          violatingParty: rule.violatingParty || 'WORKER',
+          sanctionForm: rule.sanctionForm,
+          specificPenalty: rule.specificPenalty,
+          ruleType: rule.ruleType,
+          faultOutcome: rule.faultOutcome,
+          repeatWindowDays: rule.repeatWindowDays,
+          repeatIndex: rule.repeatIndex || 1,
+          sanctionText: rule.sanctionText,
+          adminActionText: rule.adminActionText,
+          enabled: true,
+        });
+        showToast('Đã kích hoạt lại quy tắc thành công', 'success');
+        await loadRules();
+      } catch (err) {
+        showToast(err.response?.data?.message || 'Kích hoạt lại quy tắc thất bại', 'error');
+      }
     }
   };
 
@@ -228,11 +254,11 @@ export const AdminDisputeRulesView = () => {
                     </div>
                   </td>
                   <td>
-                    <div className="rule-behavior-text">{stripEnglishParentheses(rule.behavior)}</div>
-                    <small className="rule-sanction-form">{stripEnglishParentheses(rule.sanctionForm)}</small>
+                    <div className="rule-behavior-text">{rule.behavior}</div>
+                    <small className="rule-sanction-form">{rule.sanctionForm}</small>
                   </td>
                   <td>
-                    <span className={`party-badge party-${rule.violatingParty.toLowerCase()}`}>
+                    <span className={`party-badge party-${(rule.violatingParty || 'worker').toLowerCase()}`}>
                       {VIOLATING_PARTY_MAP[rule.violatingParty] || rule.violatingParty}
                     </span>
                   </td>
@@ -245,12 +271,12 @@ export const AdminDisputeRulesView = () => {
                     </div>
                   </td>
                   <td>
-                    <div className="rule-sanction-text">{stripEnglishParentheses(rule.sanctionText)}</div>
-                    <div className="rule-specific-penalty">{stripEnglishParentheses(rule.specificPenalty)}</div>
+                    <div className="rule-sanction-text">{rule.sanctionText}</div>
+                    <div className="rule-specific-penalty">{rule.specificPenalty}</div>
                   </td>
                   <td>
                     {rule.adminActionText ? (
-                      <span className="admin-action-badge">{stripEnglishParentheses(rule.adminActionText)}</span>
+                      <span className="admin-action-badge">{rule.adminActionText}</span>
                     ) : (
                       <span className="text-muted">—</span>
                     )}
@@ -269,15 +295,13 @@ export const AdminDisputeRulesView = () => {
                       >
                         Sửa
                       </button>
-                      {rule.enabled && (
-                        <button
-                          type="button"
-                          className="btn-action-delete"
-                          onClick={() => handleDeleteRule(rule)}
-                        >
-                          Tắt
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className={rule.enabled ? 'btn-action-delete' : 'btn-action-edit'}
+                        onClick={() => handleToggleRule(rule)}
+                      >
+                        {rule.enabled ? 'Tắt' : 'Bật'}
+                      </button>
                     </div>
                   </td>
                 </tr>

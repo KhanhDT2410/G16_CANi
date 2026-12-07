@@ -18,11 +18,11 @@ const AdminReviewModerateModal = ({ actionType, review, onClose, onSubmit, loadi
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!reason.trim()) {
-      setError('Vui lòng nhập lý do kiểm duyệt.');
+    if (isHide && !reason.trim()) {
+      setError('Vui lòng nhập lý do ẩn đánh giá.');
       return;
     }
-    onSubmit(review.reviewId, reason.trim());
+    onSubmit(review.reviewId, reason.trim() || 'Cần kiểm duyệt (Requires moderation)');
   };
 
   return (
@@ -63,7 +63,9 @@ const AdminReviewModerateModal = ({ actionType, review, onClose, onSubmit, loadi
             </div>
 
             <div className="form-group">
-              <label className="form-label">Lý do kiểm duyệt chi tiết (Bắt buộc):</label>
+              <label className="form-label">
+                {isHide ? 'Lý do kiểm duyệt chi tiết (Bắt buộc):' : 'Ghi chú gắn cờ kiểm duyệt (Tùy chọn):'}
+              </label>
               <textarea
                 className={`form-control ${error ? 'is-invalid' : ''}`}
                 rows={3}

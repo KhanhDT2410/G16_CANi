@@ -44,12 +44,35 @@ public class AdminNoShowController {
     }
 
     /**
+     * Lấy danh sách các phân công đang CONFIRMED chưa điểm danh để chọn đánh dấu No-show.
+     */
+    @GetMapping("/candidates")
+    public ResponseEntity<ApiResponse<java.util.List<NoShowCandidateDto>>> getCandidates(
+            @RequestParam(value = "keyword", required = false) String keyword) {
+        java.util.List<NoShowCandidateDto> list = noShowService.getCandidateAssignments(keyword);
+        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách phân công chưa điểm danh thành công"));
+    }
+
+    /**
      * Lấy chi tiết một ca No-show theo ID bản ghi.
      */
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<NoShowResponseDto>> getNoShowDetail(@PathVariable UUID id) {
         NoShowResponseDto detail = noShowService.getNoShowDetail(id);
         return ResponseEntity.ok(ApiResponse.ok(detail, "Lấy chi tiết vi phạm No-show thành công"));
+    }
+
+    /**
+     * Cập nhật ghi chú hồ sơ No-show hoặc kích hoạt điều phối nhân sự thay thế.
+     */
+    @PatchMapping("/{id}")
+    public ResponseEntity<ApiResponse<NoShowResponseDto>> updateNoShow(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateNoShowRequestDto request,
+            Authentication authentication) {
+        UUID actorUserId = SecurityUtils.getCurrentUserId(authentication);
+        NoShowResponseDto updated = noShowService.updateNoShowRecord(id, request, actorUserId);
+        return ResponseEntity.ok(ApiResponse.ok(updated, "Cập nhật hồ sơ vắng mặt thành công"));
     }
 
     /**

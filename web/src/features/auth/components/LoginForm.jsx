@@ -185,6 +185,9 @@ export const LoginForm = () => {
 
       <div className="auth-footer">
         Chưa có tài khoản đại diện Ban Tổ Chức? <Link to="/register">Đăng ký ngay</Link>
+        <div style={{ marginTop: '0.5rem', fontSize: '0.82rem' }}>
+          Tài khoản bị tạm khóa? <Link to="/account-locked">Tra cứu &amp; Gửi đơn giải trình</Link>
+        </div>
       </div>
 
       <ForgotPasswordModal

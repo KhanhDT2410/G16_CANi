@@ -41,6 +41,12 @@ public class AdminShiftService {
     private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.cani.repository.EventRepository eventRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.cani.repository.DispatchProposalRepository dispatchProposalRepository;
+
     /**
      * Lấy danh sách ca làm việc cho Admin & CSKH (hỗ trợ lọc từ khóa và trạng thái, có phân trang).
      */
@@ -229,14 +235,17 @@ public class AdminShiftService {
         shift.setCancelledBy(adminUserId);
         shift.setCancellationReason(reason);
         shift.setEmergency(false);
-        shift = shiftRepository.save(shift);
 
         // Hủy toàn bộ Assignment đang hoạt động của ca
         List<ShiftAssignment> assignments = shiftAssignmentRepository.findByShift_ShiftId(shiftId);
         String eventName = shift.getEvent() != null ? shift.getEvent().getName() : "Sự kiện";
+        int cancelledConfirmedCount = 0;
 
         for (ShiftAssignment sa : assignments) {
             if (sa.getStatus() != AssignmentStatus.COMPLETED && sa.getStatus() != AssignmentStatus.CANCELLED) {
+                if (sa.getStatus() == AssignmentStatus.CONFIRMED || sa.getStatus() == AssignmentStatus.CHECKED_IN) {
+                    cancelledConfirmedCount++;
+                }
                 sa.setStatus(AssignmentStatus.CANCELLED);
                 sa.setCancellationReason("Ban quản trị hủy ca cưỡng chế: " + reason);
                 sa.setCancelledBy(adminUserId);
@@ -263,8 +272,29 @@ public class AdminShiftService {
             }
         }
 
-        // Thông báo tới EO của ca
+        // Hủy các đề xuất (DispatchProposal) đang chờ phản hồi của ca này
+        if (dispatchProposalRepository != null) {
+            List<DispatchProposal> pendingProposals = dispatchProposalRepository.findByShift_ShiftId(shiftId);
+            for (DispatchProposal dp : pendingProposals) {
+                if (dp.getStatus() == com.cani.entity.enums.ProposalStatus.PENDING) {
+                    dp.setStatus(com.cani.entity.enums.ProposalStatus.EXPIRED);
+                    dispatchProposalRepository.save(dp);
+                }
+            }
+        }
+
+        // Cập nhật lại số lượng nhân sự trên Shift và Event
+        int reqWorkers = shift.getRequiredWorkers() != null ? shift.getRequiredWorkers() : 0;
+        shift.setConfirmedWorkers(0);
+        shift.setRemainingWorkers(reqWorkers);
+        shift = shiftRepository.save(shift);
+
         Event event = shift.getEvent();
+        if (event != null && cancelledConfirmedCount > 0 && eventRepository != null) {
+            int currentTotal = event.getTotalConfirmedWorkers() != null ? event.getTotalConfirmedWorkers() : 0;
+            event.setTotalConfirmedWorkers(Math.max(0, currentTotal - cancelledConfirmedCount));
+            eventRepository.save(event);
+        }
         if (event != null && event.getEventOrganizer() != null && event.getEventOrganizer().getUser() != null) {
             UUID eoUserId = event.getEventOrganizer().getUser().getUserId();
             try {
@@ -329,6 +359,28 @@ public class AdminShiftService {
                 );
             } catch (Exception e) {
                 log.warn("Không thể gửi thông báo tạm đình chỉ ca tới EO {}: {}", eoUserId, e.getMessage());
+            }
+        }
+
+        // Gửi thông báo đến các nhân sự đang nhận ca này
+        List<ShiftAssignment> activeAssignments = shiftAssignmentRepository.findByShift_ShiftId(shiftId);
+        for (ShiftAssignment sa : activeAssignments) {
+            if (sa.getStatus() == AssignmentStatus.CONFIRMED || sa.getStatus() == AssignmentStatus.CHECKED_IN) {
+                if (sa.getWorker() != null && sa.getWorker().getUser() != null) {
+                    try {
+                        notificationService.createAndSend(
+                                sa.getWorker().getUser().getUserId(),
+                                "Ca làm việc đang tạm đình chỉ",
+                                "Ca \"" + shift.getJobType() + "\" (" + eventName + ") đang bị Ban quản trị tạm đình chỉ để kiểm tra. Lý do: " + reason,
+                                NotificationType.ASSIGNMENT,
+                                "SHIFT",
+                                shiftId,
+                                Map.of("shiftId", shiftId.toString(), "reason", reason)
+                        );
+                    } catch (Exception e) {
+                        log.warn("Không thể gửi thông báo tạm đình chỉ ca tới Worker {}: {}", sa.getWorker().getWorkerId(), e.getMessage());
+                    }
+                }
             }
         }
 

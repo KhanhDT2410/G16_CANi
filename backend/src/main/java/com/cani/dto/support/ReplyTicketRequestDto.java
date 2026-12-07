@@ -17,13 +17,20 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ReplyTicketRequestDto {
 
-    @NotBlank(message = "Nội dung phản hồi không được để trống")
-    @Size(min = 5, max = 3000, message = "Nội dung phản hồi phải từ 5 đến 3000 ký tự")
     private String body;
+
+    private String message;
 
     private Boolean isInternal;
 
     @Size(max = 500, message = "URL đính kèm không được vượt quá 500 ký tự")
     private String attachmentUrl;
+
+    public String getEffectiveBody() {
+        if (body != null && !body.isBlank()) {
+            return body.trim();
+        }
+        return message != null ? message.trim() : "";
+    }
 }
 

@@ -96,7 +96,7 @@ public class AdminSupportChatController {
     }
 
     /**
-     * CSKH chuyển đổi (Escalate) phiên Live Chat thành Phiếu hỗ trợ SLA (Support Ticket).
+     * CSKH chuyển đổi (Escalate) phiên Live Chat thành Phiếu hỗ trợ SLA (Support Ticket) hoặc chuyển lên Admin Queue.
      * POST /api/v1/admin/support/chat/conversations/{id}/escalate
      */
     @PostMapping("/conversations/{id}/escalate")
@@ -107,7 +107,23 @@ public class AdminSupportChatController {
     ) {
         UUID staffId = currentUserId(authentication);
         com.cani.dto.support.SupportTicketResponseDto dto = supportTicketService.escalateChatToTicket(id, request, staffId);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Chuyển phiên chat thành Ticket thành công"));
+        return ResponseEntity.ok(ApiResponse.ok(dto, "Chuyển cấp phiên chat thành công"));
+    }
+
+    /**
+     * CSKH / Admin đóng cuộc hội thoại hỗ trợ trực tuyến (Close Conversation).
+     * POST /api/v1/admin/support/chat/conversations/{id}/close
+     */
+    @PostMapping("/conversations/{id}/close")
+    public ResponseEntity<ApiResponse<SupportConversationDetailDto>> closeConversation(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody(required = false) com.cani.dto.chat.CloseSupportChatRequestDto request,
+            Authentication authentication
+    ) {
+        UUID staffId = currentUserId(authentication);
+        String finalMsg = request != null ? request.getFinalMessage() : null;
+        SupportConversationDetailDto dto = supportChatService.closeConversation(staffId, id, finalMsg);
+        return ResponseEntity.ok(ApiResponse.ok(dto, "Đã đóng cuộc trò chuyện hỗ trợ thành công"));
     }
 
     private UUID currentUserId(Authentication authentication) {

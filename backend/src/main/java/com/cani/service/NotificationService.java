@@ -63,12 +63,20 @@ public class NotificationService {
             Map<String, String> dataPayload
     ) {
         if (shouldSuppressForOfflineWorker(targetUserId, type)) {
-            log.debug("[NotificationService] Bỏ qua thông báo nhận việc {} vì Worker {} đang tắt Nhận việc.", type, targetUserId);
+            log.debug(
+                    "[NotificationService] Bỏ qua thông báo nhận việc {} vì Worker {} đang tắt Nhận việc.",
+                    type,
+                    targetUserId
+            );
             return null;
         }
 
         User user = userRepository.findById(targetUserId)
-                .orElseThrow(() -> new com.cani.exception.ResourceNotFoundException("Người dùng", "id", targetUserId));
+                .orElseThrow(() -> new com.cani.exception.ResourceNotFoundException(
+                        "Người dùng",
+                        "id",
+                        targetUserId
+                ));
 
         // Chuẩn hóa JSON hợp lệ cho cột PostgreSQL jsonb
         String jsonData = null;
@@ -96,7 +104,9 @@ public class NotificationService {
         Notification saved = notificationRepository.save(notification);
         log.info("[NotificationService] In-App Notification saved for user {}: {}", targetUserId, title);
 
-        Map<String, String> fcmData = dataPayload != null ? new java.util.HashMap<>(dataPayload) : new java.util.HashMap<>();
+        Map<String, String> fcmData = dataPayload != null
+                ? new java.util.HashMap<>(dataPayload)
+                : new java.util.HashMap<>();
         if (saved != null && saved.getNotificationId() != null) {
             fcmData.putIfAbsent("notificationId", saved.getNotificationId().toString());
         }
@@ -111,13 +121,24 @@ public class NotificationService {
      * Gửi thông báo đến 1 User (Lưu DB In-App và bắn FCM)
      */
     @Transactional
-    public Notification sendNotification(User user, String title, String body, NotificationType type, String refType, UUID refId) {
+    public Notification sendNotification(
+            User user,
+            String title,
+            String body,
+            NotificationType type,
+            String refType,
+            UUID refId
+    ) {
         if (user == null) {
             log.warn("Bỏ qua gửi notification vì user null [title={}]", title);
             return null;
         }
         if (shouldSuppressForOfflineWorker(user.getUserId(), type)) {
-            log.debug("[NotificationService] Bỏ qua gửi thông báo nhận việc {} vì Worker {} đang tắt Nhận việc.", type, user.getUserId());
+            log.debug(
+                    "[NotificationService] Bỏ qua gửi thông báo nhận việc {} vì Worker {} đang tắt Nhận việc.",
+                    type,
+                    user.getUserId()
+            );
             return null;
         }
         try {
@@ -171,7 +192,14 @@ public class NotificationService {
      * Gửi thông báo đến User theo UUID
      */
     @Transactional
-    public Notification sendNotification(UUID userId, String title, String body, NotificationType type, String refType, UUID refId) {
+    public Notification sendNotification(
+            UUID userId,
+            String title,
+            String body,
+            NotificationType type,
+            String refType,
+            UUID refId
+    ) {
         if (userId == null) {
             return null;
         }
@@ -184,7 +212,14 @@ public class NotificationService {
      * Gửi thông báo đến tất cả User thuộc một Role cụ thể đang ACTIVE
      */
     @Transactional
-    public void notifyRole(UserRole role, String title, String body, NotificationType type, String refType, UUID refId) {
+    public void notifyRole(
+            UserRole role,
+            String title,
+            String body,
+            NotificationType type,
+            String refType,
+            UUID refId
+    ) {
         try {
             List<User> targetUsers = userRepository.findByRoleAndStatus(role, UserStatus.ACTIVE);
             for (User u : targetUsers) {

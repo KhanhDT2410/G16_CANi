@@ -23,17 +23,31 @@ public class GeoMapController {
     /**
      * WBS 340.0: Phân giải địa chỉ thành tọa độ địa lý
      */
-    @Operation(summary = "Phân giải tọa độ địa chỉ", description = "Chuyển đổi địa chỉ địa điểm tổ chức thành tọa độ (Latitude, Longitude).")
+    @Operation(
+            summary = "Phân giải tọa độ địa chỉ",
+            description = "Chuyển đổi địa chỉ địa điểm tổ chức thành tọa độ (Latitude, Longitude)."
+    )
     @GetMapping("/geocode")
-    public ResponseEntity<ApiResponse<GeoMapService.Coordinates>> geocode(@RequestParam String address) {
+    public ResponseEntity<ApiResponse<GeoMapService.Coordinates>> geocode(
+            @RequestParam String address
+    ) {
         GeoMapService.Coordinates coords = geoMapService.geocodeAddress(address);
-        return ResponseEntity.ok(ApiResponse.ok(coords, "Phân giải tọa độ địa chỉ thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        coords,
+                        "Phân giải tọa độ địa chỉ thành công"
+                )
+        );
     }
 
     /**
      * WBS 340.0: Tính khoảng cách giữa hai tọa độ
      */
-    @Operation(summary = "Tính khoảng cách địa lý", description = "Tính khoảng cách chim bay theo công thức Haversine giữa hai điểm GPS.")
+    @Operation(
+            summary = "Tính khoảng cách địa lý",
+            description = "Tính khoảng cách chim bay theo công thức Haversine giữa hai điểm GPS."
+    )
     @GetMapping("/distance")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getDistance(
             @RequestParam Double lat1,
@@ -42,16 +56,22 @@ public class GeoMapController {
             @RequestParam Double lon2
     ) {
         double distanceKm = geoMapService.calculateDistanceKm(lat1, lon1, lat2, lon2);
-        return ResponseEntity.ok(ApiResponse.ok(
-                Map.of("distanceKm", Math.round(distanceKm * 100.0) / 100.0),
-                "Tính khoảng cách thành công"
-        ));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        Map.of("distanceKm", Math.round(distanceKm * 100.0) / 100.0),
+                        "Tính khoảng cách thành công"
+                )
+        );
     }
 
     /**
      * WBS 340.0: Đánh giá vị trí có nằm trong hàng rào địa lý (Geofence) của sự kiện hay không
      */
-    @Operation(summary = "Kiểm tra hàng rào địa lý", description = "Đánh giá xem tọa độ của Worker có nằm trong bán kính cho phép của địa điểm tổ chức hay không.")
+    @Operation(
+            summary = "Kiểm tra hàng rào địa lý",
+            description = "Đánh giá xem tọa độ của Worker có nằm trong bán kính cho phép của địa điểm tổ chức hay không."
+    )
     @GetMapping("/geofence")
     public ResponseEntity<ApiResponse<Map<String, Object>>> checkGeofence(
             @RequestParam Double venueLat,
@@ -60,15 +80,33 @@ public class GeoMapController {
             @RequestParam Double userLng,
             @RequestParam(defaultValue = "0.5") Double radiusKm
     ) {
-        boolean within = geoMapService.isWithinGeofence(venueLat, venueLng, userLat, userLng, radiusKm);
-        double currentDistance = geoMapService.calculateDistanceKm(venueLat, venueLng, userLat, userLng);
-        return ResponseEntity.ok(ApiResponse.ok(
-                Map.of(
-                        "isWithinGeofence", within,
-                        "currentDistanceKm", Math.round(currentDistance * 1000.0) / 1000.0,
-                        "allowedRadiusKm", radiusKm
-                ),
-                within ? "Vị trí hợp lệ trong phạm vi sự kiện" : "Vị trí nằm ngoài phạm vi cho phép của sự kiện"
-        ));
+        boolean within = geoMapService.isWithinGeofence(
+                venueLat,
+                venueLng,
+                userLat,
+                userLng,
+                radiusKm
+        );
+        double currentDistance = geoMapService.calculateDistanceKm(
+                venueLat,
+                venueLng,
+                userLat,
+                userLng
+        );
+
+        String message = within
+                ? "Vị trí hợp lệ trong phạm vi sự kiện"
+                : "Vị trí nằm ngoài phạm vi cho phép của sự kiện";
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        Map.of(
+                                "isWithinGeofence", within,
+                                "currentDistanceKm", Math.round(currentDistance * 1000.0) / 1000.0,
+                                "allowedRadiusKm", radiusKm
+                        ),
+                        message
+                )
+        );
     }
 }

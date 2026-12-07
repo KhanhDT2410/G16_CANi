@@ -30,6 +30,8 @@ public interface ChatParticipantRepository extends JpaRepository<ChatParticipant
     @Query("SELECT COUNT(p) FROM ChatParticipant p WHERE p.userId = :userId AND p.unreadCount > 0")
     long countUnreadConversationsByUserId(@Param("userId") UUID userId);
 
-    @Query("SELECT COALESCE(SUM(p.unreadCount), 0) FROM ChatParticipant p WHERE p.userId = :userId AND p.unreadCount > 0")
+    @Query("SELECT COALESCE(SUM(p.unreadCount), 0) "
+            + "FROM ChatParticipant p "
+            + "WHERE p.userId = :userId AND p.unreadCount > 0")
     long sumUnreadMessagesByUserId(@Param("userId") UUID userId);
 }

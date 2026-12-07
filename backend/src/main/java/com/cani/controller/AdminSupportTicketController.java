@@ -34,7 +34,13 @@ public class AdminSupportTicketController {
     @GetMapping("/queue")
     public ResponseEntity<ApiResponse<List<SupportTicketQueueItemDto>>> getQueue() {
         List<SupportTicketQueueItemDto> queue = supportTicketService.getQueue();
-        return ResponseEntity.ok(ApiResponse.ok(queue, "Lấy hàng đợi ticket thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        queue,
+                        "Lấy hàng đợi ticket thành công"
+                )
+        );
     }
 
     /**
@@ -47,7 +53,13 @@ public class AdminSupportTicketController {
     ) {
         UUID actorId = currentUserId(authentication);
         List<SupportTicketQueueItemDto> queue = supportTicketService.getQueueForCc(actorId);
-        return ResponseEntity.ok(ApiResponse.ok(queue, "Lấy hàng đợi phiếu hỗ trợ được giao thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        queue,
+                        "Lấy hàng đợi phiếu hỗ trợ được giao thành công"
+                )
+        );
     }
 
     /**
@@ -57,7 +69,13 @@ public class AdminSupportTicketController {
     @GetMapping("/customer-care-staff")
     public ResponseEntity<ApiResponse<List<CustomerCareStaffDto>>> getCustomerCareStaff() {
         List<CustomerCareStaffDto> staff = supportTicketService.getCustomerCareStaff();
-        return ResponseEntity.ok(ApiResponse.ok(staff, "Lấy danh sách nhân sự Chăm sóc khách hàng thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        staff,
+                        "Lấy danh sách nhân sự Chăm sóc khách hàng thành công"
+                )
+        );
     }
 
     /**
@@ -72,7 +90,13 @@ public class AdminSupportTicketController {
     ) {
         UUID actorId = currentUserId(authentication);
         SupportTicketResponseDto response = supportTicketService.assignTicket(id, actorId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Đã phân công ticket thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã phân công ticket thành công"
+                )
+        );
     }
 
     /**
@@ -87,7 +111,13 @@ public class AdminSupportTicketController {
     ) {
         UUID actorId = currentUserId(authentication);
         SupportTicketResponseDto response = supportTicketService.reply(id, actorId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Phản hồi ticket thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Phản hồi ticket thành công"
+                )
+        );
     }
 
     /**
@@ -102,7 +132,13 @@ public class AdminSupportTicketController {
     ) {
         UUID actorId = currentUserId(authentication);
         SupportTicketResponseDto response = supportTicketService.closeTicket(id, actorId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Đã đóng ticket thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã đóng ticket thành công"
+                )
+        );
     }
 
     private UUID currentUserId(Authentication authentication) {

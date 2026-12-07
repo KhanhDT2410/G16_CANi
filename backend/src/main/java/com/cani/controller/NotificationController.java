@@ -31,7 +31,13 @@ public class NotificationController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<NotificationResponseDto> list = notificationService.getMyNotifications(userId, limit);
-        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách thông báo thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        list,
+                        "Lấy danh sách thông báo thành công"
+                )
+        );
     }
 
     /**
@@ -43,7 +49,13 @@ public class NotificationController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         long count = notificationService.getUnreadCount(userId);
-        return ResponseEntity.ok(ApiResponse.ok(count, "Lấy số lượng thông báo chưa đọc thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        count,
+                        "Lấy số lượng thông báo chưa đọc thành công"
+                )
+        );
     }
 
     /**
@@ -56,7 +68,13 @@ public class NotificationController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         notificationService.markAsRead(userId, notificationId);
-        return ResponseEntity.ok(ApiResponse.ok(null, "Đã đánh dấu thông báo là đã đọc"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        null,
+                        "Đã đánh dấu thông báo là đã đọc"
+                )
+        );
     }
 
     /**
@@ -68,6 +86,12 @@ public class NotificationController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         notificationService.markAllAsRead(userId);
-        return ResponseEntity.ok(ApiResponse.ok(null, "Đã đánh dấu tất cả thông báo là đã đọc"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        null,
+                        "Đã đánh dấu tất cả thông báo là đã đọc"
+                )
+        );
     }
 }

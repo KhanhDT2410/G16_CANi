@@ -103,17 +103,23 @@ export default function AdminAccountAppealReviewModal({ appeal, onClose, onRevie
             <div className="appeal-detail-section">
               <label className="appeal-detail-label">Tài liệu minh chứng đính kèm:</label>
               <div className="appeal-evidence-links">
-                {appeal.attachmentUrls.split(',').map((url, i) => (
-                  <a
-                    key={i}
-                    href={url.trim()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="appeal-evidence-item"
-                  >
-                    Xem tài liệu minh chứng #{i + 1} ↗
-                  </a>
-                ))}
+                {appeal.attachmentUrls.split(',').filter(Boolean).map((rawUrl, i) => {
+                  const trimmed = rawUrl.trim();
+                  const resolvedUrl = trimmed.startsWith('http')
+                    ? trimmed
+                    : `${import.meta.env.VITE_API_BASE_URL ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '') : ''}${trimmed}`;
+                  return (
+                    <a
+                      key={i}
+                      href={resolvedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="appeal-evidence-item"
+                    >
+                      Xem tài liệu minh chứng #{i + 1} ↗
+                    </a>
+                  );
+                })}
               </div>
             </div>
           )}

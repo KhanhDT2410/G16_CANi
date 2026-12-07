@@ -14,6 +14,10 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
   const [inputText, setInputText] = useState('');
   const [isMinimized, setIsMinimized] = useState(false);
   const [convId, setConvId] = useState(null);
+  const [convStatus, setConvStatus] = useState('ACTIVE');
+  const [linkedRefNo, setLinkedRefNo] = useState(null);
+  const [linkedTicketId, setLinkedTicketId] = useState(null);
+  const [closingChat, setClosingChat] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showFaqModal, setShowFaqModal] = useState(false);
   const [showEscalateModal, setShowEscalateModal] = useState(false);
@@ -45,6 +49,9 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
     }
 
     setIsMinimized(false);
+    setConvStatus(activeChat.status || 'ACTIVE');
+    setLinkedRefNo(activeChat.activeTicketRefNo || activeChat.referenceNo || null);
+    setLinkedTicketId(activeChat.activeTicketId || null);
     const targetUserId = activeChat.userId;
 
     if (targetUserId) {
@@ -52,6 +59,7 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
         .then((res) => {
           if (!isMounted) return;
           setConvId(res?.conversation?.id);
+          if (res?.conversation?.status) setConvStatus(res.conversation.status);
           if (res?.messages) setMessages(res.messages.map(formatMessage));
         })
         .catch(() => { if (isMounted) setMessages(activeChat.chatHistory || []); });
@@ -60,6 +68,7 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
       supportChatApi.getStaffConversationDetail(activeChat.id)
         .then((res) => {
           if (isMounted && res?.messages) {
+            if (res?.conversation?.status) setConvStatus(res.conversation.status);
             setMessages(res.messages.map(formatMessage));
             window.dispatchEvent(new CustomEvent('cani_staff_chat_refresh'));
           }
@@ -74,9 +83,10 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
   // Polling tin nhắn mới mỗi 4 giây (khi đang mở khung chat)
   useEffect(() => {
     if (!convId || isMinimized) return;
-    const interval = setInterval(async () => {
+      const interval = setInterval(async () => {
       try {
         const res = await supportChatApi.getStaffConversationDetail(convId);
+        if (res?.conversation?.status) setConvStatus(res.conversation.status);
         if (res?.messages) setMessages(res.messages.map(formatMessage));
       } catch { /* ignore */ }
     }, 4000);
@@ -146,6 +156,7 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
           messageText: finalMsgText,
           attachmentUrl: attachmentToSend?.url || null,
         });
+        setConvStatus('ACTIVE');
         window.dispatchEvent(new CustomEvent('cani_staff_chat_refresh'));
       } catch (err) {
         showToast('Lỗi khi gửi phản hồi: ' + (err.response?.data?.message || err.message), 'error');
@@ -154,6 +165,26 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
       }
     } else {
       setSending(false);
+    }
+  };
+
+  const handleCloseConversation = async () => {
+    if (!convId || closingChat) return;
+    if (!window.confirm('Xác nhận kết thúc và đóng cuộc trò chuyện hỗ trợ này?')) return;
+    setClosingChat(true);
+    try {
+      const finalMsg = inputText.trim() || undefined;
+      const res = await supportChatApi.closeConversation(convId, { finalMessage: finalMsg });
+      setInputText('');
+      setConvStatus('CLOSED');
+      if (res?.messages) setMessages(res.messages.map(formatMessage));
+      if (activeChat) activeChat.status = 'CLOSED';
+      showToast('Đã kết thúc và đóng cuộc trò chuyện hỗ trợ.', 'success');
+      window.dispatchEvent(new CustomEvent('cani_staff_chat_refresh'));
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Không thể đóng cuộc trò chuyện', 'error');
+    } finally {
+      setClosingChat(false);
     }
   };
 
@@ -175,7 +206,13 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
         <div className="dock-customer-info">
           <div className="dock-customer-name-row">
             <span className="dock-customer-name">{activeChat.userName || 'Khách hàng'}</span>
-            <span className="dock-online-badge">Trực tuyến</span>
+            {convStatus === 'CLOSED' ? (
+              <span className="dock-online-badge" style={{ background: '#f1f5f9', color: '#475569' }}>Đã đóng</span>
+            ) : convStatus === 'ESCALATED' ? (
+              <span className="dock-online-badge" style={{ background: '#fef3c7', color: '#b45309' }}>Đã chuyển cấp</span>
+            ) : (
+              <span className="dock-online-badge">Trực tuyến</span>
+            )}
           </div>
           <div className="dock-customer-field">
             <span className="dock-field-label">SĐT:</span>
@@ -222,29 +259,41 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
         </div>
 
         <div className="dock-header-actions-col">
-          {(activeChat.activeTicketRefNo || activeChat.referenceNo) ? (
+          {linkedRefNo ? (
             <button
               type="button"
               className="dock-text-btn"
-              onClick={() => onOpenTicket && onOpenTicket({ id: activeChat.activeTicketId, referenceNo: activeChat.activeTicketRefNo || activeChat.referenceNo })}
+              onClick={() => onOpenTicket && onOpenTicket({ id: linkedTicketId || activeChat.activeTicketId, referenceNo: linkedRefNo })}
               title="Xem chi tiết phiếu hỗ trợ liên kết"
               style={{ color: '#059669', fontWeight: 700 }}
             >
-              #{activeChat.activeTicketRefNo || activeChat.referenceNo}
+              #{linkedRefNo}
             </button>
           ) : (
             <button
               type="button"
               className="dock-text-btn"
               onClick={() => setShowEscalateModal(true)}
-              title="Chuyển hội thoại thành phiếu hỗ trợ"
+              title="Chuyển cấp hội thoại sang hàng đợi Admin / Phiếu hỗ trợ"
               style={{ color: '#4f46e5', fontWeight: 700 }}
             >
-              Tạo Phiếu Hỗ Trợ
+              Chuyển Cấp
+            </button>
+          )}
+          {convStatus !== 'CLOSED' && convId && (
+            <button
+              type="button"
+              className="dock-text-btn"
+              onClick={handleCloseConversation}
+              disabled={closingChat}
+              title="Kết thúc và đóng cuộc trò chuyện hỗ trợ"
+              style={{ color: '#dc2626', fontWeight: 700 }}
+            >
+              {closingChat ? 'Đang đóng...' : 'Đóng Hội Thoại'}
             </button>
           )}
           <button type="button" className="dock-text-btn" onClick={() => setIsMinimized(true)}>Thu Nhỏ</button>
-          <button type="button" className="dock-text-btn" onClick={onClose}>Đóng</button>
+          <button type="button" className="dock-text-btn" onClick={onClose}>Ẩn</button>
         </div>
       </div>
 
@@ -406,24 +455,34 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
         customerName={activeChat?.userName || 'Khách hàng'}
         onSuccess={(ticket) => {
           setShowEscalateModal(false);
+          const refNo = ticket.referenceNo || ticket.refNo;
+          setLinkedTicketId(ticket.id);
+          setLinkedRefNo(refNo);
+          setConvStatus('ESCALATED');
           if (activeChat) {
             activeChat.activeTicketId = ticket.id;
-            activeChat.activeTicketRefNo = ticket.refNo;
+            activeChat.activeTicketRefNo = refNo;
             activeChat.activeTicketStatus = ticket.status;
           }
+          window.dispatchEvent(new CustomEvent('cani_staff_chat_refresh'));
           if (onOpenTicket) {
-            onOpenTicket(ticket);
+            onOpenTicket({ ...ticket, referenceNo: refNo });
           }
         }}
         onEscalated={(ticket) => {
           setShowEscalateModal(false);
+          const refNo = ticket.referenceNo || ticket.refNo;
+          setLinkedTicketId(ticket.id);
+          setLinkedRefNo(refNo);
+          setConvStatus('ESCALATED');
           if (activeChat) {
             activeChat.activeTicketId = ticket.id;
-            activeChat.activeTicketRefNo = ticket.refNo;
+            activeChat.activeTicketRefNo = refNo;
             activeChat.activeTicketStatus = ticket.status;
           }
+          window.dispatchEvent(new CustomEvent('cani_staff_chat_refresh'));
           if (onOpenTicket) {
-            onOpenTicket(ticket);
+            onOpenTicket({ ...ticket, referenceNo: refNo });
           }
         }}
       />

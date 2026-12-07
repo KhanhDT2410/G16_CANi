@@ -1,11 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 /**
- * Modal đánh dấu No-show thủ công cho một ca làm việc cụ thể
+ * Modal đánh dấu No-show thủ công cho một ca làm việc cụ thể (< 200 dòng)
  */
-export const ManualMarkNoShowModal = ({ isOpen, onClose, onSubmit, submitting }) => {
-  const [assignmentId, setAssignmentId] = useState('');
+export const ManualMarkNoShowModal = ({
+  isOpen,
+  onClose,
+  onSubmit,
+  submitting,
+  candidates = [],
+  initialAssignmentId = '',
+}) => {
+  const [assignmentId, setAssignmentId] = useState(initialAssignmentId || '');
   const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setAssignmentId(initialAssignmentId || '');
+      setNotes('');
+    }
+  }, [isOpen, initialAssignmentId]);
 
   if (!isOpen) return null;
 
@@ -30,17 +44,39 @@ export const ManualMarkNoShowModal = ({ isOpen, onClose, onSubmit, submitting })
               tự động khóa tài khoản nếu Điểm uy tín &lt; 20 và kích hoạt điều phối nhân sự thay thế.
             </p>
 
+            {candidates.length > 0 && (
+              <div>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, marginBottom: '6px' }}>
+                  Chọn nhanh từ danh sách Phân công đã xác nhận (Chưa điểm danh)
+                </label>
+                <select
+                  value={candidates.some((c) => c.assignmentId === assignmentId) ? assignmentId : ''}
+                  onChange={(e) => {
+                    if (e.target.value) setAssignmentId(e.target.value);
+                  }}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.875rem', boxSizing: 'border-box' }}
+                >
+                  <option value="">-- Chọn phân công nhân sự chưa điểm danh --</option>
+                  {candidates.map((c) => (
+                    <option key={c.assignmentId} value={c.assignmentId}>
+                      {c.workerName} ({c.workerEmail}) — {c.eventName} / {c.shiftRole}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div>
               <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, marginBottom: '6px' }}>
                 Mã Phân Công Ca <span style={{ color: '#dc2626' }}>*</span>
               </label>
               <input
                 type="text"
-                placeholder="Nhập mã phân công ca (UUID)..."
+                placeholder="Chọn ở trên hoặc nhập mã phân công ca (UUID)..."
                 value={assignmentId}
                 onChange={(e) => setAssignmentId(e.target.value)}
                 required
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.875rem' }}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.875rem', boxSizing: 'border-box' }}
               />
             </div>
 
@@ -49,11 +85,11 @@ export const ManualMarkNoShowModal = ({ isOpen, onClose, onSubmit, submitting })
                 Ghi chú lý do / Biên bản kiểm tra
               </label>
               <textarea
-                placeholder="Mô tả lý do xác nhận vắng mặt..."
+                placeholder="Mô tả lý do xác nhận vắng mặt (ví dụ: Nhân sự không có mặt tại sự kiện)..."
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.875rem' }}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #d1d5db', fontSize: '0.875rem', boxSizing: 'border-box' }}
               />
             </div>
           </div>
@@ -76,4 +112,3 @@ export const ManualMarkNoShowModal = ({ isOpen, onClose, onSubmit, submitting })
     </div>
   );
 };
-

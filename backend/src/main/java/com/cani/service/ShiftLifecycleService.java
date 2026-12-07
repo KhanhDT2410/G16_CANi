@@ -105,8 +105,11 @@ public class ShiftLifecycleService {
         ShiftStaffingPolicy policy = getStaffingPolicy();
 
         // 1. Quét và cập nhật trạng thái các Ca làm việc (Shifts) + phát hiện thiếu người sát giờ
-        List<Shift> rawCandidateShifts = shiftRepository.findByStatusNotInWithEvent(EXCLUDED_LIFECYCLE_SHIFT_STATUSES);
-        List<Shift> nonCancelledShifts = (rawCandidateShifts != null ? rawCandidateShifts : Collections.<Shift>emptyList()).stream()
+        List<Shift> rawCandidateShifts =
+                shiftRepository.findByStatusNotInWithEvent(EXCLUDED_LIFECYCLE_SHIFT_STATUSES);
+        List<Shift> nonCancelledShifts = (rawCandidateShifts != null
+                ? rawCandidateShifts
+                : Collections.<Shift>emptyList()).stream()
                 .filter(s -> s.getStatus() != null
                         && !EXCLUDED_LIFECYCLE_SHIFT_STATUSES.contains(s.getStatus()))
                 .toList();
@@ -127,7 +130,8 @@ public class ShiftLifecycleService {
                     notifyEoShiftLifecycle(
                             s,
                             "Ca làm việc đã kết thúc",
-                            "Ca \"" + s.getJobType() + "\" thuộc sự kiện \"" + getEventName(s) + "\" đã hết giờ. Vui lòng kiểm tra duyệt công và quyết toán thù lao.",
+                            "Ca \"" + s.getJobType() + "\" thuộc sự kiện \"" + getEventName(s)
+                                    + "\" đã hết giờ. Vui lòng kiểm tra duyệt công và quyết toán thù lao.",
                             NotificationType.REMINDER,
                             "SHIFT_COMPLETED"
                     );
@@ -167,7 +171,12 @@ public class ShiftLifecycleService {
             if (policy.isNearStartUnderstaffed(s, effectiveNow, confirmed)
                     && !Boolean.TRUE.equals(s.getUnderstaffedAlertSent())
                     && !Boolean.TRUE.equals(s.getEmergency())) {
-                sendNearStartUnderstaffedNotification(s, policy.resolveEffectiveShiftStatus(s, effectiveNow), confirmed, required);
+                sendNearStartUnderstaffedNotification(
+                        s,
+                        policy.resolveEffectiveShiftStatus(s, effectiveNow),
+                        confirmed,
+                        required
+                );
                 s.setUnderstaffedAlertSent(true);
                 shiftRepository.save(s);
                 understaffedAlertsSent++;
@@ -175,9 +184,13 @@ public class ShiftLifecycleService {
         }
 
         // 2. Quét và cập nhật trạng thái Sự kiện (Events)
-        List<Event> rawCandidateEvents = eventRepository.findByStatusNotInAndDeletedAtIsNull(EXCLUDED_LIFECYCLE_EVENT_STATUSES);
-        List<Event> nonCancelledEvents = (rawCandidateEvents != null ? rawCandidateEvents : Collections.<Event>emptyList()).stream()
-                .filter(e -> e.getStatus() != null && !EXCLUDED_LIFECYCLE_EVENT_STATUSES.contains(e.getStatus()))
+        List<Event> rawCandidateEvents =
+                eventRepository.findByStatusNotInAndDeletedAtIsNull(EXCLUDED_LIFECYCLE_EVENT_STATUSES);
+        List<Event> nonCancelledEvents = (rawCandidateEvents != null
+                ? rawCandidateEvents
+                : Collections.<Event>emptyList()).stream()
+                .filter(e -> e.getStatus() != null
+                        && !EXCLUDED_LIFECYCLE_EVENT_STATUSES.contains(e.getStatus()))
                 .toList();
 
         int eventsCompleted = 0;
@@ -191,7 +204,9 @@ public class ShiftLifecycleService {
             List<Shift> batchEventShifts = !candidateEventIds.isEmpty()
                     ? shiftRepository.findByEvent_EventIdIn(candidateEventIds)
                     : Collections.emptyList();
-            Map<UUID, List<Shift>> shiftsByEventId = (batchEventShifts != null ? batchEventShifts : Collections.<Shift>emptyList()).stream()
+            Map<UUID, List<Shift>> shiftsByEventId = (batchEventShifts != null
+                    ? batchEventShifts
+                    : Collections.<Shift>emptyList()).stream()
                     .filter(s -> s.getEvent() != null && s.getEvent().getEventId() != null)
                     .collect(Collectors.groupingBy(s -> s.getEvent().getEventId()));
 
@@ -200,7 +215,8 @@ public class ShiftLifecycleService {
                         ? shiftsByEventId.getOrDefault(e.getEventId(), Collections.emptyList())
                         : Collections.emptyList();
                 boolean allShiftsCompleted = !eventShifts.isEmpty() && eventShifts.stream()
-                        .allMatch(s -> s.getStatus() == ShiftStatus.COMPLETED || s.getStatus() == ShiftStatus.CANCELLED);
+                        .allMatch(s -> s.getStatus() == ShiftStatus.COMPLETED
+                                || s.getStatus() == ShiftStatus.CANCELLED);
 
                 // Sự kiện đã qua giờ kết thúc hoặc toàn bộ ca đã xong -> COMPLETED
                 if ((e.getEndTime() != null && effectiveNow.isAfter(e.getEndTime())) || allShiftsCompleted) {
@@ -221,13 +237,26 @@ public class ShiftLifecycleService {
             }
         }
 
-        if (shiftsCompleted > 0 || shiftsInProgress > 0 || eventsCompleted > 0 || eventsOngoing > 0 || understaffedAlertsSent > 0) {
-            log.info("ShiftLifecycleService: Cập nhật trạng thái vòng đời: {} ca hoàn thành, {} ca vào giờ làm, {} cảnh báo thiếu người sát giờ, {} sự kiện kết thúc, {} sự kiện đang diễn ra",
-                    shiftsCompleted, shiftsInProgress, understaffedAlertsSent, eventsCompleted, eventsOngoing);
+        if (shiftsCompleted > 0 || shiftsInProgress > 0
+                || eventsCompleted > 0 || eventsOngoing > 0 || understaffedAlertsSent > 0) {
+            log.info(
+                    "ShiftLifecycleService: Cập nhật trạng thái vòng đời: {} ca hoàn thành, {} ca vào giờ làm, "
+                            + "{} cảnh báo thiếu người sát giờ, {} sự kiện kết thúc, {} sự kiện đang diễn ra",
+                    shiftsCompleted,
+                    shiftsInProgress,
+                    understaffedAlertsSent,
+                    eventsCompleted,
+                    eventsOngoing
+            );
         }
     }
 
-    private void sendNearStartUnderstaffedNotification(Shift s, ShiftStatus effectiveStatus, int confirmed, int required) {
+    private void sendNearStartUnderstaffedNotification(
+            Shift s,
+            ShiftStatus effectiveStatus,
+            int confirmed,
+            int required
+    ) {
         int missing = Math.max(1, required - confirmed);
         boolean inviteMode = s.getEvent() != null && s.getEvent().getMode() == EventMode.INVITE;
         String startText = s.getStartTime() != null ? TIME_FMT.format(s.getStartTime()) : "--:--";
@@ -238,7 +267,9 @@ public class ShiftLifecycleService {
             title = "⚠️ Cảnh báo thiếu nhân sự khi vào ca: " + s.getJobType();
             actionHint = inviteMode
                     ? "Ca đã bắt đầu, bạn có thể mời thêm nhân sự hoặc kiểm tra điểm danh."
-                    : "Ca đã bắt đầu (chức năng kích hoạt khẩn cấp thủ công đã đóng). Hệ thống sẽ tự động tìm nhân sự thay thế nếu ghi nhận vắng mặt khi ca còn đủ thời gian làm việc; vui lòng kiểm tra điểm danh hoặc báo cáo vắng mặt.";
+                    : "Ca đã bắt đầu (chức năng kích hoạt khẩn cấp thủ công đã đóng). "
+                            + "Hệ thống sẽ tự động tìm nhân sự thay thế nếu ghi nhận vắng mặt "
+                            + "khi ca còn đủ thời gian làm việc; vui lòng kiểm tra điểm danh hoặc báo cáo vắng mặt.";
         } else {
             title = inviteMode
                     ? "Thiếu nhân sự sát giờ: " + s.getJobType()

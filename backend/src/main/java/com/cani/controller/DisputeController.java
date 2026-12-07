@@ -38,8 +38,13 @@ public class DisputeController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         DisputeDetailResponseDto response = disputeService.createDispute(userId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response,
-                "Tranh chấp đã được tạo và chuyển đến bộ phận Chăm sóc khách hàng"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Tranh chấp đã được tạo và chuyển đến bộ phận Chăm sóc khách hàng"
+                )
+        );
     }
 
     /**
@@ -52,7 +57,13 @@ public class DisputeController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         DisputeDetailResponseDto response = disputeService.getDisputeDetail(id, userId);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy chi tiết tranh chấp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy chi tiết tranh chấp thành công"
+                )
+        );
     }
 
     /**
@@ -64,7 +75,13 @@ public class DisputeController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<DisputeDetailResponseDto> response = disputeService.getMyDisputes(userId);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy lịch sử tranh chấp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy lịch sử tranh chấp thành công"
+                )
+        );
     }
 
     /**
@@ -75,8 +92,15 @@ public class DisputeController {
     public ResponseEntity<ApiResponse<List<DisputeEligibleAssignmentDto>>> getMyEligibleAssignments(
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        List<DisputeEligibleAssignmentDto> response = disputeService.getEligibleAssignmentsForDispute(userId);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy danh sách ca làm việc thành công"));
+        List<DisputeEligibleAssignmentDto> response =
+                disputeService.getEligibleAssignmentsForDispute(userId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy danh sách ca làm việc thành công"
+                )
+        );
     }
 
     /**
@@ -90,7 +114,13 @@ public class DisputeController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         DisputeDetailResponseDto response = disputeService.addEvidence(id, userId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Đã nạp bằng chứng cho tranh chấp"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã nạp bằng chứng cho tranh chấp"
+                )
+        );
     }
 
     /**
@@ -104,7 +134,12 @@ public class DisputeController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         DisputeDetailResponseDto response = disputeService.escalateDispute(id, userId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response,
-                "Đã kháng nghị lên quản trị viên. Quyết định cuối sẽ được thông báo sớm"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã kháng nghị lên quản trị viên. Quyết định cuối sẽ được thông báo sớm"
+                )
+        );
     }
 }

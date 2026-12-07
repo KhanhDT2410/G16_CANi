@@ -36,9 +36,9 @@ class _CustomerCareChatScreenState
     super.initState();
     _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted) return;
-      final state = ref.read(supportChatMessagesProvider);
+      final state = ref.read(supportChatSessionProvider);
       if (state.isLoading || state.hasError) return;
-      ref.invalidate(supportChatMessagesProvider);
+      ref.invalidate(supportChatSessionProvider);
     });
   }
 
@@ -76,7 +76,7 @@ class _CustomerCareChatScreenState
             messageText: text,
             shiftId: widget.initialShiftId,
           );
-      ref.invalidate(supportChatMessagesProvider);
+      ref.invalidate(supportChatSessionProvider);
       _scrollToBottom();
     } catch (e) {
       if (mounted) {
@@ -91,7 +91,9 @@ class _CustomerCareChatScreenState
 
   @override
   Widget build(BuildContext context) {
-    final messagesAsync = ref.watch(supportChatMessagesProvider);
+    final sessionAsync = ref.watch(supportChatSessionProvider);
+    final isClosed = sessionAsync.valueOrNull?.status.toUpperCase() == 'CLOSED';
+    final messagesAsync = sessionAsync.whenData((s) => s.messages);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -120,10 +122,10 @@ class _CustomerCareChatScreenState
               ),
             ),
             const SizedBox(width: 10),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Hỗ Trợ Trực Tuyến CANi',
                   style: TextStyle(
                     fontSize: 15,
@@ -132,10 +134,10 @@ class _CustomerCareChatScreenState
                   ),
                 ),
                 Text(
-                  'Đang trực tuyến - Sẵn sàng giải đáp',
+                  isClosed ? 'Cuộc trò chuyện đã đóng' : 'Đang trực tuyến - Sẵn sàng giải đáp',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF16A34A),
+                    color: isClosed ? const Color(0xFF64748B) : const Color(0xFF16A34A),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -234,7 +236,7 @@ class _CustomerCareChatScreenState
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           onPressed: () =>
-                              ref.invalidate(supportChatMessagesProvider),
+                              ref.invalidate(supportChatSessionProvider),
                           icon: const Icon(Icons.refresh_rounded, size: 18),
                           label: const Text('Thử lại'),
                           style: ElevatedButton.styleFrom(
@@ -256,6 +258,17 @@ class _CustomerCareChatScreenState
               },
             ),
           ),
+          if (isClosed)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              color: const Color(0xFFF1F5F9),
+              child: const Text(
+                'Phiên hỗ trợ này đã được đóng. Gửi tin nhắn mới bên dưới nếu bạn cần mở lại cuộc trò chuyện.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+              ),
+            ),
           SupportChatInputBar(
             controller: _textController,
             isSending: _isSending,

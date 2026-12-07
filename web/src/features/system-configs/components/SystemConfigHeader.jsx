@@ -15,6 +15,7 @@ export const SystemConfigHeader = ({
   onSaveBulk,
   onResetChanges,
   onRefresh,
+  onOpenAuditHistory,
   saving,
   loading,
 }) => {
@@ -74,6 +75,18 @@ export const SystemConfigHeader = ({
           >
             {saving ? 'Đang lưu...' : `Lưu tất cả thay đổi ${dirtyCount > 0 ? `(${dirtyCount})` : ''}`}
           </button>
+
+          {onOpenAuditHistory && (
+            <button
+              type="button"
+              className="btn-config-refresh"
+              onClick={onOpenAuditHistory}
+              disabled={saving}
+              title="Xem lịch sử kiểm toán thay đổi tham số"
+            >
+              Lịch sử kiểm toán
+            </button>
+          )}
 
           <button
             type="button"

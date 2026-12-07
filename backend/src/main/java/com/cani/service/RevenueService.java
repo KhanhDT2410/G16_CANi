@@ -95,8 +95,8 @@ public class RevenueService {
         PayOSSummaryDto payosSummary = computePayOSSummary(effectiveFrom, effectiveTo, currentSubs);
         VnPaySummaryDto vnpaySummary = computeVnPaySummary(currentPayments);
 
-        // 7. Các giao dịch có cờ cảnh báo (DISPUTED / UNVERIFIED)
-        List<RevenueTransactionDto> flaggedTransactions = computeFlaggedTransactions(currentPayments);
+        // 7. Các giao dịch có cờ cảnh báo (DISPUTED / UNVERIFIED / PayOS FAILED-CANCELLED / Subscription CANCELLED)
+        List<RevenueTransactionDto> flaggedTransactions = computeFlaggedTransactions(effectiveFrom, effectiveTo, currentPayments, currentSubs);
 
         return RevenueSummaryResponseDto.builder()
                 .currentPeriod(currentMetrics)
@@ -478,11 +478,84 @@ public class RevenueService {
                 .build();
     }
 
-    private List<RevenueTransactionDto> computeFlaggedTransactions(List<Payment> payments) {
-        return payments.stream()
-                .filter(p -> p.getStatus() == PaymentStatus.DISPUTED || p.getStatus() == PaymentStatus.UNVERIFIED)
-                .map(this::mapPaymentToTransactionDto)
-                .collect(Collectors.toList());
+    private List<RevenueTransactionDto> computeFlaggedTransactions(
+            Instant from,
+            Instant to,
+            List<Payment> payments,
+            List<Subscription> currentSubs
+    ) {
+        List<RevenueTransactionDto> flagged = new ArrayList<>();
+        if (payments != null) {
+            payments.stream()
+                    .filter(p -> p.getStatus() == PaymentStatus.DISPUTED || p.getStatus() == PaymentStatus.UNVERIFIED)
+                    .map(this::mapPaymentToTransactionDto)
+                    .forEach(flagged::add);
+        }
+        if (payOSOrderRepository != null) {
+            List<PayOSOrder> orders = payOSOrderRepository.findByCreatedAtBetween(from, to);
+            if (orders != null) {
+                orders.stream()
+                        .filter(o -> "CANCELLED".equalsIgnoreCase(o.getStatus()) || "FAILED".equalsIgnoreCase(o.getStatus()))
+                        .map(this::mapPayOSOrderToTransactionDto)
+                        .forEach(flagged::add);
+            }
+        }
+        if (currentSubs != null) {
+            currentSubs.stream()
+                    .filter(s -> s.getStatus() == SubscriptionStatus.CANCELLED)
+                    .map(this::mapSubscriptionToTransactionDto)
+                    .forEach(flagged::add);
+        }
+        flagged.sort((a, b) -> {
+            if (a.getCreatedAt() == null || b.getCreatedAt() == null) return 0;
+            return b.getCreatedAt().compareTo(a.getCreatedAt());
+        });
+        return flagged;
+    }
+
+    /**
+     * Xem chi tiết một giao dịch (Payment, Subscription hoặc PayOSOrder) theo ID.
+     */
+    public RevenueTransactionDto getTransactionDetail(UUID id) {
+        if (paymentRepository != null) {
+            Optional<Payment> pOpt = paymentRepository.findById(id);
+            if (pOpt.isPresent()) {
+                return mapPaymentToTransactionDto(pOpt.get());
+            }
+        }
+        if (subscriptionRepository != null) {
+            Optional<Subscription> sOpt = subscriptionRepository.findById(id);
+            if (sOpt.isPresent()) {
+                return mapSubscriptionToTransactionDto(sOpt.get());
+            }
+        }
+        if (payOSOrderRepository != null) {
+            Optional<PayOSOrder> oOpt = payOSOrderRepository.findById(id);
+            if (oOpt.isPresent()) {
+                return mapPayOSOrderToTransactionDto(oOpt.get());
+            }
+        }
+        throw new com.cani.exception.ResourceNotFoundException("Giao dịch", "id", id);
+    }
+
+    private RevenueTransactionDto mapPayOSOrderToTransactionDto(PayOSOrder o) {
+        boolean isFlagged = "CANCELLED".equalsIgnoreCase(o.getStatus()) || "FAILED".equalsIgnoreCase(o.getStatus());
+        return RevenueTransactionDto.builder()
+                .id(o.getOrderId())
+                .transactionType("PACKAGE_SALE")
+                .organizerId(o.getEoId())
+                .organizerName("Đơn cổng thanh toán PayOS")
+                .planType(o.getPlanType())
+                .planName(o.getPlanType() != null ? o.getPlanType().name() : "Gói dịch vụ")
+                .amount(o.getAmount())
+                .status(o.getStatus())
+                .paymentMethod("PayOS VietQR")
+                .gatewayName("PayOS")
+                .externalRef(o.getOrderCode() != null ? String.valueOf(o.getOrderCode()) : null)
+                .isFlagged(isFlagged)
+                .flagReason(isFlagged ? "Giao dịch PayOS bị hủy hoặc thất bại (" + o.getStatus() + ")" : null)
+                .createdAt(o.getCreatedAt())
+                .build();
     }
 
     private RevenueTransactionDto mapSubscriptionToTransactionDto(Subscription s) {
@@ -507,6 +580,7 @@ public class RevenueService {
                 .amount(s.getPrice())
                 .status(s.getStatus() != null ? s.getStatus().name() : "UNKNOWN")
                 .paymentMethod(payMethod)
+                .gatewayName("PayOS")
                 .isFlagged(s.getStatus() != null && "CANCELLED".equalsIgnoreCase(s.getStatus().name()))
                 .flagReason(s.getStatus() != null && "CANCELLED".equalsIgnoreCase(s.getStatus().name()) ? "Gói đăng ký đã bị hủy" : null)
                 .createdAt(s.getCreatedAt())
@@ -532,6 +606,10 @@ public class RevenueService {
 
         BigDecimal amount = (p.getDeclaredAmount() != null) ? p.getDeclaredAmount() : p.getAgreedAmount();
 
+        String method = p.getPaymentMethod() != null ? p.getPaymentMethod() : "TIỀN MẶT / CHUYỂN KHOẢN";
+        boolean isVnpay = method.toUpperCase().contains("VNPAY")
+                || (p.getExternalRef() != null && p.getExternalRef().toUpperCase().contains("VNPAY"));
+
         return RevenueTransactionDto.builder()
                 .id(p.getPaymentId())
                 .transactionType("DIRECT_PAYMENT")
@@ -541,9 +619,16 @@ public class RevenueService {
                 .workerName(workerName)
                 .eventId(p.getEventId())
                 .amount(amount)
+                .agreedAmount(p.getAgreedAmount())
+                .declaredAmount(p.getDeclaredAmount())
                 .status(p.getStatus() != null ? p.getStatus().name() : "UNKNOWN")
-                .paymentMethod(p.getPaymentMethod() != null ? p.getPaymentMethod() : "TIỀN MẶT / CHUYỂN KHOẢN")
+                .paymentMethod(method)
+                .gatewayName(isVnpay ? "VNPay" : "Direct Transfer")
                 .externalRef(p.getExternalRef())
+                .workerConfirmStatus(p.getWorkerConfirmStatus())
+                .workerComment(p.getWorkerComment())
+                .declaredAt(p.getDeclaredAt())
+                .workerConfirmedAt(p.getWorkerConfirmedAt())
                 .isFlagged(flagged)
                 .flagReason(flagReason)
                 .createdAt(p.getCreatedAt())

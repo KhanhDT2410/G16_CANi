@@ -62,15 +62,18 @@ export const AdminReviewView = () => {
   const handleModerateSubmit = async (reviewId, reason) => {
     setActionLoading(true);
     try {
+      let updated = null;
       if (moderateModal.type === 'HIDE') {
-        await adminReviewApi.hideReview(reviewId, reason);
+        updated = await adminReviewApi.hideReview(reviewId, reason);
         setMessage({ type: 'success', text: 'Đã ẩn đánh giá và tự động tính lại điểm phù hợp thành công!' });
       } else {
-        await adminReviewApi.flagReview(reviewId, reason);
+        updated = await adminReviewApi.flagReview(reviewId, reason);
         setMessage({ type: 'success', text: 'Đã gắn cờ cảnh báo đánh giá thành công!' });
       }
       setModerateModal({ open: false, type: 'HIDE', review: null });
-      setSelectedReview(null);
+      if (selectedReview && selectedReview.reviewId === reviewId && updated) {
+        setSelectedReview(updated);
+      }
       loadReviews();
     } catch (err) {
       setMessage({ type: 'error', text: err?.response?.data?.message || 'Có lỗi xảy ra khi thực hiện kiểm duyệt.' });
@@ -82,9 +85,11 @@ export const AdminReviewView = () => {
   const handleUnhide = async (reviewId) => {
     if (!window.confirm('Bạn có chắc chắn muốn khôi phục hiển thị cho đánh giá này? Điểm phù hợp sẽ được tính toán lại.')) return;
     try {
-      await adminReviewApi.unhideReview(reviewId);
+      const updated = await adminReviewApi.unhideReview(reviewId);
       setMessage({ type: 'success', text: 'Đã khôi phục hiển thị đánh giá thành công!' });
-      setSelectedReview(null);
+      if (selectedReview && selectedReview.reviewId === reviewId && updated) {
+        setSelectedReview(updated);
+      }
       loadReviews();
     } catch (err) {
       setMessage({ type: 'error', text: err?.response?.data?.message || 'Không thể khôi phục đánh giá.' });
@@ -93,9 +98,11 @@ export const AdminReviewView = () => {
 
   const handleUnflag = async (reviewId) => {
     try {
-      await adminReviewApi.unflagReview(reviewId);
+      const updated = await adminReviewApi.unflagReview(reviewId);
       setMessage({ type: 'success', text: 'Đã gỡ cờ cảnh báo thành công!' });
-      setSelectedReview(null);
+      if (selectedReview && selectedReview.reviewId === reviewId && updated) {
+        setSelectedReview(updated);
+      }
       loadReviews();
     } catch (err) {
       setMessage({ type: 'error', text: err?.response?.data?.message || 'Không thể gỡ cờ.' });

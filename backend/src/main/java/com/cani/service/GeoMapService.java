@@ -47,7 +47,11 @@ public class GeoMapService {
         String lower = address.toLowerCase(Locale.ROOT);
         for (Map.Entry<String, Coordinates> entry : KNOWN_VENUES.entrySet()) {
             if (lower.contains(entry.getKey())) {
-                log.info("Phân giải địa chỉ '{}' thành công khớp với địa điểm đã biết: {}", address, entry.getValue().getFormattedAddress());
+                log.info(
+                        "Phân giải địa chỉ '{}' thành công khớp với địa điểm đã biết: {}",
+                        address,
+                        entry.getValue().getFormattedAddress()
+                );
                 return entry.getValue();
             }
         }

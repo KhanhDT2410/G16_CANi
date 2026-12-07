@@ -31,13 +31,27 @@ public class AdminDisputeRuleController {
             @RequestParam(value = "enabled", required = false) Boolean enabled
     ) {
         List<DisputeRuleResponseDto> rules = disputeRuleService.getRules(ruleType, enabled);
-        return ResponseEntity.ok(ApiResponse.ok(rules, "Lấy danh sách quy tắc khiếu nại thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        rules,
+                        "Lấy danh sách quy tắc khiếu nại thành công"
+                )
+        );
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<DisputeRuleResponseDto>> getRuleById(@PathVariable("id") UUID id) {
+    public ResponseEntity<ApiResponse<DisputeRuleResponseDto>> getRuleById(
+            @PathVariable("id") UUID id
+    ) {
         DisputeRuleResponseDto rule = disputeRuleService.getRuleById(id);
-        return ResponseEntity.ok(ApiResponse.ok(rule, "Lấy thông tin quy tắc thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        rule,
+                        "Lấy thông tin quy tắc thành công"
+                )
+        );
     }
 
     @PostMapping
@@ -49,7 +63,13 @@ public class AdminDisputeRuleController {
     ) {
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         DisputeRuleResponseDto response = disputeRuleService.createRule(adminId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Tạo quy tắc khiếu nại thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Tạo quy tắc khiếu nại thành công"
+                )
+        );
     }
 
     @PutMapping("/{id}")
@@ -62,7 +82,13 @@ public class AdminDisputeRuleController {
     ) {
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         DisputeRuleResponseDto response = disputeRuleService.updateRule(adminId, id, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Cập nhật quy tắc khiếu nại thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Cập nhật quy tắc khiếu nại thành công"
+                )
+        );
     }
 
     @DeleteMapping("/{id}")
@@ -74,7 +100,13 @@ public class AdminDisputeRuleController {
     ) {
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         disputeRuleService.deleteRule(adminId, id);
-        return ResponseEntity.ok(ApiResponse.ok(null, "Đã vô hiệu hóa quy tắc khiếu nại"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        null,
+                        "Đã vô hiệu hóa quy tắc khiếu nại"
+                )
+        );
     }
 
     private UUID resolveAdminId(Authentication authentication, UUID explicitAdminId) {

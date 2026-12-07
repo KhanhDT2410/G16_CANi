@@ -64,7 +64,8 @@ public class MyTeamService {
                 com.cani.entity.enums.AssignmentStatus.CHECKED_IN,
                 com.cani.entity.enums.AssignmentStatus.COMPLETED
         );
-        List<com.cani.entity.ShiftAssignment> assignments = shiftAssignmentRepository.findCollaboratedWorkersByEoId(eo.getEoId(), statuses);
+        List<com.cani.entity.ShiftAssignment> assignments =
+                shiftAssignmentRepository.findCollaboratedWorkersByEoId(eo.getEoId(), statuses);
 
         // Bản đồ các nhân sự đã lưu vào eo_workers
         java.util.Map<UUID, EoWorker> savedMap = eoWorkerRepository.findMyTeamMembers(eo.getEoId(), null, false)
@@ -75,7 +76,11 @@ public class MyTeamService {
         // Nhóm các ca theo workerId
         java.util.Map<UUID, List<com.cani.entity.ShiftAssignment>> byWorker = assignments.stream()
                 .filter(sa -> sa.getWorker() != null)
-                .collect(Collectors.groupingBy(sa -> sa.getWorker().getWorkerId(), java.util.LinkedHashMap::new, Collectors.toList()));
+                .collect(Collectors.groupingBy(
+                        sa -> sa.getWorker().getWorkerId(),
+                        java.util.LinkedHashMap::new,
+                        Collectors.toList()
+                ));
 
         String q = (search != null && !search.isBlank()) ? search.trim().toLowerCase() : null;
         List<MyTeamMemberResponseDto> result = new java.util.ArrayList<>();
@@ -93,7 +98,9 @@ public class MyTeamService {
             if (q != null) {
                 boolean matchName = fullName != null && fullName.toLowerCase().contains(q);
                 boolean matchPhone = phone != null && phone.toLowerCase().contains(q);
-                if (!matchName && !matchPhone) continue;
+                if (!matchName && !matchPhone) {
+                    continue;
+                }
             }
 
             EoWorker savedEoWorker = savedMap.get(workerId);
@@ -101,7 +108,9 @@ public class MyTeamService {
                 continue;
             }
 
-            java.time.Instant lastWorked = latest.getShift() != null ? latest.getShift().getStartTime() : latest.getCreatedAt();
+            java.time.Instant lastWorked = latest.getShift() != null
+                    ? latest.getShift().getStartTime()
+                    : latest.getCreatedAt();
             String lastJob = latest.getShift() != null ? latest.getShift().getJobType() : "";
 
             result.add(MyTeamMemberResponseDto.builder()
@@ -163,11 +172,14 @@ public class MyTeamService {
                         return null;
                     }
                     User u = w.getUser();
+                    String resolvedName = w.getFullName() != null
+                            ? w.getFullName()
+                            : (u != null ? u.getFullName() : "Nhân sự");
                     return MyTeamMemberResponseDto.builder()
                             .eoWorkerId(saved != null ? saved.getEoWorkerId() : null)
                             .workerId(w.getWorkerId())
                             .userId(u != null ? u.getUserId() : null)
-                            .fullName(w.getFullName() != null ? w.getFullName() : (u != null ? u.getFullName() : "Nhân sự"))
+                            .fullName(resolvedName)
                             .phone(u != null ? u.getPhone() : null)
                             .email(u != null ? u.getEmail() : null)
                             .avatarUrl(u != null ? u.getAvatarUrl() : null)
@@ -195,8 +207,11 @@ public class MyTeamService {
     @Transactional(readOnly = true)
     public MyTeamMemberResponseDto getMyTeamMemberDetail(UUID eoUserId, UUID workerId) {
         EventOrganizer eo = getEventOrganizerByUserId(eoUserId);
-        EoWorker eoWorker = eoWorkerRepository.findByEventOrganizer_EoIdAndWorker_WorkerId(eo.getEoId(), workerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nhân sự này không tồn tại trong danh sách nhân sự quen thuộc của bạn"));
+        EoWorker eoWorker = eoWorkerRepository
+                .findByEventOrganizer_EoIdAndWorker_WorkerId(eo.getEoId(), workerId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Nhân sự này không tồn tại trong danh sách nhân sự quen thuộc của bạn"
+                ));
         return mapToResponseDto(eoWorker);
     }
 
@@ -226,7 +241,10 @@ public class MyTeamService {
             }
             throw new BadRequestException("Nhân sự này đã có trong danh sách nhân sự quen thuộc của bạn");
         }
-        boolean alreadyExists = eoWorkerRepository.existsByEventOrganizer_EoIdAndWorker_WorkerId(eo.getEoId(), worker.getWorkerId());
+        boolean alreadyExists = eoWorkerRepository.existsByEventOrganizer_EoIdAndWorker_WorkerId(
+                eo.getEoId(),
+                worker.getWorkerId()
+        );
         if (alreadyExists) {
             throw new BadRequestException("Nhân sự này đã có trong danh sách nhân sự quen thuộc của bạn");
         }
@@ -251,10 +269,17 @@ public class MyTeamService {
      * Cập nhật ghi chú nội bộ, gắn sao yêu thích hoặc đánh dấu blacklist cho thành viên My Team
      */
     @Transactional
-    public MyTeamMemberResponseDto updateMyTeamMember(UUID eoUserId, UUID workerId, UpdateMyTeamMemberRequestDto request) {
+    public MyTeamMemberResponseDto updateMyTeamMember(
+            UUID eoUserId,
+            UUID workerId,
+            UpdateMyTeamMemberRequestDto request
+    ) {
         EventOrganizer eo = getEventOrganizerByUserId(eoUserId);
-        EoWorker eoWorker = eoWorkerRepository.findByEventOrganizer_EoIdAndWorker_WorkerId(eo.getEoId(), workerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nhân sự này không tồn tại trong danh sách nhân sự quen thuộc của bạn"));
+        EoWorker eoWorker = eoWorkerRepository
+                .findByEventOrganizer_EoIdAndWorker_WorkerId(eo.getEoId(), workerId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Nhân sự này không tồn tại trong danh sách nhân sự quen thuộc của bạn"
+                ));
 
         if (request.getInternalNote() != null) {
             eoWorker.setInternalNote(request.getInternalNote());
@@ -277,8 +302,11 @@ public class MyTeamService {
     @Transactional
     public void removeWorkerFromMyTeam(UUID eoUserId, UUID workerId) {
         EventOrganizer eo = getEventOrganizerByUserId(eoUserId);
-        EoWorker eoWorker = eoWorkerRepository.findByEventOrganizer_EoIdAndWorker_WorkerId(eo.getEoId(), workerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nhân sự này không tồn tại trong danh sách nhân sự quen thuộc của bạn"));
+        EoWorker eoWorker = eoWorkerRepository
+                .findByEventOrganizer_EoIdAndWorker_WorkerId(eo.getEoId(), workerId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Nhân sự này không tồn tại trong danh sách nhân sự quen thuộc của bạn"
+                ));
 
         eoWorkerRepository.delete(eoWorker);
         log.info("EO [{}] removed Worker [{}] from My Team (Silent removal)", eo.getEoId(), workerId);
@@ -296,11 +324,17 @@ public class MyTeamService {
         }
         if (request.getPhone() != null && !request.getPhone().trim().isEmpty()) {
             User user = findUserByPhoneFlexible(request.getPhone().trim())
-                    .orElseThrow(() -> new ResourceNotFoundException("Người dùng với số điện thoại " + request.getPhone() + " không tồn tại"));
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Người dùng với số điện thoại " + request.getPhone() + " không tồn tại"
+                    ));
             return workerRepository.findByUser_UserId(user.getUserId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Tài khoản này chưa đăng ký hồ sơ Nhân sự"));
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Tài khoản này chưa đăng ký hồ sơ Nhân sự"
+                    ));
         }
-        throw new BadRequestException("Vui lòng cung cấp mã nhân sự hoặc số điện thoại của nhân sự để thêm vào đội");
+        throw new BadRequestException(
+                "Vui lòng cung cấp mã nhân sự hoặc số điện thoại của nhân sự để thêm vào đội"
+        );
     }
 
     private java.util.Optional<User> findUserByPhoneFlexible(String rawPhone) {
@@ -345,7 +379,8 @@ public class MyTeamService {
         if (request.getWorkerIds() != null && !request.getWorkerIds().isEmpty()) {
             java.util.Set<UUID> targetIds = new java.util.HashSet<>(request.getWorkerIds());
             targetWorkers = teamMembers.stream()
-                    .filter(ew -> targetIds.contains(ew.getWorker().getWorkerId()) && !Boolean.TRUE.equals(ew.getIsBlacklisted()))
+                    .filter(ew -> targetIds.contains(ew.getWorker().getWorkerId())
+                            && !Boolean.TRUE.equals(ew.getIsBlacklisted()))
                     .map(EoWorker::getWorker)
                     .toList();
         } else {
@@ -360,8 +395,8 @@ public class MyTeamService {
 
         for (Worker worker : targetWorkers) {
             UUID workerId = worker.getWorkerId();
-            if (dispatchProposalRepository.existsByShift_ShiftIdAndWorker_WorkerId(shift.getShiftId(), workerId) ||
-                shiftAssignmentRepository.existsByShift_ShiftIdAndWorker_WorkerId(shift.getShiftId(), workerId)) {
+            if (dispatchProposalRepository.existsByShift_ShiftIdAndWorker_WorkerId(shift.getShiftId(), workerId)
+                    || shiftAssignmentRepository.existsByShift_ShiftIdAndWorker_WorkerId(shift.getShiftId(), workerId)) {
                 continue;
             }
 
@@ -369,7 +404,9 @@ public class MyTeamService {
                     .shift(shift)
                     .worker(worker)
                     .matchScore(java.math.BigDecimal.valueOf(100.00))
-                    .scoreBreakdown("{\"myTeamBonus\":100.0,\"reason\":\"Thành viên thân thiết trong My Team của Ban tổ chức\"}")
+                    .scoreBreakdown(
+                            "{\"myTeamBonus\":100.0,\"reason\":\"Thành viên thân thiết trong My Team của Ban tổ chức\"}"
+                    )
                     .status(com.cani.entity.enums.ProposalStatus.PENDING)
                     .expiresAt(expiresAt)
                     .build();
@@ -379,10 +416,10 @@ public class MyTeamService {
 
             if (notificationService != null && worker.getUser() != null) {
                 try {
-                    String eventName = shift.getEvent() != null ? shift.getEvent().getName() : "Sự kiện";
-                    String msg = request.getMessage() != null && !request.getMessage().isBlank()
+                    String msg = (request.getMessage() != null && !request.getMessage().isBlank())
                             ? request.getMessage()
-                            : "Ban tổ chức quen thuộc vừa gửi lời mời ưu tiên cho bạn tham gia ca làm: " + shift.getJobType();
+                            : "Ban tổ chức quen thuộc vừa gửi lời mời ưu tiên cho bạn tham gia ca làm: "
+                                    + shift.getJobType();
                     notificationService.createAndSend(
                             worker.getUser().getUserId(),
                             "Lời mời làm việc từ đội ngũ quen thuộc: " + shift.getJobType(),
@@ -390,7 +427,10 @@ public class MyTeamService {
                             com.cani.entity.enums.NotificationType.PROPOSAL,
                             "PROPOSAL",
                             saved.getProposalId(),
-                            java.util.Map.of("shiftId", shift.getShiftId().toString(), "type", "MY_TEAM_INVITE")
+                            java.util.Map.of(
+                                    "shiftId", shift.getShiftId().toString(),
+                                    "type", "MY_TEAM_INVITE"
+                            )
                     );
                 } catch (Exception ex) {
                     log.warn("Lỗi gửi thông báo FCM mời My Team: {}", ex.getMessage());
@@ -398,7 +438,12 @@ public class MyTeamService {
             }
         }
 
-        log.info("EO {} đã gửi hàng loạt {} lời mời My Team cho ca {}", eo.getEoId(), sentCount, shift.getShiftId());
+        log.info(
+                "EO {} đã gửi hàng loạt {} lời mời My Team cho ca {}",
+                eo.getEoId(),
+                sentCount,
+                shift.getShiftId()
+        );
         return sentCount;
     }
 

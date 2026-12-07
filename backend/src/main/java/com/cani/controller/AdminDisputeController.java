@@ -37,7 +37,13 @@ public class AdminDisputeController {
     @GetMapping("/queue")
     public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getQueue() {
         List<DisputeQueueItemDto> queue = disputeService.getDisputeQueue();
-        return ResponseEntity.ok(ApiResponse.ok(queue, "Lấy hàng đợi tranh chấp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        queue,
+                        "Lấy hàng đợi tranh chấp thành công"
+                )
+        );
     }
 
     /**
@@ -47,7 +53,13 @@ public class AdminDisputeController {
     @GetMapping("/resolved")
     public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getResolvedDisputes() {
         List<DisputeQueueItemDto> resolved = disputeService.getResolvedDisputes();
-        return ResponseEntity.ok(ApiResponse.ok(resolved, "Lấy danh sách tranh chấp đã giải quyết thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        resolved,
+                        "Lấy danh sách tranh chấp đã giải quyết thành công"
+                )
+        );
     }
 
     /**
@@ -59,8 +71,15 @@ public class AdminDisputeController {
             Authentication authentication
     ) {
         UUID actorId = currentUserId(authentication);
+
         List<DisputeQueueItemDto> queue = disputeService.getDisputeQueueForCc(actorId);
-        return ResponseEntity.ok(ApiResponse.ok(queue, "Lấy hàng đợi tranh chấp được giao thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        queue,
+                        "Lấy hàng đợi tranh chấp được giao thành công"
+                )
+        );
     }
 
     /**
@@ -70,7 +89,13 @@ public class AdminDisputeController {
     @GetMapping("/customer-care-staff")
     public ResponseEntity<ApiResponse<List<CustomerCareStaffDto>>> getCustomerCareStaff() {
         List<CustomerCareStaffDto> staff = disputeService.getCustomerCareStaff();
-        return ResponseEntity.ok(ApiResponse.ok(staff, "Lấy danh sách nhân sự Chăm sóc khách hàng thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        staff,
+                        "Lấy danh sách nhân sự Chăm sóc khách hàng thành công"
+                )
+        );
     }
 
     /**
@@ -85,8 +110,15 @@ public class AdminDisputeController {
     ) {
         UUID actorId = currentUserId(authentication);
         UUID target = request != null ? request.getTargetCcUserId() : null;
+
         DisputeDetailResponseDto response = disputeService.assignDispute(actorId, id, target);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Đã phân công tranh chấp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã phân công tranh chấp thành công"
+                )
+        );
     }
 
     /**
@@ -100,8 +132,15 @@ public class AdminDisputeController {
             Authentication authentication
     ) {
         UUID actorId = currentUserId(authentication);
+
         DisputeDetailResponseDto response = disputeService.issueDecision(actorId, id, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Đã ghi nhận quyết định xử lý tranh chấp"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Đã ghi nhận quyết định xử lý tranh chấp"
+                )
+        );
     }
 
     /**
@@ -113,7 +152,13 @@ public class AdminDisputeController {
             @PathVariable("id") UUID id
     ) {
         EoStrikeSummaryDto summary = disputeService.getEoStrikesForDispute(id);
-        return ResponseEntity.ok(ApiResponse.ok(summary, "Lấy thông tin strike của Nhà tổ chức thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        summary,
+                        "Lấy thông tin strike của Nhà tổ chức thành công"
+                )
+        );
     }
 
     private UUID currentUserId(Authentication authentication) {

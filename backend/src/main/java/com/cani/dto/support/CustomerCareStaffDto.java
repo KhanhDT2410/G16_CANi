@@ -20,6 +20,7 @@ public class CustomerCareStaffDto {
     private UUID userId;
     private String fullName;
     private String email;
+    private String role;
 
     /**
      * Số phiếu hỗ trợ đang được giao cho nhân sự này (chưa đóng).

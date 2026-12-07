@@ -3,6 +3,7 @@ import { DisputeCenterView } from '../../features/disputes';
 import { SupportTicketsCenterView } from '../../features/support-tickets';
 import { FaqView } from '../../features/faqs';
 import { RsAppealsView } from '../../features/rs-appeals';
+import { AdminAccountAppealsTable } from '../../features/account-appeals';
 import { NoShowView } from '../../features/no-shows';
 import CustomerCareSidebar from './components/CustomerCareSidebar';
 import './CustomerCarePage.css';
@@ -23,6 +24,10 @@ const TAB_METADATA = {
   appeals: {
     title: 'Kháng Cáo Điểm Uy Tín',
     subtitle: 'Thẩm định bằng chứng và xét duyệt khiếu nại hoàn trả điểm uy tín cho nhân sự',
+  },
+  account_appeals: {
+    title: 'Giải Trình Khóa Tài Khoản',
+    subtitle: 'Thẩm định hồ sơ giải trình và mở khóa cho tài khoản bị tạm ngưng',
   },
   noshows: {
     title: 'Xử Lý Vi Phạm Vắng Mặt',
@@ -139,6 +144,7 @@ export const CustomerCarePage = () => {
           {activeTab === 'disputes' && <DisputeCenterView />}
           {activeTab === 'faqs' && <FaqView />}
           {activeTab === 'appeals' && <RsAppealsView />}
+          {activeTab === 'account_appeals' && <AdminAccountAppealsTable />}
           {activeTab === 'noshows' && <NoShowView onNavigateAppeal={() => setActiveTab('appeals')} />}
         </section>
       </main>

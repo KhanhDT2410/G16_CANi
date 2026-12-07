@@ -70,12 +70,18 @@ public class AdminSkillService {
         String trimmedName = dto.getName().trim();
         Optional<Skill> existing = skillRepository.findByNameIgnoreCase(trimmedName);
         if (existing.isPresent()) {
-            throw new BadRequestException("Kỹ năng với tên '" + trimmedName + "' đã tồn tại trong hệ thống.");
+            throw new BadRequestException(
+                    "Kỹ năng với tên '" + trimmedName + "' đã tồn tại trong hệ thống."
+            );
         }
+
+        String category = (dto.getCategory() != null && !dto.getCategory().trim().isEmpty())
+                ? dto.getCategory().trim()
+                : "Khác";
 
         Skill skill = Skill.builder()
                 .name(trimmedName)
-                .category(dto.getCategory() != null && !dto.getCategory().trim().isEmpty() ? dto.getCategory().trim() : "Khác")
+                .category(category)
                 .description(dto.getDescription() != null ? dto.getDescription().trim() : "")
                 .isActive(dto.getIsActive() != null ? dto.getIsActive() : true)
                 .build();
@@ -93,11 +99,17 @@ public class AdminSkillService {
         String trimmedName = dto.getName().trim();
         Optional<Skill> existing = skillRepository.findByNameIgnoreCase(trimmedName);
         if (existing.isPresent() && !existing.get().getSkillId().equals(skillId)) {
-            throw new BadRequestException("Tên kỹ năng '" + trimmedName + "' đã trùng với một kỹ năng khác.");
+            throw new BadRequestException(
+                    "Tên kỹ năng '" + trimmedName + "' đã trùng với một kỹ năng khác."
+            );
         }
 
+        String category = (dto.getCategory() != null && !dto.getCategory().trim().isEmpty())
+                ? dto.getCategory().trim()
+                : "Khác";
+
         skill.setName(trimmedName);
-        skill.setCategory(dto.getCategory() != null && !dto.getCategory().trim().isEmpty() ? dto.getCategory().trim() : "Khác");
+        skill.setCategory(category);
         skill.setDescription(dto.getDescription() != null ? dto.getDescription().trim() : "");
         if (dto.getIsActive() != null) {
             skill.setIsActive(dto.getIsActive());

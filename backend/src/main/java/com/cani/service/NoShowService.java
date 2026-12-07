@@ -143,11 +143,12 @@ public class NoShowService {
             shiftRepository.save(shift);
         }
 
-        // Chế tài điểm uy tín (RS) của Worker (-25 điểm)
+        // Chế tài điểm uy tín (RS) của Worker (-25 điểm) và cập nhật tổng số lần vắng mặt
         Worker worker = assignment.getWorker();
         int scoreBefore = worker.getReliabilityScore() != null ? worker.getReliabilityScore() : 100;
         int scoreAfter = Math.max(0, scoreBefore - NO_SHOW_PENALTY_POINTS);
         worker.setReliabilityScore(scoreAfter);
+        worker.setTotalNoshows((worker.getTotalNoshows() != null ? worker.getTotalNoshows() : 0) + 1);
         workerRepository.save(worker);
 
         ReliabilityLog penaltyLog = ReliabilityLog.builder()
@@ -394,6 +395,116 @@ public class NoShowService {
         NoShowRecord record = noShowRecordRepository.findById(noShowId)
                 .orElseThrow(() -> new ResourceNotFoundException("Bản ghi vắng mặt không báo trước", "id", noShowId));
         return toResponseDto(record);
+    }
+
+    /**
+     * Lấy danh sách các phân công đang ở trạng thái CONFIRMED (chưa điểm danh) để Admin/CSKH chọn đánh dấu No-show.
+     */
+    @Transactional(readOnly = true)
+    public List<NoShowCandidateDto> getCandidateAssignments(String keyword) {
+        String kw = keyword != null ? keyword.trim().toLowerCase() : "";
+        List<ShiftAssignment> confirmed = shiftAssignmentRepository.findAllWithDetailsByStatus(AssignmentStatus.CONFIRMED);
+        if (confirmed == null || confirmed.isEmpty()) {
+            return List.of();
+        }
+        return confirmed.stream()
+                .filter(sa -> {
+                    Optional<AttendanceLog> att = attendanceLogRepository.findByShiftAssignment_AssignmentId(sa.getAssignmentId());
+                    if (att.isPresent() && att.get().getCheckinTime() != null) {
+                        return false;
+                    }
+                    if (kw.isEmpty()) {
+                        return true;
+                    }
+                    User u = sa.getWorker() != null ? sa.getWorker().getUser() : null;
+                    Shift s = sa.getShift();
+                    Event e = s != null ? s.getEvent() : null;
+                    String name = u != null && u.getFullName() != null ? u.getFullName().toLowerCase() : "";
+                    String email = u != null && u.getEmail() != null ? u.getEmail().toLowerCase() : "";
+                    String role = s != null && s.getJobType() != null ? s.getJobType().toLowerCase() : "";
+                    String eventName = e != null && e.getName() != null ? e.getName().toLowerCase() : "";
+                    String idStr = sa.getAssignmentId() != null ? sa.getAssignmentId().toString().toLowerCase() : "";
+                    return name.contains(kw) || email.contains(kw) || role.contains(kw) || eventName.contains(kw) || idStr.contains(kw);
+                })
+                .limit(100)
+                .map(sa -> {
+                    Worker w = sa.getWorker();
+                    User u = w != null ? w.getUser() : null;
+                    Shift s = sa.getShift();
+                    Event e = s != null ? s.getEvent() : null;
+                    String shiftCode = null;
+                    if (s != null && s.getShiftId() != null) {
+                        String hex = s.getShiftId().toString().replace("-", "").toUpperCase();
+                        shiftCode = "SH-" + hex.substring(0, Math.min(6, hex.length()));
+                    }
+                    return NoShowCandidateDto.builder()
+                            .assignmentId(sa.getAssignmentId())
+                            .workerId(w != null ? w.getWorkerId() : null)
+                            .workerName(u != null ? u.getFullName() : "Nhân sự")
+                            .workerEmail(u != null ? u.getEmail() : "")
+                            .workerPhone(u != null ? u.getPhone() : null)
+                            .shiftId(s != null ? s.getShiftId() : null)
+                            .shiftCode(shiftCode)
+                            .shiftRole(s != null ? s.getJobType() : "Ca trực")
+                            .eventId(e != null ? e.getEventId() : null)
+                            .eventName(e != null ? e.getName() : "Sự kiện")
+                            .shiftStartTime(s != null ? s.getStartTime() : null)
+                            .shiftEndTime(s != null ? s.getEndTime() : null)
+                            .assignmentStatus(sa.getStatus() != null ? sa.getStatus().name() : "CONFIRMED")
+                            .build();
+                })
+                .toList();
+    }
+
+    /**
+     * Cập nhật ghi chú hồ sơ No-show hoặc kích hoạt điều phối nhân sự thay thế khẩn cấp.
+     */
+    @Transactional
+    public NoShowResponseDto updateNoShowRecord(UUID noShowId, UpdateNoShowRequestDto req, UUID actorUserId) {
+        NoShowRecord record = noShowRecordRepository.findById(noShowId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bản ghi vắng mặt không báo trước", "id", noShowId));
+
+        String oldNotes = record.getNotes();
+        if (req != null && req.getNotes() != null) {
+            record.setNotes(req.getNotes().trim());
+        }
+
+        boolean dispatchedNow = false;
+        if (req != null && Boolean.TRUE.equals(req.getTriggerReplacement())) {
+            Shift shift = record.getShift();
+            if (shift != null && shift.getShiftId() != null) {
+                if (shift.getStatus() == ShiftStatus.COMPLETED || shift.getStatus() == ShiftStatus.CANCELLED || shift.getStatus() == ShiftStatus.SUSPENDED) {
+                    throw new BadRequestException("Ca làm việc hiện ở trạng thái " + shift.getStatus() + ", không thể điều phối thay thế.");
+                }
+                shift.setEmergency(true);
+                shiftRepository.save(shift);
+                try {
+                    int sent = matchingDispatchService.triggerEmergencyDispatchForSystem(shift.getShiftId(), null);
+                    dispatchedNow = true;
+                    record.setEmergencyDispatched(true);
+                    log.info("Admin {} kích hoạt điều phối thay thế cho NoShow {}, gửi {} đề xuất.", actorUserId, noShowId, sent);
+                } catch (Exception e) {
+                    log.warn("Lỗi khi điều phối thay thế từ NoShow {}: {}", noShowId, e.getMessage());
+                    record.setEmergencyDispatched(true);
+                    dispatchedNow = true;
+                }
+            }
+        }
+
+        NoShowRecord saved = noShowRecordRepository.save(record);
+
+        auditLogService.logAction(AuditLog.builder()
+                .userId(actorUserId)
+                .action("UPDATE_NO_SHOW_RECORD")
+                .entityType("NO_SHOW_RECORD")
+                .entityId(noShowId)
+                .oldValues(oldNotes != null ? String.format("{\"notes\":\"%s\"}", oldNotes.replace("\"", "\\\"")) : null)
+                .newValues(String.format("{\"notes\":\"%s\",\"replacementTriggered\":%s}",
+                        saved.getNotes() != null ? saved.getNotes().replace("\"", "\\\"") : "",
+                        dispatchedNow))
+                .build());
+
+        return toResponseDto(saved);
     }
 
     /**

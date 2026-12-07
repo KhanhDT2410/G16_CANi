@@ -313,7 +313,8 @@ public class ShiftStaffingPolicy {
             return false;
         }
         Instant effectiveNow = now != null ? now : Instant.now();
-        return Duration.between(effectiveNow, shift.getEndTime()).toMinutes() >= MIN_REMAINING_MINUTES_FOR_AUTO_EMERGENCY;
+        return Duration.between(effectiveNow, shift.getEndTime()).toMinutes()
+                >= MIN_REMAINING_MINUTES_FOR_AUTO_EMERGENCY;
     }
 
     private boolean isShiftInProgressWindow(Shift shift, ShiftStatus effectiveStatus, Instant effectiveNow) {
@@ -358,7 +359,8 @@ public class ShiftStaffingPolicy {
             blockReason = "Ca làm việc vẫn đủ nhân sự.";
         } else if (isShiftInProgressWindow(shift, effectiveStatus, effectiveNow)) {
             if (!hasEnoughRemainingTimeForInProgressEmergency(shift, effectiveNow)) {
-                blockReason = "Ca làm việc đã vào giờ và không còn đủ thời gian tối thiểu (30 phút) để điều phối thay thế.";
+                blockReason = "Ca làm việc đã vào giờ và không còn đủ thời gian tối thiểu (30 phút) "
+                        + "để điều phối thay thế.";
             }
         } else if (effectiveStatus != ShiftStatus.ACTIVE) {
             blockReason = "Trạng thái ca làm việc không hợp lệ để điều phối.";
@@ -376,12 +378,24 @@ public class ShiftStaffingPolicy {
     }
 
     /**
-     * Đánh giá toàn diện quyền kích hoạt Emergency Dispatch THỦ CÔNG (trước giờ bắt đầu hoặc trong ca khi còn >= 30 phút) & dữ liệu hiển thị cho Web + API.
+     * Đánh giá toàn diện quyền kích hoạt Emergency Dispatch THỦ CÔNG (trước giờ bắt đầu hoặc trong ca khi còn >= 30 phút)
+     * & dữ liệu hiển thị cho Web + API.
      */
     public EmergencyEligibility evaluateEmergencyEligibility(Shift shift, Instant now) {
         Instant effectiveNow = now != null ? now : Instant.now();
         if (shift == null) {
-            return new EmergencyEligibility(false, "Không tìm thấy thông tin ca làm việc.", null, 0, 0, 0, false, false, 0, resolveEffectiveEmergencyRadiusKm(null));
+            return new EmergencyEligibility(
+                    false,
+                    "Không tìm thấy thông tin ca làm việc.",
+                    null,
+                    0,
+                    0,
+                    0,
+                    false,
+                    false,
+                    0,
+                    resolveEffectiveEmergencyRadiusKm(null)
+            );
         }
         int confirmed = resolveConfirmedWorkersCount(shift);
         int pendingProposals = resolvePendingProposalCount(shift);
@@ -396,7 +410,18 @@ public class ShiftStaffingPolicy {
     ) {
         Instant effectiveNow = now != null ? now : Instant.now();
         if (shift == null) {
-            return new EmergencyEligibility(false, "Không tìm thấy thông tin ca làm việc.", null, 0, 0, 0, false, false, 0, resolveEffectiveEmergencyRadiusKm(null));
+            return new EmergencyEligibility(
+                    false,
+                    "Không tìm thấy thông tin ca làm việc.",
+                    null,
+                    0,
+                    0,
+                    0,
+                    false,
+                    false,
+                    0,
+                    resolveEffectiveEmergencyRadiusKm(null)
+            );
         }
 
         Event event = shift.getEvent();
@@ -411,7 +436,8 @@ public class ShiftStaffingPolicy {
 
         String blockReason = null;
         if (inviteMode) {
-            blockReason = "Sự kiện đang ở chế độ Mời trực tiếp, không hỗ trợ điều phối tự động khẩn cấp (Hệ thống ghép ca tự động).";
+            blockReason = "Sự kiện đang ở chế độ Mời trực tiếp, "
+                    + "không hỗ trợ điều phối tự động khẩn cấp (Hệ thống ghép ca tự động).";
         } else if (event != null && !isEventEligibleForStaffingOperations(event)) {
             blockReason = "Sự kiện chưa mở tuyển hoặc đã kết thúc/hủy, không thể kích hoạt điều phối khẩn cấp.";
         } else if (effectiveStatus == ShiftStatus.CANCELLED) {
@@ -427,10 +453,12 @@ public class ShiftStaffingPolicy {
             blockReason = "Ca làm việc đã tuyển đủ nhân sự, không cần kích hoạt điều phối khẩn cấp.";
         } else if (isShiftInProgressWindow(shift, effectiveStatus, effectiveNow)) {
             if (!hasEnoughRemainingTimeForInProgressEmergency(shift, effectiveNow)) {
-                blockReason = "Ca làm việc đã vào giờ và không còn đủ thời gian tối thiểu (30 phút) để kích hoạt điều phối khẩn cấp.";
+                blockReason = "Ca làm việc đã vào giờ và không còn đủ thời gian tối thiểu (30 phút) "
+                        + "để kích hoạt điều phối khẩn cấp.";
             }
         } else if (effectiveStatus != ShiftStatus.ACTIVE) {
-            blockReason = "Chỉ có thể kích hoạt điều phối khẩn cấp thủ công cho ca làm việc đang mở tuyển hoặc đang diễn ra.";
+            blockReason = "Chỉ có thể kích hoạt điều phối khẩn cấp thủ công cho ca làm việc "
+                    + "đang mở tuyển hoặc đang diễn ra.";
         }
 
         if (blockReason == null && Boolean.TRUE.equals(shift.getEmergency())) {

@@ -181,25 +181,38 @@ public class SupportTicketService {
             throw new BadRequestException("Người dùng thường không được tạo ghi chú nội bộ");
         }
 
+        String bodyContent = req.getEffectiveBody();
+        if (bodyContent.length() < 5 || bodyContent.length() > 3000) {
+            throw new BadRequestException("Nội dung phản hồi phải từ 5 đến 3000 ký tự");
+        }
+
         SupportTicketMessage msg = SupportTicketMessage.builder()
                 .ticketId(ticket.getId())
                 .senderId(requesterId)
-                .body(req.getBody())
+                .body(bodyContent)
                 .isInternal(isInternal)
                 .attachmentUrl(req.getAttachmentUrl())
                 .build();
         supportTicketMessageRepository.save(msg);
 
+        if (isStaff && ticket.getStatus() == TicketStatus.OPEN && !isInternal) {
+            ticket.setStatus(TicketStatus.IN_PROGRESS);
+            if (ticket.getAssignedTo() == null) {
+                ticket.setAssignedTo(requesterId);
+            }
+            ticket = supportTicketRepository.save(ticket);
+        }
+
         // Thông báo phía đối diện
         if (isStaff) {
             if (!isInternal) {
                 notifyUser(ticket.getUserId(), "Có phản hồi mới cho phiếu hỗ trợ " + ticket.getReferenceNo(),
-                        "Bộ phận Chăm sóc khách hàng đã phản hồi: " + previewText(req.getBody()), ticket);
+                        "Bộ phận Chăm sóc khách hàng đã phản hồi: " + previewText(bodyContent), ticket);
             }
         } else {
             if (ticket.getAssignedTo() != null) {
                 notifyUser(ticket.getAssignedTo(), "Người dùng đã phản hồi phiếu hỗ trợ " + ticket.getReferenceNo(),
-                        "Nội dung phản hồi: " + previewText(req.getBody()), ticket);
+                        "Nội dung phản hồi: " + previewText(bodyContent), ticket);
             } else {
                 notifyCcTeam(ticket);
             }
@@ -373,6 +386,19 @@ public class SupportTicketService {
             }
         }
 
+        boolean escalateToAdmin = "ADMIN".equalsIgnoreCase(req.getTargetQueue());
+        UUID assignedTarget = req.getTargetAssigneeId();
+        if (assignedTarget == null) {
+            if (escalateToAdmin) {
+                List<User> admins = userRepository.findByRole(UserRole.ADMIN);
+                if (!admins.isEmpty()) {
+                    assignedTarget = admins.get(0).getUserId();
+                }
+            } else {
+                assignedTarget = staffId;
+            }
+        }
+
         SupportTicket ticket = SupportTicket.builder()
                 .referenceNo(referenceNo)
                 .userId(conv.getUserId())
@@ -381,24 +407,34 @@ public class SupportTicketService {
                 .priority(priority)
                 .subject(req.getSubject())
                 .description(description)
-                .status(TicketStatus.IN_PROGRESS)
-                .assignedTo(staffId)
+                .status(assignedTarget != null ? TicketStatus.IN_PROGRESS : TicketStatus.OPEN)
+                .assignedTo(assignedTarget)
                 .slaDeadline(slaDeadline)
                 .build();
 
         ticket = supportTicketRepository.save(ticket);
 
         // Tạo tin nhắn mở đầu thread
+        String queueLabel = escalateToAdmin ? "Hàng đợi Quản trị viên (Admin Queue)" : "Hàng đợi Chăm sóc khách hàng";
         supportTicketMessageRepository.save(SupportTicketMessage.builder()
                 .ticketId(ticket.getId())
                 .senderId(staffId)
-                .body("Bộ phận Chăm sóc khách hàng đã chuyển sự cố từ phiên Trò chuyện trực tuyến sang Phiếu hỗ trợ #" + referenceNo + ".\n" + description)
+                .body("Đã chuyển cấp hội thoại sang " + queueLabel + " — Phiếu hỗ trợ #" + referenceNo + ".\n" + description)
                 .isInternal(false)
                 .build());
 
-        // Cập nhật active_ticket_id cho conversation
+        // Cập nhật active_ticket_id & trạng thái ESCALATED cho conversation
         conv.setActiveTicketId(ticket.getId());
+        conv.setStatus(escalateToAdmin ? "ESCALATED" : "ACTIVE");
         supportConversationRepository.save(conv);
+
+        if (escalateToAdmin) {
+            final SupportTicket savedTicket = ticket;
+            userRepository.findByRole(UserRole.ADMIN).forEach(admin ->
+                    saveNotification(admin, "Hội thoại hỗ trợ được chuyển cấp lên Admin",
+                            "Phiếu hỗ trợ #" + referenceNo + " cần Quản trị viên thẩm định: " + req.getSubject(),
+                            savedTicket));
+        }
 
         // Bắn tin nhắn bot vào Live Chat để thông báo cho User
         if (supportMessageRepository != null) {
@@ -407,8 +443,8 @@ public class SupportTicketService {
                     .senderId(staffId)
                     .senderRole("CUSTOMER_CARE")
                     .senderName("Hệ thống CANi Support")
-                    .messageText("🔔 Yêu cầu hỗ trợ của bạn đã được chuyển thành Phiếu hỗ trợ chính thức mã #" + referenceNo
-                            + " (" + req.getCategory() + " · Mức độ: " + priority + "). Chuyên viên đang thụ lý.")
+                    .messageText("Yêu cầu hỗ trợ của bạn đã được chuyển thành Phiếu hỗ trợ #" + referenceNo
+                            + " (" + queueLabel + " · Mức độ: " + priority + ").")
                     .isRead(false)
                     .build());
         }
@@ -416,7 +452,8 @@ public class SupportTicketService {
         // Ghi Audit log
         recordAudit(staffId, "ESCALATE_CHAT_TO_TICKET", ticket, null, Map.of(
                 "conversationId", conversationId.toString(),
-                "referenceNo", referenceNo
+                "referenceNo", referenceNo,
+                "targetQueue", escalateToAdmin ? "ADMIN" : "CUSTOMER_CARE"
         ));
 
         return toResponseDto(ticket, true);
@@ -486,14 +523,17 @@ public class SupportTicketService {
     }
 
     /**
-     * SCR-25 / SCR-26: Danh sách nhân sự Customer Care kèm số lượng phiếu đang xử lý để cân bằng tải.
+     * SCR-25 / SCR-26: Danh sách nhân sự Customer Care & Admin kèm số lượng phiếu đang xử lý để phân công / chuyển cấp.
      */
     public List<CustomerCareStaffDto> getCustomerCareStaff() {
-        return userRepository.findByRole(UserRole.CUSTOMER_CARE).stream()
+        List<User> staffList = new ArrayList<>(userRepository.findByRole(UserRole.CUSTOMER_CARE));
+        staffList.addAll(userRepository.findByRole(UserRole.ADMIN));
+        return staffList.stream()
                 .map(cc -> CustomerCareStaffDto.builder()
                         .userId(cc.getUserId())
                         .fullName(cc.getFullName())
                         .email(cc.getEmail())
+                        .role(cc.getRole() != null ? cc.getRole().name() : "CUSTOMER_CARE")
                         .assignedCount(supportTicketRepository.countByStatusInAndAssignedTo(
                                 List.of(TicketStatus.OPEN, TicketStatus.IN_PROGRESS), cc.getUserId()
                         ))

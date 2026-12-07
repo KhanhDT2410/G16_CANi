@@ -1,6 +1,7 @@
 package com.cani.repository;
 
 import com.cani.entity.EoWorker;
+import com.cani.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -43,13 +44,19 @@ public interface EoWorkerRepository extends JpaRepository<EoWorker, UUID> {
         return all.stream()
                 .filter(ew -> !onlyFav || Boolean.TRUE.equals(ew.getIsFavorited()))
                 .filter(ew -> {
-                    if (q == null) return true;
-                    String name = ew.getWorker() != null && ew.getWorker().getFullName() != null
-                            ? ew.getWorker().getFullName().toLowerCase() : "";
-                    String phone = (ew.getWorker() != null && ew.getWorker().getUser() != null && ew.getWorker().getUser().getPhone() != null)
-                            ? ew.getWorker().getUser().getPhone().toLowerCase() : "";
-                    String email = (ew.getWorker() != null && ew.getWorker().getUser() != null && ew.getWorker().getUser().getEmail() != null)
-                            ? ew.getWorker().getUser().getEmail().toLowerCase() : "";
+                    if (q == null) {
+                        return true;
+                    }
+                    User u = ew.getWorker() != null ? ew.getWorker().getUser() : null;
+                    String name = (ew.getWorker() != null && ew.getWorker().getFullName() != null)
+                            ? ew.getWorker().getFullName().toLowerCase()
+                            : "";
+                    String phone = (u != null && u.getPhone() != null)
+                            ? u.getPhone().toLowerCase()
+                            : "";
+                    String email = (u != null && u.getEmail() != null)
+                            ? u.getEmail().toLowerCase()
+                            : "";
                     return name.contains(q)
                             || phone.contains(q)
                             || email.contains(q)

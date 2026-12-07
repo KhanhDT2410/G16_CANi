@@ -177,15 +177,26 @@ public class WorkerProfileService {
                     boolean certNotExpired = ws.getExpiresAt() == null || ws.getExpiresAt().isAfter(now);
                     boolean hasValidCert = hasCertEvidence && certNotExpired;
 
+                    SkillTier skillTier = (matchedSp != null && matchedSp.getTier() != null)
+                            ? matchedSp.getTier()
+                            : SkillTier.STARTER;
+                    int skillTotalSp = (matchedSp != null && matchedSp.getTotalSp() != null)
+                            ? matchedSp.getTotalSp()
+                            : 0;
+                    int skillShiftsCompleted = (matchedSp != null
+                            && matchedSp.getTotalShiftsCompleted() != null)
+                            ? matchedSp.getTotalShiftsCompleted()
+                            : 0;
+
                     return WorkerSkillProfileDto.builder()
                             .skillId(skId)
                             .skillName(skName)
                             .category(ws.getSkill() != null ? ws.getSkill().getCategory() : "Khác")
                             .proficiency(ws.getProficiency())
                             .verificationTier(ws.getVerificationTier())
-                            .skillTier(matchedSp != null && matchedSp.getTier() != null ? matchedSp.getTier() : SkillTier.STARTER)
-                            .totalSp(matchedSp != null && matchedSp.getTotalSp() != null ? matchedSp.getTotalSp() : 0)
-                            .totalShiftsCompleted(matchedSp != null && matchedSp.getTotalShiftsCompleted() != null ? matchedSp.getTotalShiftsCompleted() : 0)
+                            .skillTier(skillTier)
+                            .totalSp(skillTotalSp)
+                            .totalShiftsCompleted(skillShiftsCompleted)
                             .avgRating(safeSkillAvg)
                             .ratingCount(spRatingCount)
                             .hasValidCertificate(hasValidCert)
@@ -215,10 +226,14 @@ public class WorkerProfileService {
             }
         }
 
+        String resolvedWorkerName = worker.getFullName() != null
+                ? worker.getFullName()
+                : (user != null ? user.getFullName() : "Nhân sự CANi");
+
         return WorkerPublicProfileResponseDto.builder()
                 .workerId(actualWorkerId)
                 .userId(workerUserId)
-                .fullName(worker.getFullName() != null ? worker.getFullName() : (user != null ? user.getFullName() : "Nhân sự CANi"))
+                .fullName(resolvedWorkerName)
                 .avatarUrl(user != null ? user.getAvatarUrl() : null)
                 .phone(user != null && (owner || isMyTeamMember) ? user.getPhone() : null)
                 .email(user != null && owner ? user.getEmail() : null)
@@ -263,7 +278,8 @@ public class WorkerProfileService {
         int totalConfirmedWorkers = 0;
 
         if (eventRepository != null) {
-            List<Event> eoEvents = eventRepository.findByEventOrganizer_EoIdAndDeletedAtIsNullOrderByCreatedAtDesc(eo.getEoId());
+            List<Event> eoEvents = eventRepository
+                    .findByEventOrganizer_EoIdAndDeletedAtIsNullOrderByCreatedAtDesc(eo.getEoId());
             if (eoEvents != null) {
                 // totalEventsCreated: Tổng số sự kiện hợp lệ đã tạo (không tính sự kiện đã bị hủy CANCELLED)
                 totalEventsCreated = (int) eoEvents.stream()
@@ -541,7 +557,9 @@ public class WorkerProfileService {
                     Worker reviewerWorker = r.getReviewerId() != null ? workerByUserId.get(r.getReviewerId()) : null;
                     UUID actualWorkerId = reviewerWorker != null ? reviewerWorker.getWorkerId() : null;
 
-                    String workerName = (reviewer != null && reviewer.getFullName() != null && !reviewer.getFullName().isBlank())
+                    String workerName = (reviewer != null
+                            && reviewer.getFullName() != null
+                            && !reviewer.getFullName().isBlank())
                             ? reviewer.getFullName()
                             : "Nhân sự CANi";
                     String workerAvatar = reviewer != null ? reviewer.getAvatarUrl() : null;

@@ -799,10 +799,12 @@ public class EventOrganizerEkycService {
     @Transactional
     public EoProfileDto updateEoProfile(UUID userId, EoProfileDto dto) {
         EventOrganizer eo = getOrCreateEo(userId);
-        if (dto.getCompanyName() != null)
+        if (dto.getCompanyName() != null) {
             eo.setCompanyName(dto.getCompanyName().trim());
-        if (dto.getAddress() != null)
+        }
+        if (dto.getAddress() != null) {
             eo.setAddress(dto.getAddress().trim());
+        }
         eventOrganizerRepository.save(eo);
 
         User u = eo.getUser();
@@ -816,7 +818,10 @@ public class EventOrganizerEkycService {
                 String cleanPhone = dto.getPhone().trim();
                 userRepository.findByPhone(cleanPhone).ifPresent(existingUser -> {
                     if (!existingUser.getUserId().equals(u.getUserId())) {
-                        throw new BadRequestException("Số điện thoại này đã được sử dụng bởi một tài khoản khác trong hệ thống. Vui lòng kiểm tra lại hoặc sử dụng số khác.");
+                        throw new BadRequestException(
+                                "Số điện thoại này đã được sử dụng bởi một tài khoản khác trong hệ thống. "
+                                        + "Vui lòng kiểm tra lại hoặc sử dụng số khác."
+                        );
                     }
                 });
                 u.setPhone(cleanPhone);

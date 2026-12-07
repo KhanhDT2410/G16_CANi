@@ -66,11 +66,25 @@ public class FcmService {
     }
 
     /**
-     * Vô hiệu hóa token khi người dùng đăng xuất (Logout)
+     * Vô hiệu hóa token khi người dùng đăng xuất (Logout) và đồng bộ lại cột fcm_token trên bảng users
      */
     @Transactional
     public void unregisterDeviceToken(UUID userId, String fcmToken) {
-        tokenRepository.deactivateTokenForUser(userId, fcmToken);
+        if (fcmToken != null && !fcmToken.isBlank()) {
+            tokenRepository.deactivateTokenForUser(userId, fcmToken);
+        }
+        userRepository.findById(userId).ifPresent(user -> {
+            if (fcmToken == null || fcmToken.isBlank() || fcmToken.equals(user.getFcmToken())) {
+                List<UserDeviceToken> remaining = tokenRepository.findByUser_UserIdAndIsActiveTrue(userId);
+                String fallbackToken = remaining.stream()
+                        .map(UserDeviceToken::getFcmToken)
+                        .filter(t -> t != null && !t.equals(fcmToken))
+                        .findFirst()
+                        .orElse(null);
+                user.setFcmToken(fallbackToken);
+                userRepository.save(user);
+            }
+        });
         log.info("[FcmService] Deactivated FCM token for user: {}", userId);
     }
 

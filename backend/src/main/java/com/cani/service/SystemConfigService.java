@@ -2,13 +2,18 @@ package com.cani.service;
 
 import com.cani.dto.admin.config.BulkUpdateSystemConfigRequestDto;
 import com.cani.dto.admin.config.BulkUpdateSystemConfigRequestDto.ConfigItem;
+import com.cani.dto.admin.config.SystemConfigAuditDto;
 import com.cani.dto.admin.config.SystemConfigResponseDto;
 import com.cani.dto.admin.config.UpdateSystemConfigRequestDto;
 import com.cani.entity.AuditLog;
 import com.cani.entity.SystemConfig;
+import com.cani.entity.User;
 import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
+import com.cani.repository.AuditLogRepository;
 import com.cani.repository.SystemConfigRepository;
+import com.cani.repository.UserRepository;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +31,12 @@ public class SystemConfigService {
     private final SystemConfigRepository systemConfigRepository;
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditLogRepository auditLogRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserRepository userRepository;
 
     /**
      * Lấy toàn bộ danh sách các tham số cấu hình toàn sàn, sắp xếp theo tên key.
@@ -128,8 +139,84 @@ public class SystemConfigService {
             responseDtos.add(toResponseDto(savedConfig));
         }
 
-        log.info("Admin {} đã cập nhật hàng loạt {} tham số cấu hình hệ thống", adminUserId, responseDtos.size());
+        log.info(
+                "Admin {} đã cập nhật hàng loạt {} tham số cấu hình hệ thống",
+                adminUserId,
+                responseDtos.size()
+        );
         return responseDtos;
+    }
+
+    /**
+     * Lấy lịch sử kiểm toán (Audit History) cho các thay đổi cấu hình hệ thống (có thể lọc theo key).
+     */
+    public List<SystemConfigAuditDto> getAuditHistory(String filterKey) {
+        if (auditLogRepository == null) {
+            return List.of();
+        }
+        List<AuditLog> logs = auditLogRepository.findTop100ByEntityTypeOrderByCreatedAtDesc("SYSTEM_CONFIG");
+        if (logs == null || logs.isEmpty()) {
+            return List.of();
+        }
+
+        Set<UUID> actorIds = new HashSet<>();
+        for (AuditLog logEntry : logs) {
+            if (logEntry.getUserId() != null) {
+                actorIds.add(logEntry.getUserId());
+            }
+        }
+        Map<UUID, User> actorMap = new HashMap<>();
+        if (userRepository != null && !actorIds.isEmpty()) {
+            userRepository.findAllById(actorIds).forEach(u -> actorMap.put(u.getUserId(), u));
+        }
+
+        String normalizedFilter = (filterKey != null && !filterKey.isBlank()) ? filterKey.trim().toLowerCase() : "";
+        List<SystemConfigAuditDto> results = new ArrayList<>();
+
+        for (AuditLog entry : logs) {
+            String cfgKey = null;
+            String oldVal = null;
+            String newVal = null;
+            try {
+                if (entry.getOldValues() != null && !entry.getOldValues().isBlank()) {
+                    JsonNode oldNode = objectMapper.readTree(entry.getOldValues());
+                    if (oldNode.has("key") && !oldNode.get("key").isNull()) {
+                        cfgKey = oldNode.get("key").asText();
+                    }
+                    if (oldNode.has("value") && !oldNode.get("value").isNull()) {
+                        oldVal = oldNode.get("value").asText();
+                    }
+                }
+                if (entry.getNewValues() != null && !entry.getNewValues().isBlank()) {
+                    JsonNode newNode = objectMapper.readTree(entry.getNewValues());
+                    if (cfgKey == null && newNode.has("key") && !newNode.get("key").isNull()) {
+                        cfgKey = newNode.get("key").asText();
+                    }
+                    if (newNode.has("value") && !newNode.get("value").isNull()) {
+                        newVal = newNode.get("value").asText();
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+
+            if (!normalizedFilter.isEmpty() && (cfgKey == null || !cfgKey.toLowerCase().contains(normalizedFilter))) {
+                continue;
+            }
+
+            User actor = entry.getUserId() != null ? actorMap.get(entry.getUserId()) : null;
+            results.add(SystemConfigAuditDto.builder()
+                    .auditId(entry.getAuditId())
+                    .configId(entry.getEntityId())
+                    .key(cfgKey != null ? cfgKey : "—")
+                    .oldValue(oldVal != null ? oldVal : "—")
+                    .newValue(newVal != null ? newVal : "—")
+                    .actorId(entry.getUserId())
+                    .actorName(actor != null ? actor.getFullName() : "Quản trị viên hệ thống")
+                    .actorEmail(actor != null ? actor.getEmail() : null)
+                    .createdAt(entry.getCreatedAt())
+                    .build());
+        }
+        return results;
     }
 
     /**

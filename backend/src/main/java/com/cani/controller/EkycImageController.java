@@ -60,7 +60,9 @@ public class EkycImageController {
         enforceAccessControl(currentUser, record, normTarget, verificationId, normSlot, expires, sig);
 
         if (record.purged() || !ekycImageStorage.isManagedObjectKey(record.objectKey())) {
-            throw new ResourceNotFoundException("Ảnh xác minh eKYC không tồn tại hoặc đã bị xóa theo chính sách lưu giữ.");
+            throw new ResourceNotFoundException(
+                    "Ảnh xác minh eKYC không tồn tại hoặc đã bị xóa theo chính sách lưu giữ."
+            );
         }
 
         Resource resource = ekycImageStorage.loadAsResource(record.objectKey());
@@ -94,15 +96,28 @@ public class EkycImageController {
         ResolvedImageRecord record = resolveRecord(normTarget, verificationId, normSlot);
         enforceAuthenticatedAuthorization(currentUser, record);
 
-        if (record.purged() || !ekycImageStorage.isManagedObjectKey(record.objectKey()) || !ekycImageStorage.exists(record.objectKey())) {
-            throw new ResourceNotFoundException("Ảnh xác minh eKYC không còn tồn tại trong kho lưu trữ bảo mật.");
+        if (record.purged()
+                || !ekycImageStorage.isManagedObjectKey(record.objectKey())
+                || !ekycImageStorage.exists(record.objectKey())) {
+            throw new ResourceNotFoundException(
+                    "Ảnh xác minh eKYC không còn tồn tại trong kho lưu trữ bảo mật."
+            );
         }
 
-        String signedUrl = accessTokenService.generateSignedImageUrl(normTarget, verificationId, normSlot, record.objectKey(), record.status());
-        return ResponseEntity.ok(ApiResponse.ok(
-                Map.of("signedUrl", signedUrl),
-                "Cấp liên kết xem ảnh bảo mật ngắn hạn thành công"
-        ));
+        String signedUrl = accessTokenService.generateSignedImageUrl(
+                normTarget,
+                verificationId,
+                normSlot,
+                record.objectKey(),
+                record.status()
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        Map.of("signedUrl", signedUrl),
+                        "Cấp liên kết xem ảnh bảo mật ngắn hạn thành công"
+                )
+        );
     }
 
     private void enforceAccessControl(
@@ -118,8 +133,25 @@ public class EkycImageController {
             enforceAuthenticatedAuthorization(currentUser, record);
             return;
         }
-        if (!accessTokenService.isValidSignature(targetType, verificationId.toString(), slot, expires, sig) || !accessTokenService.matchesRecord(sig, record.objectKey(), record.status())) {
-            throw new AppException("Bạn không có quyền truy cập ảnh xác minh eKYC này hoặc liên kết đã hết hạn.", HttpStatus.FORBIDDEN);
+
+        boolean validSignature = accessTokenService.isValidSignature(
+                targetType,
+                verificationId.toString(),
+                slot,
+                expires,
+                sig
+        );
+        boolean matchesRecord = accessTokenService.matchesRecord(
+                sig,
+                record.objectKey(),
+                record.status()
+        );
+
+        if (!validSignature || !matchesRecord) {
+            throw new AppException(
+                    "Bạn không có quyền truy cập ảnh xác minh eKYC này hoặc liên kết đã hết hạn.",
+                    HttpStatus.FORBIDDEN
+            );
         }
     }
 
@@ -130,7 +162,10 @@ public class EkycImageController {
         if (record.ownerUserId() != null && record.ownerUserId().equals(currentUser.getUserId())) {
             return;
         }
-        throw new AppException("Bạn không có quyền truy cập ảnh xác minh danh tính của tài khoản khác.", HttpStatus.FORBIDDEN);
+        throw new AppException(
+                "Bạn không có quyền truy cập ảnh xác minh danh tính của tài khoản khác.",
+                HttpStatus.FORBIDDEN
+        );
     }
 
     private ResolvedImageRecord resolveRecord(String targetType, UUID verificationId, String slot) {

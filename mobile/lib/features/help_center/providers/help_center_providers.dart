@@ -65,9 +65,16 @@ final ticketDetailProvider =
   return repo.fetchTicketDetail(id);
 });
 
+/// Provider phiên trò chuyện trực tuyến với CSKH (gồm status + messages)
+final supportChatSessionProvider =
+    FutureProvider<SupportChatSessionModel>((ref) async {
+  final repo = ref.watch(helpCenterRepositoryProvider);
+  return repo.fetchMySupportChatSession();
+});
+
 /// Provider tải toàn bộ tin nhắn trò chuyện trực tuyến với CSKH
 final supportChatMessagesProvider =
     FutureProvider<List<SupportChatMessageModel>>((ref) async {
-  final repo = ref.watch(helpCenterRepositoryProvider);
-  return repo.fetchMySupportChat();
+  final session = await ref.watch(supportChatSessionProvider.future);
+  return session.messages;
 });

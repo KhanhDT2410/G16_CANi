@@ -39,7 +39,13 @@ public class AdminPlanController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<Plan>>> getAllPlans() {
         List<Plan> plans = planRepository.findAll();
-        return ResponseEntity.ok(ApiResponse.ok(plans, "Lấy danh mục gói cước thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        plans,
+                        "Lấy danh mục gói cước thành công"
+                )
+        );
     }
 
     @Operation(summary = "Lấy thông tin chi tiết một gói dịch vụ")
@@ -47,18 +53,31 @@ public class AdminPlanController {
     public ResponseEntity<ApiResponse<Plan>> getPlanById(@PathVariable UUID planId) {
         Plan plan = planRepository.findById(planId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy gói cước: " + planId));
-        return ResponseEntity.ok(ApiResponse.ok(plan, "Lấy chi tiết gói cước thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        plan,
+                        "Lấy chi tiết gói cước thành công"
+                )
+        );
     }
 
     @Operation(summary = "Tạo mới một gói dịch vụ")
     @PostMapping
     @Transactional
-    public ResponseEntity<ApiResponse<Plan>> createPlan(@Valid @RequestBody AdminPlanRequestDto request) {
+    public ResponseEntity<ApiResponse<Plan>> createPlan(
+            @Valid @RequestBody AdminPlanRequestDto request
+    ) {
         planRepository.findByPlanName(request.getPlanName()).ifPresent(p -> {
-            throw new BadRequestException("Tên gói cước '" + request.getPlanName() + "' đã tồn tại");
+            throw new BadRequestException(
+                    "Tên gói cước '" + request.getPlanName() + "' đã tồn tại"
+            );
         });
 
         String featuresJson = serializeFeatures(request.getFeatures());
+        Integer baseMatchingQuota = request.getBaseMatchingQuota() != null
+                ? request.getBaseMatchingQuota()
+                : request.getMaxEvents();
 
         Plan plan = Plan.builder()
                 .planName(request.getPlanName().trim())
@@ -68,13 +87,25 @@ public class AdminPlanController {
                 .maxEvents(request.getMaxEvents())
                 .maxShifts(request.getMaxShifts() != null ? request.getMaxShifts() : 0)
                 .maxWorkers(request.getMaxWorkers() != null ? request.getMaxWorkers() : 0)
-                .baseMatchingQuota(request.getBaseMatchingQuota() != null ? request.getBaseMatchingQuota() : request.getMaxEvents())
+                .baseMatchingQuota(baseMatchingQuota)
                 .features(featuresJson)
                 .build();
 
         Plan saved = planRepository.save(plan);
-        log.info("Admin đã tạo gói cước mới: {} (Loại: {}, Giá: {})", saved.getPlanName(), saved.getPlanType(), saved.getPrice());
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(saved, "Tạo gói cước mới thành công"));
+        log.info(
+                "Admin đã tạo gói cước mới: {} (Loại: {}, Giá: {})",
+                saved.getPlanName(),
+                saved.getPlanType(),
+                saved.getPrice()
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        ApiResponse.ok(
+                                saved,
+                                "Tạo gói cước mới thành công"
+                        )
+                );
     }
 
     @Operation(summary = "Cập nhật thông tin gói dịch vụ")
@@ -90,7 +121,9 @@ public class AdminPlanController {
         // Kiểm tra trùng tên gói nếu thay đổi
         if (!plan.getPlanName().equalsIgnoreCase(request.getPlanName())) {
             planRepository.findByPlanName(request.getPlanName()).ifPresent(p -> {
-                throw new BadRequestException("Tên gói cước '" + request.getPlanName() + "' đã tồn tại");
+                throw new BadRequestException(
+                        "Tên gói cước '" + request.getPlanName() + "' đã tồn tại"
+                );
             });
         }
 
@@ -101,6 +134,7 @@ public class AdminPlanController {
         plan.setMaxEvents(request.getMaxEvents());
         plan.setMaxShifts(request.getMaxShifts() != null ? request.getMaxShifts() : 0);
         plan.setMaxWorkers(request.getMaxWorkers() != null ? request.getMaxWorkers() : 0);
+
         if (request.getBaseMatchingQuota() != null) {
             plan.setBaseMatchingQuota(request.getBaseMatchingQuota());
         }
@@ -109,9 +143,20 @@ public class AdminPlanController {
         }
 
         Plan updated = planRepository.save(plan);
-        log.info("Admin đã cập nhật gói cước {}: Tên={}, Giá={}, MaxEvents={}",
-                planId, updated.getPlanName(), updated.getPrice(), updated.getMaxEvents());
-        return ResponseEntity.ok(ApiResponse.ok(updated, "Cập nhật gói cước thành công"));
+        log.info(
+                "Admin đã cập nhật gói cước {}: Tên={}, Giá={}, MaxEvents={}",
+                planId,
+                updated.getPlanName(),
+                updated.getPrice(),
+                updated.getMaxEvents()
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        updated,
+                        "Cập nhật gói cước thành công"
+                )
+        );
     }
 
     @Operation(summary = "Xóa gói dịch vụ (Nếu chưa có EO nào đăng ký)")
@@ -122,13 +167,22 @@ public class AdminPlanController {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy gói cước: " + planId));
 
         if (subscriptionRepository.existsByPlan_PlanId(planId)) {
-            throw new BadRequestException("Không thể xóa gói cước '" + plan.getPlanName() + "' vì đã có nhà tổ chức sự kiện đăng ký sử dụng.");
+            throw new BadRequestException(
+                    "Không thể xóa gói cước '" + plan.getPlanName()
+                            + "' vì đã có nhà tổ chức sự kiện đăng ký sử dụng."
+            );
         }
 
         try {
             planRepository.delete(plan);
             log.info("Admin đã xóa gói cước: {} ({})", planId, plan.getPlanName());
-            return ResponseEntity.ok(ApiResponse.ok(null, "Xóa gói cước thành công"));
+
+            return ResponseEntity.ok(
+                    ApiResponse.ok(
+                            null,
+                            "Xóa gói cước thành công"
+                    )
+            );
         } catch (Exception ex) {
             log.warn("Lỗi khi xóa gói cước {}: {}", planId, ex.getMessage());
             throw new BadRequestException("Không thể xóa gói cước này vì có liên kết dữ liệu ràng buộc.");

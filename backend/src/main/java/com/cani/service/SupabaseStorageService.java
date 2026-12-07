@@ -82,7 +82,11 @@ public class SupabaseStorageService {
             String publicUrl = baseUrl + "/storage/v1/object/public/" + MEDIA_BUCKET + "/" + objectPath;
             return Optional.of(publicUrl);
         } catch (Exception e) {
-            log.warn("Không thể upload lên Supabase Storage ({}), chuyển về lưu cục bộ: {}", objectPath, e.getMessage());
+            log.warn(
+                    "Không thể upload lên Supabase Storage ({}), chuyển về lưu cục bộ: {}",
+                    objectPath,
+                    e.getMessage()
+            );
             return Optional.empty();
         }
     }

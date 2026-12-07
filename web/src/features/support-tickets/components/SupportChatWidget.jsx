@@ -32,6 +32,7 @@ export const SupportChatWidget = () => {
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [convStatus, setConvStatus] = useState('ACTIVE');
   const [activeShiftContext, setActiveShiftContext] = useState(null);
 
   // Tùy chọn menu (Đính kèm tệp / Bật FAQ) & tệp đang chờ gửi
@@ -143,6 +144,9 @@ export const SupportChatWidget = () => {
       try {
         const res = await supportChatApi.getMyConversation();
         if (!isMounted || !res?.messages) return;
+        if (res?.conversation?.status) {
+          setConvStatus(res.conversation.status);
+        }
 
         setMessages((prev) => {
           // Chuẩn hóa kênh Hỗ trợ: Chỉ lấy tin nhắn của chính người dùng và phản hồi từ CSKH / Admin
@@ -345,6 +349,7 @@ export const SupportChatWidget = () => {
           attachmentUrl: attachmentToSend?.url || null,
           shiftId: activeShiftContext?.shiftId || null,
         });
+        setConvStatus('ACTIVE');
       }
     } catch { /* Bỏ qua lỗi mạng */ } finally {
       setSending(false);
@@ -510,8 +515,17 @@ export const SupportChatWidget = () => {
               <div className="support-header-info">
                 <h4>Hỗ Trợ Khách Hàng CANi</h4>
                 <div className="support-status-text">
-                  <span className="support-status-dot" />
-                  <span>Trực tuyến · Phản hồi ngay</span>
+                  <span
+                    className="support-status-dot"
+                    style={convStatus === 'CLOSED' ? { background: '#94a3b8', boxShadow: 'none' } : undefined}
+                  />
+                  <span>
+                    {convStatus === 'CLOSED'
+                      ? 'Phiên hỗ trợ đã đóng'
+                      : convStatus === 'ESCALATED'
+                      ? 'Đã chuyển cấp xử lý'
+                      : 'Trực tuyến · Phản hồi ngay'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -578,6 +592,12 @@ export const SupportChatWidget = () => {
               </div>
             )}
           </div>
+
+          {convStatus === 'CLOSED' && (
+            <div style={{ padding: '6px 12px', background: '#f1f5f9', borderTop: '1px solid #cbd5e1', fontSize: '0.75rem', color: '#475569', textAlign: 'center' }}>
+              Cuộc trò chuyện này đã được đóng. Gửi tin nhắn mới bên dưới nếu bạn cần mở lại yêu cầu hỗ trợ.
+            </div>
+          )}
 
           {activeShiftContext && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 10px', background: '#eff6ff', borderTop: '1px solid #bfdbfe', fontSize: '0.74rem', color: '#1d4ed8' }}>

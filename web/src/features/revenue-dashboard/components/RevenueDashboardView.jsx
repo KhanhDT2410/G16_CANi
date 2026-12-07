@@ -1,12 +1,28 @@
+import { useState } from 'react';
 import { useRevenueDashboard } from '../hooks/useRevenueDashboard';
+import { revenueApi } from '../api/revenueApi';
 import { RevenueMetricsCards } from './RevenueMetricsCards';
 import { RevenuePackageBreakdown } from './RevenuePackageBreakdown';
 import { RevenuePayOSSummary } from './RevenueVnPaySummary';
 import { RevenueFlaggedTable } from './RevenueFlaggedTable';
 import { RevenueTransactionsTable } from './RevenueTransactionsTable';
+import { RevenueTransactionDetailModal } from './RevenueTransactionDetailModal';
 import './RevenueDashboard.css';
 
 export const RevenueDashboardView = () => {
+  const [selectedTx, setSelectedTx] = useState(null);
+
+  const handleSelectTransaction = async (tx) => {
+    setSelectedTx(tx);
+    if (tx?.id) {
+      try {
+        const fresh = await revenueApi.getTransactionDetail(tx.id);
+        if (fresh) setSelectedTx(fresh);
+      } catch {
+        // Fallback giữ dữ liệu hiện có trên bảng
+      }
+    }
+  };
   const {
     summary,
     transactions,
@@ -102,7 +118,10 @@ export const RevenueDashboardView = () => {
       />
 
       {/* Giao dịch cần theo dõi (Disputed / Unverified) */}
-      <RevenueFlaggedTable flaggedTransactions={summary?.flaggedTransactions} />
+      <RevenueFlaggedTable
+        flaggedTransactions={summary?.flaggedTransactions}
+        onSelectTransaction={handleSelectTransaction}
+      />
 
       {/* Bảng giao dịch chi tiết */}
       <RevenueTransactionsTable
@@ -115,6 +134,14 @@ export const RevenueDashboardView = () => {
         setStatusFilter={setStatusFilter}
         packageTypeFilter={packageTypeFilter}
         setPackageTypeFilter={setPackageTypeFilter}
+        onSelectTransaction={handleSelectTransaction}
+      />
+
+      <RevenueTransactionDetailModal
+        transaction={selectedTx}
+        payosSummary={summary?.payosSummary}
+        vnpaySummary={summary?.vnpaySummary}
+        onClose={() => setSelectedTx(null)}
       />
     </div>
   );

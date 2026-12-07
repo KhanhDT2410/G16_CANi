@@ -425,12 +425,18 @@ public class WageRecommendationService {
             int nightPct = timeAdj.nightHourRatio().multiply(new BigDecimal("100")).intValue();
             int timePct = timeAdj.multiplier().subtract(BigDecimal.ONE).multiply(new BigDecimal("100")).intValue();
             factors.add(String.format(
-                    "Khung giờ có %d%% thời lượng làm đêm (22h–06h, +30%% theo Điều 98 BLLĐ 2019): hệ số khung giờ gia quyền +%d%%.",
-                    nightPct, timePct
+                    "Khung giờ có %d%% thời lượng làm đêm (22h–06h, +30%% theo Điều 98 BLLĐ 2019): "
+                            + "hệ số khung giờ gia quyền +%d%%.",
+                    nightPct,
+                    timePct
             ));
         } else if (timeAdj.multiplier().compareTo(BigDecimal.ONE) > 0) {
             int pct = timeAdj.multiplier().subtract(BigDecimal.ONE).multiply(new BigDecimal("100")).intValue();
-            factors.add(String.format("Khung giờ cao điểm / cuối tuần (%s): điều chỉnh +%d%%.", timeAdj.dominantSlot(), pct));
+            factors.add(String.format(
+                    "Khung giờ cao điểm / cuối tuần (%s): điều chỉnh +%d%%.",
+                    timeAdj.dominantSlot(),
+                    pct
+            ));
         } else {
             factors.add("Khung giờ ban ngày ngày thường (06h–18h): giữ hệ số chuẩn 100%.");
         }
@@ -438,7 +444,11 @@ public class WageRecommendationService {
         if (leadTimeMultiplier.compareTo(BigDecimal.ONE) > 0) {
             int pct = leadTimeMultiplier.subtract(BigDecimal.ONE).multiply(new BigDecimal("100")).intValue();
             String urgency = leadTime == LeadTime.URGENT ? "Khẩn cấp (< 24h)" : "Cận ngày (24h–72h)";
-            factors.add(String.format("Độ gấp tuyển dụng [%s]: cộng +%d%% để tăng tỷ lệ Nhân sự nhận ca.", urgency, pct));
+            factors.add(String.format(
+                    "Độ gấp tuyển dụng [%s]: cộng +%d%% để tăng tỷ lệ Nhân sự nhận ca.",
+                    urgency,
+                    pct
+            ));
         }
 
         return factors;

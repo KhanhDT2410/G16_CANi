@@ -70,7 +70,10 @@ public class EmailOtpService {
                         long elapsed = Duration.between(existing.getCreatedAt(), Instant.now()).getSeconds();
                         if (elapsed < COOLDOWN_SECONDS) {
                             long remaining = COOLDOWN_SECONDS - elapsed;
-                            throw new BadRequestException("Vui lòng đợi " + remaining + " giây trước khi yêu cầu mã xác thực mới.");
+                            throw new BadRequestException(
+                                    "Vui lòng đợi " + remaining
+                                            + " giây trước khi yêu cầu mã xác thực mới."
+                            );
                         }
                     }
                 });
@@ -109,19 +112,29 @@ public class EmailOtpService {
         }
 
         String email = rawEmail.trim().toLowerCase();
-        String otpType = (rawType == null || rawType.isBlank()) ? "REGISTER" : rawType.toUpperCase().trim();
+        String otpType = (rawType == null || rawType.isBlank())
+                ? "REGISTER"
+                : rawType.toUpperCase().trim();
 
         EmailOtpVerification verification = otpRepository
                 .findTopByEmailIgnoreCaseAndOtpTypeAndIsUsedFalseOrderByCreatedAtDesc(email, otpType)
-                .orElseThrow(() -> new BadRequestException("Không tìm thấy mã OTP hoặc mã xác thực đã được sử dụng. Vui lòng gửi lại mã mới."));
+                .orElseThrow(() -> new BadRequestException(
+                        "Không tìm thấy mã OTP hoặc mã xác thực đã được sử dụng. "
+                                + "Vui lòng gửi lại mã mới."
+                ));
 
         if (verification.getExpiresAt().isBefore(Instant.now())) {
-            throw new BadRequestException("Mã xác thực OTP đã hết hạn (quá 5 phút). Vui lòng yêu cầu mã mới.");
+            throw new BadRequestException(
+                    "Mã xác thực OTP đã hết hạn (quá 5 phút). Vui lòng yêu cầu mã mới."
+            );
         }
 
         int currentAttempts = verification.getAttempts() == null ? 0 : verification.getAttempts();
         if (currentAttempts >= MAX_ATTEMPTS) {
-            throw new BadRequestException("Bạn đã nhập sai mã OTP quá " + MAX_ATTEMPTS + " lần. Vui lòng yêu cầu gửi lại mã mới.");
+            throw new BadRequestException(
+                    "Bạn đã nhập sai mã OTP quá " + MAX_ATTEMPTS
+                            + " lần. Vui lòng yêu cầu gửi lại mã mới."
+            );
         }
 
         if (!matchesOtp(verification.getOtpCode(), email, otpType, otpCode.trim())) {
@@ -129,7 +142,9 @@ public class EmailOtpService {
             verification.setAttempts(nextAttempts);
             persistFailedAttemptInNewTransaction(verification, nextAttempts);
             int remaining = Math.max(0, MAX_ATTEMPTS - nextAttempts);
-            throw new BadRequestException("Mã xác thực OTP không chính xác. Bạn còn " + remaining + " lần thử.");
+            throw new BadRequestException(
+                    "Mã xác thực OTP không chính xác. Bạn còn " + remaining + " lần thử."
+            );
         }
 
         // Đánh dấu mã OTP đã được sử dụng thành công

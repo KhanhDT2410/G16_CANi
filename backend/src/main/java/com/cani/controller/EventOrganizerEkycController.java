@@ -30,9 +30,14 @@ public class EventOrganizerEkycController {
 
     @GetMapping("/eo/ekyc/consent-policy")
     public ResponseEntity<ApiResponse<EkycConsentPolicyDto>> getConsentPolicy() {
-        return ResponseEntity.ok(ApiResponse.ok(
-                eoEkycService.getConsentPolicy(),
-                "Lấy thông báo xử lý dữ liệu cá nhân & sinh trắc học eKYC thành công"));
+        EkycConsentPolicyDto policy = eoEkycService.getConsentPolicy();
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        policy,
+                        "Lấy thông báo xử lý dữ liệu cá nhân & sinh trắc học eKYC thành công"
+                )
+        );
     }
 
     /**
@@ -51,20 +56,34 @@ public class EventOrganizerEkycController {
 
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EoEkycVerificationResultDto result = eoEkycService.submitEkyc(
-                userId, frontImage, backImage, selfieImage, cccdNumber, consentAccepted, consentNoticeVersion);
+                userId,
+                frontImage,
+                backImage,
+                selfieImage,
+                cccdNumber,
+                consentAccepted,
+                consentNoticeVersion
+        );
 
         String message;
         if ("APPROVED".equals(result.getStatus())) {
             message = "Định danh eKYC thành công! Bạn đã được chứng thực uy tín.";
         } else if ("TECHNICAL_FAILURE".equals(result.getStatus())) {
-            message = "Hệ thống xác thực VNPT eKYC đang gặp sự cố kỹ thuật tạm thời. Hồ sơ chưa bị từ chối, vui lòng thử lại.";
-        } else if ("PROCESSING".equals(result.getStatus()) || "PENDING".equals(result.getStatus())) {
+            message = "Hệ thống xác thực VNPT eKYC đang gặp sự cố kỹ thuật tạm thời. "
+                    + "Hồ sơ chưa bị từ chối, vui lòng thử lại.";
+        } else if ("PROCESSING".equals(result.getStatus())
+                || "PENDING".equals(result.getStatus())) {
             message = "Hồ sơ eKYC đang được xử lý. Vui lòng chờ trong giây lát.";
         } else {
             message = "Định danh eKYC không thành công: " + result.getRoutingReason();
         }
 
-        return ResponseEntity.ok(ApiResponse.ok(result, message));
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        message
+                )
+        );
     }
 
     /**
@@ -76,7 +95,13 @@ public class EventOrganizerEkycController {
 
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EoEkycVerificationResultDto result = eoEkycService.getMyEkycStatus(userId);
-        return ResponseEntity.ok(ApiResponse.ok(result, "Lấy thông tin trạng thái eKYC doanh nghiệp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        "Lấy thông tin trạng thái eKYC doanh nghiệp thành công"
+                )
+        );
     }
 
     /**
@@ -89,7 +114,13 @@ public class EventOrganizerEkycController {
 
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EoProfileDto profile = eoEkycService.getEoProfile(userId);
-        return ResponseEntity.ok(ApiResponse.ok(profile, "Lấy thông tin hồ sơ doanh nghiệp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        profile,
+                        "Lấy thông tin hồ sơ doanh nghiệp thành công"
+                )
+        );
     }
 
     /**
@@ -103,7 +134,13 @@ public class EventOrganizerEkycController {
 
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EoProfileDto profile = eoEkycService.updateEoProfile(userId, request);
-        return ResponseEntity.ok(ApiResponse.ok(profile, "Cập nhật thông tin hồ sơ doanh nghiệp thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        profile,
+                        "Cập nhật thông tin hồ sơ doanh nghiệp thành công"
+                )
+        );
     }
 
     /**
@@ -116,7 +153,13 @@ public class EventOrganizerEkycController {
 
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<EoReviewResponseDto> reviews = eoEkycService.getEoReviews(userId);
-        return ResponseEntity.ok(ApiResponse.ok(reviews, "Lấy danh sách đánh giá từ người lao động thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        reviews,
+                        "Lấy danh sách đánh giá từ người lao động thành công"
+                )
+        );
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -127,7 +170,17 @@ public class EventOrganizerEkycController {
             Authentication authentication) {
         UUID adminUserId = SecurityUtils.getCurrentUserId(authentication);
         EoEkycVerificationResultDto result = eoEkycService.updateLegalHold(
-                adminUserId, verificationId, Boolean.TRUE.equals(request.getLegalHold()), request.getReason());
-        return ResponseEntity.ok(ApiResponse.ok(result, "Cập nhật trạng thái bảo lưu pháp lý hồ sơ eKYC doanh nghiệp thành công"));
+                adminUserId,
+                verificationId,
+                Boolean.TRUE.equals(request.getLegalHold()),
+                request.getReason()
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        "Cập nhật trạng thái bảo lưu pháp lý hồ sơ eKYC doanh nghiệp thành công"
+                )
+        );
     }
 }

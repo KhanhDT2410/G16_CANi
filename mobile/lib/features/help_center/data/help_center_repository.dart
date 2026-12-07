@@ -133,37 +133,36 @@ class HelpCenterRepository {
     }
   }
 
-  /// Lấy toàn bộ lịch sử trò chuyện trực tuyến với CSKH của người dùng hiện tại
-  Future<List<SupportChatMessageModel>> fetchMySupportChat() async {
+  /// Lấy phiên trò chuyện trực tuyến (kèm trạng thái ACTIVE/CLOSED/ESCALATED và tin nhắn)
+  Future<SupportChatSessionModel> fetchMySupportChatSession() async {
     try {
       final res = await _dio.get('/v1/support/chat/my');
       final body = res.data;
-      if (body != null && body['data'] != null) {
-        final rawMessages = body['data']['messages'];
-        if (rawMessages is List) {
-          return rawMessages
-              .map((item) => SupportChatMessageModel.fromJson(item as Map<String, dynamic>))
-              .toList();
-        }
+      if (body is Map<String, Object?> && body['data'] is Map<String, Object?>) {
+        final dataMap = body['data'] as Map<String, Object?>;
+        final conv = dataMap['conversation'];
+        final status = conv is Map<String, Object?> && conv['status'] != null
+            ? conv['status'].toString()
+            : 'ACTIVE';
+        final rawMessages = dataMap['messages'];
+        final parsed = rawMessages is List<Object?>
+            ? rawMessages
+                .whereType<Map<String, Object?>>()
+                .map((item) => SupportChatMessageModel.fromJson(Map<String, dynamic>.from(item)))
+                .toList()
+            : <SupportChatMessageModel>[];
+        return SupportChatSessionModel(status: status, messages: parsed);
       }
-      return const [];
+      return const SupportChatSessionModel(status: 'ACTIVE', messages: []);
     } catch (e) {
-      if (e is DioException) {
-        final errData = e.response?.data;
-        if (errData is Map && errData['message'] != null) {
-          final msg = errData['message'].toString().trim();
-          if (msg.isNotEmpty) {
-            throw Exception(msg);
-          }
-        }
-        final statusCode = e.response?.statusCode;
-        if (statusCode != null && statusCode >= 500) {
-          throw Exception('Máy chủ hỗ trợ đang gặp sự cố ($statusCode). Vui lòng thử lại sau.');
-        }
-        throw Exception('Không thể kết nối đến máy chủ hỗ trợ. Vui lòng kiểm tra mạng và thử lại.');
-      }
-      throw Exception('Không thể tải lịch sử trò chuyện với Chăm sóc khách hàng. Vui lòng thử lại.');
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể tải lịch sử trò chuyện.'));
     }
+  }
+
+  /// Lấy toàn bộ lịch sử trò chuyện trực tuyến với CSKH của người dùng hiện tại
+  Future<List<SupportChatMessageModel>> fetchMySupportChat() async {
+    final session = await fetchMySupportChatSession();
+    return session.messages;
   }
 
   /// Gửi tin nhắn mới tới CSKH (hỗ trợ kèm mã ca làm việc nếu cần)

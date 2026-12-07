@@ -36,7 +36,13 @@ public class AccountAppealController {
             @Valid @RequestBody SubmitAccountAppealRequestDto request
     ) {
         AccountAppealResponseDto response = accountAppealService.submitAppeal(request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Nộp đơn giải trình mở khóa tài khoản thành công! Ban Quản trị sẽ xem xét trong thời gian sớm nhất."));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Nộp đơn giải trình mở khóa tài khoản thành công! Ban Quản trị sẽ xem xét trong thời gian sớm nhất."
+                )
+        );
     }
 
     /**
@@ -47,7 +53,13 @@ public class AccountAppealController {
             @RequestParam("email") String email
     ) {
         AccountAppealResponseDto response = accountAppealService.getLatestAppealByEmail(email);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Tra cứu tiến độ đơn giải trình thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Tra cứu tiến độ đơn giải trình thành công"
+                )
+        );
     }
 
     /**
@@ -61,13 +73,21 @@ public class AccountAppealController {
         User user = userRepository.findByEmail(cleanEmail).orElse(null);
 
         if (user == null) {
-            return ResponseEntity.ok(ApiResponse.ok(Map.of("found", false), "Không tìm thấy thông tin tài khoản"));
+            return ResponseEntity.ok(
+                    ApiResponse.ok(
+                            Map.of("found", false),
+                            "Không tìm thấy thông tin tài khoản"
+                    )
+            );
         }
 
-        boolean isLocked = user.getStatus() == UserStatus.LOCKED || user.getStatus() == UserStatus.SUSPENDED;
-        String lockReason = isLocked ? accountAppealService.findLatestLockReason(user.getUserId()) : null;
+        boolean isLocked = user.getStatus() == UserStatus.LOCKED
+                || user.getStatus() == UserStatus.SUSPENDED;
+        String lockReason = isLocked
+                ? accountAppealService.findLatestLockReason(user.getUserId())
+                : null;
 
-        return ResponseEntity.ok(ApiResponse.ok(Map.of(
+        Map<String, Object> lockInfo = Map.of(
                 "found", true,
                 "email", user.getEmail(),
                 "fullName", user.getFullName(),
@@ -75,7 +95,14 @@ public class AccountAppealController {
                 "status", user.getStatus().name(),
                 "isLocked", isLocked,
                 "lockReason", lockReason != null ? lockReason : ""
-        ), "Lấy thông tin trạng thái tài khoản thành công"));
+        );
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        lockInfo,
+                        "Lấy thông tin trạng thái tài khoản thành công"
+                )
+        );
     }
 
     /**
@@ -86,6 +113,44 @@ public class AccountAppealController {
             @RequestParam("file") MultipartFile file
     ) {
         String url = accountAppealService.uploadEvidence(file);
-        return ResponseEntity.ok(ApiResponse.ok(Map.of("url", url), "Tải tài liệu minh chứng lên thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        Map.of("url", url),
+                        "Tải tài liệu minh chứng lên thành công!"
+                )
+        );
+    }
+
+    /**
+     * Tải / xem tài liệu minh chứng phục vụ giải trình (Public)
+     */
+    @GetMapping("/attachments/{filename:.+}")
+    public ResponseEntity<org.springframework.core.io.Resource> getEvidenceAttachment(
+            @PathVariable("filename") String filename
+    ) {
+        org.springframework.core.io.Resource resource =
+                accountAppealService.loadEvidenceAttachment(filename);
+        String lower = filename.toLowerCase();
+        String contentType = "application/octet-stream";
+
+        if (lower.endsWith(".png")) {
+            contentType = "image/png";
+        } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            contentType = "image/jpeg";
+        } else if (lower.endsWith(".webp")) {
+            contentType = "image/webp";
+        } else if (lower.endsWith(".gif")) {
+            contentType = "image/gif";
+        } else if (lower.endsWith(".pdf")) {
+            contentType = "application/pdf";
+        } else if (lower.endsWith(".txt")) {
+            contentType = "text/plain; charset=UTF-8";
+        }
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "public, max-age=86400")
+                .body(resource);
     }
 }

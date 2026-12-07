@@ -37,7 +37,13 @@ public class AdminSupportChatController {
     @GetMapping("/unread-summary")
     public ResponseEntity<ApiResponse<StaffChatUnreadSummaryDto>> getUnreadSummary() {
         StaffChatUnreadSummaryDto dto = supportChatService.getStaffUnreadSummary();
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy tóm tắt tin nhắn chưa đọc thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy tóm tắt tin nhắn chưa đọc thành công"
+                )
+        );
     }
 
     /**
@@ -49,7 +55,13 @@ public class AdminSupportChatController {
             @RequestParam(value = "q", required = false) String query
     ) {
         List<SupportConversationSummaryDto> list = supportChatService.getStaffConversations(query);
-        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách hội thoại thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        list,
+                        "Lấy danh sách hội thoại thành công"
+                )
+        );
     }
 
     /**
@@ -62,8 +74,15 @@ public class AdminSupportChatController {
             Authentication authentication
     ) {
         UUID staffId = currentUserId(authentication);
-        SupportConversationDetailDto dto = supportChatService.getOrCreateStaffConversationForUser(userId, staffId);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Mở phiên trò chuyện trực tiếp thành công"));
+        SupportConversationDetailDto dto =
+                supportChatService.getOrCreateStaffConversationForUser(userId, staffId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Mở phiên trò chuyện trực tiếp thành công"
+                )
+        );
     }
 
     /**
@@ -76,8 +95,15 @@ public class AdminSupportChatController {
             Authentication authentication
     ) {
         UUID staffId = currentUserId(authentication);
-        SupportConversationDetailDto dto = supportChatService.getStaffConversationDetail(id, staffId);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy chi tiết tin nhắn thành công"));
+        SupportConversationDetailDto dto =
+                supportChatService.getStaffConversationDetail(id, staffId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy chi tiết tin nhắn thành công"
+                )
+        );
     }
 
     /**
@@ -92,11 +118,17 @@ public class AdminSupportChatController {
     ) {
         UUID staffId = currentUserId(authentication);
         ChatMessageResponseDto dto = supportChatService.sendStaffMessage(staffId, id, request);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Phản hồi tin nhắn thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Phản hồi tin nhắn thành công"
+                )
+        );
     }
 
     /**
-     * CSKH chuyển đổi (Escalate) phiên Live Chat thành Phiếu hỗ trợ SLA (Support Ticket).
+     * CSKH chuyển đổi (Escalate) phiên Live Chat thành Phiếu hỗ trợ SLA (Support Ticket) hoặc chuyển lên Admin Queue.
      * POST /api/v1/admin/support/chat/conversations/{id}/escalate
      */
     @PostMapping("/conversations/{id}/escalate")
@@ -106,8 +138,39 @@ public class AdminSupportChatController {
             Authentication authentication
     ) {
         UUID staffId = currentUserId(authentication);
-        com.cani.dto.support.SupportTicketResponseDto dto = supportTicketService.escalateChatToTicket(id, request, staffId);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Chuyển phiên chat thành Ticket thành công"));
+        com.cani.dto.support.SupportTicketResponseDto dto =
+                supportTicketService.escalateChatToTicket(id, request, staffId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Chuyển cấp phiên chat thành công"
+                )
+        );
+    }
+
+    /**
+     * CSKH / Admin đóng cuộc hội thoại hỗ trợ trực tuyến (Close Conversation).
+     * POST /api/v1/admin/support/chat/conversations/{id}/close
+     */
+    @PostMapping("/conversations/{id}/close")
+    public ResponseEntity<ApiResponse<SupportConversationDetailDto>> closeConversation(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody(required = false) com.cani.dto.chat.CloseSupportChatRequestDto request,
+            Authentication authentication
+    ) {
+        UUID staffId = currentUserId(authentication);
+        String finalMsg = request != null ? request.getFinalMessage() : null;
+
+        SupportConversationDetailDto dto =
+                supportChatService.closeConversation(staffId, id, finalMsg);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Đã đóng cuộc trò chuyện hỗ trợ thành công"
+                )
+        );
     }
 
     private UUID currentUserId(Authentication authentication) {

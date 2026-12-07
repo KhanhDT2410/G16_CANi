@@ -97,13 +97,31 @@ public class SlaMonitoringService {
 
             String deadlineText = TIME_FORMATTER.format(ticket.getSlaDeadline());
             String title = "Cảnh báo quá hạn xử lý phiếu hỗ trợ";
-            String body = String.format("Phiếu hỗ trợ #%s ('%s') đã quá hạn xử lý (Hạn chót: %s). Vui lòng tiếp nhận và xử lý ngay.",
-                    ticket.getReferenceNo(), ticket.getSubject(), deadlineText);
+            String body = String.format(
+                    "Phiếu hỗ trợ #%s ('%s') đã quá hạn xử lý (Hạn chót: %s). Vui lòng tiếp nhận và xử lý ngay.",
+                    ticket.getReferenceNo(),
+                    ticket.getSubject(),
+                    deadlineText
+            );
 
             if (ticket.getAssignedTo() != null) {
-                notificationService.sendNotification(ticket.getAssignedTo(), title, body, NotificationType.SUPPORT_TICKET, "SUPPORT_TICKET", ticket.getId());
+                notificationService.sendNotification(
+                        ticket.getAssignedTo(),
+                        title,
+                        body,
+                        NotificationType.SUPPORT_TICKET,
+                        "SUPPORT_TICKET",
+                        ticket.getId()
+                );
             } else {
-                notificationService.notifyRole(UserRole.CUSTOMER_CARE, title, body, NotificationType.SUPPORT_TICKET, "SUPPORT_TICKET", ticket.getId());
+                notificationService.notifyRole(
+                        UserRole.CUSTOMER_CARE,
+                        title,
+                        body,
+                        NotificationType.SUPPORT_TICKET,
+                        "SUPPORT_TICKET",
+                        ticket.getId()
+                );
             }
 
             auditLogService.logAction(AuditLog.builder()
@@ -140,15 +158,36 @@ public class SlaMonitoringService {
                 continue;
             }
 
-            String deadlineText = dispute.getSlaDeadline() != null ? TIME_FORMATTER.format(dispute.getSlaDeadline()) : "Chưa xác định";
+            String deadlineText = dispute.getSlaDeadline() != null
+                    ? TIME_FORMATTER.format(dispute.getSlaDeadline())
+                    : "Chưa xác định";
             String title = "Cảnh báo quá hạn xử lý tranh chấp";
-            String body = String.format("Tranh chấp '%s' (Mã: %s) đã quá hạn xử lý sơ bộ theo quy định (Hạn chót: %s). Yêu cầu Bộ phận Chăm sóc khách hàng ưu tiên thẩm định.",
-                    dispute.getTitle(), dispute.getDisputeId(), deadlineText);
+            String body = String.format(
+                    "Tranh chấp '%s' (Mã: %s) đã quá hạn xử lý sơ bộ theo quy định (Hạn chót: %s). "
+                            + "Yêu cầu Bộ phận Chăm sóc khách hàng ưu tiên thẩm định.",
+                    dispute.getTitle(),
+                    dispute.getDisputeId(),
+                    deadlineText
+            );
 
             if (dispute.getAssignedTo() != null) {
-                notificationService.sendNotification(dispute.getAssignedTo(), title, body, NotificationType.DISPUTE, "DISPUTE", dispute.getDisputeId());
+                notificationService.sendNotification(
+                        dispute.getAssignedTo(),
+                        title,
+                        body,
+                        NotificationType.DISPUTE,
+                        "DISPUTE",
+                        dispute.getDisputeId()
+                );
             } else {
-                notificationService.notifyRole(UserRole.CUSTOMER_CARE, title, body, NotificationType.DISPUTE, "DISPUTE", dispute.getDisputeId());
+                notificationService.notifyRole(
+                        UserRole.CUSTOMER_CARE,
+                        title,
+                        body,
+                        NotificationType.DISPUTE,
+                        "DISPUTE",
+                        dispute.getDisputeId()
+                );
             }
 
             auditLogService.logAction(AuditLog.builder()
@@ -194,10 +233,21 @@ public class SlaMonitoringService {
             }
 
             String title = "Cảnh báo quá hạn xử lý tranh chấp khiếu nại (Quản trị viên)";
-            String body = String.format("Tranh chấp khiếu nại '%s' (Mã: %s) đã quá hạn phân xử cấp Quản trị viên. Yêu cầu Quản trị viên đưa ra phán quyết cuối cùng.",
-                    dispute.getTitle(), dispute.getDisputeId());
+            String body = String.format(
+                    "Tranh chấp khiếu nại '%s' (Mã: %s) đã quá hạn phân xử cấp Quản trị viên. "
+                            + "Yêu cầu Quản trị viên đưa ra phán quyết cuối cùng.",
+                    dispute.getTitle(),
+                    dispute.getDisputeId()
+            );
 
-            notificationService.notifyRole(UserRole.ADMIN, title, body, NotificationType.DISPUTE, "DISPUTE", dispute.getDisputeId());
+            notificationService.notifyRole(
+                    UserRole.ADMIN,
+                    title,
+                    body,
+                    NotificationType.DISPUTE,
+                    "DISPUTE",
+                    dispute.getDisputeId()
+            );
 
             auditLogService.logAction(AuditLog.builder()
                     .action("SLA_BREACH_DISPUTE_ESCALATED")
@@ -218,8 +268,18 @@ public class SlaMonitoringService {
         }
 
         int totalAlerts = ticketAlerts + disputeCcAlerts + disputeAdminAlerts;
-        log.info("Hoàn tất quét SLA: phát hiện {} vi phạm ticket (gửi {} cảnh báo), {} vi phạm dispute CC (gửi {}), {} vi phạm dispute Admin (gửi {}). Tổng cảnh báo phát đi: {}",
-                ticketBreaches, ticketAlerts, disputeCcBreaches, disputeCcAlerts, disputeAdminBreaches, disputeAdminAlerts, totalAlerts);
+        log.info(
+                "Hoàn tất quét SLA: phát hiện {} vi phạm ticket (gửi {} cảnh báo), "
+                        + "{} vi phạm dispute CC (gửi {}), {} vi phạm dispute Admin (gửi {}). "
+                        + "Tổng cảnh báo phát đi: {}",
+                ticketBreaches,
+                ticketAlerts,
+                disputeCcBreaches,
+                disputeCcAlerts,
+                disputeAdminBreaches,
+                disputeAdminAlerts,
+                totalAlerts
+        );
 
         return SlaScanReportDto.builder()
                 .scannedAt(now)

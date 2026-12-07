@@ -33,4 +33,14 @@ public class EscalateChatToTicketRequestDto {
      * Mô tả tùy chọn từ nhân viên CSKH (nếu để trống, hệ thống tự động trích xuất các tin nhắn gần nhất)
      */
     private String customDescription;
+
+    /**
+     * Hàng đợi tiếp nhận: "ADMIN" hoặc "CUSTOMER_CARE"
+     */
+    private String targetQueue;
+
+    /**
+     * ID người nhận bàn giao cụ thể (nếu chọn)
+     */
+    private java.util.UUID targetAssigneeId;
 }

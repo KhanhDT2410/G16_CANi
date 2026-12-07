@@ -232,20 +232,27 @@ public class EoEventService {
         event.setName(dto.getName());
         event.setDescription(dto.getDescription());
         event.setVenueAddress(dto.getVenueAddress());
-        if (dto.getVenueLat() != null)
+        if (dto.getVenueLat() != null) {
             event.setVenueLat(dto.getVenueLat());
-        if (dto.getVenueLng() != null)
+        }
+        if (dto.getVenueLng() != null) {
             event.setVenueLng(dto.getVenueLng());
-        if (dto.getEventDate() != null)
+        }
+        if (dto.getEventDate() != null) {
             event.setEventDate(dto.getEventDate());
-        if (dto.getStartTime() != null)
+        }
+        if (dto.getStartTime() != null) {
             event.setStartTime(dto.getStartTime());
-        if (dto.getEndTime() != null)
+        }
+        if (dto.getEndTime() != null) {
             event.setEndTime(dto.getEndTime());
-        if (dto.getImageUrl() != null)
+        }
+        if (dto.getImageUrl() != null) {
             event.setImageUrl(dto.getImageUrl().trim());
-        if (dto.getMode() != null)
+        }
+        if (dto.getMode() != null) {
             event.setMode(dto.getMode());
+        }
 
         event = eventRepository.save(event);
         log.info("EO {} đã cập nhật sự kiện: {}", userId, event.getEventId());
@@ -585,20 +592,27 @@ public class EoEventService {
         shift.setHourlyWage(dto.getHourlyWage());
         shift.setAllowance(allowance);
         shift.setTotalCost(newShiftCost);
-        if (dto.getMinReliabilityScore() != null)
+        if (dto.getMinReliabilityScore() != null) {
             shift.setMinReliabilityScore(dto.getMinReliabilityScore());
-        if (dto.getMaxDistanceKm() != null)
+        }
+        if (dto.getMaxDistanceKm() != null) {
             shift.setMaxDistanceKm(dto.getMaxDistanceKm());
-        if (dto.getDressCode() != null)
+        }
+        if (dto.getDressCode() != null) {
             shift.setDressCode(dto.getDressCode());
-        if (dto.getLocationAddress() != null)
+        }
+        if (dto.getLocationAddress() != null) {
             shift.setLocationAddress(dto.getLocationAddress());
-        if (dto.getLocationLat() != null)
+        }
+        if (dto.getLocationLat() != null) {
             shift.setLocationLat(dto.getLocationLat());
-        if (dto.getLocationLng() != null)
+        }
+        if (dto.getLocationLng() != null) {
             shift.setLocationLng(dto.getLocationLng());
-        if (dto.getChecklist() != null)
+        }
+        if (dto.getChecklist() != null) {
             shift.setChecklist(dto.getChecklist());
+        }
 
         shift = shiftRepository.save(shift);
         boolean shouldSyncRequirements = dto.getSkillRequirements() != null || dto.getRequiredSkills() != null;
@@ -1706,10 +1720,12 @@ public class EoEventService {
             throw new BadRequestException("Tên vị trí không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa.");
         }
         for (String token : tokens) {
-            if (token.isEmpty())
+            if (token.isEmpty()) {
                 continue;
-            if (token.matches("^\\d+$"))
+            }
+            if (token.matches("^\\d+$")) {
                 continue;
+            }
             if (allowedAcronyms.contains(token)) {
                 hasValidLetterToken = true;
                 continue;
@@ -1719,7 +1735,9 @@ public class EoEventService {
             }
             String lettersOnly = token.replaceAll("[^\\p{L}]", "");
             if (lettersOnly.length() >= 3 && !lettersOnly.matches(vowelRegex)) {
-                throw new BadRequestException("Tên vị trí chứa từ vô nghĩa hoặc sai định dạng (không có nguyên âm).");
+                throw new BadRequestException(
+                        "Tên vị trí chứa từ vô nghĩa hoặc sai định dạng (không có nguyên âm)."
+                );
             }
         }
         if (!hasValidLetterToken) {
@@ -2621,21 +2639,25 @@ public class EoEventService {
     }
 
     public static boolean isGibberishOrSpam(String input) {
-        if (input == null)
+        if (input == null) {
             return false;
+        }
         String str = input.trim().toLowerCase();
-        if (str.length() < 3)
+        if (str.length() < 3) {
             return false;
+        }
 
         // 1. Ký tự đơn lặp lại liên tiếp >= 4 lần (ví dụ: aaaaa, 11111)
         java.util.regex.Pattern singleCharRep = java.util.regex.Pattern.compile("(.)\\1{3,}");
-        if (singleCharRep.matcher(str).find())
+        if (singleCharRep.matcher(str).find()) {
             return true;
+        }
 
         // 2. Cặp ký tự lặp lại >= 3 lần (ví dụ: ababab, cdcdcd)
         java.util.regex.Pattern pairCharRep = java.util.regex.Pattern.compile("(.{2})\\1{2,}");
-        if (pairCharRep.matcher(str).find())
+        if (pairCharRep.matcher(str).find()) {
             return true;
+        }
 
         // Tách các từ theo khoảng trắng
         String[] words = str.split("\\s+");
@@ -2646,8 +2668,9 @@ public class EoEventService {
         for (String w : words) {
             if (!w.isBlank() && w.equals(consecutiveWord)) {
                 consecutiveCount++;
-                if (consecutiveCount >= 3)
+                if (consecutiveCount >= 3) {
                     return true;
+                }
             } else {
                 consecutiveWord = w;
                 consecutiveCount = 1;
@@ -2787,16 +2810,22 @@ public class EoEventService {
             return;
         }
         for (Shift existing : existingShifts) {
-            if (existing == null)
+            if (existing == null) {
                 continue;
-            if (excludeShiftId != null && excludeShiftId.equals(existing.getShiftId()))
+            }
+            if (excludeShiftId != null && excludeShiftId.equals(existing.getShiftId())) {
                 continue;
-            if (existing.getStatus() == ShiftStatus.CANCELLED)
+            }
+            if (existing.getStatus() == ShiftStatus.CANCELLED) {
                 continue;
+            }
             if (normalizeJobTypeForDupCheck(existing.getJobType()).equals(normalizedCandidate)
                     && isSameMinuteSlot(existing.getStartTime(), existing.getEndTime(), startTime, endTime)) {
-                throw new BadRequestException("Đã tồn tại ca làm việc vị trí \"" + jobType.trim()
-                        + "\" trong cùng khung giờ này. Vui lòng chọn khung giờ khác hoặc tăng số nhân sự cần tuyển ở ca đã có.");
+                throw new BadRequestException(
+                        "Đã tồn tại ca làm việc vị trí \"" + jobType.trim()
+                                + "\" trong cùng khung giờ này. "
+                                + "Vui lòng chọn khung giờ khác hoặc tăng số nhân sự cần tuyển ở ca đã có."
+                );
             }
         }
     }

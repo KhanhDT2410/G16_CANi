@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AdminModerateReviewRequestDto {
 
-    @NotBlank(message = "Lý do kiểm duyệt không được để trống")
     private String reason;
 }
 

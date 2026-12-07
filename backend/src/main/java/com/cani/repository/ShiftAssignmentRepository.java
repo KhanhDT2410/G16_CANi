@@ -43,7 +43,14 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     List<ShiftAssignment> findByGroupId(UUID groupId);
 
-    @EntityGraph(attributePaths = {"worker", "worker.user", "shift", "shift.event", "shift.event.eventOrganizer", "shift.event.eventOrganizer.user"})
+    @EntityGraph(attributePaths = {
+            "worker",
+            "worker.user",
+            "shift",
+            "shift.event",
+            "shift.event.eventOrganizer",
+            "shift.event.eventOrganizer.user"
+    })
     List<ShiftAssignment> findByWorker_WorkerIdOrderByCreatedAtDesc(UUID workerId);
 
     @EntityGraph(attributePaths = {"shift", "shift.event"})
@@ -53,11 +60,20 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
     List<ShiftAssignment> findByWorker_WorkerIdAndStatusIn(UUID workerId, List<AssignmentStatus> statuses);
 
     Optional<ShiftAssignment> findByShift_ShiftIdAndWorker_WorkerId(UUID shiftId, UUID workerId);
+
     boolean existsByShift_ShiftId(UUID shiftId);
+
     boolean existsByWorker_WorkerId(UUID workerId);
+
     long countByShift_ShiftIdAndStatusIn(UUID shiftId, List<AssignmentStatus> statuses);
+
     boolean existsByShift_ShiftIdAndWorker_WorkerId(UUID shiftId, UUID workerId);
-    boolean existsByShift_ShiftIdAndWorker_WorkerIdAndStatusIn(UUID shiftId, UUID workerId, java.util.Collection<AssignmentStatus> statuses);
+
+    boolean existsByShift_ShiftIdAndWorker_WorkerIdAndStatusIn(
+            UUID shiftId,
+            UUID workerId,
+            Collection<AssignmentStatus> statuses
+    );
 
     @Query("SELECT sa.shift.shiftId FROM ShiftAssignment sa WHERE sa.worker.workerId = :workerId")
     List<UUID> findShiftIdsByWorkerId(@Param("workerId") UUID workerId);
@@ -90,7 +106,13 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
             Pageable pageable
     );
 
-    @Query("SELECT sa FROM ShiftAssignment sa JOIN sa.shift s WHERE sa.worker.workerId = :workerId AND sa.status IN :activeStatuses AND s.startTime < :endTime AND s.endTime > :startTime")
+    @Query("SELECT sa "
+            + "FROM ShiftAssignment sa "
+            + "JOIN sa.shift s "
+            + "WHERE sa.worker.workerId = :workerId "
+            + "AND sa.status IN :activeStatuses "
+            + "AND s.startTime < :endTime "
+            + "AND s.endTime > :startTime")
     List<ShiftAssignment> findConflictingAssignments(
             @Param("workerId") UUID workerId,
             @Param("startTime") Instant startTime,
@@ -98,7 +120,13 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
             @Param("activeStatuses") List<AssignmentStatus> activeStatuses
     );
 
-    @Query("SELECT sa FROM ShiftAssignment sa JOIN sa.shift s WHERE sa.worker.workerId IN :workerIds AND sa.status IN :activeStatuses AND s.startTime < :endTime AND s.endTime > :startTime")
+    @Query("SELECT sa "
+            + "FROM ShiftAssignment sa "
+            + "JOIN sa.shift s "
+            + "WHERE sa.worker.workerId IN :workerIds "
+            + "AND sa.status IN :activeStatuses "
+            + "AND s.startTime < :endTime "
+            + "AND s.endTime > :startTime")
     List<ShiftAssignment> findConflictingAssignmentsForWorkers(
             @Param("workerIds") Collection<UUID> workerIds,
             @Param("startTime") Instant startTime,
@@ -113,6 +141,15 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     @Query("SELECT sa FROM ShiftAssignment sa " +
            "JOIN FETCH sa.shift s " +
+           "LEFT JOIN FETCH s.event e " +
+           "JOIN FETCH sa.worker w " +
+           "JOIN FETCH w.user u " +
+           "WHERE sa.status = :status " +
+           "ORDER BY s.startTime DESC")
+    List<ShiftAssignment> findAllWithDetailsByStatus(@Param("status") AssignmentStatus status);
+
+    @Query("SELECT sa FROM ShiftAssignment sa " +
+           "JOIN FETCH sa.shift s " +
            "JOIN FETCH sa.worker w " +
            "JOIN FETCH w.user u " +
            "WHERE sa.status = :status " +
@@ -122,8 +159,12 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
             @Param("thresholdTime") Instant thresholdTime
     );
 
-    // shortcut: dùng updatedAt của ShiftAssignment để xác định thời điểm no-show trong 20 phút qua; nâng cấp thêm trường noShowAt riêng khi có yêu cầu audit sâu hơn.
-    @Query("SELECT DISTINCT sa.worker.workerId FROM ShiftAssignment sa WHERE sa.status = :status AND sa.updatedAt >= :since")
+    // shortcut: dùng updatedAt của ShiftAssignment để xác định thời điểm no-show trong 20 phút qua;
+    // nâng cấp thêm trường noShowAt riêng khi có yêu cầu audit sâu hơn.
+    @Query("SELECT DISTINCT sa.worker.workerId "
+            + "FROM ShiftAssignment sa "
+            + "WHERE sa.status = :status "
+            + "AND sa.updatedAt >= :since")
     List<UUID> findWorkerIdsByStatusAndUpdatedAtAfter(
             @Param("status") AssignmentStatus status,
             @Param("since") Instant since

@@ -44,7 +44,14 @@ public class SubscriptionController {
      */
     @GetMapping("/plans")
     public ResponseEntity<ApiResponse<List<SubscriptionPlanDto>>> getPlans() {
-        return ResponseEntity.ok(ApiResponse.ok(subscriptionService.getAvailablePlans(), "Lấy danh mục gói cước thành công"));
+        List<SubscriptionPlanDto> plans = subscriptionService.getAvailablePlans();
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        plans,
+                        "Lấy danh mục gói cước thành công"
+                )
+        );
     }
 
     /**
@@ -55,7 +62,14 @@ public class SubscriptionController {
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        return ResponseEntity.ok(ApiResponse.ok(subscriptionService.getCurrentSubscription(userId), "Lấy thông tin gói cước hiện tại thành công"));
+        SubscriptionResponseDto current = subscriptionService.getCurrentSubscription(userId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        current,
+                        "Lấy thông tin gói cước hiện tại thành công"
+                )
+        );
     }
 
     /**
@@ -66,7 +80,14 @@ public class SubscriptionController {
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        return ResponseEntity.ok(ApiResponse.ok(subscriptionService.getSubscriptionHistory(userId), "Lấy lịch sử mua gói cước thành công"));
+        List<SubscriptionResponseDto> history = subscriptionService.getSubscriptionHistory(userId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        history,
+                        "Lấy lịch sử mua gói cước thành công"
+                )
+        );
     }
 
     /**
@@ -78,8 +99,15 @@ public class SubscriptionController {
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        PayOSPaymentResponseDto response = subscriptionService.createPayOSPaymentSession(userId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Khởi tạo mã VietQR thanh toán PayOS thành công"));
+        PayOSPaymentResponseDto response =
+                subscriptionService.createPayOSPaymentSession(userId, request);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Khởi tạo mã VietQR thanh toán PayOS thành công"
+                )
+        );
     }
 
     /**
@@ -91,8 +119,15 @@ public class SubscriptionController {
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        SubscriptionResponseDto response = subscriptionService.confirmPayOSPaymentForUser(userId, orderCode);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Xác nhận thanh toán VietQR thành công! Gói cước đã được kích hoạt."));
+        SubscriptionResponseDto response =
+                subscriptionService.confirmPayOSPaymentForUser(userId, orderCode);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Xác nhận thanh toán VietQR thành công! Gói cước đã được kích hoạt."
+                )
+        );
     }
 
     /**
@@ -102,8 +137,15 @@ public class SubscriptionController {
     public ResponseEntity<ApiResponse<SubscriptionResponseDto>> payosWebhook(
             @RequestBody Map<String, Object> webhookPayload
     ) {
-        SubscriptionResponseDto response = subscriptionService.processPayOSWebhook(webhookPayload);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Xử lý Webhook PayOS thành công"));
+        SubscriptionResponseDto response =
+                subscriptionService.processPayOSWebhook(webhookPayload);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Xử lý Webhook PayOS thành công"
+                )
+        );
     }
 
     /**
@@ -115,10 +157,20 @@ public class SubscriptionController {
             Authentication authentication
     ) {
         if (environment.acceptsProfiles(Profiles.of("prod")) || !demoEnabled) {
-            throw new AppException("Chức năng mô phỏng thanh toán bị vô hiệu hóa trên môi trường này.", HttpStatus.FORBIDDEN);
+            throw new AppException(
+                    "Chức năng mô phỏng thanh toán bị vô hiệu hóa trên môi trường này.",
+                    HttpStatus.FORBIDDEN
+            );
         }
+
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         SubscriptionResponseDto result = subscriptionService.simulatePurchaseDemo(userId, planType);
-        return ResponseEntity.ok(ApiResponse.ok(result, "Kích hoạt Gói dịch vụ (Mô phỏng Sandbox) thành công!"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        result,
+                        "Kích hoạt Gói dịch vụ (Mô phỏng Sandbox) thành công!"
+                )
+        );
     }
 }

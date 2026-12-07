@@ -39,10 +39,18 @@ public class DirectPaymentController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EventOrganizer eo = eventOrganizerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new IllegalStateException("Tài khoản chưa đăng ký hồ sơ Nhà tổ chức sự kiện (EO)"));
+                .orElseThrow(() -> new IllegalStateException(
+                        "Tài khoản chưa đăng ký hồ sơ Nhà tổ chức sự kiện (EO)"
+                ));
 
         PaymentResponseDto response = directPaymentService.declarePayment(eo.getEoId(), request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Khai báo thanh toán thành công, đang chờ Worker xác nhận"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Khai báo thanh toán thành công, đang chờ Worker xác nhận"
+                )
+        );
     }
 
     /**
@@ -56,10 +64,19 @@ public class DirectPaymentController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new IllegalStateException("Tài khoản chưa đăng ký hồ sơ Worker"));
+                .orElseThrow(() -> new IllegalStateException(
+                        "Tài khoản chưa đăng ký hồ sơ Worker"
+                ));
 
-        PaymentResponseDto response = directPaymentService.confirmPayment(worker.getWorkerId(), assignmentId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Xác nhận trạng thái nhận tiền thành công"));
+        PaymentResponseDto response =
+                directPaymentService.confirmPayment(worker.getWorkerId(), assignmentId, request);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Xác nhận trạng thái nhận tiền thành công"
+                )
+        );
     }
 
     /**
@@ -71,10 +88,18 @@ public class DirectPaymentController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EventOrganizer eo = eventOrganizerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new IllegalStateException("Tài khoản chưa đăng ký hồ sơ Nhà tổ chức sự kiện (EO)"));
+                .orElseThrow(() -> new IllegalStateException(
+                        "Tài khoản chưa đăng ký hồ sơ Nhà tổ chức sự kiện (EO)"
+                ));
 
         List<PaymentResponseDto> payments = directPaymentService.getPaymentsByEo(eo.getEoId());
-        return ResponseEntity.ok(ApiResponse.ok(payments, "Lấy danh sách quyết toán thù lao của EO thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        payments,
+                        "Lấy danh sách quyết toán thù lao của EO thành công"
+                )
+        );
     }
 
     /**
@@ -87,14 +112,25 @@ public class DirectPaymentController {
             Authentication authentication) {
         boolean isAdmin = SecurityUtils.isAdmin(authentication);
         UUID callerEoId = null;
+
         if (!isAdmin) {
             UUID userId = SecurityUtils.getCurrentUserId(authentication);
             EventOrganizer eo = eventOrganizerRepository.findByUser_UserId(userId)
-                    .orElseThrow(() -> new IllegalStateException("Tài khoản chưa đăng ký hồ sơ Nhà tổ chức sự kiện (EO)"));
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Tài khoản chưa đăng ký hồ sơ Nhà tổ chức sự kiện (EO)"
+                    ));
             callerEoId = eo.getEoId();
         }
-        List<PaymentResponseDto> payments = directPaymentService.getPaymentsByShift(shiftId, callerEoId, isAdmin);
-        return ResponseEntity.ok(ApiResponse.ok(payments, "Lấy danh sách thanh toán của ca thành công"));
+
+        List<PaymentResponseDto> payments =
+                directPaymentService.getPaymentsByShift(shiftId, callerEoId, isAdmin);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        payments,
+                        "Lấy danh sách thanh toán của ca thành công"
+                )
+        );
     }
 
     /**
@@ -106,10 +142,19 @@ public class DirectPaymentController {
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         Worker worker = workerRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new IllegalStateException("Tài khoản chưa đăng ký hồ sơ Worker"));
+                .orElseThrow(() -> new IllegalStateException(
+                        "Tài khoản chưa đăng ký hồ sơ Worker"
+                ));
 
-        List<PaymentResponseDto> payments = directPaymentService.getPaymentsByWorker(worker.getWorkerId());
-        return ResponseEntity.ok(ApiResponse.ok(payments, "Lấy lịch sử thanh toán thành công"));
+        List<PaymentResponseDto> payments =
+                directPaymentService.getPaymentsByWorker(worker.getWorkerId());
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        payments,
+                        "Lấy lịch sử thanh toán thành công"
+                )
+        );
     }
 
     /**
@@ -122,7 +167,15 @@ public class DirectPaymentController {
             Authentication authentication) {
         boolean isAdmin = SecurityUtils.isAdmin(authentication);
         UUID callerId = isAdmin ? null : SecurityUtils.getCurrentUserId(authentication);
-        PaymentResponseDto payment = directPaymentService.getPaymentByAssignment(assignmentId, callerId, isAdmin);
-        return ResponseEntity.ok(ApiResponse.ok(payment, "Lấy thông tin thanh toán thành công"));
+
+        PaymentResponseDto payment =
+                directPaymentService.getPaymentByAssignment(assignmentId, callerId, isAdmin);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        payment,
+                        "Lấy thông tin thanh toán thành công"
+                )
+        );
     }
 }

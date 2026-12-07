@@ -47,7 +47,12 @@ public class AdminUserController {
             @RequestParam(value = "search", required = false) String search,
             @RequestParam(value = "role", required = false) UserRole role,
             @RequestParam(value = "status", required = false) UserStatus status,
-            @PageableDefault(page = 0, size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(
+                    page = 0,
+                    size = 10,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
     ) {
         UserFilterRequest filter = UserFilterRequest.builder()
                 .search(search)
@@ -56,7 +61,13 @@ public class AdminUserController {
                 .build();
 
         PageResponse<UserSummaryResponseDto> response = adminUserService.getUsers(filter, pageable);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy danh sách người dùng thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy danh sách người dùng thành công"
+                )
+        );
     }
 
     /**
@@ -68,7 +79,13 @@ public class AdminUserController {
             @PathVariable("id") UUID id
     ) {
         UserDetailResponseDto response = adminUserService.getUserById(id);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy thông tin chi tiết người dùng thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy thông tin chi tiết người dùng thành công"
+                )
+        );
     }
 
     /**
@@ -83,13 +100,19 @@ public class AdminUserController {
             Authentication authentication
     ) {
         UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
-        UserDetailResponseDto updatedUser = adminUserService.updateUserStatus(id, adminUserId, request);
+        UserDetailResponseDto updatedUser =
+                adminUserService.updateUserStatus(id, adminUserId, request);
 
         String actionDesc = request.getStatus() == UserStatus.LOCKED
                 ? "Khóa tài khoản"
                 : "Mở khóa / Cập nhật trạng thái tài khoản";
 
-        return ResponseEntity.ok(ApiResponse.ok(updatedUser, actionDesc + " người dùng thành công"));
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        updatedUser,
+                        actionDesc + " người dùng thành công"
+                )
+        );
     }
 
     /**
@@ -104,8 +127,15 @@ public class AdminUserController {
             Authentication authentication
     ) {
         UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
-        AdminAdjustReliabilityResponseDto response = adminUserService.adjustReliabilityScore(userId, adminUserId, request);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Điều chỉnh điểm uy tín thành công"));
+        AdminAdjustReliabilityResponseDto response =
+                adminUserService.adjustReliabilityScore(userId, adminUserId, request);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Điều chỉnh điểm uy tín thành công"
+                )
+        );
     }
 
     /**
@@ -118,7 +148,13 @@ public class AdminUserController {
             @RequestParam(value = "days", defaultValue = "60") int days
     ) {
         UserViolationHistoryResponseDto response = adminUserService.getViolationHistory(userId, days);
-        return ResponseEntity.ok(ApiResponse.ok(response, "Lấy lịch sử vi phạm thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        "Lấy lịch sử vi phạm thành công"
+                )
+        );
     }
 
     private UUID resolveAdminId(Authentication authentication, UUID explicitAdminId) {

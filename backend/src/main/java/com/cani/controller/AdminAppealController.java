@@ -40,10 +40,20 @@ public class AdminAppealController {
     @GetMapping
     public ResponseEntity<ApiResponse<Page<RsAppealResponseDto>>> getAppeals(
             @RequestParam(value = "status", required = false) RsAppealStatus status,
-            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(
+                    size = 20,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
     ) {
         Page<RsAppealResponseDto> page = rsAppealService.getAdminAppeals(status, pageable);
-        return ResponseEntity.ok(ApiResponse.ok(page, "Lấy danh sách kháng cáo điểm uy tín thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        page,
+                        "Lấy danh sách kháng cáo điểm uy tín thành công"
+                )
+        );
     }
 
     /**
@@ -55,7 +65,13 @@ public class AdminAppealController {
             @PathVariable("id") UUID id
     ) {
         RsAppealResponseDto dto = rsAppealService.getAppealById(id);
-        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy chi tiết đơn kháng cáo thành công"));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        dto,
+                        "Lấy chi tiết đơn kháng cáo thành công"
+                )
+        );
     }
 
     /**
@@ -71,10 +87,17 @@ public class AdminAppealController {
     ) {
         UUID reviewerUserId = SecurityUtils.getCurrentUserId(authentication);
         RsAppealResponseDto response = rsAppealService.reviewAppeal(reviewerUserId, id, request);
+
         String msg = Boolean.TRUE.equals(request.getApproved())
                 ? "Chấp thuận kháng cáo và khôi phục điểm uy tín thành công"
                 : "Từ chối kháng cáo điểm uy tín thành công";
-        return ResponseEntity.ok(ApiResponse.ok(response, msg));
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        response,
+                        msg
+                )
+        );
     }
 }
 

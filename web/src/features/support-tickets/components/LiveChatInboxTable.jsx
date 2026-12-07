@@ -217,7 +217,15 @@ export const LiveChatInboxTable = ({
                         {hasChatted ? (
                           <>
                             <span style={{ fontSize: '0.84rem', color: '#64748b' }}>{formatTimeAgo(conv.lastMessageAt)}</span>
-                            {hasUnread ? (
+                            {conv.status === 'CLOSED' ? (
+                              <span style={{ fontSize: '0.74rem', color: '#475569', background: '#f1f5f9', padding: '1px 6px', borderRadius: '4px', width: 'fit-content', fontWeight: 600 }}>
+                                Đã đóng
+                              </span>
+                            ) : conv.status === 'ESCALATED' ? (
+                              <span style={{ fontSize: '0.74rem', color: '#b45309', background: '#fef3c7', padding: '1px 6px', borderRadius: '4px', width: 'fit-content', fontWeight: 600 }}>
+                                Đã chuyển cấp
+                              </span>
+                            ) : hasUnread ? (
                               <span className="ticket-badge-sla-warning" style={{ color: '#1d4ed8', background: '#eff6ff', borderColor: '#bfdbfe' }}>
                                 {conv.unreadStaffCount} tin mới
                               </span>

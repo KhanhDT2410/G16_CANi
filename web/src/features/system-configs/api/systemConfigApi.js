@@ -33,5 +33,14 @@ export const systemConfigApi = {
     const response = await apiClient.put('/v1/admin/configs', payload);
     return response.data?.data || [];
   },
+
+  /**
+   * Lấy lịch sử kiểm toán (Audit History) thay đổi tham số cấu hình hệ thống
+   */
+  getAuditHistory: async (key) => {
+    const params = key ? { key } : {};
+    const response = await apiClient.get('/v1/admin/configs/audit-history', { params });
+    return response.data?.data || [];
+  },
 };
 

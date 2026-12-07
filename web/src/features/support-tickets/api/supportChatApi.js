@@ -68,6 +68,12 @@ export const supportChatApi = {
     const response = await apiClient.post(`/v1/admin/support/chat/conversations/${id}/escalate`, payload);
     return response.data?.data;
   },
+
+  /** CSKH / Admin đóng phiên trò chuyện hỗ trợ trực tuyến */
+  closeConversation: async (id, payload = {}) => {
+    const response = await apiClient.post(`/v1/admin/support/chat/conversations/${id}/close`, payload);
+    return response.data?.data;
+  },
 };
 
 export default supportChatApi;

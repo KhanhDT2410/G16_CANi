@@ -15,9 +15,10 @@ export const EscalateChatModal = ({
   const targetConvId = convId || conversationId;
   const handleSuccess = onSuccess || onEscalated;
 
-  const [category, setCategory] = useState('TECHNICAL');
-  const [priority, setPriority] = useState('MEDIUM');
-  const [subject, setSubject] = useState(`Hỗ trợ vấn đề từ cuộc trò chuyện - ${customerName || 'Khách hàng'}`);
+  const [targetQueue, setTargetQueue] = useState('ADMIN');
+  const [category, setCategory] = useState('ACCOUNT');
+  const [priority, setPriority] = useState('HIGH');
+  const [subject, setSubject] = useState(`Chuyển cấp hỗ trợ từ cuộc trò chuyện - ${customerName || 'Khách hàng'}`);
   const [customDescription, setCustomDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,17 +38,18 @@ export const EscalateChatModal = ({
     setSubmitting(true);
     try {
       const res = await supportChatApi.escalateToTicket(targetConvId, {
+        targetQueue,
         category,
         priority,
         subject: subject.trim(),
         customDescription: customDescription.trim() || undefined,
       });
 
-      showToast(`Đã tạo thành công phiếu hỗ trợ #${res.referenceNo}`, 'success');
+      showToast(`Đã chuyển cấp thành công phiếu hỗ trợ #${res.referenceNo}`, 'success');
       if (handleSuccess) handleSuccess(res);
       onClose();
     } catch (err) {
-      showToast(err.response?.data?.message || 'Không thể tạo phiếu hỗ trợ từ cuộc trò chuyện', 'error');
+      showToast(err.response?.data?.message || 'Không thể chuyển cấp cuộc trò chuyện', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -84,10 +86,10 @@ export const EscalateChatModal = ({
         <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
-              Chuyển Sang Phiếu Hỗ Trợ
+              Chuyển Cấp Hội Thoại Hỗ Trợ
             </h3>
             <p style={{ margin: '3px 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-              Chuyển cuộc trò chuyện trực tuyến sang quy trình hỗ trợ có cam kết thời gian xử lý
+              Chuyển cuộc trò chuyện sang hàng đợi Quản trị viên hoặc Phiếu hỗ trợ cam kết SLA
             </p>
           </div>
           <button
@@ -100,6 +102,20 @@ export const EscalateChatModal = ({
         </div>
 
         <form onSubmit={handleSubmit} style={{ padding: '1.5rem' }}>
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
+              Hàng đợi tiếp nhận (Destination Queue) *
+            </label>
+            <select
+              value={targetQueue}
+              onChange={(e) => setTargetQueue(e.target.value)}
+              style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
+            >
+              <option value="ADMIN">Hàng đợi Quản trị viên (Admin Queue)</option>
+              <option value="CUSTOMER_CARE">Hàng đợi Chăm sóc khách hàng (CSKH Queue)</option>
+            </select>
+          </div>
+
           <div style={{ marginBottom: '1rem' }}>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
               Danh mục sự cố *
@@ -152,11 +168,11 @@ export const EscalateChatModal = ({
 
           <div style={{ marginBottom: '1.25rem' }}>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-              Nội dung ghi chú ban đầu
+              Ghi chú chuyển cấp (Escalation Note)
             </label>
             <textarea
               rows={3}
-              placeholder="Để trống nếu muốn hệ thống tự động trích xuất các tin nhắn gần nhất..."
+              placeholder="Nhập ghi chú chuyển cấp (hoặc để trống để hệ thống trích xuất tin nhắn gần nhất)..."
               value={customDescription}
               onChange={(e) => setCustomDescription(e.target.value)}
               style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem', boxSizing: 'border-box', resize: 'vertical' }}
@@ -177,7 +193,7 @@ export const EscalateChatModal = ({
               disabled={submitting}
               style={{ padding: '0.55rem 1.25rem', borderRadius: '8px', border: 'none', background: '#4f46e5', color: '#ffffff', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}
             >
-              {submitting ? 'Đang xử lý...' : 'Xác Nhận Tạo Phiếu Hỗ Trợ'}
+              {submitting ? 'Đang xử lý...' : 'Xác Nhận Chuyển Cấp'}
             </button>
           </div>
         </form>

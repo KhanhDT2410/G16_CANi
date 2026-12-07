@@ -88,4 +88,27 @@ public class AccountAppealController {
         String url = accountAppealService.uploadEvidence(file);
         return ResponseEntity.ok(ApiResponse.ok(Map.of("url", url), "Tải tài liệu minh chứng lên thành công!"));
     }
+
+    /**
+     * Tải / xem tài liệu minh chứng phục vụ giải trình (Public)
+     */
+    @GetMapping("/attachments/{filename:.+}")
+    public ResponseEntity<org.springframework.core.io.Resource> getEvidenceAttachment(
+            @PathVariable("filename") String filename
+    ) {
+        org.springframework.core.io.Resource resource = accountAppealService.loadEvidenceAttachment(filename);
+        String lower = filename.toLowerCase();
+        String contentType = "application/octet-stream";
+        if (lower.endsWith(".png")) contentType = "image/png";
+        else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) contentType = "image/jpeg";
+        else if (lower.endsWith(".webp")) contentType = "image/webp";
+        else if (lower.endsWith(".gif")) contentType = "image/gif";
+        else if (lower.endsWith(".pdf")) contentType = "application/pdf";
+        else if (lower.endsWith(".txt")) contentType = "text/plain; charset=UTF-8";
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "public, max-age=86400")
+                .body(resource);
+    }
 }

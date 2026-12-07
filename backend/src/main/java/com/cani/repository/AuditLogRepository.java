@@ -12,6 +12,8 @@ import java.util.UUID;
 public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
     List<AuditLog> findTop10ByOrderByCreatedAtDesc();
 
+    List<AuditLog> findTop100ByEntityTypeOrderByCreatedAtDesc(String entityType);
+
     Optional<AuditLog> findTopByEntityTypeAndEntityIdAndActionOrderByCreatedAtDesc(String entityType, UUID entityId, String action);
 
     @org.springframework.data.jpa.repository.Query("SELECT a FROM AuditLog a WHERE (a.entityId = :userId OR a.userId = :userId) AND a.action LIKE %:actionPattern% AND a.createdAt >= :since ORDER BY a.createdAt DESC")

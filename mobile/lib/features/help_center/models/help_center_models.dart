@@ -253,3 +253,13 @@ class SupportChatMessageModel {
       senderRole == 'ADMIN' ||
       senderRole == 'SYSTEM';
 }
+
+class SupportChatSessionModel {
+  final String status;
+  final List<SupportChatMessageModel> messages;
+
+  const SupportChatSessionModel({
+    required this.status,
+    required this.messages,
+  });
+}

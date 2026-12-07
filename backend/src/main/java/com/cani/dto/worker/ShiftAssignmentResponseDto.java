@@ -45,6 +45,7 @@ public class ShiftAssignmentResponseDto {
     private BigDecimal actualTotalPay;
     private BigDecimal totalPay;
     private AssignmentStatus status;
+    private String shiftStatus;
     private AssignmentSource source;
     private Boolean eoConfirmed;
     private Double venueLat;

@@ -570,6 +570,12 @@ public class WorkerJobService {
         }
 
         Shift shift = assignment.getShift();
+        if (shift != null && shift.getStatus() == ShiftStatus.SUSPENDED) {
+            throw new BadRequestException("Ca làm việc này đang bị Ban quản trị tạm đình chỉ để rà soát, hiện không thể quét mã QR điểm danh.");
+        }
+        if (shift != null && shift.getStatus() == ShiftStatus.CANCELLED) {
+            throw new BadRequestException("Ca làm việc này đã bị hủy, không thể thực hiện điểm danh.");
+        }
         Instant now = Instant.now();
 
         // 1. Xác thực mã QR Check-in bảo mật động (HMAC-SHA256 Anti-spoofing)
@@ -1098,6 +1104,12 @@ public class WorkerJobService {
         }
 
         Shift shift = assignment.getShift();
+        if (shift != null && shift.getStatus() == ShiftStatus.SUSPENDED) {
+            throw new BadRequestException("Ca làm việc này đang bị Ban quản trị tạm đình chỉ để rà soát, hiện không thể quét mã QR điểm danh.");
+        }
+        if (shift != null && shift.getStatus() == ShiftStatus.CANCELLED) {
+            throw new BadRequestException("Ca làm việc này đã bị hủy, không thể thực hiện điểm danh.");
+        }
         Instant now = Instant.now();
         Instant startTime = shift != null ? shift.getStartTime() : null;
 
@@ -2067,6 +2079,7 @@ public class WorkerJobService {
                 .actualTotalPay(actualTotalPay)
                 .totalPay(totalPay)
                 .status(a.getStatus())
+                .shiftStatus(s != null && s.getStatus() != null ? s.getStatus().name() : null)
                 .source(a.getSource())
                 .eoConfirmed(a.getEoConfirmed())
                 .venueLat(venueLat)

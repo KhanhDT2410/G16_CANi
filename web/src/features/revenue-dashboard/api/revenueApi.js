@@ -27,5 +27,13 @@ export const revenueApi = {
     const response = await apiClient.get('/v1/admin/revenue/transactions', { params });
     return response.data?.data;
   },
+
+  /**
+   * Lấy chi tiết đối soát một giao dịch theo ID
+   */
+  getTransactionDetail: async (id) => {
+    const response = await apiClient.get(`/v1/admin/revenue/transactions/${id}`);
+    return response.data?.data;
+  },
 };
 

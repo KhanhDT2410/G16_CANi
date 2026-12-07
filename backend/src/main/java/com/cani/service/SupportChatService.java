@@ -134,6 +134,11 @@ public class SupportChatService {
 
                 msg = messageRepository.save(msg);
 
+                // Mở lại phiên ACTIVE nếu trước đó đã CLOSED và người dùng chủ động bắt đầu lại hội thoại
+                if ("CLOSED".equalsIgnoreCase(conv.getStatus())) {
+                        conv.setStatus("ACTIVE");
+                }
+
                 // Cập nhật preview (cắt ngắn chống tràn cột 500 ký tự) và số tin chưa đọc phía CSKH
                 conv.setLastMessagePreview(formatMessagePreview(req.getMessageText()));
                 conv.setLastMessageAt(Instant.now());
@@ -381,6 +386,10 @@ public class SupportChatService {
 
                 msg = messageRepository.save(msg);
 
+                if ("CLOSED".equalsIgnoreCase(conv.getStatus())) {
+                        conv.setStatus("ACTIVE");
+                }
+
                 // Cập nhật preview (cắt ngắn chống tràn cột 500 ký tự) và tăng unread của User
                 conv.setLastMessagePreview(formatMessagePreview(req.getMessageText()));
                 conv.setLastMessageAt(Instant.now());
@@ -388,6 +397,58 @@ public class SupportChatService {
                 conversationRepository.save(conv);
 
                 return toMessageDto(msg);
+        }
+
+        /**
+         * CSKH / Admin đóng phiên trò chuyện hỗ trợ trực tuyến (Close Conversation).
+         */
+        @Transactional
+        public SupportConversationDetailDto closeConversation(UUID staffId, UUID conversationId, String finalMessage) {
+                SupportConversation conv = conversationRepository.findById(conversationId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Phiên trò chuyện", "id", conversationId));
+
+                User staff = userRepository.findById(staffId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Nhân viên hỗ trợ", "id", staffId));
+
+                String role = staff.getRole() != null ? staff.getRole().name() : "ADMIN";
+                String staffName = staff.getFullName() != null ? staff.getFullName() : "Hỗ trợ CANi";
+
+                if (finalMessage != null && !finalMessage.isBlank()) {
+                        messageRepository.save(SupportMessage.builder()
+                                        .conversationId(conv.getId())
+                                        .senderId(staffId)
+                                        .senderRole(role)
+                                        .senderName(staffName)
+                                        .messageText(finalMessage.trim())
+                                        .isRead(false)
+                                        .build());
+                }
+
+                String closeNotice = "Phiên trò chuyện hỗ trợ đã được kết thúc và đóng bởi " + staffName + ".";
+                messageRepository.save(SupportMessage.builder()
+                                .conversationId(conv.getId())
+                                .senderId(staffId)
+                                .senderRole(role)
+                                .senderName("Hệ thống CANi Support")
+                                .messageText(closeNotice)
+                                .isRead(false)
+                                .build());
+
+                conv.setStatus("CLOSED");
+                conv.setLastMessagePreview(formatMessagePreview(
+                                (finalMessage != null && !finalMessage.isBlank()) ? finalMessage.trim() : closeNotice));
+                conv.setLastMessageAt(Instant.now());
+                conv.setUnreadStaffCount(0);
+                conv.setUnreadUserCount((conv.getUnreadUserCount() == null ? 0 : conv.getUnreadUserCount()) + 1);
+                conv = conversationRepository.save(conv);
+
+                User customer = userRepository.findById(conv.getUserId()).orElse(null);
+                List<SupportMessage> messages = messageRepository.findByConversationIdOrderByCreatedAtAsc(conv.getId());
+
+                return SupportConversationDetailDto.builder()
+                                .conversation(toSummaryDto(conv, customer))
+                                .messages(messages.stream().map(this::toMessageDto).toList())
+                                .build();
         }
 
         private SupportConversationSummaryDto toSummaryDtoFast(SupportConversation conv, User user) {

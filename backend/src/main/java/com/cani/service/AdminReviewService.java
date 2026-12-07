@@ -38,6 +38,12 @@ public class AdminReviewService {
     @Autowired(required = false)
     private SkillProgressionService skillProgressionService;
 
+    @Autowired(required = false)
+    private ReliabilityLogRepository reliabilityLogRepository;
+
+    @Autowired(required = false)
+    private AuditLogService auditLogService;
+
     /**
      * Lấy danh sách đánh giá có phân trang và lọc đa tiêu chí phục vụ kiểm duyệt của Admin.
      */
@@ -102,16 +108,21 @@ public class AdminReviewService {
             throw new BadRequestException("Đánh giá này đã được ẩn trước đó.");
         }
 
+        String reason = (request != null && request.getReason() != null && !request.getReason().isBlank())
+                ? request.getReason().trim()
+                : "Đánh giá bị ẩn bởi Quản trị viên";
+
         review.setIsHidden(true);
-        review.setHiddenReason(request.getReason());
+        review.setHiddenReason(reason);
         review.setHiddenByAdminId(adminUserId);
         review.setHiddenAt(Instant.now());
         review = reviewRepository.save(review);
 
         // Tái tính toán số liệu và chỉ số matching
         recomputeRevieweeStats(review.getRevieweeId(), review, true);
+        recordReviewAudit(adminUserId, reviewId, "HIDE_REVIEW", reason);
 
-        log.info("Admin {} đã ẩn đánh giá {} với lý do: {}", adminUserId, reviewId, request.getReason());
+        log.info("Admin {} đã ẩn đánh giá {} với lý do: {}", adminUserId, reviewId, reason);
         return mapReviewsToDtos(List.of(review)).get(0);
     }
 
@@ -135,6 +146,7 @@ public class AdminReviewService {
 
         // Tái tính toán lại số liệu
         recomputeRevieweeStats(review.getRevieweeId(), review, false);
+        recordReviewAudit(adminUserId, reviewId, "UNHIDE_REVIEW", null);
 
         log.info("Admin {} đã khôi phục hiển thị cho đánh giá {}", adminUserId, reviewId);
         return mapReviewsToDtos(List.of(review)).get(0);
@@ -148,11 +160,16 @@ public class AdminReviewService {
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá với ID: " + reviewId));
 
-        review.setIsFlagged(true);
-        review.setFlagReason(request.getReason());
-        review = reviewRepository.save(review);
+        String reason = (request != null && request.getReason() != null && !request.getReason().isBlank())
+                ? request.getReason().trim()
+                : "Cần kiểm duyệt (Requires moderation)";
 
-        log.info("Admin {} đã gắn cờ cảnh báo cho đánh giá {}: {}", adminUserId, reviewId, request.getReason());
+        review.setIsFlagged(true);
+        review.setFlagReason(reason);
+        review = reviewRepository.save(review);
+        recordReviewAudit(adminUserId, reviewId, "FLAG_REVIEW", reason);
+
+        log.info("Admin {} đã gắn cờ cảnh báo cho đánh giá {}: {}", adminUserId, reviewId, reason);
         return mapReviewsToDtos(List.of(review)).get(0);
     }
 
@@ -167,6 +184,7 @@ public class AdminReviewService {
         review.setIsFlagged(false);
         review.setFlagReason(null);
         review = reviewRepository.save(review);
+        recordReviewAudit(adminUserId, reviewId, "UNFLAG_REVIEW", null);
 
         log.info("Admin {} đã gỡ cờ cảnh báo cho đánh giá {}", adminUserId, reviewId);
         return mapReviewsToDtos(List.of(review)).get(0);
@@ -189,25 +207,38 @@ public class AdminReviewService {
             worker.setRatingCount(count);
             worker.setRatingAvg(avg);
 
-            // Bù / Trừ lại điểm uy tín (Reliability Score)
+            // Bù / Trừ lại điểm uy tín (Reliability Score) & ghi nhận ReliabilityLog
             int currentRs = worker.getReliabilityScore() != null ? worker.getReliabilityScore() : 80;
+            int newRs = currentRs;
             if (isHiding) {
-                // Khi ẩn: Nếu review bị ẩn là 1-2 sao -> hoàn trả +2 điểm RS
                 if (targetReview.getRating() != null && targetReview.getRating() <= 2) {
-                    worker.setReliabilityScore(Math.min(100, currentRs + 2));
+                    newRs = Math.min(100, currentRs + 2);
                 } else if (targetReview.getRating() != null && targetReview.getRating() >= 4) {
-                    // Nếu ẩn review bơm điểm (>= 4 sao) -> trừ lại -1 điểm RS
-                    worker.setReliabilityScore(Math.max(0, currentRs - 1));
+                    newRs = Math.max(0, currentRs - 1);
                 }
             } else {
-                // Khi khôi phục: áp dụng lại đòn phạt / thưởng
                 if (targetReview.getRating() != null && targetReview.getRating() <= 2) {
-                    worker.setReliabilityScore(Math.max(0, currentRs - 2));
+                    newRs = Math.max(0, currentRs - 2);
                 } else if (targetReview.getRating() != null && targetReview.getRating() >= 4) {
-                    worker.setReliabilityScore(Math.min(100, currentRs + 1));
+                    newRs = Math.min(100, currentRs + 1);
                 }
             }
+            worker.setReliabilityScore(newRs);
             workerRepository.save(worker);
+
+            if (newRs != currentRs && reliabilityLogRepository != null) {
+                reliabilityLogRepository.save(ReliabilityLog.builder()
+                        .worker(worker)
+                        .changeAmount(newRs - currentRs)
+                        .scoreBefore(currentRs)
+                        .scoreAfter(newRs)
+                        .reason(isHiding
+                                ? "Điều chỉnh điểm uy tín khi Quản trị viên ẩn đánh giá " + targetReview.getRating() + " sao"
+                                : "Khôi phục hiệu lực điểm uy tín khi Quản trị viên hiện lại đánh giá " + targetReview.getRating() + " sao")
+                        .referenceType("REVIEW_MODERATION")
+                        .referenceId(targetReview.getReviewId())
+                        .build());
+            }
 
             // Tái kiểm tra điều kiện thăng hạng thực chiến Tier 3 (PLATFORM_PROVEN)
             if (skillProgressionService != null) {
@@ -236,6 +267,26 @@ public class AdminReviewService {
             eo.setRatingCount(count);
             eo.setRatingAvg(avg);
             eventOrganizerRepository.save(eo);
+        }
+    }
+
+    private void recordReviewAudit(UUID adminUserId, UUID reviewId, String action, String reason) {
+        if (auditLogService == null) {
+            return;
+        }
+        try {
+            String newVal = reason != null
+                    ? String.format("{\"action\":\"%s\",\"reason\":\"%s\"}", action, reason.replace("\"", "\\\""))
+                    : String.format("{\"action\":\"%s\"}", action);
+            auditLogService.logAction(AuditLog.builder()
+                    .userId(adminUserId)
+                    .action(action)
+                    .entityType("REVIEW")
+                    .entityId(reviewId)
+                    .newValues(newVal)
+                    .build());
+        } catch (Exception e) {
+            log.warn("Không thể ghi AuditLog kiểm duyệt review {}: {}", reviewId, e.getMessage());
         }
     }
 

@@ -55,7 +55,7 @@ public class AdminReviewController {
     @PostMapping("/{id}/hide")
     public ResponseEntity<ApiResponse<AdminReviewResponseDto>> hideReview(
             @PathVariable("id") UUID id,
-            @Valid @RequestBody AdminModerateReviewRequestDto request,
+            @RequestBody(required = false) AdminModerateReviewRequestDto request,
             Authentication authentication
     ) {
         Authentication auth = authentication != null ? authentication : org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
@@ -80,7 +80,7 @@ public class AdminReviewController {
     @PostMapping("/{id}/flag")
     public ResponseEntity<ApiResponse<AdminReviewResponseDto>> flagReview(
             @PathVariable("id") UUID id,
-            @Valid @RequestBody AdminModerateReviewRequestDto request,
+            @RequestBody(required = false) AdminModerateReviewRequestDto request,
             Authentication authentication
     ) {
         Authentication auth = authentication != null ? authentication : org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();

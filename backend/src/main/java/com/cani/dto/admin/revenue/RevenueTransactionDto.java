@@ -26,9 +26,16 @@ public class RevenueTransactionDto {
     private PlanType planType;
     private String planName;
     private BigDecimal amount;
+    private BigDecimal agreedAmount;
+    private BigDecimal declaredAmount;
     private String status;
     private String paymentMethod;
     private String externalRef;
+    private String gatewayName;
+    private String workerConfirmStatus;
+    private String workerComment;
+    private Instant declaredAt;
+    private Instant workerConfirmedAt;
     private boolean isFlagged;
     private String flagReason;
     private Instant createdAt;

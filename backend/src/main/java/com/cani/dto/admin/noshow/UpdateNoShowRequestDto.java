@@ -1,0 +1,19 @@
+package com.cani.dto.admin.noshow;
+
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class UpdateNoShowRequestDto {
+
+    @Size(max = 1000, message = "Ghi chú không được vượt quá 1000 ký tự")
+    private String notes;
+
+    private Boolean triggerReplacement;
+}

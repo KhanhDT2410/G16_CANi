@@ -39,11 +39,18 @@ public class DeviceTokenController {
      */
     @DeleteMapping("/tokens")
     public ResponseEntity<ApiResponse<Void>> unregisterToken(
-            @RequestParam("fcmToken") String fcmToken,
+            @RequestParam(value = "fcmToken", required = false) String fcmToken,
+            @RequestBody(required = false) java.util.Map<String, String> body,
             Authentication authentication
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        fcmService.unregisterDeviceToken(userId, fcmToken);
+        String resolvedToken = (fcmToken != null && !fcmToken.isBlank())
+                ? fcmToken
+                : (body != null ? body.get("fcmToken") : null);
+        if (resolvedToken == null || resolvedToken.isBlank()) {
+            throw new com.cani.exception.BadRequestException("Tham số fcmToken không được để trống");
+        }
+        fcmService.unregisterDeviceToken(userId, resolvedToken.trim());
         return ResponseEntity.ok(ApiResponse.ok(null, "Hủy kích hoạt FCM Device Token thành công"));
     }
 }

@@ -57,7 +57,7 @@ export const TransferTicketModal = ({ isOpen, onClose, onConfirm, ticket, staff 
                 <option value="">-- Chọn chuyên viên tiếp nhận --</option>
                 {staff.map((s) => (
                   <option key={s.userId} value={s.userId}>
-                    {s.fullName || s.email || s.userId}
+                    [{s.role === 'ADMIN' ? 'Quản trị viên' : 'CSKH'}] {s.fullName || s.email || s.userId}
                     {s.assignedCount > 0 ? ` (đang xử lý ${s.assignedCount} phiếu)` : ' (đang rảnh)'}
                   </option>
                 ))}

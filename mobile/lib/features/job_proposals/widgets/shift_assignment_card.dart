@@ -34,6 +34,7 @@ class ShiftAssignmentCard extends StatelessWidget {
     final isCompleted = a.status == 'COMPLETED' || a.checkoutTime != null;
     final isOverdueCheckout = !isCompleted && isCheckedIn && DateTime.now().isAfter(a.endTime);
     final isCancelledOrNoShow = a.status == 'CANCELLED' || a.status == 'NO_SHOW' || a.attendanceStatus == 'NO_SHOW';
+    final isShiftSuspended = a.shiftStatus == 'SUSPENDED' && !isCancelledOrNoShow && !isCompleted;
     final isExpired = !isCheckedIn && !isCompleted && (isCancelledOrNoShow || DateTime.now().isAfter(a.endTime));
     final isNotStarted = !isCheckedIn && !isCompleted && !isExpired;
     final isPaymentConfirmed = isAssignmentPaymentConfirmed(a);
@@ -131,9 +132,11 @@ class ShiftAssignmentCard extends StatelessWidget {
                                     : (a.status == 'NO_SHOW' ? 'VẮNG MẶT' : 'HẾT HẠN ĐIỂM DANH'))
                                 : (isCompleted
                                     ? 'ĐÃ HOÀN THÀNH'
-                                    : (isOverdueCheckout
-                                        ? 'QUÁ GIỜ · CHỜ KẾT CA'
-                                        : (isCheckedIn ? 'ĐANG TRONG CA' : 'CHỜ VÀO CA'))),
+                                    : (isShiftSuspended
+                                        ? 'CA TẠM ĐÌNH CHỈ'
+                                        : (isOverdueCheckout
+                                            ? 'QUÁ GIỜ · CHỜ KẾT CA'
+                                            : (isCheckedIn ? 'ĐANG TRONG CA' : 'CHỜ VÀO CA')))),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,

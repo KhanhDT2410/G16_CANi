@@ -15,9 +15,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,12 +75,15 @@ class WageRecommendationServiceTest {
         when(shiftRepository.findRecentHourlyWagesByJobTypeExcludingStatus(eq("Lễ tân / Check-in"), eq(ShiftStatus.CANCELLED), any()))
                 .thenReturn(List.of());
 
-        // 2026-12-08 là thứ Ba (ngày thường), cách hiện tại > 72h (STANDARD)
+        // Chọn ngày thứ Ba trong tương lai cách hiện tại > 72h (STANDARD) để không phụ thuộc ngày chạy test
+        LocalDate futureTuesday = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))
+                .plusDays(7)
+                .with(TemporalAdjusters.nextOrSame(DayOfWeek.TUESDAY));
         WageRecommendationRequestDto req = WageRecommendationRequestDto.builder()
                 .venueAddress("Quận 1, TP. Hồ Chí Minh")
                 .jobType("Lễ tân / Check-in")
-                .startTime(vnTime(2026, 12, 8, 8, 0))
-                .endTime(vnTime(2026, 12, 8, 12, 0))
+                .startTime(vnTime(futureTuesday.getYear(), futureTuesday.getMonthValue(), futureTuesday.getDayOfMonth(), 8, 0))
+                .endTime(vnTime(futureTuesday.getYear(), futureTuesday.getMonthValue(), futureTuesday.getDayOfMonth(), 12, 0))
                 .build();
 
         WageRecommendationResponseDto res = service.recommendWage(req);

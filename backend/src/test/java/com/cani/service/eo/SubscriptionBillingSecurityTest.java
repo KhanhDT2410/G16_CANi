@@ -8,6 +8,7 @@ import com.cani.entity.EventOrganizer;
 import com.cani.entity.PayOSOrder;
 import com.cani.entity.Subscription;
 import com.cani.entity.User;
+import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.entity.enums.UserRole;
@@ -288,7 +289,7 @@ class SubscriptionBillingSecurityTest {
                 .eoId(sampleEoId)
                 .planType(PlanType.ENTERPRISE)
                 .amount(BigDecimal.valueOf(249000))
-                .status("PENDING")
+                .status(PayosOrderStatus.PENDING)
                 .build();
         lenient().when(payOSOrderRepository.findByOrderCodeForUpdate(orderCode)).thenReturn(Optional.of(dbOrder));
 
@@ -303,7 +304,7 @@ class SubscriptionBillingSecurityTest {
 
         SubscriptionResponseDto res1 = subscriptionService.processPayOSWebhook(cancelledPayload);
         assertThat(res1.getStatus()).isNotEqualTo(SubscriptionStatus.ACTIVE);
-        assertThat(dbOrder.getStatus()).isEqualTo("PENDING");
+        assertThat(dbOrder.getStatus()).isEqualTo(PayosOrderStatus.PENDING);
 
         Map<String, Object> failedData = new HashMap<>();
         failedData.put("orderCode", orderCode);
@@ -315,7 +316,7 @@ class SubscriptionBillingSecurityTest {
 
         SubscriptionResponseDto res2 = subscriptionService.processPayOSWebhook(failedPayload);
         assertThat(res2.getStatus()).isNotEqualTo(SubscriptionStatus.ACTIVE);
-        assertThat(dbOrder.getStatus()).isEqualTo("PENDING");
+        assertThat(dbOrder.getStatus()).isEqualTo(PayosOrderStatus.PENDING);
         verify(subscriptionRepository, never()).save(any(Subscription.class));
     }
 
@@ -329,7 +330,7 @@ class SubscriptionBillingSecurityTest {
                 .eoId(sampleEoId)
                 .planType(PlanType.ENTERPRISE)
                 .amount(BigDecimal.valueOf(249000))
-                .status("PENDING")
+                .status(PayosOrderStatus.PENDING)
                 .build();
         when(payOSOrderRepository.findByOrderCodeForUpdate(orderCode)).thenReturn(Optional.of(dbOrder));
 
@@ -346,7 +347,7 @@ class SubscriptionBillingSecurityTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Số tiền thanh toán PayOS không khớp");
 
-        assertThat(dbOrder.getStatus()).isEqualTo("PENDING");
+        assertThat(dbOrder.getStatus()).isEqualTo(PayosOrderStatus.PENDING);
         verify(payOSOrderRepository, never()).save(any());
         verify(subscriptionRepository, never()).save(any(Subscription.class));
     }
@@ -363,7 +364,7 @@ class SubscriptionBillingSecurityTest {
                 .eoId(sampleEoId)
                 .planType(PlanType.ENTERPRISE)
                 .amount(BigDecimal.valueOf(249000))
-                .status("PENDING")
+                .status(PayosOrderStatus.PENDING)
                 .build();
 
         when(payOSOrderRepository.findByOrderCodeForUpdate(orderCode)).thenReturn(Optional.of(dbOrder));
@@ -388,7 +389,7 @@ class SubscriptionBillingSecurityTest {
         SubscriptionResponseDto first = subscriptionService.processPayOSWebhook(payload);
         assertThat(first.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
         assertThat(first.getPlanType()).isEqualTo(PlanType.ENTERPRISE);
-        assertThat(dbOrder.getStatus()).isEqualTo("PAID");
+        assertThat(dbOrder.getStatus()).isEqualTo(PayosOrderStatus.PAID);
 
         // Retry lần 2 & 3 từ PayOS: findByOrderCodeForUpdate thấy status == PAID -> trả idempotent, KHÔNG gọi lại activateSubscription
         SubscriptionResponseDto retry2 = subscriptionService.processPayOSWebhook(payload);

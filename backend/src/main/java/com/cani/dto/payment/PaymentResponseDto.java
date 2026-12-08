@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -29,6 +30,9 @@ public class PaymentResponseDto {
     private String workerCccd;
     private BigDecimal agreedAmount;
     private BigDecimal declaredAmount;
+    private BigDecimal confirmedReceivedAmount;
+    private BigDecimal remainingAmount;
+    private BigDecimal latestDeclaredAmount;
     private PaymentStatus status;
     private String paymentMethod;
     private Instant declaredAt;
@@ -53,4 +57,25 @@ public class PaymentResponseDto {
     private String disputeRationale;
     private String disputeResolution;
     private Instant disputeResolvedAt;
+
+    private List<PaymentTransactionDto> transactions;
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class PaymentTransactionDto {
+        private UUID transactionId;
+        private Integer sequenceNo;
+        private BigDecimal declaredAmount;
+        private String paymentMethod;
+        private String externalRef;
+        private String paymentProofUrl;
+        private Instant declaredAt;
+        private String workerConfirmStatus;
+        private BigDecimal workerReceivedAmount;
+        private String workerComment;
+        private Instant workerConfirmedAt;
+    }
 }

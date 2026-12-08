@@ -853,6 +853,7 @@ public class EoEventService {
         // báo thanh toán (NOT_DECLARED)
         if (payment.getStatus() == com.cani.entity.enums.PaymentStatus.NOT_DECLARED) {
             payment.setAgreedAmount(actualAmount);
+            payment.setRemainingAmount(actualAmount);
             paymentRepository.save(payment);
         }
 

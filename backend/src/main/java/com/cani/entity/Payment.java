@@ -54,6 +54,14 @@ public class Payment {
     @Column(name = "declared_amount", precision = 15, scale = 2)
     private BigDecimal declaredAmount;
 
+    @Column(name = "confirmed_received_amount", nullable = false, precision = 15, scale = 2)
+    @Builder.Default
+    private BigDecimal confirmedReceivedAmount = BigDecimal.ZERO;
+
+    @Column(name = "remaining_amount", nullable = false, precision = 15, scale = 2)
+    @Builder.Default
+    private BigDecimal remainingAmount = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "status")

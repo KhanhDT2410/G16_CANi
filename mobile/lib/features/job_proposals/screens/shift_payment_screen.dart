@@ -109,13 +109,17 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     }
 
     String comment = 'Đã nhận đủ thù lao theo thỏa thuận.';
+    double? receivedAmount;
     if (status == 'RECEIVED_PARTIAL' || status == 'NOT_RECEIVED') {
-      final dialogResult = await showDialog<String>(
+      final dialogResult = await showDialog<Map<String, dynamic>>(
         context: context,
         builder: (_) => _PaymentIssueDialog(isPartial: status == 'RECEIVED_PARTIAL'),
       );
-      if (dialogResult == null || dialogResult.isEmpty) return;
-      comment = dialogResult;
+      if (dialogResult == null || (dialogResult['comment']?.toString().isEmpty ?? true)) return;
+      comment = dialogResult['comment'].toString();
+      if (dialogResult['receivedAmount'] is num) {
+        receivedAmount = (dialogResult['receivedAmount'] as num).toDouble();
+      }
     }
 
     try {
@@ -124,6 +128,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
             _assignment.assignmentId,
             status,
             comment,
+            receivedAmount: receivedAmount,
           );
       await _refreshAssignment(silent: true);
       ref.invalidate(assignmentsListProvider);
@@ -1285,14 +1290,17 @@ class _PaymentIssueDialogState extends State<_PaymentIssueDialog> {
       final amt = double.tryParse(amtText) ?? 0.0;
       final rsn = _reasonCtrl.text.trim();
       if (amt > 0 && rsn.length >= 3) {
-        Navigator.pop(context, 'Thực nhận: ${formatVndCurrency(amt)}. Lý do: $rsn');
+        Navigator.pop(context, {
+          'receivedAmount': amt,
+          'comment': 'Thực nhận: ${formatVndCurrency(amt)}. Lý do: $rsn',
+        });
       }
       return;
     }
 
     final reason = _reasonCtrl.text.trim();
     if (reason.length >= 4) {
-      Navigator.pop(context, reason);
+      Navigator.pop(context, {'comment': reason});
     }
   }
 

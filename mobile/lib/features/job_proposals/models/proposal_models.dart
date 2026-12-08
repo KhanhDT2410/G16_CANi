@@ -140,8 +140,10 @@ class ShiftAssignmentItem {
   final String status;
   final String? shiftStatus;
   final bool eoConfirmed;
-  final String paymentStatus; // NOT_DECLARED, DECLARED_PENDING_WORKER, CONFIRMED_FULL, CONFIRMED_PARTIAL, DISPUTED
+  final String paymentStatus; // NOT_DECLARED, DECLARED_PENDING_WORKER, CONFIRMED_FULL, CONFIRMED_PARTIAL, DISPUTED, UNVERIFIED
   final double declaredAmount;
+  final double confirmedReceivedAmount;
+  final double remainingAmount;
   final String? paymentMethod;
   final double? venueLat;
   final double? venueLng;
@@ -197,6 +199,8 @@ class ShiftAssignmentItem {
     this.eoConfirmed = false,
     required this.paymentStatus,
     required this.declaredAmount,
+    this.confirmedReceivedAmount = 0.0,
+    this.remainingAmount = 0.0,
     this.paymentMethod,
     this.venueLat,
     this.venueLng,
@@ -258,6 +262,8 @@ class ShiftAssignmentItem {
       declaredAmount: (json['declaredAmount'] is num)
           ? (json['declaredAmount'] as num).toDouble()
           : (double.tryParse(json['declaredAmount']?.toString() ?? '') ?? 0.0),
+      confirmedReceivedAmount: _parseDouble(json['confirmedReceivedAmount']) ?? 0.0,
+      remainingAmount: _parseDouble(json['remainingAmount']) ?? 0.0,
       paymentMethod: json['paymentMethod']?.toString(),
       venueLat: (json['venueLat'] is num)
           ? (json['venueLat'] as num).toDouble()

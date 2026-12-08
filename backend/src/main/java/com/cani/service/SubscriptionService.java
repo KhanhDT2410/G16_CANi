@@ -10,6 +10,7 @@ import com.cani.entity.PayOSOrder;
 import com.cani.entity.Plan;
 import com.cani.entity.Subscription;
 import com.cani.entity.enums.NotificationType;
+import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.exception.AppException;
@@ -378,7 +379,7 @@ public class SubscriptionService {
                     .planId(planId)
                     .planType(plan.getPlanType())
                     .amount(plan.getPrice())
-                    .status("PENDING")
+                    .status(PayosOrderStatus.PENDING)
                     .build();
             payOSOrderRepository.save(payOSOrder);
         }
@@ -430,7 +431,7 @@ public class SubscriptionService {
         }
 
         // 3. Idempotency: nếu đơn hàng đã được Webhook hoặc luồng khác xác nhận PAID trước đó -> trả về gói hiện tại, không kích hoạt lần 2
-        if (lockedDbOrderOpt.isPresent() && "PAID".equalsIgnoreCase(lockedDbOrderOpt.get().getStatus())) {
+        if (lockedDbOrderOpt.isPresent() && lockedDbOrderOpt.get().getStatus() == PayosOrderStatus.PAID) {
             pendingOrders.remove("PAYOS_" + orderCode);
             log.info("Idempotent confirmPayOSPaymentForUser: orderCode {} đã ở trạng thái PAID.", orderCode);
             Instant now = Instant.now();
@@ -481,7 +482,7 @@ public class SubscriptionService {
             pendingOrders.remove("PAYOS_" + orderCode);
             if (lockedDbOrderOpt.isPresent() && payOSOrderRepository != null) {
                 PayOSOrder po = lockedDbOrderOpt.get();
-                po.setStatus("PAID");
+                po.setStatus(PayosOrderStatus.PAID);
                 payOSOrderRepository.save(po);
             }
             String gatewayRef = isRealPaid ? "PAYOS_VIETQR" : "PAYOS_VIETQR_DEMO";
@@ -525,7 +526,7 @@ public class SubscriptionService {
         if (lockedDbOrderOpt.isPresent()) {
             PayOSOrder dbOrder = lockedDbOrderOpt.get();
 
-            if ("PAID".equalsIgnoreCase(dbOrder.getStatus())) {
+            if (dbOrder.getStatus() == PayosOrderStatus.PAID) {
                 pendingOrders.remove("PAYOS_" + orderCode);
                 log.info("PayOS Webhook Idempotent: Giao dịch PAYOS_{} đã ở trạng thái PAID, bỏ qua kích hoạt lại.", orderCode);
                 return SubscriptionResponseDto.builder()
@@ -542,7 +543,7 @@ public class SubscriptionService {
             }
 
             pendingOrders.remove("PAYOS_" + orderCode);
-            dbOrder.setStatus("PAID");
+            dbOrder.setStatus(PayosOrderStatus.PAID);
             payOSOrderRepository.save(dbOrder);
 
             EventOrganizer eo = eventOrganizerRepository.findById(dbOrder.getEoId())

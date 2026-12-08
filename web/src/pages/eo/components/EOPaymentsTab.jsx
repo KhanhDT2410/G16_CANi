@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import DisputeResolutionDetailModal from './DisputeResolutionDetailModal';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
+import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import { showConfirm } from '../../../components/common/PromptModal';
@@ -363,10 +364,13 @@ export default function EOPaymentsTab({
                         {p.paymentProofUrl && (
                           <button
                             type="button"
-                            onClick={() => setPreviewImage({
-                              url: resolveAssetUrl(p.paymentProofUrl),
-                              title: `Chứng từ thanh toán cho ${p.workerName}${p.externalRef ? ' (' + p.externalRef + ')' : ''}`,
-                            })}
+                            onClick={async () => {
+                              const resolved = await resolveMediaUrlAsync(p.paymentProofUrl, resolveAssetUrl);
+                              setPreviewImage({
+                                url: resolved,
+                                title: `Chứng từ thanh toán cho ${p.workerName}${p.externalRef ? ' (' + p.externalRef + ')' : ''}`,
+                              });
+                            }}
                             style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 4, padding: '2px 6px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
                           >
                             Xem chứng từ

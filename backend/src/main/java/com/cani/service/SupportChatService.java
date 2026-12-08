@@ -616,6 +616,10 @@ public class SupportChatService {
     );
 
     public String uploadChatAttachment(MultipartFile file) {
+        return uploadChatAttachment(file, null);
+    }
+
+    public String uploadChatAttachment(MultipartFile file, UUID uploaderUserId) {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Tệp tải lên không được để trống");
         }
@@ -639,8 +643,8 @@ public class SupportChatService {
         try {
             String savedFilename = "chat_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
             return supabaseStorageService != null
-                ? supabaseStorageService.uploadWithLocalFallback(
-                    "chat", CHAT_UPLOAD_DIR, "/api/v1/support/chat/attachments/", savedFilename, file)
+                ? supabaseStorageService.uploadEvidenceWithLocalFallback(
+                    "support", uploaderUserId, CHAT_UPLOAD_DIR, "/api/v1/support/chat/attachments/", savedFilename, file)
                 : SupabaseStorageService.saveLocally(
                     CHAT_UPLOAD_DIR, "/api/v1/support/chat/attachments/", savedFilename, file);
         } catch (IOException e) {

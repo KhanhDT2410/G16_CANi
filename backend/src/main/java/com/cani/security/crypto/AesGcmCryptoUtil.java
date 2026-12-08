@@ -8,7 +8,9 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Base64;
 
 /**
@@ -26,6 +28,8 @@ public final class AesGcmCryptoUtil {
 
     // Khóa fallback 256-bit (32 bytes) cho môi trường Dev/Test khi chưa cấu hình biến môi trường
     private static final String DEFAULT_DEV_KEY = "CANI_DEV_SECRET_BANK_KEY_32BYTES!";
+    private static final String DEFAULT_EKYC_DEV_KEY = "CANI_DEV_SECRET_EKYC_KEY_32BYTES!";
+    private static final byte[] BINARY_MAGIC = "CANIENC1".getBytes(StandardCharsets.US_ASCII);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private AesGcmCryptoUtil() {
@@ -134,5 +138,102 @@ public final class AesGcmCryptoUtil {
         int visibleCount = 4;
         int maskLength = Math.min(clean.length() - visibleCount, 8);
         return "•".repeat(maskLength) + clean.substring(clean.length() - visibleCount);
+    }
+
+    /**
+     * Lấy khóa AES-256 riêng cho dữ liệu nhị phân eKYC / chứng chỉ (tách biệt với khóa ngân hàng).
+     */
+    public static SecretKey getEkycSecretKey() {
+        String raw = System.getenv("CANI_EKYC_CRYPTO_KEY");
+        if (raw == null || raw.isBlank()) {
+            raw = System.getProperty("cani.ekyc.crypto-key");
+        }
+        if (raw == null || raw.isBlank()) {
+            raw = DEFAULT_EKYC_DEV_KEY;
+        }
+        try {
+            byte[] keyBytes = MessageDigest.getInstance("SHA-256")
+                    .digest(raw.trim().getBytes(StandardCharsets.UTF_8));
+            return new SecretKeySpec(keyBytes, "AES");
+        } catch (Exception e) {
+            throw new IllegalStateException("Không thể khởi tạo khóa AES-256 cho eKYC", e);
+        }
+    }
+
+    /**
+     * Mã hóa mảng byte nhị phân (ảnh CCCD / chứng chỉ) chuẩn AES-256-GCM kèm header nhận diện {@code CANIENC1}.
+     */
+    public static byte[] encryptBytes(byte[] plainBytes, SecretKey key) {
+        if (plainBytes == null || plainBytes.length == 0) {
+            throw new IllegalArgumentException("Dữ liệu nhị phân cần mã hóa không được rỗng");
+        }
+        if (startsWithBinaryMagic(plainBytes)) {
+            return plainBytes;
+        }
+        try {
+            byte[] iv = new byte[GCM_IV_LENGTH_BYTES];
+            SECURE_RANDOM.nextBytes(iv);
+
+            Cipher cipher = Cipher.getInstance(ALGORITHM);
+            GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
+            cipher.init(Cipher.ENCRYPT_MODE, key != null ? key : getEkycSecretKey(), spec);
+
+            byte[] cipherBytes = cipher.doFinal(plainBytes);
+            ByteBuffer buffer = ByteBuffer.allocate(BINARY_MAGIC.length + iv.length + cipherBytes.length);
+            buffer.put(BINARY_MAGIC);
+            buffer.put(iv);
+            buffer.put(cipherBytes);
+            return buffer.array();
+        } catch (Exception e) {
+            log.error("Lỗi khi mã hóa nhị phân AES-GCM: {}", e.getMessage());
+            throw new IllegalStateException("Không thể mã hóa dữ liệu nhị phân bảo mật", e);
+        }
+    }
+
+    /**
+     * Giải mã mảng byte nhị phân đã mã hóa bằng {@link #encryptBytes(byte[], SecretKey)}.
+     * Hỗ trợ tương thích ngược nếu tệp chưa gắn header {@code CANIENC1}.
+     */
+    public static byte[] decryptBytes(byte[] payload, SecretKey key) {
+        if (payload == null || payload.length == 0) {
+            throw new IllegalArgumentException("Dữ liệu nhị phân cần giải mã không được rỗng");
+        }
+        if (!startsWithBinaryMagic(payload)) {
+            return payload;
+        }
+        int minLength = BINARY_MAGIC.length + GCM_IV_LENGTH_BYTES + (GCM_TAG_LENGTH_BITS / 8);
+        if (payload.length < minLength) {
+            throw new IllegalStateException("Dữ liệu mã hóa nhị phân không hợp lệ về độ dài");
+        }
+        try {
+            int ivOffset = BINARY_MAGIC.length;
+            byte[] iv = Arrays.copyOfRange(payload, ivOffset, ivOffset + GCM_IV_LENGTH_BYTES);
+            int cipherOffset = ivOffset + GCM_IV_LENGTH_BYTES;
+
+            Cipher cipher = Cipher.getInstance(ALGORITHM);
+            GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv);
+            cipher.init(Cipher.DECRYPT_MODE, key != null ? key : getEkycSecretKey(), spec);
+
+            return cipher.doFinal(payload, cipherOffset, payload.length - cipherOffset);
+        } catch (Exception e) {
+            log.error("Lỗi khi giải mã nhị phân AES-GCM: {}", e.getMessage());
+            throw new IllegalStateException("Không thể giải mã dữ liệu nhị phân bảo mật", e);
+        }
+    }
+
+    public static boolean isEncryptedBinary(byte[] payload) {
+        return startsWithBinaryMagic(payload);
+    }
+
+    private static boolean startsWithBinaryMagic(byte[] payload) {
+        if (payload == null || payload.length < BINARY_MAGIC.length) {
+            return false;
+        }
+        for (int i = 0; i < BINARY_MAGIC.length; i++) {
+            if (payload[i] != BINARY_MAGIC[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 }

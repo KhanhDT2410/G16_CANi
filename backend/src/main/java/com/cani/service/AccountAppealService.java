@@ -284,8 +284,9 @@ public class AccountAppealService {
                     + "." + ext;
 
             return supabaseStorageService != null
-                    ? supabaseStorageService.uploadWithLocalFallback(
+                    ? supabaseStorageService.uploadEvidenceWithLocalFallback(
                             "appeals",
+                            null,
                             APPEAL_UPLOAD_DIR,
                             "/api/v1/public/account-appeals/attachments/",
                             savedFilename,

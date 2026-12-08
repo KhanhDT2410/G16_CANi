@@ -292,4 +292,24 @@ class AuthRepository {
       throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể gửi đơn giải trình.'));
     }
   }
+
+  Future<String> uploadWorkerAvatar(List<int> bytes, String fileName) async {
+    try {
+      return await _api.uploadWorkerAvatar(bytes, fileName);
+    } on DioException catch (e) {
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể tải lên ảnh đại diện.'));
+    } catch (e) {
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể tải lên ảnh đại diện.'));
+    }
+  }
+
+  Future<void> removeWorkerAvatar() async {
+    try {
+      await _api.removeWorkerAvatar();
+    } on DioException catch (e) {
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể xóa ảnh đại diện.'));
+    } catch (e) {
+      throw Exception(AppErrorFormatter.format(e, fallback: 'Không thể xóa ảnh đại diện.'));
+    }
+  }
 }

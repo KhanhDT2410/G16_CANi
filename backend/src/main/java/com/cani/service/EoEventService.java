@@ -115,6 +115,9 @@ public class EoEventService {
     @Autowired(required = false)
     private SupabaseStorageService supabaseStorageService;
 
+    @Autowired(required = false)
+    private com.cani.service.media.CloudinaryStorageService cloudinaryStorageService;
+
     @org.springframework.context.annotation.Lazy
     @Autowired(required = false)
     private WorkerJobService workerJobService;
@@ -2430,22 +2433,20 @@ public class EoEventService {
     }
 
     public String uploadEventImage(org.springframework.web.multipart.MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new BadRequestException("Tệp ảnh tải lên không được để trống");
-        }
-        String originalFilename = file.getOriginalFilename();
-        String ext = "";
-        if (originalFilename != null && originalFilename.contains(".")) {
-            ext = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
-        }
-        if (!ALLOWED_IMAGE_EXTS.contains(ext)) {
-            throw new BadRequestException("Chỉ chấp nhận các định dạng ảnh: " + String.join(", ", ALLOWED_IMAGE_EXTS));
-        }
-        if (file.getSize() > 5 * 1024 * 1024) {
-            throw new BadRequestException("Dung lượng tệp ảnh không được vượt quá 5MB");
-        }
+        String ext = com.cani.service.media.MediaValidationHelper.validateImage(
+                file,
+                com.cani.service.media.MediaValidationHelper.MAX_IMAGE_5MB,
+                ALLOWED_IMAGE_EXTS,
+                false,
+                "Tệp ảnh tải lên không được để trống"
+        );
         try {
             String savedFilename = "event_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
+            if (cloudinaryStorageService != null) {
+                return cloudinaryStorageService.uploadWithFallback(
+                        "events", null, supabaseStorageService,
+                        "events", EVENT_UPLOAD_DIR, "/api/v1/eo/events/images/", savedFilename, file);
+            }
             return supabaseStorageService != null
                     ? supabaseStorageService.uploadWithLocalFallback(
                             "events", EVENT_UPLOAD_DIR, "/api/v1/eo/events/images/", savedFilename, file)

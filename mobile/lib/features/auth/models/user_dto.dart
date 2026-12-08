@@ -58,6 +58,7 @@ class UserDto {
     String? status,
     String? phone,
     String? avatarUrl,
+    bool clearAvatarUrl = false,
     bool? emailVerified,
     String? authProvider,
   }) {
@@ -68,7 +69,7 @@ class UserDto {
       role: role ?? this.role,
       status: status ?? this.status,
       phone: phone ?? this.phone,
-      avatarUrl: avatarUrl ?? this.avatarUrl,
+      avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
       emailVerified: emailVerified ?? this.emailVerified,
       authProvider: authProvider ?? this.authProvider,
     );

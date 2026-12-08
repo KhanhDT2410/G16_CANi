@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { resolveAssetUrl } from '../../utils/resolveAssetUrl';
+import PrivateMediaImage from '../../../../components/common/PrivateMediaImage';
 import {
   canEoConfirmWorker,
   formatTimeShort,
@@ -181,8 +181,8 @@ export default function QuickEvidenceReviewModal({
           >
             {activePhoto ? (
               <>
-                <img
-                  src={resolveAssetUrl(activePhoto.url)}
+                <PrivateMediaImage
+                  src={activePhoto.url}
                   alt={activePhoto.label}
                   style={{
                     maxWidth: '100%',
@@ -211,8 +211,8 @@ export default function QuickEvidenceReviewModal({
                           cursor: 'pointer',
                         }}
                       >
-                        <img
-                          src={resolveAssetUrl(p.url)}
+                        <PrivateMediaImage
+                          src={p.url}
                           alt={p.label}
                           style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 4, display: 'block' }}
                         />

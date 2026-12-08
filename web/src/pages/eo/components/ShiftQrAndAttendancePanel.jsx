@@ -8,6 +8,8 @@ import ReportNoShowModal from './ReportNoShowModal';
 import { WorkerProfileModal } from './worker-profile';
 import { useWorkerProfile } from '../hooks/useWorkerProfile';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
+import { resolveMediaUrlAsync } from '../../../services/mediaService';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import { formatVndWhole } from '../utils/eventHelpers';
 
 /**
@@ -714,10 +716,13 @@ export default function ShiftQrAndAttendancePanel({
                                 {item.paymentProofUrl && (
                                   <button
                                     type="button"
-                                    onClick={() => setPreviewImage({
-                                      url: resolveAssetUrl(item.paymentProofUrl),
-                                      title: `Chứng từ thanh toán cho ${item.workerName}${item.externalRef ? ' (' + item.externalRef + ')' : ''}`,
-                                    })}
+                                    onClick={async () => {
+                                      const resolved = await resolveMediaUrlAsync(item.paymentProofUrl, resolveAssetUrl);
+                                      setPreviewImage({
+                                        url: resolved,
+                                        title: `Chứng từ thanh toán cho ${item.workerName}${item.externalRef ? ' (' + item.externalRef + ')' : ''}`,
+                                      });
+                                    }}
                                     style={{
                                       display: 'inline-flex',
                                       alignItems: 'center',
@@ -732,8 +737,8 @@ export default function ShiftQrAndAttendancePanel({
                                       cursor: 'pointer',
                                     }}
                                   >
-                                    <img
-                                      src={resolveAssetUrl(item.paymentProofUrl)}
+                                    <PrivateMediaImage
+                                      src={item.paymentProofUrl}
                                       alt="Biên lai"
                                       style={{ width: 18, height: 18, objectFit: 'cover', borderRadius: 3 }}
                                     />

@@ -22,6 +22,12 @@ cani:
     demo-enabled: false
   ekyc:
     strict: ${EKYC_STRICT:true}
+  cloudinary:
+    enabled: ${CLOUDINARY_ENABLED:true}
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder-prefix: ${CLOUDINARY_FOLDER_PREFIX:cani}
   firebase:
     service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}
   payos:

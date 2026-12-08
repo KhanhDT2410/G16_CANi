@@ -140,6 +140,41 @@ const PaymentDeclarationModal = ({
             onApplyAmount={(val) => setPaymentForm((prev) => ({ ...prev, declaredAmount: val }))}
           />
 
+          {(Number(selectedAssignment.confirmedReceivedAmount) > 0 ||
+            Number(selectedAssignment.remainingAmount) > 0 ||
+            (Array.isArray(selectedAssignment.transactions) && selectedAssignment.transactions.length > 0)) && (
+            <div
+              style={{
+                marginBottom: '0.9rem',
+                padding: '0.75rem 0.9rem',
+                borderRadius: '8px',
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.8rem',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: 4 }}>
+                <span>
+                  Đã thực nhận: <strong style={{ color: '#059669' }}>{new Intl.NumberFormat('vi-VN').format(selectedAssignment.confirmedReceivedAmount || 0)} đ</strong>
+                </span>
+                <span>
+                  Còn thiếu: <strong style={{ color: '#d97706' }}>{new Intl.NumberFormat('vi-VN').format(selectedAssignment.remainingAmount ?? Math.max(0, (selectedAssignment.agreedAmount || 0) - (selectedAssignment.confirmedReceivedAmount || 0)))} đ</strong>
+                </span>
+              </div>
+              {Array.isArray(selectedAssignment.transactions) && selectedAssignment.transactions.length > 0 && (
+                <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed #cbd5e1', color: '#475569' }}>
+                  <div style={{ fontWeight: 700, marginBottom: 3 }}>Lịch sử các đợt chuyển khoản ({selectedAssignment.transactions.length}):</div>
+                  {selectedAssignment.transactions.map((tx) => (
+                    <div key={tx.transactionId || tx.sequenceNo} style={{ fontSize: '0.75rem', marginBottom: 2 }}>
+                      Đợt {tx.sequenceNo}: Khai báo <strong>{new Intl.NumberFormat('vi-VN').format(tx.declaredAmount || 0)} đ</strong> ({tx.paymentMethod})
+                      {tx.workerReceivedAmount != null && ` — Thực nhận ${new Intl.NumberFormat('vi-VN').format(tx.workerReceivedAmount)} đ`}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="eo-form-group">
             <label>Số Tiền Đã Trả (VNĐ) *</label>
             <input

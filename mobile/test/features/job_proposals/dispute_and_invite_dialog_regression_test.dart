@@ -102,7 +102,13 @@ class _FakeProposalRepository extends ProposalRepository {
   }
 
   @override
-  Future<bool> confirmPayment(String assignmentId, String status, String comment, {String? token}) async {
+  Future<bool> confirmPayment(
+    String assignmentId,
+    String status,
+    String comment, {
+    double? receivedAmount,
+    String? token,
+  }) async {
     lastPaymentStatus = status;
     lastPaymentComment = comment;
     return true;

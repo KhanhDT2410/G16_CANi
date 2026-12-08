@@ -689,7 +689,7 @@ public class WorkerJobService {
         // Chỉ chặn khi EO ĐÃ KHAI BÁO THANH TOÁN mà worker chưa phản hồi —
         // Ca chưa được EO khai báo thanh toán (NOT_DECLARED) thì vẫn cho kết ca (lối thoát kết ca hợp lệ theo quy tắc dự án)
         if (payment != null
-                && payment.getStatus() != com.cani.entity.enums.PaymentStatus.NOT_DECLARED
+                && payment.getStatus() == com.cani.entity.enums.PaymentStatus.DECLARED_PENDING_WORKER
                 && (payment.getWorkerConfirmStatus() == null || payment.getWorkerConfirmStatus().isBlank())) {
             throw new BadRequestException("Ban tổ chức đã khai báo thanh toán. Vui lòng phản hồi tình trạng nhận thù lao (Bước 4) trước khi quét QR kết ca.");
         }
@@ -739,6 +739,7 @@ public class WorkerJobService {
                 && shift.getHourlyWage() != null) {
             BigDecimal actualAmount = calculateActualShiftPay(shift, hoursWorked, assignment.getEmergencyBonus());
             payment.setAgreedAmount(actualAmount);
+            payment.setRemainingAmount(actualAmount);
             paymentRepository.save(payment);
         }
 
@@ -1582,11 +1583,27 @@ public class WorkerJobService {
         for (Payment p : payments) {
             BigDecimal amount = p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount();
             BigDecimal safeAmount = amount != null ? amount : BigDecimal.ZERO;
+            BigDecimal confirmed = p.getConfirmedReceivedAmount() != null
+                    ? p.getConfirmedReceivedAmount()
+                    : BigDecimal.ZERO;
             if (p.getStatus() == PaymentStatus.CONFIRMED_FULL) {
-                totalEarnings = totalEarnings.add(safeAmount);
-            } else if (p.getStatus() == PaymentStatus.DECLARED_PENDING_WORKER
-                    || p.getStatus() == PaymentStatus.CONFIRMED_PARTIAL) {
-                pendingEarnings = pendingEarnings.add(safeAmount);
+                totalEarnings = totalEarnings.add(confirmed.compareTo(BigDecimal.ZERO) > 0 ? confirmed : safeAmount);
+            } else if (p.getStatus() == PaymentStatus.CONFIRMED_PARTIAL
+                    || p.getStatus() == PaymentStatus.DECLARED_PENDING_WORKER) {
+                if (confirmed.compareTo(BigDecimal.ZERO) > 0) {
+                    totalEarnings = totalEarnings.add(confirmed);
+                    BigDecimal basis = (p.getAgreedAmount() != null && p.getAgreedAmount().compareTo(safeAmount) > 0)
+                            ? p.getAgreedAmount()
+                            : safeAmount;
+                    BigDecimal rem = p.getRemainingAmount() != null
+                            ? p.getRemainingAmount()
+                            : basis.subtract(confirmed).max(BigDecimal.ZERO);
+                    pendingEarnings = pendingEarnings.add(rem);
+                } else {
+                    pendingEarnings = pendingEarnings.add(safeAmount);
+                }
+            } else if (confirmed.compareTo(BigDecimal.ZERO) > 0) {
+                totalEarnings = totalEarnings.add(confirmed);
             }
         }
 
@@ -2094,6 +2111,8 @@ public class WorkerJobService {
                 .proofSubmittedAt(att != null ? att.getProofSubmittedAt() : null)
                 .paymentStatus(p != null && p.getStatus() != null ? p.getStatus().name() : "NOT_DECLARED")
                 .declaredAmount(declaredAmt)
+                .confirmedReceivedAmount(p != null && p.getConfirmedReceivedAmount() != null ? p.getConfirmedReceivedAmount() : BigDecimal.ZERO)
+                .remainingAmount(p != null && p.getRemainingAmount() != null ? p.getRemainingAmount() : totalPay)
                 .paymentMethod(p != null ? p.getPaymentMethod() : null)
                 .workerConfirmStatus(p != null ? p.getWorkerConfirmStatus() : null)
                 .paymentProofUrl(p != null ? p.getPaymentProofUrl() : null)

@@ -7,6 +7,7 @@ import com.cani.entity.PayOSOrder;
 import com.cani.entity.Plan;
 import com.cani.entity.Subscription;
 import com.cani.entity.User;
+import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.entity.enums.UserRole;
@@ -433,7 +434,7 @@ class SubscriptionServiceTest {
                     .planId(selectedPlanId)
                     .planType(PlanType.MATCHING_PLUS)
                     .amount(BigDecimal.valueOf(99000))
-                    .status("PENDING")
+                    .status(PayosOrderStatus.PENDING)
                     .build();
 
             when(eventOrganizerRepository.findByUser_UserId(sampleUserId)).thenReturn(Optional.of(sampleEo));

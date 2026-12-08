@@ -1,14 +1,17 @@
 package com.cani.dto.dispute;
 
+import com.cani.entity.enums.DisputeDecisionLevel;
 import com.cani.entity.enums.DisputeEvidenceType;
 import com.cani.entity.enums.DisputeOutcome;
 import com.cani.entity.enums.DisputeStatus;
 import com.cani.entity.enums.DisputeType;
+import com.cani.entity.enums.PaymentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -50,6 +53,8 @@ public class DisputeDetailResponseDto {
     private String escalationReason;
     private Instant escalatedAt;
     private String finalDecisionRationale;
+    private DisputeOutcome finalOutcome;
+    private BigDecimal adjustedAmount;
     private Instant finalDecidedAt;
     private Boolean rsPenaltyApplied;
     private Long eoStrikeCount90d;
@@ -64,6 +69,27 @@ public class DisputeDetailResponseDto {
 
     private List<EvidenceDto> evidences;
     private List<ShiftProofDto> shiftProofs;
+    private List<DecisionDto> decisions;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class DecisionDto {
+        private UUID id;
+        private DisputeDecisionLevel decisionLevel;
+        private UUID decidedBy;
+        private String decidedByName;
+        private String deciderRole;
+        private DisputeOutcome outcome;
+        private DisputeOutcome effectiveOutcome;
+        private BigDecimal adjustedAmount;
+        private String rationale;
+        private String penaltyWaiverReason;
+        private PaymentStatus paymentStatusBefore;
+        private PaymentStatus paymentStatusAfter;
+        private Instant createdAt;
+    }
 
     @Data
     @Builder

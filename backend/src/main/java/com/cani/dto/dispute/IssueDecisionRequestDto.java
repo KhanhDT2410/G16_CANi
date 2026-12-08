@@ -1,6 +1,7 @@
 package com.cani.dto.dispute;
 
 import com.cani.entity.enums.DisputeOutcome;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,6 +9,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
 
 /**
  * Request CC/Admin ra quyết định xử lý tranh chấp
@@ -31,4 +34,10 @@ public class IssueDecisionRequestDto {
      */
     @Size(max = 500, message = "Lý do miễn penalty không được vượt quá 500 ký tự")
     private String penaltyWaiverReason;
+
+    /**
+     * Tùy chọn: Mức thù lao chốt lại bởi trọng tài (dành cho tranh chấp PAYMENT / WORK_QUALITY).
+     */
+    @DecimalMin(value = "0.0", inclusive = true, message = "Số tiền chốt lại không được âm")
+    private BigDecimal adjustedAmount;
 }

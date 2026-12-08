@@ -63,11 +63,11 @@ class _AccountAppealScreenState extends ConsumerState<AccountAppealScreen> {
   }
 
   Future<void> _pickAndUpload() async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePickerPlatform.instance.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['jpg', 'jpeg', 'png', 'pdf'],
     );
-    final file = result?.files.singleOrNull;
+    final file = result.firstOrNull;
     if (file?.path == null) return;
 
     setState(() => _uploading = true);

@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
@@ -62,6 +63,12 @@ public class DisputeService {
     private final ObjectMapper objectMapper;
     private final SupportConversationRepository supportConversationRepository;
     private final DisputeShiftProofCollector shiftProofCollector;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DisputeDecisionRepository disputeDecisionRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EventRepository eventRepository;
 
     private static final List<DisputeStatus> OPEN_STATUSES =
             List.of(DisputeStatus.OPEN, DisputeStatus.INVESTIGATING);
@@ -459,6 +466,17 @@ public class DisputeService {
                     dispute.getStatus(), actor.getRole()));
         }
 
+        if (!isAdminFinal && request.getOutcome() == DisputeOutcome.UPHOLD) {
+            throw new BadRequestException("Kết quả UPHOLD chỉ áp dụng cho Quản trị viên khi giải quyết kháng nghị Level-2.");
+        }
+
+        DisputeOutcome effectiveOutcome = request.getOutcome();
+        if (isAdminFinal && request.getOutcome() == DisputeOutcome.UPHOLD) {
+            effectiveOutcome = (dispute.getOutcome() != null && dispute.getOutcome() != DisputeOutcome.UPHOLD)
+                    ? dispute.getOutcome()
+                    : null;
+        }
+
         DisputeStatus oldStatus = dispute.getStatus();
         DisputeStatus newStatus = isAdminFinal ? DisputeStatus.FINAL_RESOLVED
                 : (request.getOutcome() == DisputeOutcome.UNVERIFIED ? DisputeStatus.UNVERIFIED
@@ -468,32 +486,59 @@ public class DisputeService {
         boolean penaltyWaived = request.getPenaltyWaiverReason() != null
                 && !request.getPenaltyWaiverReason().isBlank();
         boolean penaltyApplied = false;
-        if (request.getOutcome() == DisputeOutcome.WORKER_FAULT && !penaltyWaived && !Boolean.TRUE.equals(dispute.getRsPenaltyApplied())) {
+        if (effectiveOutcome == DisputeOutcome.WORKER_FAULT && !penaltyWaived && !Boolean.TRUE.equals(dispute.getRsPenaltyApplied())) {
             penaltyApplied = applyWorkerRsPenalty(dispute, actorId, request.getRationale());
             dispute.setRsPenaltyApplied(true);
         }
-        if (request.getOutcome() == DisputeOutcome.EO_FAULT) {
+        if (effectiveOutcome == DisputeOutcome.EO_FAULT) {
             recordEoStrikeIfAbsent(dispute, request.getRationale());
         }
 
         dispute.setStatus(newStatus);
-        dispute.setOutcome(request.getOutcome());
-        dispute.setDecisionRationale(request.getRationale());
+        if (request.getAdjustedAmount() != null) {
+            dispute.setAdjustedAmount(request.getAdjustedAmount());
+        }
         if (penaltyWaived) {
             dispute.setResolution("Miễn trừ phạt điểm uy tín: " + request.getPenaltyWaiverReason());
         }
         if (isAdminFinal) {
+            // Giữ nguyên outcome & decisionRationale của Level-1 CC; ghi tách sang cột final_*
+            dispute.setFinalOutcome(request.getOutcome());
             dispute.setFinalDecisionRationale(request.getRationale());
             dispute.setFinalDecidedBy(actorId);
             dispute.setFinalDecidedAt(Instant.now());
         } else {
+            dispute.setOutcome(request.getOutcome());
+            dispute.setDecisionRationale(request.getRationale());
             dispute.setResolvedBy(actorId);
             dispute.setResolvedAt(Instant.now());
         }
         dispute = disputeRepository.save(dispute);
 
         // SRS FE-09 ↔ FE-11 (UC-87 / UC-100 / UC-102): Đồng bộ kết quả phân xử về bản ghi Payment
-        syncPaymentAfterDisputeDecision(dispute.getAssignmentId(), request.getOutcome());
+        PaymentSyncResult paymentSync = syncPaymentAfterDisputeDecision(
+                dispute,
+                effectiveOutcome,
+                request.getAdjustedAmount()
+        );
+
+        // Lưu lịch sử phán quyết append-only (không ghi đè quyết định trước đó)
+        if (disputeDecisionRepository != null) {
+            DisputeDecision decisionRecord = DisputeDecision.builder()
+                    .disputeId(dispute.getDisputeId())
+                    .decisionLevel(isAdminFinal ? DisputeDecisionLevel.LEVEL_2_FINAL : DisputeDecisionLevel.LEVEL_1)
+                    .decidedBy(actorId)
+                    .deciderRole(actor.getRole() != null ? actor.getRole().name() : "STAFF")
+                    .outcome(request.getOutcome())
+                    .effectiveOutcome(effectiveOutcome != null ? effectiveOutcome : DisputeOutcome.UNVERIFIED)
+                    .adjustedAmount(request.getAdjustedAmount())
+                    .rationale(request.getRationale())
+                    .penaltyWaiverReason(penaltyWaived ? request.getPenaltyWaiverReason().trim() : null)
+                    .paymentStatusBefore(paymentSync != null ? paymentSync.before() : null)
+                    .paymentStatusAfter(paymentSync != null ? paymentSync.after() : null)
+                    .build();
+            disputeDecisionRepository.save(decisionRecord);
+        }
 
         notifyDisputeParties(dispute, null, "Tranh chấp đã có quyết định xử lý",
                 "Bộ phận Chăm sóc khách hàng / Quản trị viên đã quyết định tranh chấp " + dispute.getDisputeId()
@@ -502,10 +547,11 @@ public class DisputeService {
         recordAudit(actorId, isAdminFinal ? "DISPUTE_FINAL_DECISION" : "ISSUE_DISPUTE_DECISION", dispute,
                 Map.of("status", oldStatus.name()),
                 Map.of("status", newStatus.name(), "outcome", request.getOutcome().name(),
+                        "effectiveOutcome", effectiveOutcome != null ? effectiveOutcome.name() : "NONE",
                         "rsPenaltyApplied", String.valueOf(penaltyApplied)));
 
-        log.info("User {} (role {}) ra quyết định cho tranh chấp {}: outcome={}, status={}, penalty={}",
-                actorId, actor.getRole(), disputeId, request.getOutcome(), newStatus, penaltyApplied);
+        log.info("User {} (role {}) ra quyết định cho tranh chấp {}: outcome={}, effectiveOutcome={}, status={}, penalty={}",
+                actorId, actor.getRole(), disputeId, request.getOutcome(), effectiveOutcome, newStatus, penaltyApplied);
         return toDetailDto(dispute);
     }
 
@@ -650,23 +696,115 @@ public class DisputeService {
         });
     }
 
+    private record PaymentSyncResult(PaymentStatus before, PaymentStatus after) {
+    }
+
     /**
-     * SRS FE-09 ↔ FE-11 (UC-87 / UC-100 / UC-102): Cập nhật trạng thái thanh toán sau phán quyết của CSKH/Admin
+     * SRS FE-09 ↔ FE-11 (UC-87 / UC-100 / UC-102): Cập nhật trạng thái và số tiền thanh toán sau phán quyết của CSKH/Admin.
      */
-    private void syncPaymentAfterDisputeDecision(UUID assignmentId, DisputeOutcome outcome) {
-        if (assignmentId == null || paymentRepository == null) return;
-        paymentRepository.findByAssignmentId(assignmentId).ifPresent(payment -> {
-            PaymentStatus oldStatus = payment.getStatus();
-            if (outcome == DisputeOutcome.WORKER_FAULT) {
+    private PaymentSyncResult syncPaymentAfterDisputeDecision(
+            Dispute dispute,
+            DisputeOutcome effectiveOutcome,
+            BigDecimal adjustedAmount
+    ) {
+        UUID assignmentId = dispute.getAssignmentId();
+        if (assignmentId == null || paymentRepository == null || effectiveOutcome == null) {
+            return null;
+        }
+        Payment payment = paymentRepository.findByAssignmentId(assignmentId).orElse(null);
+        if (payment == null) {
+            return null;
+        }
+        boolean paymentImpacted = dispute.getType() == DisputeType.PAYMENT
+                || payment.getStatus() == PaymentStatus.DISPUTED;
+        if (!paymentImpacted) {
+            return new PaymentSyncResult(payment.getStatus(), payment.getStatus());
+        }
+
+        PaymentStatus oldStatus = payment.getStatus();
+        BigDecimal agreed = payment.getAgreedAmount() != null ? payment.getAgreedAmount() : BigDecimal.ZERO;
+        BigDecimal confirmed = payment.getConfirmedReceivedAmount() != null
+                ? payment.getConfirmedReceivedAmount()
+                : BigDecimal.ZERO;
+
+        if (effectiveOutcome == DisputeOutcome.WORKER_FAULT) {
+            if (adjustedAmount != null) {
+                payment.setAgreedAmount(adjustedAmount);
+                agreed = adjustedAmount;
+            }
+            boolean hasDeclaredOrDisputed = (payment.getDeclaredAmount() != null
+                    && payment.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0)
+                    || payment.getStatus() == PaymentStatus.DISPUTED
+                    || adjustedAmount != null;
+            if (hasDeclaredOrDisputed) {
+                BigDecimal settled = adjustedAmount != null
+                        ? adjustedAmount
+                        : (payment.getDeclaredAmount() != null ? payment.getDeclaredAmount() : agreed);
+                payment.setConfirmedReceivedAmount(settled);
+                payment.setRemainingAmount(BigDecimal.ZERO);
                 payment.setStatus(PaymentStatus.CONFIRMED_FULL);
-            } else if (outcome == DisputeOutcome.PARTIAL) {
+            }
+        } else if (effectiveOutcome == DisputeOutcome.PARTIAL) {
+            if (adjustedAmount != null) {
+                payment.setAgreedAmount(adjustedAmount);
+                agreed = adjustedAmount;
+            }
+            BigDecimal remaining = agreed.subtract(confirmed).max(BigDecimal.ZERO);
+            payment.setRemainingAmount(remaining);
+            if (adjustedAmount != null && remaining.compareTo(BigDecimal.ZERO) == 0
+                    && confirmed.compareTo(BigDecimal.ZERO) > 0) {
+                payment.setStatus(PaymentStatus.CONFIRMED_FULL);
+            } else {
                 payment.setStatus(PaymentStatus.CONFIRMED_PARTIAL);
-            } else if (outcome == DisputeOutcome.EO_FAULT) {
+            }
+        } else if (effectiveOutcome == DisputeOutcome.EO_FAULT) {
+            if (adjustedAmount != null) {
+                payment.setAgreedAmount(adjustedAmount);
+                agreed = adjustedAmount;
+            }
+            BigDecimal remaining = agreed.subtract(confirmed).max(BigDecimal.ZERO);
+            payment.setRemainingAmount(remaining);
+            if (remaining.compareTo(BigDecimal.ZERO) == 0 && confirmed.compareTo(BigDecimal.ZERO) > 0) {
+                payment.setStatus(PaymentStatus.CONFIRMED_FULL);
+            } else {
                 payment.setStatus(PaymentStatus.DISPUTED);
             }
-            paymentRepository.save(payment);
-            log.info("Payment {} đồng bộ phán quyết Dispute: {} -> {} (assignment {})",
-                    payment.getPaymentId(), oldStatus, payment.getStatus(), assignmentId);
+        } else if (effectiveOutcome == DisputeOutcome.UNVERIFIED) {
+            payment.setStatus(PaymentStatus.UNVERIFIED);
+        }
+
+        paymentRepository.save(payment);
+        syncEventTotalPaid(payment.getEventId());
+        log.info("Payment {} đồng bộ phán quyết Dispute ({}): {} -> {} (assignment {})",
+                payment.getPaymentId(), effectiveOutcome, oldStatus, payment.getStatus(), assignmentId);
+        return new PaymentSyncResult(oldStatus, payment.getStatus());
+    }
+
+    private void syncEventTotalPaid(UUID eventId) {
+        if (eventId == null || eventRepository == null || paymentRepository == null) {
+            return;
+        }
+        eventRepository.findById(eventId).ifPresent(ev -> {
+            List<Payment> list = paymentRepository.findByEventId(eventId);
+            if (list == null) {
+                return;
+            }
+            BigDecimal sum = list.stream()
+                    .filter(p -> p.getStatus() == PaymentStatus.CONFIRMED_FULL
+                            || p.getStatus() == PaymentStatus.CONFIRMED_PARTIAL
+                            || (p.getConfirmedReceivedAmount() != null
+                                    && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0))
+                    .map(p -> {
+                        if (p.getConfirmedReceivedAmount() != null
+                                && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0) {
+                            return p.getConfirmedReceivedAmount();
+                        }
+                        return p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount();
+                    })
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            ev.setTotalPaid(sum);
+            eventRepository.save(ev);
         });
     }
 
@@ -850,6 +988,12 @@ public class DisputeService {
                         .filter(sa -> sa.getAssignmentId() != null)
                         .collect(Collectors.toMap(ShiftAssignment::getAssignmentId, sa -> sa, (a, b) -> a));
 
+        Map<UUID, List<DisputeDecision>> decisionsByDisputeId = (disputeIds.isEmpty() || disputeDecisionRepository == null)
+                ? Map.of()
+                : disputeDecisionRepository.findByDisputeIdInOrderByCreatedAtAsc(disputeIds).stream()
+                        .filter(dd -> dd.getDisputeId() != null)
+                        .collect(Collectors.groupingBy(DisputeDecision::getDisputeId));
+
         Set<UUID> userIds = new HashSet<>();
         Set<UUID> partyUserIds = new HashSet<>();
         for (Dispute d : disputes) {
@@ -865,6 +1009,11 @@ public class DisputeService {
                 userIds.add(d.getAssignedTo());
             }
         }
+        decisionsByDisputeId.values().stream()
+                .flatMap(List::stream)
+                .map(DisputeDecision::getDecidedBy)
+                .filter(Objects::nonNull)
+                .forEach(userIds::add);
         Map<UUID, User> usersById = userIds.isEmpty()
                 ? Map.of()
                 : userRepository.findAllById(userIds).stream()
@@ -909,7 +1058,8 @@ public class DisputeService {
                     convsByDisputeId.getOrDefault(dId, List.of()),
                     eoStrikeCount90d,
                     currentUserIdForUnread,
-                    List.of()
+                    List.of(),
+                    decisionsByDisputeId.getOrDefault(dId, List.of())
             );
         }).toList();
     }
@@ -947,7 +1097,18 @@ public class DisputeService {
                 ? shiftProofCollector.collect(dispute, assignment, usersById)
                 : List.of();
 
-        return buildDetailResponseDto(dispute, rawEvidences, assignment, usersById, convs, eoStrikeCount90d, null, shiftProofs);
+        List<DisputeDecision> rawDecisions = disputeDecisionRepository != null
+                ? disputeDecisionRepository.findByDisputeIdOrderByCreatedAtAsc(dispute.getDisputeId())
+                : List.of();
+        if (rawDecisions != null) {
+            for (DisputeDecision dd : rawDecisions) {
+                if (dd.getDecidedBy() != null && !usersById.containsKey(dd.getDecidedBy())) {
+                    userRepository.findById(dd.getDecidedBy()).ifPresent(u -> usersById.put(u.getUserId(), u));
+                }
+            }
+        }
+
+        return buildDetailResponseDto(dispute, rawEvidences, assignment, usersById, convs, eoStrikeCount90d, null, shiftProofs, rawDecisions);
     }
 
     private DisputeDetailResponseDto buildDetailResponseDto(
@@ -959,6 +1120,20 @@ public class DisputeService {
             Long eoStrikeCount90d,
             UUID currentUserIdForUnread,
             List<DisputeDetailResponseDto.ShiftProofDto> shiftProofs
+    ) {
+        return buildDetailResponseDto(dispute, rawEvidences, assignment, usersById, convs, eoStrikeCount90d, currentUserIdForUnread, shiftProofs, List.of());
+    }
+
+    private DisputeDetailResponseDto buildDetailResponseDto(
+            Dispute dispute,
+            List<DisputeEvidence> rawEvidences,
+            ShiftAssignment assignment,
+            Map<UUID, User> usersById,
+            List<SupportConversation> convs,
+            Long eoStrikeCount90d,
+            UUID currentUserIdForUnread,
+            List<DisputeDetailResponseDto.ShiftProofDto> shiftProofs,
+            List<DisputeDecision> rawDecisions
     ) {
         List<DisputeDetailResponseDto.EvidenceDto> evidences = new ArrayList<>();
         if (rawEvidences != null) {
@@ -1088,6 +1263,8 @@ public class DisputeService {
                 .escalationReason(dispute.getEscalationReason())
                 .escalatedAt(dispute.getEscalatedAt())
                 .finalDecisionRationale(dispute.getFinalDecisionRationale())
+                .finalOutcome(dispute.getFinalOutcome())
+                .adjustedAmount(dispute.getAdjustedAmount())
                 .finalDecidedAt(dispute.getFinalDecidedAt())
                 .rsPenaltyApplied(dispute.getRsPenaltyApplied())
                 .eoStrikeCount90d(eoStrikeCount90d)
@@ -1100,7 +1277,37 @@ public class DisputeService {
                 .lastMessageAt(lastMsgAt)
                 .evidences(evidences)
                 .shiftProofs(shiftProofs != null ? shiftProofs : List.of())
+                .decisions(mapDecisions(rawDecisions, usersById))
                 .build();
+    }
+
+    private List<DisputeDetailResponseDto.DecisionDto> mapDecisions(
+            List<DisputeDecision> rawDecisions,
+            Map<UUID, User> usersById
+    ) {
+        if (rawDecisions == null || rawDecisions.isEmpty()) {
+            return List.of();
+        }
+        return rawDecisions.stream()
+                .map(dd -> {
+                    User decider = dd.getDecidedBy() != null ? usersById.get(dd.getDecidedBy()) : null;
+                    return DisputeDetailResponseDto.DecisionDto.builder()
+                            .id(dd.getDecisionId())
+                            .decisionLevel(dd.getDecisionLevel())
+                            .decidedBy(dd.getDecidedBy())
+                            .decidedByName(decider != null ? decider.getFullName() : null)
+                            .deciderRole(dd.getDeciderRole())
+                            .outcome(dd.getOutcome())
+                            .effectiveOutcome(dd.getEffectiveOutcome())
+                            .adjustedAmount(dd.getAdjustedAmount())
+                            .rationale(dd.getRationale())
+                            .penaltyWaiverReason(dd.getPenaltyWaiverReason())
+                            .paymentStatusBefore(dd.getPaymentStatusBefore())
+                            .paymentStatusAfter(dd.getPaymentStatusAfter())
+                            .createdAt(dd.getCreatedAt())
+                            .build();
+                })
+                .toList();
     }
 
     private DisputeQueueItemDto toQueueItemDto(Dispute dispute, Instant slaRiskCutoff) {

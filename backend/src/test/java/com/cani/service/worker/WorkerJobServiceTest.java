@@ -2553,4 +2553,33 @@ class WorkerJobServiceTest {
         assertThat(dto.getActualTotalPay()).isEqualByComparingTo(BigDecimal.valueOf(100000));
         assertThat(dto.getTotalPay()).isEqualByComparingTo(BigDecimal.valueOf(100000));
     }
+
+    @Test
+    @DisplayName("UC-87 - getIncomeSummary() bảo toàn confirmedReceivedAmount khi đợt bổ sung đang DECLARED_PENDING_WORKER hoặc DISPUTED")
+    void getIncomeSummary_PreservesConfirmedAmountDuringSupplementalAndDisputedTranches() {
+        Payment pendingSecondTranche = Payment.builder()
+                .agreedAmount(new BigDecimal("220000"))
+                .declaredAmount(new BigDecimal("220000"))
+                .confirmedReceivedAmount(new BigDecimal("100000"))
+                .remainingAmount(new BigDecimal("120000"))
+                .status(PaymentStatus.DECLARED_PENDING_WORKER)
+                .build();
+        Payment disputedSecondTranche = Payment.builder()
+                .agreedAmount(new BigDecimal("200000"))
+                .declaredAmount(new BigDecimal("150000"))
+                .confirmedReceivedAmount(new BigDecimal("50000"))
+                .remainingAmount(new BigDecimal("150000"))
+                .status(PaymentStatus.DISPUTED)
+                .build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(paymentRepository.findByWorker_WorkerIdOrderByCreatedAtDesc(worker.getWorkerId()))
+                .thenReturn(List.of(pendingSecondTranche, disputedSecondTranche));
+        when(attendanceLogRepository.findByWorker_WorkerId(worker.getWorkerId())).thenReturn(List.of());
+
+        WorkerIncomeSummaryDto summary = workerJobService.getIncomeSummary(userId);
+
+        assertThat(summary.getTotalEarnings()).isEqualByComparingTo(new BigDecimal("150000"));
+        assertThat(summary.getPendingEarnings()).isEqualByComparingTo(new BigDecimal("120000"));
+    }
 }

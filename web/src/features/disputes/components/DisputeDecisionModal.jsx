@@ -19,6 +19,7 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
   const [selectedRepeatIndex, setSelectedRepeatIndex] = useState(1);
   const [rationale, setRationale] = useState('');
   const [penaltyWaiverReason, setPenaltyWaiverReason] = useState('');
+  const [adjustedAmount, setAdjustedAmount] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   // Quy tắc từ API và Lịch sử vi phạm của bên bị xử lý
@@ -236,10 +237,15 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
 
       setSubmitting(true);
       try {
+        const parsedAdjusted =
+          adjustedAmount !== '' && Number.isFinite(Number(adjustedAmount))
+            ? Number(adjustedAmount)
+            : null;
         await onSubmit(dispute.id, {
           outcome,
           rationale: rationale.trim(),
           penaltyWaiverReason: penaltyWaiverReason.trim() || null,
+          adjustedAmount: parsedAdjusted,
         });
         onClose();
       } catch {
@@ -281,7 +287,9 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
                   value={outcome}
                   onChange={(e) => setOutcome(e.target.value)}
                 >
-                  {Object.entries(DISPUTE_OUTCOMES).map(([k, val]) => (
+                  {Object.entries(DISPUTE_OUTCOMES)
+                    .filter(([, val]) => isEscalated || val !== DISPUTE_OUTCOMES.UPHOLD)
+                    .map(([k, val]) => (
                     <option key={k} value={val}>
                       {DISPUTE_OUTCOME_LABELS[val] || val}
                     </option>
@@ -403,6 +411,25 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
                   {isRationaleValid ? '— Đạt yêu cầu' : '— Chưa đủ'}
                 </div>
               </div>
+
+              {/* Mức thù lao chốt lại bởi trọng tài (tùy chọn cho tranh chấp PAYMENT) */}
+              {dispute?.type === 'PAYMENT' &&
+                (outcome === DISPUTE_OUTCOMES.PARTIAL ||
+                  outcome === DISPUTE_OUTCOMES.EO_FAULT ||
+                  outcome === DISPUTE_OUTCOMES.WORKER_FAULT) && (
+                  <div className="dispute-field-group">
+                    <label>Mức thù lao thỏa thuận chốt lại (VNĐ — để trống nếu giữ nguyên)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1000"
+                      className="dispute-input"
+                      placeholder="Ví dụ: 150000"
+                      value={adjustedAmount}
+                      onChange={(e) => setAdjustedAmount(e.target.value)}
+                    />
+                  </div>
+                )}
 
               {/* Lý do miễn trừ phạt điểm uy tín */}
               <div className="dispute-field-group">

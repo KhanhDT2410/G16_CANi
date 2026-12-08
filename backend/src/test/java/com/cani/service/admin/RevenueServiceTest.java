@@ -14,6 +14,7 @@ import com.cani.entity.User;
 import com.cani.entity.Worker;
 import com.cani.entity.enums.EventMode;
 import com.cani.entity.enums.PaymentStatus;
+import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.exception.BadRequestException;
@@ -207,13 +208,13 @@ class RevenueServiceTest {
             PayOSOrder payosPaid = PayOSOrder.builder()
                     .orderCode(101L)
                     .amount(BigDecimal.valueOf(99000))
-                    .status("PAID")
+                    .status(PayosOrderStatus.PAID)
                     .createdAt(now.minus(1, ChronoUnit.DAYS))
                     .build();
             PayOSOrder payosPending = PayOSOrder.builder()
                     .orderCode(102L)
                     .amount(BigDecimal.valueOf(50000))
-                    .status("PENDING")
+                    .status(PayosOrderStatus.PENDING)
                     .createdAt(now.minus(2, ChronoUnit.DAYS))
                     .build();
             when(payOSOrderRepository.findByCreatedAtBetween(any(), any())).thenReturn(List.of(payosPaid, payosPending));

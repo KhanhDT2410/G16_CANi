@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AesGcmCryptoUtilTest {
 
@@ -62,5 +63,25 @@ class AesGcmCryptoUtilTest {
         assertThat(AesGcmCryptoUtil.mask("1234")).isEqualTo("1234");
         assertThat(AesGcmCryptoUtil.mask(null)).isEmpty();
         assertThat(AesGcmCryptoUtil.mask("")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("UTC-SEC-06: Round-trip mã hóa & giải mã nhị phân AES-256-GCM cho ảnh CCCD / chứng chỉ")
+    void testBinaryRoundTripAndTamperDetection() {
+        byte[] plainBytes = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x01, 0x02, 0x03, 0x04};
+        javax.crypto.SecretKey key = AesGcmCryptoUtil.getEkycSecretKey();
+
+        byte[] encrypted = AesGcmCryptoUtil.encryptBytes(plainBytes, key);
+        assertThat(AesGcmCryptoUtil.isEncryptedBinary(encrypted)).isTrue();
+        assertThat(encrypted).isNotEqualTo(plainBytes);
+
+        byte[] decrypted = AesGcmCryptoUtil.decryptBytes(encrypted, key);
+        assertThat(decrypted).isEqualTo(plainBytes);
+
+        // Sửa 1 byte ciphertext -> GCM authentication tag phải từ chối
+        byte[] tampered = encrypted.clone();
+        tampered[tampered.length - 1] ^= 0x01;
+        assertThatThrownBy(() -> AesGcmCryptoUtil.decryptBytes(tampered, key))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

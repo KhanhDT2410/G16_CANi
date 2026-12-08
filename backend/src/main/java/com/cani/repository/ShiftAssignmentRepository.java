@@ -20,6 +20,7 @@ import java.util.UUID;
 
 @Repository
 public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
+    boolean existsByWorker_User_UserIdAndShift_Event_EventOrganizer_User_UserId(UUID workerUserId, UUID eoUserId);
     interface ShiftAssignmentCountProjection {
         UUID getShiftId();
         long getTotalCount();

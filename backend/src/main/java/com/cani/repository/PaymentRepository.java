@@ -23,6 +23,8 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
     List<Payment> findByEventOrganizer_EoIdOrderByCreatedAtDesc(UUID eoId);
     List<Payment> findByWorker_WorkerIdOrderByCreatedAtDesc(UUID workerId);
     boolean existsByWorker_WorkerId(UUID workerId);
+    boolean existsByPaymentProofUrlAndWorker_User_UserId(String paymentProofUrl, UUID userId);
+    boolean existsByPaymentProofUrlAndEventOrganizer_User_UserId(String paymentProofUrl, UUID userId);
 
     List<Payment> findByCreatedAtBetween(Instant from, Instant to);
     Page<Payment> findByCreatedAtBetween(Instant from, Instant to, Pageable pageable);

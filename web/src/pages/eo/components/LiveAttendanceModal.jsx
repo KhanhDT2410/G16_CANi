@@ -6,6 +6,7 @@ import ConfirmVerifySkillModal, { resolvePreassignedPerformedSkillId } from './C
 import { WorkerProfileModal } from './worker-profile';
 import { useWorkerProfile } from '../hooks/useWorkerProfile';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
+import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import { formatVndWhole } from '../utils/eventHelpers';
 
 /**
@@ -265,10 +266,13 @@ const LiveAttendanceModal = ({
                                 {item.paymentProofUrl && (
                                   <button
                                     type="button"
-                                    onClick={() => setPreviewImage({
-                                      url: resolveAssetUrl(item.paymentProofUrl),
-                                      title: `Chứng từ thanh toán cho ${item.workerName}`,
-                                    })}
+                                    onClick={async () => {
+                                      const resolved = await resolveMediaUrlAsync(item.paymentProofUrl, resolveAssetUrl);
+                                      setPreviewImage({
+                                        url: resolved,
+                                        title: `Chứng từ thanh toán cho ${item.workerName}`,
+                                      });
+                                    }}
                                     style={{
                                       display: 'inline-flex',
                                       alignItems: 'center',

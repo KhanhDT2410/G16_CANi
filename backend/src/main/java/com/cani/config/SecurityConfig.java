@@ -68,10 +68,10 @@ public class SecurityConfig {
                     "/api/v1/workers/skills/tiers/config",
                     "/api/v1/eo/subscriptions/payos-webhook",
                     "/api/v1/eo/events/images/**",
-                    "/api/v1/workers/proof/**",
-                    "/api/v1/disputes/chat/attachments/**",
+                    "/api/v1/profile/avatars/**",
                     "/api/v1/public/account-appeals/**"
                 ).permitAll()
+                .requestMatchers("/api/v1/media/**").authenticated()
                 // Tài liệu chứng chỉ cá nhân (PII): TUYỆT ĐỐI KHÔNG permitAll.
                 // Chỉ cho phép user đã đăng nhập (kiểm tra ownership tại Controller/Service)
                 // HOẶC Signed URL HMAC-SHA256 còn hiệu lực cho đúng filename.
@@ -133,10 +133,6 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/disputes/**").authenticated()
                 // Module phiếu hỗ trợ (UC-105/106, SCR-25/26): Customer Care & Admin quản lý queue & detail
                 .requestMatchers("/api/v1/admin/support/**").hasAnyRole("ADMIN", "CUSTOMER_CARE")
-                .requestMatchers(
-                        "/api/v1/support/chat/attachments/**",
-                        "/api/v1/support/tickets/attachments/**"
-                ).permitAll()
                 .requestMatchers("/api/v1/support/**").authenticated()
                 // Module FAQ (UC-110): Customer Care cùng quyền với Admin
                 // Đặt TRƯỚC wildcard /api/v1/admin/** — nếu không CC sẽ bị 403.

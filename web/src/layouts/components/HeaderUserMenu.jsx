@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { HelpIcon } from './HeaderIcons';
 import { NotificationBell } from '../../features/notifications';
 import { StaffMessageBell } from '../../features/support-tickets';
+import { resolveAssetUrl } from '../../utils/assetUrl';
 
 export const HeaderUserMenu = ({
   isAuthenticated,
@@ -90,7 +91,7 @@ export const HeaderUserMenu = ({
           <div className="user-avatar-badge">
             {userAvatar ? (
               <img
-                src={userAvatar}
+                src={resolveAssetUrl(userAvatar)}
                 alt="Ảnh đại diện"
                 style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
               />

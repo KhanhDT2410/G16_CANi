@@ -201,6 +201,10 @@ public class DisputeChatService {
     }
 
     public String uploadAttachment(UUID disputeId, org.springframework.web.multipart.MultipartFile file) {
+        return uploadAttachment(disputeId, file, null);
+    }
+
+    public String uploadAttachment(UUID disputeId, org.springframework.web.multipart.MultipartFile file, UUID uploaderUserId) {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Tệp đính kèm không được để trống");
         }
@@ -211,8 +215,8 @@ public class DisputeChatService {
         String cleanName = UUID.randomUUID() + "_" + originalFilename.replaceAll("[^a-zA-Z0-9.-]", "_");
         try {
             return supabaseStorageService != null
-                    ? supabaseStorageService.uploadWithLocalFallback(
-                            "disputes", DISPUTE_UPLOAD_DIR, "/api/v1/disputes/chat/attachments/", cleanName, file)
+                    ? supabaseStorageService.uploadEvidenceWithLocalFallback(
+                            "disputes", uploaderUserId, DISPUTE_UPLOAD_DIR, "/api/v1/disputes/chat/attachments/", cleanName, file)
                     : SupabaseStorageService.saveLocally(
                             DISPUTE_UPLOAD_DIR, "/api/v1/disputes/chat/attachments/", cleanName, file);
         } catch (java.io.IOException e) {

@@ -6,10 +6,16 @@ import com.cani.dto.payment.ConfirmPaymentRequestDto;
 import com.cani.dto.payment.DeclarePaymentRequestDto;
 import com.cani.dto.payment.PaymentResponseDto;
 import com.cani.entity.*;
+import com.cani.entity.enums.DisputeOutcome;
+import com.cani.entity.enums.DisputeStatus;
 import com.cani.entity.enums.PaymentStatus;
 import com.cani.exception.AppException;
+import com.cani.exception.BadRequestException;
+import com.cani.repository.DisputeRepository;
 import com.cani.repository.PaymentRepository;
+import com.cani.repository.PaymentTransactionRepository;
 import com.cani.repository.ShiftAssignmentRepository;
+import com.cani.repository.ShiftRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -398,5 +404,269 @@ class DirectPaymentServiceTest {
         assertThat(dto.getWorkerCccd()).isEqualTo("********2345");
         verify(shiftRepo, times(1)).findAllById(anyCollection());
         verify(eventRepo, times(1)).findAllById(anyCollection());
+    }
+
+    @Test
+    @DisplayName("Worker xác nhận RECEIVED_PARTIAL kèm số tiền thực nhận -> lưu PaymentTransaction, cập nhật confirmedReceivedAmount và remainingAmount")
+    void shouldConfirmPartialPaymentAndTrackRemainingBalance() {
+        PaymentTransactionRepository txRepo = mock(PaymentTransactionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "paymentTransactionRepository", txRepo);
+
+        PaymentTransaction tx1 = PaymentTransaction.builder()
+                .transactionId(UUID.randomUUID())
+                .payment(initialPayment)
+                .assignmentId(assignment.getAssignmentId())
+                .sequenceNo(1)
+                .declaredAmount(new BigDecimal("220000"))
+                .paymentMethod("BANK_TRANSFER")
+                .declaredAt(Instant.now())
+                .build();
+
+        initialPayment.setStatus(PaymentStatus.DECLARED_PENDING_WORKER);
+        initialPayment.setDeclaredAmount(new BigDecimal("220000"));
+        initialPayment.setRemainingAmount(new BigDecimal("220000"));
+
+        ConfirmPaymentRequestDto request = ConfirmPaymentRequestDto.builder()
+                .confirmStatus("RECEIVED_PARTIAL")
+                .receivedAmount(new BigDecimal("100000"))
+                .comment("Mới nhận 100.000đ tiền mặt, còn thiếu 120.000đ")
+                .build();
+
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
+        when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId())).thenReturn(java.util.List.of(tx1));
+        when(txRepo.save(any(PaymentTransaction.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PaymentResponseDto response = directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request);
+
+        assertThat(response.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_PARTIAL);
+        assertThat(response.getWorkerConfirmStatus()).isEqualTo("RECEIVED_PARTIAL");
+        assertThat(response.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("100000"));
+        assertThat(response.getRemainingAmount()).isEqualByComparingTo(new BigDecimal("120000"));
+        assertThat(tx1.getWorkerReceivedAmount()).isEqualByComparingTo(new BigDecimal("100000"));
+        verify(txRepo).save(tx1);
+    }
+
+    @Test
+    @DisplayName("EO khai báo chuyển khoản bổ sung lần 2 và Worker xác nhận đủ -> cộng dồn PaymentTransaction và tự chuyển CONFIRMED_FULL")
+    void shouldSupportSupplementalTransferAfterPartialAndAutoCompleteWhenFull() {
+        PaymentTransactionRepository txRepo = mock(PaymentTransactionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "paymentTransactionRepository", txRepo);
+
+        PaymentTransaction tx1 = PaymentTransaction.builder()
+                .transactionId(UUID.randomUUID())
+                .payment(initialPayment)
+                .assignmentId(assignment.getAssignmentId())
+                .sequenceNo(1)
+                .declaredAmount(new BigDecimal("100000"))
+                .workerReceivedAmount(new BigDecimal("100000"))
+                .workerConfirmStatus("RECEIVED_PARTIAL")
+                .paymentMethod("CASH")
+                .declaredAt(Instant.now().minus(1, ChronoUnit.HOURS))
+                .build();
+
+        initialPayment.setStatus(PaymentStatus.CONFIRMED_PARTIAL);
+        initialPayment.setDeclaredAmount(new BigDecimal("100000"));
+        initialPayment.setConfirmedReceivedAmount(new BigDecimal("100000"));
+        initialPayment.setRemainingAmount(new BigDecimal("120000"));
+        assignment.setStatus(com.cani.entity.enums.AssignmentStatus.COMPLETED);
+
+        java.util.List<PaymentTransaction> txList = new java.util.ArrayList<>();
+        txList.add(tx1);
+
+        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId()))
+                .thenAnswer(inv -> Optional.of(txList.get(txList.size() - 1)));
+        when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId()))
+                .thenAnswer(inv -> txList);
+        when(txRepo.save(any(PaymentTransaction.class))).thenAnswer(inv -> {
+            PaymentTransaction savedTx = inv.getArgument(0);
+            if (savedTx.getTransactionId() == null) {
+                savedTx.setTransactionId(UUID.randomUUID());
+                txList.add(savedTx);
+            }
+            return savedTx;
+        });
+
+        DeclarePaymentRequestDto declare2 = DeclarePaymentRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .declaredAmount(new BigDecimal("120000"))
+                .paymentMethod("BANK_TRANSFER")
+                .externalRef("VCB-SUPPLEMENT-2")
+                .build();
+        PaymentResponseDto declaredDto = directPaymentService.declarePayment(eo.getEoId(), declare2);
+
+        assertThat(declaredDto.getStatus()).isEqualTo(PaymentStatus.DECLARED_PENDING_WORKER);
+        assertThat(declaredDto.getDeclaredAmount()).isEqualByComparingTo(new BigDecimal("220000"));
+        assertThat(txList).hasSize(2);
+        assertThat(txList.get(1).getSequenceNo()).isEqualTo(2);
+
+        ConfirmPaymentRequestDto confirm2 = ConfirmPaymentRequestDto.builder()
+                .confirmStatus("RECEIVED_PARTIAL")
+                .receivedAmount(new BigDecimal("120000"))
+                .comment("Đã nhận nốt phần còn thiếu")
+                .build();
+        PaymentResponseDto finalDto = directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), confirm2);
+
+        assertThat(finalDto.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_FULL);
+        assertThat(finalDto.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("220000"));
+        assertThat(finalDto.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    @DisplayName("Chặn RECEIVED_PARTIAL khi không nhập số tiền thực nhận (> 0)")
+    void shouldRejectPartialConfirmationWithoutReceivedAmount() {
+        initialPayment.setStatus(PaymentStatus.DECLARED_PENDING_WORKER);
+        ConfirmPaymentRequestDto request = ConfirmPaymentRequestDto.builder()
+                .confirmStatus("RECEIVED_PARTIAL")
+                .comment("Thiếu tiền nhưng không nhập số tiền")
+                .build();
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+
+        assertThatThrownBy(() -> directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("số tiền thực nhận");
+    }
+
+    @Test
+    @DisplayName("Chặn ghi đè CONFIRMED_FULL hoặc DISPUTED đang mở; chỉ cho Trả Lương Bổ Sung khi dispute kết luận EO_FAULT")
+    void shouldEnforcePaymentDeclareStateMachineGuards() {
+        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+
+        DeclarePaymentRequestDto req = DeclarePaymentRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .declaredAmount(new BigDecimal("100000"))
+                .paymentMethod("CASH")
+                .build();
+
+        // 1. CONFIRMED_FULL bị chặn tuyệt đối
+        initialPayment.setStatus(PaymentStatus.CONFIRMED_FULL);
+        assertThatThrownBy(() -> directPaymentService.declarePayment(eo.getEoId(), req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("CONFIRMED_FULL");
+
+        // 2. DISPUTED khi dispute đang OPEN bị chặn
+        DisputeRepository dRepo = mock(DisputeRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "disputeRepository", dRepo);
+        initialPayment.setStatus(PaymentStatus.DISPUTED);
+        when(dRepo.findByAssignmentIdOrderByCreatedAtDesc(assignment.getAssignmentId()))
+                .thenReturn(java.util.List.of(Dispute.builder().status(DisputeStatus.OPEN).outcome(null).build()));
+        assertThatThrownBy(() -> directPaymentService.declarePayment(eo.getEoId(), req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("tranh chấp chưa phân xử xong");
+
+        // 3. DISPUTED sau khi phân xử EO_FAULT được phép khai báo trả bổ sung
+        when(dRepo.findByAssignmentIdOrderByCreatedAtDesc(assignment.getAssignmentId()))
+                .thenReturn(java.util.List.of(Dispute.builder().status(DisputeStatus.RESOLVED).outcome(DisputeOutcome.EO_FAULT).build()));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        PaymentResponseDto res = directPaymentService.declarePayment(eo.getEoId(), req);
+        assertThat(res.getStatus()).isEqualTo(PaymentStatus.DECLARED_PENDING_WORKER);
+    }
+
+    @Test
+    @DisplayName("UC-87 / DBR-13: Tự động chuyển NOT_DECLARED quá 7 ngày sau khi ca kết thúc sang UNVERIFIED")
+    void shouldMarkOverduePaymentsUnverifiedAfter7Days() {
+        ShiftRepository shiftRepo = mock(ShiftRepository.class);
+        AuditLogService auditSvc = mock(AuditLogService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "shiftRepository", shiftRepo);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "auditLogService", auditSvc);
+
+        Instant now = Instant.now();
+        Shift oldShift = Shift.builder().shiftId(UUID.randomUUID()).endTime(now.minus(8, ChronoUnit.DAYS)).build();
+        Shift recentShift = Shift.builder().shiftId(UUID.randomUUID()).endTime(now.minus(3, ChronoUnit.DAYS)).build();
+
+        Payment overduePayment = Payment.builder()
+                .paymentId(UUID.randomUUID()).shiftId(oldShift.getShiftId()).assignmentId(UUID.randomUUID())
+                .eventOrganizer(eo).worker(worker).agreedAmount(new BigDecimal("200000"))
+                .status(PaymentStatus.NOT_DECLARED).build();
+        Payment freshPayment = Payment.builder()
+                .paymentId(UUID.randomUUID()).shiftId(recentShift.getShiftId()).assignmentId(UUID.randomUUID())
+                .eventOrganizer(eo).worker(worker).agreedAmount(new BigDecimal("200000"))
+                .status(PaymentStatus.NOT_DECLARED).build();
+
+        when(paymentRepository.findByStatus(PaymentStatus.NOT_DECLARED))
+                .thenReturn(java.util.List.of(overduePayment, freshPayment));
+        when(shiftRepo.findAllById(anyCollection())).thenReturn(java.util.List.of(oldShift, recentShift));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int updated = directPaymentService.markOverduePaymentsUnverifiedAt(now);
+
+        assertThat(updated).isEqualTo(1);
+        assertThat(overduePayment.getStatus()).isEqualTo(PaymentStatus.UNVERIFIED);
+        assertThat(freshPayment.getStatus()).isEqualTo(PaymentStatus.NOT_DECLARED);
+        verify(auditSvc, times(1)).logAction(any(AuditLog.class));
+    }
+
+    @Test
+    @DisplayName("Chặn Worker xác nhận lại khi đợt mới nhất đã CONFIRMED_PARTIAL và EO chưa khai báo đợt tiếp theo")
+    void shouldRejectDoubleConfirmWhenPartialTrancheAlreadyConfirmed() {
+        PaymentTransactionRepository txRepo = mock(PaymentTransactionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "paymentTransactionRepository", txRepo);
+
+        PaymentTransaction tx1 = PaymentTransaction.builder()
+                .transactionId(UUID.randomUUID())
+                .payment(initialPayment)
+                .assignmentId(assignment.getAssignmentId())
+                .sequenceNo(1)
+                .declaredAmount(new BigDecimal("100000"))
+                .workerConfirmStatus("RECEIVED_PARTIAL")
+                .workerReceivedAmount(new BigDecimal("100000"))
+                .build();
+
+        initialPayment.setStatus(PaymentStatus.CONFIRMED_PARTIAL);
+        initialPayment.setDeclaredAmount(new BigDecimal("100000"));
+        initialPayment.setConfirmedReceivedAmount(new BigDecimal("100000"));
+        initialPayment.setRemainingAmount(new BigDecimal("120000"));
+
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
+
+        ConfirmPaymentRequestDto request = ConfirmPaymentRequestDto.builder()
+                .confirmStatus("RECEIVED_FULL")
+                .build();
+
+        assertThatThrownBy(() -> directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("chờ Ban tổ chức khai báo đợt chuyển khoản bổ sung");
+    }
+
+    @Test
+    @DisplayName("RECEIVED_FULL không tự thổi phồng confirmedReceivedAmount vượt quá số tiền EO đã khai báo")
+    void shouldNotInflateConfirmedAmountBeyondDeclaredOnReceivedFull() {
+        PaymentTransactionRepository txRepo = mock(PaymentTransactionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "paymentTransactionRepository", txRepo);
+
+        PaymentTransaction tx1 = PaymentTransaction.builder()
+                .transactionId(UUID.randomUUID())
+                .payment(initialPayment)
+                .assignmentId(assignment.getAssignmentId())
+                .sequenceNo(1)
+                .declaredAmount(new BigDecimal("100000"))
+                .build();
+
+        initialPayment.setStatus(PaymentStatus.DECLARED_PENDING_WORKER);
+        initialPayment.setAgreedAmount(new BigDecimal("220000"));
+        initialPayment.setDeclaredAmount(new BigDecimal("100000"));
+
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
+        when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId())).thenReturn(java.util.List.of(tx1));
+        when(txRepo.save(any(PaymentTransaction.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PaymentResponseDto res = directPaymentService.confirmPayment(
+                worker.getWorkerId(),
+                assignment.getAssignmentId(),
+                ConfirmPaymentRequestDto.builder().confirmStatus("RECEIVED_FULL").build()
+        );
+
+        assertThat(res.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_FULL);
+        assertThat(res.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("100000"));
+        assertThat(res.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(tx1.getWorkerReceivedAmount()).isEqualByComparingTo(new BigDecimal("100000"));
     }
 }

@@ -104,6 +104,9 @@ public class EoEventService {
     private SubscriptionService subscriptionService;
 
     @Autowired(required = false)
+    private WorkerGroupRepository workerGroupRepository;
+
+    @Autowired(required = false)
     private SkillProgressionService skillProgressionService;
 
     @Autowired(required = false)
@@ -853,6 +856,7 @@ public class EoEventService {
         // báo thanh toán (NOT_DECLARED)
         if (payment.getStatus() == com.cani.entity.enums.PaymentStatus.NOT_DECLARED) {
             payment.setAgreedAmount(actualAmount);
+            payment.setRemainingAmount(actualAmount);
             paymentRepository.save(payment);
         }
 
@@ -2377,6 +2381,10 @@ public class EoEventService {
                 .vietQrUrl(vietQrUrl)
                 .source(sa.getSource())
                 .groupId(sa.getGroupId())
+                .groupName(sa.getGroupId() != null && workerGroupRepository != null
+                        ? workerGroupRepository.findById(sa.getGroupId()).map(WorkerGroup::getName).orElse(null)
+                        : null)
+                .isGroupLeader(Boolean.TRUE.equals(sa.getIsGroupLeader()))
                 .build();
     }
 

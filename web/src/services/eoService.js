@@ -315,6 +315,18 @@ export const eoService = {
     }
   },
 
+  // Tìm kiếm danh sách Đội nhóm thợ (Worker Groups) đang hoạt động để mời trực tiếp
+  searchActiveWorkerGroups: async (search = '') => {
+    try {
+      const params = { isActive: true, page: 0, size: 20 };
+      if (search && search.trim()) params.search = search.trim();
+      const response = await apiClient.get('/v1/worker-groups', { params });
+      return response.data?.data?.content || [];
+    } catch {
+      return [];
+    }
+  },
+
   // ==========================================
   // FE-11: KHIẾU NẠI & TRANH CHẤP (DISPUTE - UC-96, UC-97, UC-104)
   // ==========================================

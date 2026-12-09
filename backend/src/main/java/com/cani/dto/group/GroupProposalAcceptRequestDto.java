@@ -15,8 +15,14 @@ import java.util.UUID;
 public class GroupProposalAcceptRequestDto {
 
     /**
-     * Danh sách workerId thành viên được chọn.
-     * Để trống hoặc null: Chấp nhận ca TRỌN GÓI cho toàn bộ thành viên ACTIVE của đội (Squad Pack).
+     * Danh sách workerId thành viên được chọn (Flexible Roster Squad).
+     * Để trống hoặc null: tự động chọn Top min(eligibleCount, remainingWorkers) thành viên đủ điều kiện.
      */
     private List<UUID> memberWorkerIds;
+
+    /**
+     * Tùy chọn: chỉ định thành viên làm Đầu mối hiện trường (is_group_leader = true)
+     * trong trường hợp Trưởng nhóm không trực tiếp tham gia ca.
+     */
+    private UUID fieldLeaderWorkerId;
 }

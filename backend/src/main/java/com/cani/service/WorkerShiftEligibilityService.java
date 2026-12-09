@@ -96,7 +96,22 @@ public class WorkerShiftEligibilityService {
         EMERGENCY_DISPATCH,
         PROPOSAL_ACCEPTANCE,
         EMERGENCY_APPLY,
-        INVITE_MODE
+        INVITE_MODE,
+        GROUP_DISPATCH,
+        GROUP_EMERGENCY_DISPATCH
+    }
+
+    public record GroupMemberEvaluationResult(
+            boolean eligible,
+            String hardFailCode,
+            String hardFailMessageVi,
+            List<String> warningCodes,
+            List<String> warningMessagesVi,
+            double distanceKm
+    ) {
+        public boolean hasWarnings() {
+            return warningCodes != null && !warningCodes.isEmpty();
+        }
     }
 
     public record EligibilityResult(
@@ -216,6 +231,8 @@ public class WorkerShiftEligibilityService {
                     "Tài khoản chưa hoàn tất xác thực danh tính. Vui lòng xác thực CCCD trước khi tham gia ca làm việc.");
         }
 
+        boolean isGroupChannel = channel == MatchingChannel.GROUP_DISPATCH
+                || channel == MatchingChannel.GROUP_EMERGENCY_DISPATCH;
         boolean isAutomaticMatching = channel == MatchingChannel.MATCHING_DISPATCH
                 || channel == MatchingChannel.REVERSE_MATCHING
                 || channel == MatchingChannel.EMERGENCY_DISPATCH;
@@ -229,9 +246,12 @@ public class WorkerShiftEligibilityService {
             }
         } else if (channel == MatchingChannel.EMERGENCY_DISPATCH
                 || channel == MatchingChannel.EMERGENCY_APPLY
-                || channel == MatchingChannel.PROPOSAL_ACCEPTANCE) {
+                || channel == MatchingChannel.PROPOSAL_ACCEPTANCE
+                || channel == MatchingChannel.GROUP_EMERGENCY_DISPATCH) {
             boolean inProgressEmergency = shift.getStatus() == ShiftStatus.IN_PROGRESS
-                    && (channel == MatchingChannel.EMERGENCY_DISPATCH || Boolean.TRUE.equals(shift.getEmergency()));
+                    && (channel == MatchingChannel.EMERGENCY_DISPATCH
+                            || channel == MatchingChannel.GROUP_EMERGENCY_DISPATCH
+                            || Boolean.TRUE.equals(shift.getEmergency()));
             if (shift.getStatus() != ShiftStatus.ACTIVE && !inProgressEmergency) {
                 return EligibilityResult.fail("SHIFT_NOT_ACTIVE",
                         "Ca làm việc này hiện không còn mở tuyển nhân sự (Trạng thái: " + shift.getStatus() + ").");
@@ -253,7 +273,7 @@ public class WorkerShiftEligibilityService {
 
         Event shiftEvent = shift.getEvent();
         if (shiftEvent != null && shiftEvent.getStatus() != null) {
-            if (isAutomaticMatching) {
+            if (isAutomaticMatching || isGroupChannel) {
                 if (shiftEvent.getStatus() == EventStatus.CANCELLED
                         || shiftEvent.getStatus() == EventStatus.COMPLETED
                         || shiftEvent.getStatus() == EventStatus.SUSPENDED) {
@@ -303,7 +323,9 @@ public class WorkerShiftEligibilityService {
         }
 
         // 4.5. Chặn Worker có No-show trong 7 ngày gần nhất không nhận ca khẩn cấp (tránh gãy dây chuyền lần 2)
-        if ((channel == MatchingChannel.EMERGENCY_DISPATCH || channel == MatchingChannel.EMERGENCY_APPLY)
+        if ((channel == MatchingChannel.EMERGENCY_DISPATCH
+                || channel == MatchingChannel.EMERGENCY_APPLY
+                || channel == MatchingChannel.GROUP_EMERGENCY_DISPATCH)
                 && shiftAssignmentRepository != null && worker.getWorkerId() != null) {
             Instant noShowCutoff = Instant.now().minus(java.time.Duration.ofDays(RECENT_NO_SHOW_BLOCK_DAYS));
             List<UUID> recentNoShows = shiftAssignmentRepository.findWorkerIdsByStatusAndUpdatedAtAfter(
@@ -358,7 +380,8 @@ public class WorkerShiftEligibilityService {
         boolean usedOverride = false;
 
         boolean isEmergencyChannel = channel == MatchingChannel.EMERGENCY_DISPATCH
-                || channel == MatchingChannel.EMERGENCY_APPLY;
+                || channel == MatchingChannel.EMERGENCY_APPLY
+                || channel == MatchingChannel.GROUP_EMERGENCY_DISPATCH;
         EmergencySkillRelaxation relaxation = (isEmergencyChannel && Boolean.TRUE.equals(shift.getEmergency())
                 && shift.getEmergencySkillRelaxation() != null)
                         ? shift.getEmergencySkillRelaxation()
@@ -452,6 +475,119 @@ public class WorkerShiftEligibilityService {
         return usedOverride
                 ? EligibilityResult.passWithOverride("INVITE_OVERRIDE")
                 : EligibilityResult.pass();
+    }
+
+    /**
+     * Đánh giá thành viên trong kênh Worker Group theo mô hình Flexible Roster Squad:
+     * - Hard Filter (SSOT): User ACTIVE, eKYC APPROVED, Blocklist 2 chiều với EO,
+     *   trùng lịch ca thật, chứng chỉ an toàn & kỹ năng (có hỗ trợ EmergencySkillRelaxation),
+     *   RS tối thiểu (có hỗ trợ emergencyMinRs), No-Show 7 ngày ở Emergency, tọa độ & bán kính ca.
+     * - Soft Warning (không loại cứng): lệch lịch rảnh tuần, lương thấp hơn minWage cá nhân,
+     *   khoảng cách vượt maxDistanceKm cá nhân (nhưng vẫn nằm trong bán kính của ca).
+     */
+    public GroupMemberEvaluationResult evaluateGroupMember(
+            Worker worker,
+            Shift shift,
+            boolean emergency,
+            double effectiveMaxDistKm,
+            WorkerEligibilityContext context) {
+        if (worker == null || shift == null) {
+            return new GroupMemberEvaluationResult(
+                    false,
+                    "INVALID_INPUT",
+                    "Thông tin nhân sự hoặc ca làm việc không hợp lệ.",
+                    List.of(),
+                    List.of(),
+                    -1.0);
+        }
+
+        MatchingChannel channel = emergency
+                ? MatchingChannel.GROUP_EMERGENCY_DISPATCH
+                : MatchingChannel.GROUP_DISPATCH;
+
+        Double targetLat = shift.getLocationLat() != null ? shift.getLocationLat()
+                : (shift.getEvent() != null ? shift.getEvent().getVenueLat() : null);
+        Double targetLng = shift.getLocationLng() != null ? shift.getLocationLng()
+                : (shift.getEvent() != null ? shift.getEvent().getVenueLng() : null);
+        boolean hasValidTargetCoords = MatchingDispatchService.isValidCoordinate(targetLat, targetLng);
+        boolean hasValidWorkerCoords = MatchingDispatchService.isValidCoordinate(worker.getBaseLat(), worker.getBaseLng());
+        double distanceKm = (hasValidTargetCoords && hasValidWorkerCoords)
+                ? MatchingDispatchService.calculateDistance(targetLat, targetLng, worker.getBaseLat(), worker.getBaseLng())
+                : -1.0;
+
+        EligibilityResult hardResult = evaluate(worker, shift, channel, null, false, context);
+        if (!hardResult.eligible()) {
+            return new GroupMemberEvaluationResult(
+                    false,
+                    hardResult.reasonCode(),
+                    hardResult.reasonMessageVi(),
+                    List.of(),
+                    List.of(),
+                    Double.isFinite(distanceKm) ? distanceKm : -1.0);
+        }
+
+        if (effectiveMaxDistKm > 0 && hasValidTargetCoords) {
+            if (!hasValidWorkerCoords) {
+                return new GroupMemberEvaluationResult(
+                        false,
+                        "LOCATION_MISSING",
+                        "Thành viên chưa cập nhật tọa độ GPS hợp lệ.",
+                        List.of(),
+                        List.of(),
+                        -1.0);
+            }
+            if (!Double.isFinite(distanceKm) || distanceKm > effectiveMaxDistKm) {
+                return new GroupMemberEvaluationResult(
+                        false,
+                        "OUT_OF_RANGE",
+                        String.format(Locale.US, "Khoảng cách (%.1f km) vượt quá bán kính tối đa của ca (%.0f km).",
+                                distanceKm, effectiveMaxDistKm),
+                        List.of(),
+                        List.of(),
+                        Double.isFinite(distanceKm) ? distanceKm : -1.0);
+            }
+        }
+
+        List<String> warningCodes = new ArrayList<>();
+        List<String> warningMessages = new ArrayList<>();
+
+        boolean relaxWeeklyAvailability = emergency
+                && Boolean.TRUE.equals(shift.getEmergency())
+                && shift.getEmergencySkillRelaxation() != null
+                && shift.getEmergencySkillRelaxation() != EmergencySkillRelaxation.NONE;
+        if (!relaxWeeklyAvailability) {
+            boolean covered = (context != null && context.availabilitySlots() != null)
+                    ? isShiftCoveredByAvailability(context.availabilitySlots(), shift)
+                    : isShiftCoveredByAvailability(worker, shift);
+            if (!covered) {
+                warningCodes.add("AVAILABILITY_WARNING");
+                warningMessages.add("Khung giờ ca nằm ngoài lịch rảnh tuần cố định của thành viên.");
+            }
+        }
+
+        if (worker.getMinWage() != null && worker.getMinWage().compareTo(BigDecimal.ZERO) > 0
+                && shift.getHourlyWage() != null
+                && shift.getHourlyWage().compareTo(worker.getMinWage()) < 0) {
+            warningCodes.add("MIN_WAGE_WARNING");
+            warningMessages.add("Mức lương ca thấp hơn mức lương mong muốn tối thiểu của thành viên.");
+        }
+
+        if (!emergency && worker.getMaxDistanceKm() != null && worker.getMaxDistanceKm() > 0
+                && distanceKm >= 0 && Double.isFinite(distanceKm)
+                && distanceKm > worker.getMaxDistanceKm()) {
+            warningCodes.add("DISTANCE_PREFERENCE_WARNING");
+            warningMessages.add(String.format(Locale.US,
+                    "Khoảng cách (%.1f km) vượt bán kính ưu tiên cá nhân (%.0f km).",
+                    distanceKm, worker.getMaxDistanceKm()));
+        }
+
+        return new GroupMemberEvaluationResult(
+                true,
+                null,
+                null,
+                List.copyOf(warningCodes),
+                List.copyOf(warningMessages),
+                Double.isFinite(distanceKm) ? distanceKm : -1.0);
     }
 
     /**

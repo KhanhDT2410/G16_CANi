@@ -1049,8 +1049,13 @@ export default function ShiftWorkspacePage({
                               {item.workerName}
                             </button>
                             {sourceLabel && (
-                              <span style={{ fontSize: '0.68rem', color: '#64748b', background: '#f1f5f9', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
-                                {sourceLabel}
+                              <span style={{ fontSize: '0.68rem', color: item.source === 'GROUP' ? '#0f766e' : '#64748b', background: item.source === 'GROUP' ? '#ccfbf1' : '#f1f5f9', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
+                                {item.source === 'GROUP' && item.groupName ? `Đội: ${item.groupName}` : sourceLabel}
+                              </span>
+                            )}
+                            {item.source === 'GROUP' && item.isGroupLeader && (
+                              <span style={{ fontSize: '0.68rem', color: '#92400e', background: '#fef3c7', padding: '1px 6px', borderRadius: 4, fontWeight: 700 }}>
+                                Đầu mối đội
                               </span>
                             )}
                           </div>

@@ -20,7 +20,7 @@ class _CreateGroupBottomSheetState
   final _descController = TextEditingController();
 
   String? _selectedSkill;
-  int _minSize = 5;
+  int _minSize = 2;
   int _maxSize = 15;
   bool _isSubmitting = false;
 

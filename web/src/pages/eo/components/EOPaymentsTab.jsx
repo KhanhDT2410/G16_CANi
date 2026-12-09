@@ -196,6 +196,7 @@ export default function EOPaymentsTab({
             <option value="DECLARED_PENDING_WORKER">Chờ Nhân sự xác nhận</option>
             <option value="CONFIRMED_FULL">Đã hoàn tất</option>
             <option value="CONFIRMED_PARTIAL">Xác nhận một phần</option>
+            <option value="UNVERIFIED">Chưa xác minh (quá 7 ngày)</option>
             <option value="DISPUTED">Đang tranh chấp</option>
           </select>
           {onRefresh && (
@@ -354,7 +355,17 @@ export default function EOPaymentsTab({
                     </td>
                     <td style={{ fontWeight: 600 }}>{(p.agreedAmount != null ? p.agreedAmount : 0).toLocaleString()} đ</td>
                     <td style={{ color: p.declaredAmount > 0 ? '#059669' : '#9ca3af', fontWeight: 600 }}>
-                      {p.declaredAmount > 0 ? `${(p.declaredAmount || 0).toLocaleString()} đ` : 'Chưa trả'}
+                      <div>{p.declaredAmount > 0 ? `${(p.declaredAmount || 0).toLocaleString()} đ` : 'Chưa trả'}</div>
+                      {(p.status === 'CONFIRMED_PARTIAL' || Number(p.confirmedReceivedAmount) > 0) && (
+                        <div style={{ fontSize: '0.73rem', color: '#475569', fontWeight: 500, marginTop: 2 }}>
+                          Thực nhận: {(p.confirmedReceivedAmount || 0).toLocaleString()} đ
+                          {Number(p.remainingAmount) > 0 && (
+                            <span style={{ color: '#d97706', fontWeight: 700 }}>
+                              {' '}• Thiếu: {p.remainingAmount.toLocaleString()} đ
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td>{p.paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản' : p.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chưa xác định'}</td>
                     <td style={{ fontSize: '0.82rem', color: '#475569' }}>

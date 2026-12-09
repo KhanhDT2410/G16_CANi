@@ -65,14 +65,19 @@ export function usePayments() {
       preferredMethod === 'BANK_TRANSFER'
         ? (hasBank ? 'BANK_TRANSFER' : 'CASH')
         : preferredMethod || attendanceItem.paymentMethod || (hasBank ? 'BANK_TRANSFER' : 'CASH');
+    const isSupplemental =
+      attendanceItem.status === 'CONFIRMED_PARTIAL' || attendanceItem.status === 'DISPUTED';
+    const suggestedAmount = isSupplemental && Number(attendanceItem.remainingAmount) > 0
+      ? attendanceItem.remainingAmount
+      : (attendanceItem.declaredAmount ?? attendanceItem.agreedWage ?? attendanceItem.agreedAmount ?? 200000);
     return {
       assignmentId: attendanceItem.assignmentId,
-      declaredAmount: roundVndAmount(
-        attendanceItem.declaredAmount ?? attendanceItem.agreedWage ?? attendanceItem.agreedAmount ?? 200000
-      ),
+      declaredAmount: roundVndAmount(suggestedAmount),
       paymentMethod: resolvedMethod,
-      externalRef: attendanceItem.externalRef || `VCB-${Date.now().toString().slice(-6)}`,
-      paymentProofUrl: attendanceItem.paymentProofUrl || '',
+      externalRef: isSupplemental
+        ? `VCB-${Date.now().toString().slice(-6)}`
+        : (attendanceItem.externalRef || `VCB-${Date.now().toString().slice(-6)}`),
+      paymentProofUrl: isSupplemental ? '' : (attendanceItem.paymentProofUrl || ''),
     };
   }, []);
 
@@ -98,17 +103,18 @@ export function usePayments() {
       return;
     }
     try {
-      await eoService.declarePayment(paymentForm);
+      const updatedPayment = await eoService.declarePayment(paymentForm);
       setPayments((prev) =>
         prev.map((p) =>
           p.assignmentId === paymentForm.assignmentId
             ? {
                 ...p,
-                declaredAmount: paymentForm.declaredAmount,
-                paymentMethod: paymentForm.paymentMethod,
-                externalRef: paymentForm.externalRef,
-                paymentProofUrl: paymentForm.paymentProofUrl,
-                status: 'DECLARED_PENDING_WORKER',
+                ...(updatedPayment || {}),
+                declaredAmount: updatedPayment?.declaredAmount ?? paymentForm.declaredAmount,
+                paymentMethod: updatedPayment?.paymentMethod ?? paymentForm.paymentMethod,
+                externalRef: updatedPayment?.externalRef ?? paymentForm.externalRef,
+                paymentProofUrl: updatedPayment?.paymentProofUrl ?? paymentForm.paymentProofUrl,
+                status: updatedPayment?.status ?? 'DECLARED_PENDING_WORKER',
               }
             : p
         )

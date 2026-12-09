@@ -79,13 +79,22 @@ public class WorkerGroupService {
             throw new BadRequestException("Tên nhóm nhân sự này đã tồn tại, vui lòng chọn tên khác");
         }
 
+        int resolvedMinSize = request.getMinSize() != null ? request.getMinSize() : 2;
+        int resolvedMaxSize = request.getMaxSize() != null ? request.getMaxSize() : 20;
+        if (resolvedMinSize < 2) {
+            throw new BadRequestException("Quy mô tối thiểu của đội phải từ 2 thành viên trở lên");
+        }
+        if (resolvedMinSize > resolvedMaxSize) {
+            throw new BadRequestException("Quy mô tối thiểu không được lớn hơn quy mô tối đa");
+        }
+
         WorkerGroup group = WorkerGroup.builder()
                 .name(request.getName().trim())
                 .description(request.getDescription())
                 .skillFocus(request.getSkillFocus())
                 .leaderWorkerId(leader.getWorkerId())
-                .minSize(request.getMinSize() != null ? request.getMinSize() : 5)
-                .maxSize(request.getMaxSize() != null ? request.getMaxSize() : 20)
+                .minSize(resolvedMinSize)
+                .maxSize(resolvedMaxSize)
                 .memberCount(1)
                 .avgRating(leader.getRatingAvg() != null ? leader.getRatingAvg() : BigDecimal.ZERO)
                 .reliabilityScore(leader.getReliabilityScore() != null ? leader.getReliabilityScore() : 100)
@@ -227,11 +236,21 @@ public class WorkerGroupService {
         if (request.getSkillFocus() != null) {
             group.setSkillFocus(request.getSkillFocus());
         }
+        int nextMinSize = request.getMinSize() != null ? request.getMinSize()
+                : (group.getMinSize() != null ? group.getMinSize() : 2);
+        int nextMaxSize = request.getMaxSize() != null ? request.getMaxSize()
+                : (group.getMaxSize() != null ? group.getMaxSize() : 20);
+        if (nextMinSize < 2) {
+            throw new BadRequestException("Quy mô tối thiểu của đội phải từ 2 thành viên trở lên");
+        }
+        if (nextMinSize > nextMaxSize) {
+            throw new BadRequestException("Quy mô tối thiểu không được lớn hơn quy mô tối đa");
+        }
         if (request.getMinSize() != null) {
-            group.setMinSize(request.getMinSize());
+            group.setMinSize(nextMinSize);
         }
         if (request.getMaxSize() != null) {
-            group.setMaxSize(request.getMaxSize());
+            group.setMaxSize(nextMaxSize);
         }
         if (request.getIsActive() != null) {
             group.setIsActive(request.getIsActive());
@@ -470,11 +489,25 @@ public class WorkerGroupService {
 
         recalculateGroupMetrics(groupId);
 
-        // F4: Auto-dissolve khi ACTIVE về 0
+        // F4: Auto-dissolve khi ACTIVE về 0, hoặc expire proposal PENDING nếu số người còn lại < minSize
         int remainingActive = membershipRepository.countByWorkerGroup_GroupIdAndStatus(groupId,
                 MembershipStatus.ACTIVE);
+        int minPackSize = MatchingDispatchService.resolveMinPackSize(group);
+        if (remainingActive < minPackSize) {
+            List<DispatchProposal> pendingProposals = dispatchProposalRepository.findByGroupIdAndStatus(
+                    groupId, ProposalStatus.PENDING);
+            if (pendingProposals != null && !pendingProposals.isEmpty()) {
+                Instant now = Instant.now();
+                pendingProposals.forEach(p -> {
+                    p.setStatus(ProposalStatus.EXPIRED);
+                    p.setRespondedAt(now);
+                });
+                dispatchProposalRepository.saveAll(pendingProposals);
+            }
+        }
         if (remainingActive == 0 && Boolean.TRUE.equals(group.getIsActive())) {
             group.setIsActive(false);
+            group.setInviteCode(null);
             workerGroupRepository.save(group);
             log.info("Đội {} đã tự động tan rã vì không còn thành viên ACTIVE", groupId);
 
@@ -517,27 +550,64 @@ public class WorkerGroupService {
             throw new BadRequestException("Nhóm đã ngừng hoạt động");
         }
 
-        // 1. Mọi DispatchProposal PENDING của group -> EXPIRED + saveAll
+        // 1. Mọi DispatchProposal PENDING của group -> EXPIRED + saveAll + gom shiftId để re-dispatch
         List<DispatchProposal> pending = dispatchProposalRepository.findByGroupIdAndStatus(groupId,
                 ProposalStatus.PENDING);
-        if (!pending.isEmpty()) {
-            pending.forEach(p -> p.setStatus(ProposalStatus.EXPIRED));
+        Set<UUID> affectedShiftIds = new LinkedHashSet<>();
+        if (pending != null && !pending.isEmpty()) {
+            Instant now = Instant.now();
+            for (DispatchProposal p : pending) {
+                p.setStatus(ProposalStatus.EXPIRED);
+                p.setRespondedAt(now);
+                if (p.getShift() != null && p.getShift().getShiftId() != null) {
+                    affectedShiftIds.add(p.getShift().getShiftId());
+                }
+            }
             dispatchProposalRepository.saveAll(pending);
         }
 
-        // 2. group.setIsActive(false)
+        // 2. Lấy danh sách toàn bộ thành viên ACTIVE để thông báo (lưu ý: các ShiftAssignment đã CONFIRMED vẫn giữ nguyên hiệu lực cá nhân)
+        List<WorkerGroupMembership> activeMembers = membershipRepository
+                .findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE);
+        List<UUID> memberUserIds = activeMembers == null ? List.of() : activeMembers.stream()
+                .map(WorkerGroupMembership::getWorker)
+                .filter(Objects::nonNull)
+                .map(Worker::getUser)
+                .filter(Objects::nonNull)
+                .map(User::getUserId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        // 3. group.setIsActive(false) & vô hiệu hóa inviteCode
         group.setIsActive(false);
+        group.setInviteCode(null);
         workerGroupRepository.save(group);
 
-        // 3. FCM leader: "Đội [Tên] đã được giải tán."
-        if (group.getLeaderWorkerId() != null) {
+        // 4. Re-dispatch các ca từng gửi đề xuất cho nhóm
+        for (UUID affectedShiftId : affectedShiftIds) {
+            try {
+                matchingDispatchService.dispatchForShift(affectedShiftId);
+            } catch (Exception ex) {
+                log.warn("Không thể re-dispatch ca {} sau khi giải tán nhóm {}: {}", affectedShiftId, groupId, ex.getMessage());
+            }
+        }
+
+        // 5. FCM cho toàn bộ thành viên ACTIVE (bao gồm Leader)
+        final String dissolvedGroupName = group.getName();
+        for (UUID memberUid : memberUserIds) {
+            sendSafe(memberUid,
+                    "Đội đã giải tán",
+                    "Đội " + dissolvedGroupName + " đã được giải tán. Các ca làm việc đã xác nhận trước đó của bạn vẫn giữ nguyên hiệu lực.");
+        }
+        if (memberUserIds.isEmpty() && group.getLeaderWorkerId() != null) {
             Worker leader = workerRepository.findById(group.getLeaderWorkerId()).orElse(null);
             if (leader != null && leader.getUser() != null) {
                 try {
                     notificationService.sendNotification(
                             leader.getUser(),
                             "Đội đã giải tán",
-                            "Đội " + group.getName() + " đã được giải tán.",
+                            "Đội " + dissolvedGroupName + " đã được giải tán.",
                             NotificationType.SYSTEM,
                             "GROUP_DISSOLVED",
                             groupId);
@@ -548,6 +618,31 @@ public class WorkerGroupService {
         }
 
         log.info("Nhóm {} đã được giải tán bởi user {}", groupId, callerUserId);
+    }
+
+    /**
+     * Đồng bộ lại avgRating & reliabilityScore cho mọi nhóm ACTIVE mà Worker tham gia
+     * (gọi sau Review, No-Show, Cancel Assignment).
+     */
+    @Transactional
+    public void recalculateGroupMetricsForWorker(UUID workerId) {
+        if (workerId == null || membershipRepository == null || workerGroupRepository == null) {
+            return;
+        }
+        List<WorkerGroupMembership> memberships = membershipRepository.findByWorker_WorkerIdAndStatus(
+                workerId, MembershipStatus.ACTIVE);
+        if (memberships == null || memberships.isEmpty()) {
+            return;
+        }
+        Set<UUID> groupIds = memberships.stream()
+                .map(WorkerGroupMembership::getWorkerGroup)
+                .filter(Objects::nonNull)
+                .map(WorkerGroup::getGroupId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        for (UUID gid : groupIds) {
+            recalculateGroupMetrics(gid);
+        }
     }
 
     private void recalculateGroupMetrics(UUID groupId) {
@@ -574,7 +669,7 @@ public class WorkerGroupService {
                 group.setAvgRating(
                         BigDecimal.valueOf(avgRatingSum / ratedMembers.size()).setScale(2, RoundingMode.HALF_UP));
             } else {
-                group.setAvgRating(BigDecimal.valueOf(5.0));
+                group.setAvgRating(BigDecimal.ZERO);
             }
 
             int rsSum = activeMembers.stream()
@@ -585,7 +680,7 @@ public class WorkerGroupService {
 
             group.setReliabilityScore(rsSum / count);
         } else {
-            group.setAvgRating(BigDecimal.valueOf(5.0));
+            group.setAvgRating(BigDecimal.ZERO);
             group.setReliabilityScore(100);
         }
 
@@ -626,16 +721,26 @@ public class WorkerGroupService {
     }
 
     /**
-     * Leader chấp nhận đề xuất ca cho nhóm — toàn bộ hoặc không (1 transaction):
-     * k × (ShiftAssignment source=GROUP + payment ban đầu + counter event + FCM),
-     * giữ slot bằng atomic counter
+     * Leader chấp nhận đề xuất ca cho nhóm — Flexible Roster Squad (1 transaction):
+     * Chọn k thành viên (minSize <= k <= min(eligibleCount, remaining)),
+     * giữ slot atomic, gán đầu mối hiện trường nếu Leader không đi,
+     * tự động expire proposal cá nhân trùng ca & kích hoạt Slot Decay.
      */
     @Transactional
     public AcceptGroupProposalResponseDto acceptGroupProposal(UUID callerUserId, UUID groupId,
             UUID proposalId, List<UUID> memberWorkerIds) {
+        return acceptGroupProposal(callerUserId, groupId, proposalId, memberWorkerIds, null);
+    }
+
+    @Transactional
+    public AcceptGroupProposalResponseDto acceptGroupProposal(UUID callerUserId, UUID groupId,
+            UUID proposalId, List<UUID> memberWorkerIds, UUID fieldLeaderWorkerId) {
         checkGroupLeaderPermission(callerUserId, groupId);
         Worker leader = getWorkerByUserId(callerUserId);
         WorkerGroup group = getGroupOrThrow(groupId);
+        if (!Boolean.TRUE.equals(group.getIsActive())) {
+            throw new BadRequestException("Nhóm đã ngừng hoạt động, không thể nhận ca");
+        }
         DispatchProposal proposal = findGroupProposalOrThrow(groupId, proposalId);
 
         if (proposal.getStatus() != ProposalStatus.PENDING) {
@@ -647,97 +752,102 @@ public class WorkerGroupService {
             throw new BadRequestException("Đề xuất ca làm việc này đã hết hạn phản hồi");
         }
         Shift shift = proposal.getShift();
+        if (shift == null) {
+            throw new BadRequestException("Ca làm việc của đề xuất này không còn tồn tại");
+        }
+        Instant now = Instant.now();
+        if (shift.getEndTime() != null && !now.isBefore(shift.getEndTime())) {
+            throw new BadRequestException("Ca làm việc này đã kết thúc");
+        }
+        Event event = shift.getEvent();
+        if (event != null && (event.getStatus() == com.cani.entity.enums.EventStatus.CANCELLED
+                || event.getStatus() == com.cani.entity.enums.EventStatus.COMPLETED
+                || event.getStatus() == com.cani.entity.enums.EventStatus.SUSPENDED)) {
+            throw new BadRequestException("Sự kiện của ca làm việc này không còn hoạt động");
+        }
         boolean isEmergencyInProgress = shift.getStatus() == ShiftStatus.IN_PROGRESS
                 && Boolean.TRUE.equals(shift.getEmergency())
-                && (shift.getEndTime() == null || Instant.now().isBefore(shift.getEndTime()));
+                && (shift.getEndTime() == null || now.isBefore(shift.getEndTime()));
         if (shift.getStatus() != ShiftStatus.ACTIVE && !isEmergencyInProgress) {
             throw new BadRequestException("Ca làm việc này không còn ở trạng thái đang mở");
-        }
-
-        // Parse breakdown snapshot
-        String breakdown = proposal.getScoreBreakdown();
-        if (breakdown == null || breakdown.isBlank()) {
-            throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
-        }
-        List<UUID> snapshotWorkerIds = new ArrayList<>();
-        int snapshotPackSize;
-        try {
-            JsonNode node = objectMapper.readTree(breakdown);
-            if (!node.hasNonNull("packWorkerIds") || !node.hasNonNull("packSize")) {
-                throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
-            }
-            snapshotPackSize = node.get("packSize").asInt();
-            JsonNode idsNode = node.get("packWorkerIds");
-            if (!idsNode.isArray()) {
-                throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
-            }
-            for (JsonNode idNode : idsNode) {
-                snapshotWorkerIds.add(UUID.fromString(idNode.asText()));
-            }
-        } catch (BadRequestException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
-        }
-
-        if (snapshotWorkerIds.size() != snapshotPackSize) {
-            throw new BadRequestException("Đề xuất này không còn dữ liệu đội phù hợp, vui lòng chờ hệ thống điều phối lại");
         }
 
         List<WorkerGroupMembership> activeMembers = membershipRepository
                 .findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE);
         Map<UUID, WorkerGroupMembership> activeByWorker = activeMembers.stream()
-                .filter(m -> m.getWorker() != null)
+                .filter(m -> m.getWorker() != null && m.getWorker().getWorkerId() != null)
                 .collect(Collectors.toMap(m -> m.getWorker().getWorkerId(), Function.identity(), (a, b) -> a));
 
-        if (activeMembers.isEmpty() || activeByWorker.isEmpty()) {
+        if (activeByWorker.isEmpty()) {
             throw new BadRequestException("Nhóm không có thành viên nào đang hoạt động");
         }
 
-        Set<UUID> currentActiveIds = activeByWorker.keySet();
-        Set<UUID> snapshotIdSet = new HashSet<>(snapshotWorkerIds);
-        if (!currentActiveIds.equals(snapshotIdSet)) {
-            throw new AppException("Đội đã thay đổi kể từ khi nhận đề xuất, vui lòng chờ hệ thống điều phối lại",
+        int minPackSize = MatchingDispatchService.resolveMinPackSize(group);
+        int remaining = shift.getRemainingWorkers() != null ? shift.getRemainingWorkers() : 0;
+        if (remaining < minPackSize) {
+            throw new AppException("Ca không còn đủ chỗ tối thiểu cho đội (" + minPackSize + " người)",
                     HttpStatus.CONFLICT);
         }
 
-        int packSize = snapshotPackSize;
-
-        // CẤM partial:
-        // Request null/rỗng memberWorkerIds -> dùng toàn bộ snapshot (k = packSize).
-        // Request truyền danh sách KHÔNG khớp đúng tập snapshot -> 400 BadRequest.
-        List<UUID> selectedIds = snapshotWorkerIds;
-        if (memberWorkerIds != null && !memberWorkerIds.isEmpty()) {
-            Set<UUID> requestedSet = new HashSet<>(memberWorkerIds);
-            if (!requestedSet.equals(snapshotIdSet)) {
-                throw new BadRequestException("Đề xuất theo nhóm chỉ hỗ trợ nhận ca trọn đội");
+        // Đánh giá live từng thành viên ACTIVE qua SSOT (Hard Filter + Soft Warning)
+        Map<UUID, WorkerShiftEligibilityService.GroupMemberEvaluationResult> evalByWorker = new HashMap<>();
+        List<UUID> eligibleWorkerIds = new ArrayList<>();
+        for (Map.Entry<UUID, WorkerGroupMembership> entry : activeByWorker.entrySet()) {
+            WorkerShiftEligibilityService.GroupMemberEvaluationResult eval =
+                    matchingDispatchService.evaluateGroupMember(entry.getValue().getWorker(), shift);
+            evalByWorker.put(entry.getKey(), eval);
+            if (eval.eligible()) {
+                eligibleWorkerIds.add(entry.getKey());
             }
         }
 
-        // Re-check eligibility TOÀN pack theo snapshot trong transaction (1 fail ->
-        // toàn bộ rollback, 0 assignment)
-        for (UUID workerId : snapshotWorkerIds) {
-            WorkerGroupMembership m = activeByWorker.get(workerId);
-            if (m == null || m.getWorker() == null) {
-                throw new AppException("Đội đã thay đổi kể từ khi nhận đề xuất, vui lòng chờ hệ thống điều phối lại",
-                        HttpStatus.CONFLICT);
+        if (eligibleWorkerIds.size() < minPackSize) {
+            throw new BadRequestException("Đội hiện chỉ có " + eligibleWorkerIds.size()
+                    + " thành viên đủ điều kiện (yêu cầu tối thiểu " + minPackSize + " người)");
+        }
+
+        // Sắp xếp mặc định: không warning trước -> Leader trước -> gần hơn trước
+        UUID groupLeaderWorkerId = group.getLeaderWorkerId();
+        eligibleWorkerIds.sort(Comparator
+                .comparing((UUID wid) -> evalByWorker.get(wid).hasWarnings())
+                .thenComparing(wid -> !Objects.equals(groupLeaderWorkerId, wid))
+                .thenComparingDouble(wid -> {
+                    double d = evalByWorker.get(wid).distanceKm();
+                    return d >= 0 ? d : Double.MAX_VALUE;
+                }));
+
+        List<UUID> selectedIds;
+        if (memberWorkerIds == null || memberWorkerIds.isEmpty()) {
+            int autoCount = Math.min(eligibleWorkerIds.size(), remaining);
+            selectedIds = new ArrayList<>(eligibleWorkerIds.subList(0, autoCount));
+        } else {
+            // Loại trùng lặp nhưng giữ thứ tự
+            selectedIds = new ArrayList<>(new LinkedHashSet<>(memberWorkerIds));
+            if (selectedIds.size() < minPackSize) {
+                throw new BadRequestException("Cần chọn tối thiểu " + minPackSize + " thành viên để nhận ca theo đội");
             }
-            String reason = matchingDispatchService.groupMemberEligibilityReason(m.getWorker(), shift);
-            if (reason != null) {
-                throw new BadRequestException("Thành viên " + workerId + " không đủ điều kiện cho ca này (" + reason + ")");
+            if (selectedIds.size() > remaining) {
+                throw new AppException("Số thành viên chọn (" + selectedIds.size()
+                        + ") vượt quá số chỗ còn trống của ca (" + remaining + ")", HttpStatus.CONFLICT);
+            }
+            for (UUID workerId : selectedIds) {
+                if (!activeByWorker.containsKey(workerId)) {
+                    throw new BadRequestException("Thành viên " + workerId + " không thuộc danh sách ACTIVE của đội");
+                }
+                WorkerShiftEligibilityService.GroupMemberEvaluationResult eval = evalByWorker.get(workerId);
+                if (eval == null || !eval.eligible()) {
+                    String reason = eval != null && eval.hardFailCode() != null ? eval.hardFailCode() : "INELIGIBLE";
+                    throw new BadRequestException("Thành viên " + workerId + " không đủ điều kiện cho ca này (" + reason + ")");
+                }
             }
         }
 
-        int remaining = shift.getRemainingWorkers() != null ? shift.getRemainingWorkers() : 0;
-        if (remaining < packSize) {
-            throw new AppException("Ca vừa đủ người trước khi đội xác nhận", HttpStatus.CONFLICT);
-        }
+        int packSize = selectedIds.size();
 
-        // ATOMIC: giữ packSize slot cùng lúc — ca vừa đủ người thì 409 + rollback toàn
-        // bộ
+        // ATOMIC: giữ packSize slot cùng lúc — kiểm tra status ACTIVE/IN_PROGRESS & đủ chỗ
         int updatedRows = shiftRepository.incrementConfirmedWorkersAtomicBy(shift.getShiftId(), packSize);
         if (updatedRows == 0) {
-            throw new AppException("Ca vừa đủ người trước khi bạn xác nhận", HttpStatus.CONFLICT);
+            throw new AppException("Ca vừa đủ người hoặc không còn mở trước khi đội xác nhận", HttpStatus.CONFLICT);
         }
         int previousConfirmed = shift.getConfirmedWorkers() != null ? shift.getConfirmedWorkers() : 0;
         int required = shift.getRequiredWorkers() != null ? shift.getRequiredWorkers() : 1;
@@ -747,23 +857,13 @@ public class WorkerGroupService {
                 && shift.getEmergencyBonus().compareTo(BigDecimal.ZERO) > 0)
                         ? shift.getEmergencyBonus()
                         : BigDecimal.ZERO;
-        if (nowFull) {
-            if (shift.getStatus() == ShiftStatus.ACTIVE) {
-                shift.setStatus(ShiftStatus.FULLY_STAFFED);
-            }
-            shift.setEmergency(false);
-            shift.setUnderstaffedAlertSent(false);
-            shiftRepository.save(shift);
-        }
 
         // Guard chống trùng lặp assignment active trong cùng shift
-        // shortcut: H2 không hỗ trợ partial unique index; production PostgreSQL mới có
-        // index, nâng cấp test sang embedded PG khi có CI.
         List<AssignmentStatus> activeStatuses = List.of(
                 AssignmentStatus.PENDING,
                 AssignmentStatus.CONFIRMED,
                 AssignmentStatus.CHECKED_IN);
-        for (UUID workerId : snapshotWorkerIds) {
+        for (UUID workerId : selectedIds) {
             if (shiftAssignmentRepository.existsByShift_ShiftIdAndWorker_WorkerIdAndStatusIn(shift.getShiftId(),
                     workerId, activeStatuses)) {
                 throw new AppException("Thành viên " + workerId + " đã có ca làm việc đang hoạt động trong ca này",
@@ -771,13 +871,17 @@ public class WorkerGroupService {
             }
         }
 
-        Event event = shift.getEvent();
+        // Xác định Đầu mối hiện trường (is_group_leader = true):
+        // Ưu tiên Trưởng nhóm nếu có đi làm; nếu Leader bận, dùng fieldLeaderWorkerId (nếu hợp lệ) hoặc người có RS cao nhất
+        UUID resolvedFieldLeaderId = resolveFieldLeaderWorkerId(
+                selectedIds, groupLeaderWorkerId, fieldLeaderWorkerId, activeByWorker);
+
         String eventName = event != null ? event.getName() : "Sự kiện";
         List<UUID> assignmentIds = new ArrayList<>();
 
         try {
             // packSize × (ShiftAssignment CONFIRMED source=GROUP + payment ban đầu)
-            for (UUID workerId : snapshotWorkerIds) {
+            for (UUID workerId : selectedIds) {
                 WorkerGroupMembership m = activeByWorker.get(workerId);
                 Worker member = m.getWorker();
                 ShiftAssignment assignment = ShiftAssignment.builder()
@@ -787,7 +891,7 @@ public class WorkerGroupService {
                         .source(AssignmentSource.GROUP)
                         .status(AssignmentStatus.CONFIRMED)
                         .groupId(groupId)
-                        .isGroupLeader(m.getRoleInGroup() == GroupRole.LEADER)
+                        .isGroupLeader(workerId.equals(resolvedFieldLeaderId))
                         .eoConfirmed(false)
                         .emergencyBonus(emergencyBonusSnapshot)
                         .build();
@@ -803,12 +907,11 @@ public class WorkerGroupService {
                 eventRepository.save(event);
             }
 
-            // Sync bộ đếm trong memory (native query đã persist vào DB)
-            shift.setConfirmedWorkers(
-                    (shift.getConfirmedWorkers() != null ? shift.getConfirmedWorkers() : 0) + packSize);
+            // Sync bộ đếm trong memory (JPQL UPDATE đã persist vào DB)
+            shift.setConfirmedWorkers(previousConfirmed + packSize);
             int newRemaining = Math.max(0, remaining - packSize);
             shift.setRemainingWorkers(newRemaining);
-            if (newRemaining == 0) {
+            if (nowFull || newRemaining == 0) {
                 if (shift.getStatus() == ShiftStatus.ACTIVE) {
                     shift.setStatus(ShiftStatus.FULLY_STAFFED);
                 }
@@ -816,18 +919,23 @@ public class WorkerGroupService {
                 shift.setUnderstaffedAlertSent(false);
             }
 
-            // Accept proposal: di chuyển xuống SAU KHI các assignment và counter đã persist
-            // thành công
+            // Accept proposal
             proposal.setStatus(ProposalStatus.ACCEPTED);
-            proposal.setRespondedAt(Instant.now());
+            proposal.setRespondedAt(now);
             dispatchProposalRepository.save(proposal);
+
+            // Cross-Channel De-dup: tự động EXPIRED mọi proposal cá nhân PENDING trùng ca của k thành viên đã nhận
+            expireDuplicateIndividualProposals(shift.getShiftId(), selectedIds, proposal.getProposalId(), now);
+
+            // Slot Decay Auto-Expiry: hết hạn các Group Proposal khác trên ca nếu không còn đủ minSize
+            matchingDispatchService.expireUnsatisfiableGroupProposals(shift.getShiftId(), newRemaining);
         } catch (DataIntegrityViolationException ex) {
             log.warn("Lỗi vi phạm toàn vẹn khi tạo phân công ca cho nhóm {} trong ca {}: {}", groupId,
                     shift.getShiftId(), ex.getMessage());
             throw new AppException("Trùng lịch với ca khác, vui lòng thử lại", HttpStatus.CONFLICT);
         }
 
-        // Notifications: trích xuất toàn bộ scalar UUID/String trong transaction trước khi afterCommit (an toàn với open-in-view: false)
+        // Notifications: trích xuất toàn bộ scalar UUID/String trong transaction trước khi afterCommit
         String arriveHint = shift.getArrivalTime() != null
                 ? " — có mặt trước " + shift.getArrivalTime()
                         .atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
@@ -840,8 +948,8 @@ public class WorkerGroupService {
                 ? event.getEventOrganizer().getUser().getUserId()
                 : null;
         final UUID leaderUserId = leader.getUser() != null ? leader.getUser().getUserId() : null;
-        final List<UUID> memberUserIds = new ArrayList<>(snapshotWorkerIds.size());
-        for (UUID workerId : snapshotWorkerIds) {
+        final List<UUID> memberUserIds = new ArrayList<>(selectedIds.size());
+        for (UUID workerId : selectedIds) {
             WorkerGroupMembership m = activeByWorker.get(workerId);
             Worker member = m != null ? m.getWorker() : null;
             if (member != null && member.getUser() != null && member.getUser().getUserId() != null) {
@@ -863,14 +971,56 @@ public class WorkerGroupService {
                     memberUserIds, memberCount, eventName, arriveHint);
         }
 
-        log.info("Leader {} đã nhận ca {} cho nhóm {} với {} thành viên",
-                leader.getWorkerId(), shift.getShiftId(), groupId, packSize);
+        log.info("Leader {} đã nhận ca {} cho nhóm {} với {} thành viên (đầu mối hiện trường: {})",
+                leader.getWorkerId(), shift.getShiftId(), groupId, packSize, resolvedFieldLeaderId);
 
         return AcceptGroupProposalResponseDto.builder()
                 .assignmentIds(assignmentIds)
                 .shiftId(shift.getShiftId())
                 .memberCount(packSize)
                 .build();
+    }
+
+    private UUID resolveFieldLeaderWorkerId(
+            List<UUID> selectedIds,
+            UUID groupLeaderWorkerId,
+            UUID requestedFieldLeaderId,
+            Map<UUID, WorkerGroupMembership> activeByWorker) {
+        if (groupLeaderWorkerId != null && selectedIds.contains(groupLeaderWorkerId)) {
+            return groupLeaderWorkerId;
+        }
+        if (requestedFieldLeaderId != null && selectedIds.contains(requestedFieldLeaderId)) {
+            return requestedFieldLeaderId;
+        }
+        return selectedIds.stream()
+                .max(Comparator.comparingInt(wid -> {
+                    WorkerGroupMembership m = activeByWorker.get(wid);
+                    Worker w = m != null ? m.getWorker() : null;
+                    return w != null && w.getReliabilityScore() != null ? w.getReliabilityScore() : 0;
+                }))
+                .orElse(selectedIds.get(0));
+    }
+
+    private void expireDuplicateIndividualProposals(UUID shiftId, List<UUID> workerIds, UUID acceptedProposalId, Instant now) {
+        if (shiftId == null || workerIds == null || workerIds.isEmpty()) {
+            return;
+        }
+        List<DispatchProposal> pendingOnShift = dispatchProposalRepository
+                .findByShift_ShiftIdAndWorker_WorkerIdInAndStatus(shiftId, workerIds, ProposalStatus.PENDING);
+        if (pendingOnShift == null || pendingOnShift.isEmpty()) {
+            return;
+        }
+        List<DispatchProposal> toExpire = pendingOnShift.stream()
+                .filter(p -> !Objects.equals(p.getProposalId(), acceptedProposalId))
+                .filter(p -> p.getSource() != AssignmentSource.GROUP)
+                .toList();
+        if (!toExpire.isEmpty()) {
+            toExpire.forEach(p -> {
+                p.setStatus(ProposalStatus.EXPIRED);
+                p.setRespondedAt(now);
+            });
+            dispatchProposalRepository.saveAll(toExpire);
+        }
     }
 
     /**
@@ -926,6 +1076,10 @@ public class WorkerGroupService {
     private GroupProposalResponseDto toGroupProposalDto(DispatchProposal proposal) {
         Shift shift = proposal.getShift();
         Event event = shift != null ? shift.getEvent() : null;
+        WorkerGroup group = proposal.getGroupId() != null
+                ? workerGroupRepository.findById(proposal.getGroupId()).orElse(null)
+                : null;
+        UUID leaderWorkerId = group != null ? group.getLeaderWorkerId() : null;
 
         List<WorkerGroupMembership> activeMembers = membershipRepository
                 .findByWorkerGroup_GroupIdAndStatus(proposal.getGroupId(), MembershipStatus.ACTIVE);
@@ -935,21 +1089,29 @@ public class WorkerGroupService {
             if (m.getWorker() == null)
                 continue;
             Worker w = m.getWorker();
-            String reason = matchingDispatchService.groupMemberEligibilityReason(w, shift);
-            boolean eligible = reason == null;
+            WorkerShiftEligibilityService.GroupMemberEvaluationResult eval =
+                    matchingDispatchService.evaluateGroupMember(w, shift);
+            boolean eligible = eval != null && eval.eligible();
             if (eligible)
                 eligibleCount++;
             memberDtos.add(GroupProposalResponseDto.EligibleMemberDto.builder()
                     .workerId(w.getWorkerId())
                     .fullName(w.getUser() != null ? w.getUser().getFullName() : w.getFullName())
+                    .isLeader(Objects.equals(leaderWorkerId, w.getWorkerId()) || m.getRoleInGroup() == GroupRole.LEADER)
                     .eligible(eligible)
-                    .reasonCode(reason)
+                    .reasonCode(eval != null ? eval.hardFailCode() : null)
+                    .reasonMessage(eval != null ? eval.hardFailMessageVi() : null)
+                    .distanceKm(eval != null && eval.distanceKm() >= 0
+                            ? Math.round(eval.distanceKm() * 100.0) / 100.0
+                            : null)
+                    .warningCodes(eval != null ? eval.warningCodes() : List.of())
+                    .warningMessages(eval != null ? eval.warningMessagesVi() : List.of())
                     .build());
         }
 
-        int packSize = activeMembers.size();
+        int minPackSize = MatchingDispatchService.resolveMinPackSize(group);
         int remaining = shift != null && shift.getRemainingWorkers() != null ? shift.getRemainingWorkers() : 0;
-        int claimableSlots = packSize;
+        int maxClaimableSlots = Math.min(eligibleCount, remaining);
 
         return GroupProposalResponseDto.builder()
                 .shiftId(shift != null ? shift.getShiftId() : null)
@@ -961,11 +1123,14 @@ public class WorkerGroupService {
                 .requiredWorkers(shift != null ? shift.getRequiredWorkers() : null)
                 .remainingWorkers(remaining)
                 .emergency(shift != null ? shift.getEmergency() : null)
+                .emergencyBonus(shift != null ? shift.getEmergencyBonus() : null)
                 .proposalId(proposal.getProposalId())
                 .status(proposal.getStatus())
                 .matchScore(proposal.getMatchScore())
                 .expiresAt(proposal.getExpiresAt())
-                .claimableSlots(claimableSlots)
+                .minPackSize(minPackSize)
+                .maxClaimableSlots(maxClaimableSlots)
+                .claimableSlots(maxClaimableSlots)
                 .eligibleCount(eligibleCount)
                 .eligibleMembers(memberDtos)
                 .source(proposal.getSource())
@@ -1036,6 +1201,13 @@ public class WorkerGroupService {
         if (newLeaderMembership.getStatus() != MembershipStatus.ACTIVE) {
             throw new BadRequestException("Người tiếp quản phải là thành viên đang hoạt động của nhóm");
         }
+        Worker newLeaderCandidate = newLeaderMembership.getWorker();
+        if (newLeaderCandidate == null
+                || newLeaderCandidate.getKycStatus() != com.cani.entity.enums.KycStatus.APPROVED
+                || newLeaderCandidate.getUser() == null
+                || newLeaderCandidate.getUser().getStatus() != com.cani.entity.enums.UserStatus.ACTIVE) {
+            throw new BadRequestException("Người tiếp quản Trưởng nhóm phải có tài khoản đang hoạt động và đã xác thực eKYC");
+        }
 
         // ATOMIC: 3 nguồn sự thật đổi cùng transaction — nếu một nguồn lệch,
         // kênh dispatch (role membership) và endpoint accept (leaderWorkerId) sẽ mâu thuẫn
@@ -1057,20 +1229,455 @@ public class WorkerGroupService {
 
         List<DispatchProposal> pendingProposals = dispatchProposalRepository.findByGroupIdAndStatus(
                 groupId, ProposalStatus.PENDING);
-        pendingProposals.forEach(p -> {
-            p.setStatus(ProposalStatus.EXPIRED);
-            p.setRespondedAt(Instant.now());
-        });
-        dispatchProposalRepository.saveAll(pendingProposals);
+        Set<UUID> affectedShiftIds = new LinkedHashSet<>();
+        if (pendingProposals != null && !pendingProposals.isEmpty()) {
+            Instant now = Instant.now();
+            pendingProposals.forEach(p -> {
+                p.setStatus(ProposalStatus.EXPIRED);
+                p.setRespondedAt(now);
+                if (p.getShift() != null && p.getShift().getShiftId() != null) {
+                    affectedShiftIds.add(p.getShift().getShiftId());
+                }
+            });
+            dispatchProposalRepository.saveAll(pendingProposals);
+        }
 
-        Worker newLeader = newLeaderMembership.getWorker();
-        if (newLeader != null && newLeader.getUser() != null) {
-            sendSafe(newLeader.getUser().getUserId(),
+        for (UUID affectedShiftId : affectedShiftIds) {
+            try {
+                matchingDispatchService.dispatchForShift(affectedShiftId);
+            } catch (Exception ex) {
+                log.warn("Không thể re-dispatch ca {} sau khi chuyển giao leader nhóm {}: {}",
+                        affectedShiftId, groupId, ex.getMessage());
+            }
+        }
+
+        if (newLeaderCandidate.getUser() != null) {
+            sendSafe(newLeaderCandidate.getUser().getUserId(),
                     "Chuyển giao đội trưởng",
                     "Bạn đã được chỉ định làm đội trưởng của đội " + group.getName()
                             + ". Các lời mời ca trước đó đã hết hạn.");
         }
+        if (oldLeaderMembership != null && oldLeaderMembership.getWorker() != null
+                && oldLeaderMembership.getWorker().getUser() != null) {
+            sendSafe(oldLeaderMembership.getWorker().getUser().getUserId(),
+                    "Đã chuyển giao đội trưởng",
+                    "Quyền đội trưởng của đội " + group.getName() + " đã được chuyển sang "
+                            + newLeaderCandidate.getFullName() + ".");
+        }
         log.info("Chuyển giao Trưởng nhóm {} -> {} cho nhóm {}", oldLeaderWorkerId, newLeaderWorkerId, groupId);
+    }
+
+    // ============================= PHASE 2: In-Group Substitution & Group Emergency Direct Apply =============================
+
+    /**
+     * Xem danh sách thành viên dự bị trong đội (ACTIVE và chưa tham gia ca) để Leader cử thế chỗ.
+     */
+    @Transactional(readOnly = true)
+    public List<GroupProposalResponseDto.EligibleMemberDto> getSubstituteCandidates(
+            UUID callerUserId, UUID groupId, UUID shiftId) {
+        checkGroupLeaderPermission(callerUserId, groupId);
+        WorkerGroup group = getGroupOrThrow(groupId);
+        Shift shift = shiftRepository.findById(shiftId)
+                .orElseThrow(() -> new ResourceNotFoundException("Shift", "id", shiftId));
+
+        List<WorkerGroupMembership> activeMembers = membershipRepository
+                .findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE);
+        List<AssignmentStatus> activeStatuses = List.of(
+                AssignmentStatus.PENDING, AssignmentStatus.CONFIRMED, AssignmentStatus.CHECKED_IN);
+        UUID leaderWorkerId = group.getLeaderWorkerId();
+
+        List<GroupProposalResponseDto.EligibleMemberDto> candidates = new ArrayList<>();
+        for (WorkerGroupMembership m : activeMembers) {
+            Worker w = m.getWorker();
+            if (w == null || w.getWorkerId() == null) {
+                continue;
+            }
+            boolean alreadyOnShift = shiftAssignmentRepository
+                    .existsByShift_ShiftIdAndWorker_WorkerIdAndStatusIn(shiftId, w.getWorkerId(), activeStatuses);
+            if (alreadyOnShift) {
+                continue;
+            }
+            WorkerShiftEligibilityService.GroupMemberEvaluationResult eval =
+                    matchingDispatchService.evaluateGroupMember(w, shift);
+            candidates.add(GroupProposalResponseDto.EligibleMemberDto.builder()
+                    .workerId(w.getWorkerId())
+                    .fullName(w.getUser() != null ? w.getUser().getFullName() : w.getFullName())
+                    .isLeader(Objects.equals(leaderWorkerId, w.getWorkerId()) || m.getRoleInGroup() == GroupRole.LEADER)
+                    .eligible(eval != null && eval.eligible())
+                    .reasonCode(eval != null ? eval.hardFailCode() : null)
+                    .reasonMessage(eval != null ? eval.hardFailMessageVi() : null)
+                    .distanceKm(eval != null && eval.distanceKm() >= 0
+                            ? Math.round(eval.distanceKm() * 100.0) / 100.0 : null)
+                    .warningCodes(eval != null ? eval.warningCodes() : List.of())
+                    .warningMessages(eval != null ? eval.warningMessagesVi() : List.of())
+                    .build());
+        }
+        return candidates;
+    }
+
+    /**
+     * In-Group Substitution: Trưởng nhóm cử 1 thành viên dự bị trong đội thế chỗ atomic 1 slot trống
+     * (chạy song song với Emergency Dispatch khi thành viên cũ vừa hủy ca / No-Show).
+     */
+    @Transactional
+    public AcceptGroupProposalResponseDto substituteGroupMember(
+            UUID callerUserId, UUID groupId, UUID shiftId, SubstituteGroupMemberRequestDto request) {
+        if (request == null || request.getReplacementWorkerId() == null) {
+            throw new BadRequestException("Vui lòng chọn thành viên thay thế");
+        }
+        checkGroupLeaderPermission(callerUserId, groupId);
+        Worker leader = getWorkerByUserId(callerUserId);
+        WorkerGroup group = getGroupOrThrow(groupId);
+        if (!Boolean.TRUE.equals(group.getIsActive())) {
+            throw new BadRequestException("Nhóm đã ngừng hoạt động");
+        }
+        Shift shift = shiftRepository.findById(shiftId)
+                .orElseThrow(() -> new ResourceNotFoundException("Shift", "id", shiftId));
+
+        // Đảm bảo nhóm thực sự có lịch sử phân công trên ca này
+        boolean groupLinkedToShift = shiftAssignmentRepository.findByGroupId(groupId).stream()
+                .anyMatch(sa -> sa.getShift() != null && shiftId.equals(sa.getShift().getShiftId()));
+        if (!groupLinkedToShift) {
+            throw new BadRequestException("Đội của bạn không thuộc phân công của ca làm việc này");
+        }
+
+        Instant now = Instant.now();
+        if (shift.getEndTime() != null && !now.isBefore(shift.getEndTime())) {
+            throw new BadRequestException("Ca làm việc đã kết thúc, không thể cử người thay thế");
+        }
+        if (shift.getStatus() == ShiftStatus.IN_PROGRESS && shift.getEndTime() != null
+                && Duration.between(now, shift.getEndTime()).toMinutes() < ShiftStaffingPolicy.MIN_REMAINING_MINUTES_FOR_AUTO_EMERGENCY) {
+            throw new BadRequestException("Ca làm việc còn dưới 30 phút, không thể cử người thay thế");
+        }
+        if (shift.getStatus() != ShiftStatus.ACTIVE && shift.getStatus() != ShiftStatus.IN_PROGRESS) {
+            throw new BadRequestException("Ca làm việc không còn mở để thế chỗ");
+        }
+
+        UUID replacementWorkerId = request.getReplacementWorkerId();
+        WorkerGroupMembership replacementMs = membershipRepository
+                .findByWorkerGroup_GroupIdAndWorker_WorkerId(groupId, replacementWorkerId)
+                .filter(m -> m.getStatus() == MembershipStatus.ACTIVE && m.getWorker() != null)
+                .orElseThrow(() -> new BadRequestException("Người thay thế phải là thành viên ACTIVE của đội"));
+
+        Worker replacementWorker = replacementMs.getWorker();
+        List<AssignmentStatus> activeStatuses = List.of(
+                AssignmentStatus.PENDING, AssignmentStatus.CONFIRMED, AssignmentStatus.CHECKED_IN);
+        if (shiftAssignmentRepository.existsByShift_ShiftIdAndWorker_WorkerIdAndStatusIn(
+                shiftId, replacementWorkerId, activeStatuses)) {
+            throw new AppException("Thành viên này đã có phân công đang hoạt động trong ca này", HttpStatus.CONFLICT);
+        }
+
+        WorkerShiftEligibilityService.GroupMemberEvaluationResult eval =
+                matchingDispatchService.evaluateGroupMember(replacementWorker, shift);
+        if (eval == null || !eval.eligible()) {
+            String reason = eval != null && eval.hardFailCode() != null ? eval.hardFailCode() : "INELIGIBLE";
+            throw new BadRequestException("Thành viên thay thế không đủ điều kiện (" + reason + ")");
+        }
+
+        int updatedRows = shiftRepository.incrementConfirmedWorkersAtomic(shiftId);
+        if (updatedRows == 0) {
+            throw new AppException("Vị trí trống vừa được lấp đầy trước khi bạn xác nhận thế chỗ", HttpStatus.CONFLICT);
+        }
+
+        boolean wasEmergency = Boolean.TRUE.equals(shift.getEmergency());
+        BigDecimal emergencyBonusSnapshot = (wasEmergency && shift.getEmergencyBonus() != null
+                && shift.getEmergencyBonus().compareTo(BigDecimal.ZERO) > 0)
+                        ? shift.getEmergencyBonus()
+                        : BigDecimal.ZERO;
+
+        ShiftAssignment assignment = ShiftAssignment.builder()
+                .shift(shift)
+                .worker(replacementWorker)
+                .source(AssignmentSource.GROUP)
+                .status(AssignmentStatus.CONFIRMED)
+                .groupId(groupId)
+                .isGroupLeader(replacementMs.getRoleInGroup() == GroupRole.LEADER)
+                .eoConfirmed(false)
+                .emergencyBonus(emergencyBonusSnapshot)
+                .build();
+        assignment = shiftAssignmentRepository.save(assignment);
+        directPaymentService.createInitialPayment(assignment);
+
+        int prevConfirmed = shift.getConfirmedWorkers() != null ? shift.getConfirmedWorkers() : 0;
+        int prevRemaining = shift.getRemainingWorkers() != null ? shift.getRemainingWorkers() : 1;
+        shift.setConfirmedWorkers(prevConfirmed + 1);
+        int newRemaining = Math.max(0, prevRemaining - 1);
+        shift.setRemainingWorkers(newRemaining);
+        if (newRemaining == 0) {
+            if (shift.getStatus() == ShiftStatus.ACTIVE) {
+                shift.setStatus(ShiftStatus.FULLY_STAFFED);
+            }
+            shift.setEmergency(false);
+            shift.setUnderstaffedAlertSent(false);
+        }
+
+        Event event = shift.getEvent();
+        if (event != null) {
+            event.setTotalConfirmedWorkers(
+                    (event.getTotalConfirmedWorkers() != null ? event.getTotalConfirmedWorkers() : 0) + 1);
+            eventRepository.save(event);
+        }
+
+        expireDuplicateIndividualProposals(shiftId, List.of(replacementWorkerId), null, now);
+        matchingDispatchService.expireUnsatisfiableGroupProposals(shiftId, newRemaining);
+
+        final UUID eoUserId = (event != null && event.getEventOrganizer() != null
+                && event.getEventOrganizer().getUser() != null)
+                        ? event.getEventOrganizer().getUser().getUserId()
+                        : null;
+        final UUID replacementUserId = replacementWorker.getUser() != null
+                ? replacementWorker.getUser().getUserId()
+                : null;
+        final String groupName = group.getName();
+        final String shiftJobType = shift.getJobType();
+        final String eventName = event != null ? event.getName() : "Sự kiện";
+        final String leaderName = leader.getFullName();
+        final String replacementName = replacementWorker.getFullName();
+
+        Runnable notifyTask = () -> {
+            if (eoUserId != null) {
+                sendSafe(eoUserId,
+                        "Đội " + groupName + " đã cử người thế chỗ",
+                        "Trưởng nhóm " + leaderName + " đã cử " + replacementName + " thế chỗ vào ca \""
+                                + shiftJobType + "\" (" + eventName + ").");
+            }
+            if (replacementUserId != null) {
+                sendSafe(replacementUserId,
+                        "Bạn được cử thế chỗ ca làm việc [NHÓM]",
+                        "Trưởng nhóm " + leaderName + " đã cử bạn thế chỗ vào ca \"" + shiftJobType
+                                + "\" (" + eventName + ") cho đội " + groupName + ".");
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    notifyTask.run();
+                }
+            });
+        } else {
+            notifyTask.run();
+        }
+
+        return AcceptGroupProposalResponseDto.builder()
+                .assignmentIds(List.of(assignment.getAssignmentId()))
+                .shiftId(shiftId)
+                .memberCount(1)
+                .build();
+    }
+
+    /**
+     * Group Emergency Direct Apply: Preview thành viên đủ điều kiện & cảnh báo vàng cho 1 ca khẩn cấp trên Radar.
+     */
+    @Transactional(readOnly = true)
+    public GroupProposalResponseDto previewEmergencyApplyForGroup(UUID callerUserId, UUID groupId, UUID shiftId) {
+        checkGroupLeaderPermission(callerUserId, groupId);
+        WorkerGroup group = getGroupOrThrow(groupId);
+        Shift shift = shiftRepository.findById(shiftId)
+                .orElseThrow(() -> new ResourceNotFoundException("Shift", "id", shiftId));
+        if (!Boolean.TRUE.equals(shift.getEmergency())) {
+            throw new BadRequestException("Ca này chưa bật chế độ khẩn cấp để ứng tuyển trực tiếp bằng đội");
+        }
+        DispatchProposal virtualProposal = DispatchProposal.builder()
+                .shift(shift)
+                .groupId(groupId)
+                .source(AssignmentSource.GROUP)
+                .status(ProposalStatus.PENDING)
+                .build();
+        return toGroupProposalDto(virtualProposal);
+    }
+
+    /**
+     * Group Emergency Direct Apply: Trưởng nhóm chủ động chọn k thành viên (minSize <= k <= remaining)
+     * ứng tuyển thẳng ca khẩn cấp trên Radar.
+     */
+    @Transactional
+    public AcceptGroupProposalResponseDto emergencyApplyForGroup(
+            UUID callerUserId,
+            UUID groupId,
+            UUID shiftId,
+            List<UUID> memberWorkerIds,
+            UUID fieldLeaderWorkerId) {
+        checkGroupLeaderPermission(callerUserId, groupId);
+        Worker leader = getWorkerByUserId(callerUserId);
+        WorkerGroup group = getGroupOrThrow(groupId);
+        if (!Boolean.TRUE.equals(group.getIsActive())) {
+            throw new BadRequestException("Nhóm đã ngừng hoạt động");
+        }
+        Instant now = Instant.now();
+        Instant noShowCutoff = now.minus(Duration.ofMinutes(20));
+        if (group.getLastNoShowAt() != null && group.getLastNoShowAt().isAfter(noShowCutoff)) {
+            throw new BadRequestException("Đội đang trong thời gian tạm hạn chế 20 phút do có thành viên vắng mặt gần đây");
+        }
+
+        Shift shift = shiftRepository.findById(shiftId)
+                .orElseThrow(() -> new ResourceNotFoundException("Shift", "id", shiftId));
+        if (!Boolean.TRUE.equals(shift.getEmergency())) {
+            throw new BadRequestException("Ca này chưa bật chế độ khẩn cấp để ứng tuyển trực tiếp bằng đội");
+        }
+        if (shift.getEndTime() != null && !now.isBefore(shift.getEndTime())) {
+            throw new BadRequestException("Ca làm việc đã kết thúc");
+        }
+        if (shift.getStatus() != ShiftStatus.ACTIVE && shift.getStatus() != ShiftStatus.IN_PROGRESS) {
+            throw new BadRequestException("Ca làm việc không còn mở tuyển nhân sự");
+        }
+
+        List<WorkerGroupMembership> activeMembers = membershipRepository
+                .findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE);
+        Map<UUID, WorkerGroupMembership> activeByWorker = activeMembers.stream()
+                .filter(m -> m.getWorker() != null && m.getWorker().getWorkerId() != null)
+                .collect(Collectors.toMap(m -> m.getWorker().getWorkerId(), Function.identity(), (a, b) -> a));
+
+        int minPackSize = MatchingDispatchService.resolveMinPackSize(group);
+        int remaining = shift.getRemainingWorkers() != null ? shift.getRemainingWorkers() : 0;
+        if (remaining < minPackSize) {
+            throw new AppException("Ca khẩn cấp không còn đủ chỗ tối thiểu cho đội (" + minPackSize + " người)",
+                    HttpStatus.CONFLICT);
+        }
+
+        Map<UUID, WorkerShiftEligibilityService.GroupMemberEvaluationResult> evalByWorker = new HashMap<>();
+        List<UUID> eligibleWorkerIds = new ArrayList<>();
+        for (Map.Entry<UUID, WorkerGroupMembership> entry : activeByWorker.entrySet()) {
+            WorkerShiftEligibilityService.GroupMemberEvaluationResult eval =
+                    matchingDispatchService.evaluateGroupMember(entry.getValue().getWorker(), shift);
+            evalByWorker.put(entry.getKey(), eval);
+            if (eval.eligible()) {
+                eligibleWorkerIds.add(entry.getKey());
+            }
+        }
+        if (eligibleWorkerIds.size() < minPackSize) {
+            throw new BadRequestException("Đội hiện chỉ có " + eligibleWorkerIds.size()
+                    + " thành viên đủ điều kiện (tối thiểu " + minPackSize + " người)");
+        }
+
+        UUID groupLeaderWorkerId = group.getLeaderWorkerId();
+        eligibleWorkerIds.sort(Comparator
+                .comparing((UUID wid) -> evalByWorker.get(wid).hasWarnings())
+                .thenComparing(wid -> !Objects.equals(groupLeaderWorkerId, wid))
+                .thenComparingDouble(wid -> {
+                    double d = evalByWorker.get(wid).distanceKm();
+                    return d >= 0 ? d : Double.MAX_VALUE;
+                }));
+
+        List<UUID> selectedIds;
+        if (memberWorkerIds == null || memberWorkerIds.isEmpty()) {
+            selectedIds = new ArrayList<>(eligibleWorkerIds.subList(0, Math.min(eligibleWorkerIds.size(), remaining)));
+        } else {
+            selectedIds = new ArrayList<>(new LinkedHashSet<>(memberWorkerIds));
+            if (selectedIds.size() < minPackSize) {
+                throw new BadRequestException("Cần chọn tối thiểu " + minPackSize + " thành viên cho đội");
+            }
+            if (selectedIds.size() > remaining) {
+                throw new AppException("Số thành viên chọn vượt quá số chỗ còn trống của ca (" + remaining + ")",
+                        HttpStatus.CONFLICT);
+            }
+            for (UUID workerId : selectedIds) {
+                if (!activeByWorker.containsKey(workerId)) {
+                    throw new BadRequestException("Thành viên " + workerId + " không thuộc danh sách ACTIVE của đội");
+                }
+                WorkerShiftEligibilityService.GroupMemberEvaluationResult eval = evalByWorker.get(workerId);
+                if (eval == null || !eval.eligible()) {
+                    throw new BadRequestException("Thành viên " + workerId + " không đủ điều kiện ("
+                            + (eval != null ? eval.hardFailCode() : "INELIGIBLE") + ")");
+                }
+            }
+        }
+
+        int packSize = selectedIds.size();
+        int updatedRows = shiftRepository.incrementConfirmedWorkersAtomicBy(shiftId, packSize);
+        if (updatedRows == 0) {
+            throw new AppException("Ca khẩn cấp vừa đủ người trước khi đội xác nhận", HttpStatus.CONFLICT);
+        }
+
+        List<AssignmentStatus> activeStatuses = List.of(
+                AssignmentStatus.PENDING, AssignmentStatus.CONFIRMED, AssignmentStatus.CHECKED_IN);
+        for (UUID workerId : selectedIds) {
+            if (shiftAssignmentRepository.existsByShift_ShiftIdAndWorker_WorkerIdAndStatusIn(
+                    shiftId, workerId, activeStatuses)) {
+                throw new AppException("Thành viên " + workerId + " đã có phân công trong ca này", HttpStatus.CONFLICT);
+            }
+        }
+
+        BigDecimal emergencyBonusSnapshot = (shift.getEmergencyBonus() != null
+                && shift.getEmergencyBonus().compareTo(BigDecimal.ZERO) > 0)
+                        ? shift.getEmergencyBonus()
+                        : BigDecimal.ZERO;
+        UUID resolvedFieldLeaderId = resolveFieldLeaderWorkerId(
+                selectedIds, groupLeaderWorkerId, fieldLeaderWorkerId, activeByWorker);
+
+        List<UUID> assignmentIds = new ArrayList<>();
+        Event event = shift.getEvent();
+        for (UUID workerId : selectedIds) {
+            Worker member = activeByWorker.get(workerId).getWorker();
+            ShiftAssignment assignment = ShiftAssignment.builder()
+                    .shift(shift)
+                    .worker(member)
+                    .source(AssignmentSource.GROUP)
+                    .status(AssignmentStatus.CONFIRMED)
+                    .groupId(groupId)
+                    .isGroupLeader(workerId.equals(resolvedFieldLeaderId))
+                    .eoConfirmed(false)
+                    .emergencyBonus(emergencyBonusSnapshot)
+                    .build();
+            assignment = shiftAssignmentRepository.save(assignment);
+            assignmentIds.add(assignment.getAssignmentId());
+            directPaymentService.createInitialPayment(assignment);
+        }
+
+        if (event != null) {
+            event.setTotalConfirmedWorkers(
+                    (event.getTotalConfirmedWorkers() != null ? event.getTotalConfirmedWorkers() : 0) + packSize);
+            eventRepository.save(event);
+        }
+
+        int prevConfirmed = shift.getConfirmedWorkers() != null ? shift.getConfirmedWorkers() : 0;
+        shift.setConfirmedWorkers(prevConfirmed + packSize);
+        int newRemaining = Math.max(0, remaining - packSize);
+        shift.setRemainingWorkers(newRemaining);
+        if (newRemaining == 0) {
+            if (shift.getStatus() == ShiftStatus.ACTIVE) {
+                shift.setStatus(ShiftStatus.FULLY_STAFFED);
+            }
+            shift.setEmergency(false);
+            shift.setUnderstaffedAlertSent(false);
+        }
+
+        expireDuplicateIndividualProposals(shiftId, selectedIds, null, now);
+        matchingDispatchService.expireUnsatisfiableGroupProposals(shiftId, newRemaining);
+
+        final String groupName = group.getName();
+        final String shiftJobType = shift.getJobType();
+        final String leaderName = leader.getFullName();
+        final String eventName = event != null ? event.getName() : "Sự kiện";
+        final UUID eoUserId = (event != null && event.getEventOrganizer() != null
+                && event.getEventOrganizer().getUser() != null)
+                        ? event.getEventOrganizer().getUser().getUserId()
+                        : null;
+        final UUID leaderUserId = leader.getUser() != null ? leader.getUser().getUserId() : null;
+        final List<UUID> memberUserIds = selectedIds.stream()
+                .map(id -> activeByWorker.get(id).getWorker())
+                .filter(w -> w != null && w.getUser() != null && w.getUser().getUserId() != null)
+                .map(w -> w.getUser().getUserId())
+                .toList();
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    safeNotify(eoUserId, leaderUserId, leaderName, groupName, shiftJobType,
+                            memberUserIds, packSize, eventName, "");
+                }
+            });
+        } else {
+            safeNotify(eoUserId, leaderUserId, leaderName, groupName, shiftJobType,
+                    memberUserIds, packSize, eventName, "");
+        }
+
+        return AcceptGroupProposalResponseDto.builder()
+                .assignmentIds(assignmentIds)
+                .shiftId(shiftId)
+                .memberCount(packSize)
+                .build();
     }
 
     private Worker getWorkerByUserId(UUID userId) {
@@ -1133,21 +1740,25 @@ public class WorkerGroupService {
         Optional<WorkerGroupMembership> existingOpt = membershipRepository
                 .findByWorkerGroup_GroupIdAndWorker_WorkerId(group.getGroupId(), worker.getWorkerId());
 
+        if (existingOpt.isPresent() && existingOpt.get().getStatus() == MembershipStatus.ACTIVE) {
+            throw new BadRequestException("Bạn đã là thành viên chính thức của nhóm \"" + group.getName() + "\"");
+        }
+
+        // Kiểm tra giới hạn maxSize cho CẢ người mới lẫn thành viên cũ tái gia nhập
+        int currentActiveCount = membershipRepository.countByWorkerGroup_GroupIdAndStatus(
+                group.getGroupId(), MembershipStatus.ACTIVE);
+        if (group.getMaxSize() != null && currentActiveCount >= group.getMaxSize()) {
+            throw new BadRequestException("Nhóm đã đạt số lượng thành viên tối đa (" + group.getMaxSize() + ")");
+        }
+
         if (existingOpt.isPresent()) {
             WorkerGroupMembership existing = existingOpt.get();
-            if (existing.getStatus() == MembershipStatus.ACTIVE) {
-                                    
-                throw new BadRequestException("Bạn đã là thành viên chính thức của nhóm \"" + group.getName() + "\"");
-            }
-            // Tái kích hoạt thành viên nếu trước đó bị xóa/rời nhóm
+            // Tái kích hoạt thành viên nếu trước đó bị xóa/rời nhóm hoặc đang PENDING
             existing.setStatus(MembershipStatus.ACTIVE);
+            existing.setRoleInGroup(GroupRole.MEMBER);
             existing.setJoinedAt(Instant.now());
             membershipRepository.save(existing);
         } else {
-            if (group.getMaxSize() != null && group.getMemberCount() != null && group.getMemberCount() >= group.getMaxSize()) {
-                throw new BadRequestException("Nhóm đã đạt số lượng thành viên tối đa (" + group.getMaxSize() + ")");
-            }
-
             WorkerGroupMembership membership = WorkerGroupMembership.builder()
                     .workerGroup(group)
                     .worker(worker)
@@ -1159,9 +1770,7 @@ public class WorkerGroupService {
             membershipRepository.save(membership);
         }
 
-        int activeCount = membershipRepository.countByWorkerGroup_GroupIdAndStatus(group.getGroupId(), MembershipStatus.ACTIVE);
-        group.setMemberCount(activeCount);
-        workerGroupRepository.save(group);
+        recalculateGroupMetrics(group.getGroupId());
 
         log.info("Worker {} đã gia nhập nhóm {} qua mã mời {}", worker.getWorkerId(), group.getGroupId(), cleanCode);
 

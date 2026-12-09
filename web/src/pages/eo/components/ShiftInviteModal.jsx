@@ -7,27 +7,44 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
   const [invite, setInvite] = useState(null);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [inviteMode, setInviteMode] = useState('SHIFT');
+  const [activeGroups, setActiveGroups] = useState([]);
+  const [selectedGroupId, setSelectedGroupId] = useState('');
 
-  const handleGenerateNewInvite = useCallback(async () => {
+  const handleGenerateNewInvite = useCallback(async (modeOverride, groupIdOverride) => {
     if (!shift?.shiftId) return;
+    const effectiveMode = modeOverride || inviteMode;
+    const effectiveGroupId = groupIdOverride !== undefined ? groupIdOverride : selectedGroupId;
+    if (effectiveMode === 'GROUP' && !effectiveGroupId) {
+      showToast('Vui lòng chọn một Đội nhóm để gửi mã mời!', 'error');
+      return;
+    }
     setGenerating(true);
     try {
       const maxSlots = Math.max(
         1,
         (shift.requiredWorkers || 1) - (shift.confirmedWorkers || 0)
       );
-      const newInv = await eoService.createShiftInvite(shift.shiftId, {
+      const payload = {
         maxUses: maxSlots,
         expiryHours: 72,
-      });
+        targetType: effectiveMode,
+        ...(effectiveMode === 'GROUP' ? { groupId: effectiveGroupId } : {}),
+      };
+      const newInv = await eoService.createShiftInvite(shift.shiftId, payload);
       setInvite(newInv);
-      showToast('Đã tạo liên kết & mã mời trực tiếp thành công!', 'success');
+      showToast(
+        effectiveMode === 'GROUP'
+          ? 'Đã tạo mã mời trực tiếp & gửi thông báo cho Trưởng nhóm!'
+          : 'Đã tạo liên kết & mã mời trực tiếp thành công!',
+        'success'
+      );
     } catch (err) {
       showToast('Lỗi tạo mã mời: ' + (err.response?.data?.message || err.message), 'error');
     } finally {
       setGenerating(false);
     }
-  }, [shift]);
+  }, [shift, inviteMode, selectedGroupId]);
 
   const loadInvite = useCallback(async () => {
     if (!shift?.shiftId) return;
@@ -48,7 +65,10 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
 
   useEffect(() => {
     if (isOpen && shift) {
+      setInviteMode('SHIFT');
+      setSelectedGroupId('');
       loadInvite();
+      eoService.searchActiveWorkerGroups().then(setActiveGroups);
     } else {
       setInvite(null);
     }
@@ -77,6 +97,79 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
             Đóng
           </button>
         </div>
+
+        {/* Chọn chế độ mời: Cá nhân (SHIFT) hoặc Đội nhóm (GROUP) */}
+        <div style={{ display: 'flex', gap: 8, marginBottom: '1rem' }}>
+          <button
+            type="button"
+            onClick={() => setInviteMode('SHIFT')}
+            style={{
+              flex: 1,
+              padding: '8px 10px',
+              borderRadius: 8,
+              border: inviteMode === 'SHIFT' ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+              background: inviteMode === 'SHIFT' ? '#eff6ff' : '#fff',
+              color: inviteMode === 'SHIFT' ? '#1d4ed8' : '#475569',
+              fontWeight: 600,
+              fontSize: '0.82rem',
+              cursor: 'pointer',
+            }}
+          >
+            Mã mời Cá nhân
+          </button>
+          <button
+            type="button"
+            onClick={() => setInviteMode('GROUP')}
+            style={{
+              flex: 1,
+              padding: '8px 10px',
+              borderRadius: 8,
+              border: inviteMode === 'GROUP' ? '1.5px solid #0d9488' : '1px solid #e2e8f0',
+              background: inviteMode === 'GROUP' ? '#f0fdfa' : '#fff',
+              color: inviteMode === 'GROUP' ? '#0f766e' : '#475569',
+              fontWeight: 600,
+              fontSize: '0.82rem',
+              cursor: 'pointer',
+            }}
+          >
+            Mời theo Đội (Worker Group)
+          </button>
+        </div>
+
+        {inviteMode === 'GROUP' && (
+          <div style={{ display: 'flex', gap: 8, marginBottom: '1rem', textAlign: 'left' }}>
+            <select
+              value={selectedGroupId}
+              onChange={(e) => setSelectedGroupId(e.target.value)}
+              style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '0.84rem' }}
+            >
+              <option value="">-- Chọn Đội nhóm đang hoạt động --</option>
+              {activeGroups.map((g) => (
+                <option key={g.groupId} value={g.groupId}>
+                  {g.name} ({g.memberCount || 1} người · RS {g.reliabilityScore || 100})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!selectedGroupId || generating}
+              onClick={() => handleGenerateNewInvite('GROUP', selectedGroupId)}
+              style={{
+                background: '#0d9488',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                padding: '8px 12px',
+                fontWeight: 600,
+                fontSize: '0.82rem',
+                cursor: !selectedGroupId ? 'not-allowed' : 'pointer',
+                opacity: !selectedGroupId ? 0.6 : 1,
+              }}
+            >
+              Gửi mời đội
+            </button>
+          </div>
+        )}
 
         {loading || generating ? (
           <div style={{ padding: '2.5rem', color: '#64748b' }}>

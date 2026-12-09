@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,15 @@ import java.util.UUID;
 public interface WorkerGroupRepository extends JpaRepository<WorkerGroup, UUID> {
 
     List<WorkerGroup> findAllByIsActiveTrue();
+
+    @Query("SELECT wg FROM WorkerGroup wg WHERE wg.isActive = true " +
+           "AND COALESCE(wg.minSize, 2) <= :maxPackSize " +
+           "AND COALESCE(wg.memberCount, 0) >= COALESCE(wg.minSize, 2) " +
+           "AND (wg.lastNoShowAt IS NULL OR wg.lastNoShowAt <= :noShowCutoff)")
+    List<WorkerGroup> findEligibleCandidateGroups(
+            @Param("maxPackSize") int maxPackSize,
+            @Param("noShowCutoff") Instant noShowCutoff
+    );
 
     boolean existsByNameIgnoreCase(String name);
 

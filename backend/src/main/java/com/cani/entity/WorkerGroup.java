@@ -39,7 +39,7 @@ public class WorkerGroup {
 
     @Column(name = "min_size")
     @Builder.Default
-    private Integer minSize = 5;
+    private Integer minSize = 2;
 
     @Column(name = "max_size")
     @Builder.Default

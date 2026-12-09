@@ -7,6 +7,7 @@ import com.cani.entity.Payment;
 import com.cani.entity.Subscription;
 import com.cani.entity.enums.EventMode;
 import com.cani.entity.enums.PaymentStatus;
+import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.exception.BadRequestException;
@@ -392,21 +393,21 @@ public class RevenueService {
 
         if (!orders.isEmpty()) {
             BigDecimal totalAmount = orders.stream()
-                    .filter(o -> "PAID".equalsIgnoreCase(o.getStatus()))
+                    .filter(o -> o.getStatus() == PayosOrderStatus.PAID)
                     .map(PayOSOrder::getAmount)
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             long confirmedCount = orders.stream()
-                    .filter(o -> "PAID".equalsIgnoreCase(o.getStatus()))
+                    .filter(o -> o.getStatus() == PayosOrderStatus.PAID)
                     .count();
 
             long pendingCount = orders.stream()
-                    .filter(o -> "PENDING".equalsIgnoreCase(o.getStatus()))
+                    .filter(o -> o.getStatus() == PayosOrderStatus.PENDING)
                     .count();
 
             long flaggedCount = orders.stream()
-                    .filter(o -> "CANCELLED".equalsIgnoreCase(o.getStatus()) || "FAILED".equalsIgnoreCase(o.getStatus()))
+                    .filter(o -> o.getStatus() == PayosOrderStatus.CANCELLED || o.getStatus() == PayosOrderStatus.FAILED)
                     .count();
 
             return PayOSSummaryDto.builder()
@@ -495,7 +496,7 @@ public class RevenueService {
             List<PayOSOrder> orders = payOSOrderRepository.findByCreatedAtBetween(from, to);
             if (orders != null) {
                 orders.stream()
-                        .filter(o -> "CANCELLED".equalsIgnoreCase(o.getStatus()) || "FAILED".equalsIgnoreCase(o.getStatus()))
+                        .filter(o -> o.getStatus() == PayosOrderStatus.CANCELLED || o.getStatus() == PayosOrderStatus.FAILED)
                         .map(this::mapPayOSOrderToTransactionDto)
                         .forEach(flagged::add);
             }
@@ -539,7 +540,7 @@ public class RevenueService {
     }
 
     private RevenueTransactionDto mapPayOSOrderToTransactionDto(PayOSOrder o) {
-        boolean isFlagged = "CANCELLED".equalsIgnoreCase(o.getStatus()) || "FAILED".equalsIgnoreCase(o.getStatus());
+        boolean isFlagged = o.getStatus() == PayosOrderStatus.CANCELLED || o.getStatus() == PayosOrderStatus.FAILED;
         return RevenueTransactionDto.builder()
                 .id(o.getOrderId())
                 .transactionType("PACKAGE_SALE")
@@ -548,7 +549,7 @@ public class RevenueService {
                 .planType(o.getPlanType())
                 .planName(o.getPlanType() != null ? o.getPlanType().name() : "Gói dịch vụ")
                 .amount(o.getAmount())
-                .status(o.getStatus())
+                .status(o.getStatus() != null ? o.getStatus().name() : null)
                 .paymentMethod("PayOS VietQR")
                 .gatewayName("PayOS")
                 .externalRef(o.getOrderCode() != null ? String.valueOf(o.getOrderCode()) : null)

@@ -124,7 +124,13 @@ class ProposalRepository {
   }
 
   // Worker Xác nhận tình trạng nhận tiền lương trực tiếp (Mục 12 SRS)
-  Future<bool> confirmPayment(String assignmentId, String confirmStatus, String comment, {String? token}) async {
+  Future<bool> confirmPayment(
+    String assignmentId,
+    String confirmStatus,
+    String comment, {
+    double? receivedAmount,
+    String? token,
+  }) async {
     try {
       // Ánh xạ trạng thái từ Domain/UI (PaymentStatus) sang Payload backend (DirectPaymentService)
       // UI: CONFIRMED_FULL -> Backend: RECEIVED_FULL
@@ -136,9 +142,16 @@ class ProposalRepository {
       };
 
       final options = token != null ? Options(headers: {'Authorization': 'Bearer $token'}) : null;
+      final payload = <String, dynamic>{
+        'confirmStatus': apiStatus,
+        'comment': comment,
+      };
+      if (receivedAmount != null && receivedAmount > 0) {
+        payload['receivedAmount'] = receivedAmount;
+      }
       final response = await _dio.post(
         '/v1/payments/worker/confirm/$assignmentId',
-        data: {'confirmStatus': apiStatus, 'comment': comment},
+        data: payload,
         options: options,
       );
       return response.statusCode == 200;

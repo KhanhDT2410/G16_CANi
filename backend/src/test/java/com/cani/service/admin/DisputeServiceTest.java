@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -449,6 +450,145 @@ class DisputeServiceTest {
         assertThat(dto.getRespondentName()).isEqualTo("EO Quy");
         assertThat(dto.getUnreadCount()).isEqualTo(3);
         assertThat(dto.getEoStrikeCount90d()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("UC-102: Admin phán quyết Level-2 KHÔNG ghi đè outcome/rationale của CC Level-1 và lưu lịch sử DisputeDecision")
+    void shouldPreserveLevel1OutcomeAndAppendDecisionHistoryWhenAdminFinalDecides() {
+        DisputeDecisionRepository decisionRepo = mock(DisputeDecisionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(disputeService, "disputeDecisionRepository", decisionRepo);
+
+        UUID ccUserId = UUID.randomUUID();
+        UUID adminUserId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.ESCALATED);
+        dispute.setOutcome(DisputeOutcome.EO_FAULT);
+        dispute.setDecisionRationale("Phán quyết Level-1 của CC: Ban tổ chức chưa chuyển đủ tiền công theo cam kết ban đầu.");
+        dispute.setResolvedBy(ccUserId);
+        dispute.setResolvedAt(Instant.now().minus(1, ChronoUnit.DAYS));
+
+        payment.setStatus(PaymentStatus.DISPUTED);
+        payment.setAgreedAmount(new java.math.BigDecimal("200000"));
+        payment.setConfirmedReceivedAmount(new java.math.BigDecimal("100000"));
+
+        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(adminUserId)).thenReturn(
+                Optional.of(User.builder().userId(adminUserId).role(UserRole.ADMIN).fullName("Admin Root").build()));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(decisionRepo.save(any(DisputeDecision.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        IssueDecisionRequestDto adminReq = IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.PARTIAL)
+                .adjustedAmount(new java.math.BigDecimal("150000"))
+                .rationale("Quản trị viên rà soát lại chứng từ 2 bên, chốt mức thù lao điều chỉnh 150.000đ do nhân sự về sớm một phần ca.")
+                .build();
+
+        disputeService.issueDecision(adminUserId, dispute.getDisputeId(), adminReq);
+
+        // Quyết định Level-1 CC được bảo toàn nguyên vẹn
+        assertThat(dispute.getOutcome()).isEqualTo(DisputeOutcome.EO_FAULT);
+        assertThat(dispute.getDecisionRationale()).contains("Phán quyết Level-1 của CC");
+        // Quyết định Level-2 Admin tách riêng
+        assertThat(dispute.getFinalOutcome()).isEqualTo(DisputeOutcome.PARTIAL);
+        assertThat(dispute.getAdjustedAmount()).isEqualByComparingTo(new java.math.BigDecimal("150000"));
+        assertThat(dispute.getStatus()).isEqualTo(DisputeStatus.FINAL_RESOLVED);
+        // Payment cập nhật số dư theo adjustedAmount
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_PARTIAL);
+        assertThat(payment.getAgreedAmount()).isEqualByComparingTo(new java.math.BigDecimal("150000"));
+        assertThat(payment.getRemainingAmount()).isEqualByComparingTo(new java.math.BigDecimal("50000"));
+
+        ArgumentCaptor<DisputeDecision> decCaptor = ArgumentCaptor.forClass(DisputeDecision.class);
+        verify(decisionRepo).save(decCaptor.capture());
+        assertThat(decCaptor.getValue().getDecisionLevel()).isEqualTo(DisputeDecisionLevel.LEVEL_2_FINAL);
+        assertThat(decCaptor.getValue().getPaymentStatusBefore()).isEqualTo(PaymentStatus.DISPUTED);
+        assertThat(decCaptor.getValue().getPaymentStatusAfter()).isEqualTo(PaymentStatus.CONFIRMED_PARTIAL);
+    }
+
+    @Test
+    @DisplayName("UC-100: Outcome UNVERIFIED đồng bộ Payment sang UNVERIFIED; dispute CONDUCT không ghi đè Payment đã CONFIRMED_FULL")
+    void shouldSyncUnverifiedPaymentAndProtectNonPaymentConfirmedFull() {
+        UUID ccUserId = UUID.randomUUID();
+        User cc = User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build();
+        when(userRepository.findById(ccUserId)).thenReturn(Optional.of(cc));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // 1. PAYMENT dispute -> UNVERIFIED
+        Dispute payDispute = openDispute();
+        payDispute.setStatus(DisputeStatus.INVESTIGATING);
+        payment.setStatus(PaymentStatus.DISPUTED);
+        when(disputeRepository.findById(payDispute.getDisputeId())).thenReturn(Optional.of(payDispute));
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
+
+        disputeService.issueDecision(ccUserId, payDispute.getDisputeId(), IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.UNVERIFIED)
+                .rationale("Hai bên không cung cấp đủ chứng từ chuyển khoản hợp lệ trong thời hạn điều tra để xác minh thanh toán.")
+                .build());
+        assertThat(payDispute.getStatus()).isEqualTo(DisputeStatus.UNVERIFIED);
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.UNVERIFIED);
+
+        // 2. CONDUCT dispute -> EO_FAULT không được phá trạng thái CONFIRMED_FULL của Payment
+        Dispute conductDispute = openDispute();
+        conductDispute.setType(DisputeType.CONDUCT);
+        conductDispute.setStatus(DisputeStatus.INVESTIGATING);
+        payment.setStatus(PaymentStatus.CONFIRMED_FULL);
+        when(disputeRepository.findById(conductDispute.getDisputeId())).thenReturn(Optional.of(conductDispute));
+        when(eventOrganizerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.empty());
+        when(eventOrganizerRepository.findByUser_UserId(eoUserId)).thenReturn(Optional.of(eo));
+
+        disputeService.issueDecision(ccUserId, conductDispute.getDisputeId(), IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.EO_FAULT)
+                .rationale("Ban tổ chức có thái độ ứng xử không đúng mực tại hiện trường sự kiện theo tường trình nhân chứng.")
+                .build());
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_FULL);
+    }
+
+    @Test
+    @DisplayName("UC-102: WORKER_FAULT kèm adjustedAmount đồng bộ agreedAmount/confirmedReceivedAmount về CONFIRMED_FULL và cập nhật event.totalPaid")
+    void shouldSyncWorkerFaultWithAdjustedAmountAndRecalculateEventTotalPaid() {
+        com.cani.repository.EventRepository eventRepo = mock(com.cani.repository.EventRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(disputeService, "eventRepository", eventRepo);
+
+        UUID adminId = UUID.randomUUID();
+        when(userRepository.findById(adminId)).thenReturn(
+                Optional.of(User.builder().userId(adminId).role(UserRole.ADMIN).fullName("Admin").build()));
+
+        Dispute payDispute = openDispute();
+        payDispute.setStatus(DisputeStatus.ESCALATED);
+        payDispute.setOutcome(DisputeOutcome.EO_FAULT);
+        payDispute.setResolvedBy(UUID.randomUUID());
+        payDispute.setResolvedAt(Instant.now().minus(1, ChronoUnit.DAYS));
+
+        UUID evId = UUID.randomUUID();
+        event.setEventId(evId);
+        event.setTotalPaid(BigDecimal.ZERO);
+        payment.setEventId(evId);
+        payment.setStatus(PaymentStatus.DISPUTED);
+        payment.setAgreedAmount(new BigDecimal("220000"));
+        payment.setDeclaredAmount(new BigDecimal("220000"));
+
+        when(disputeRepository.findById(payDispute.getDisputeId())).thenReturn(Optional.of(payDispute));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByEventId(evId)).thenReturn(List.of(payment));
+        when(eventRepo.findById(evId)).thenReturn(Optional.of(event));
+        when(eventRepo.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        disputeService.issueDecision(adminId, payDispute.getDisputeId(), IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.WORKER_FAULT)
+                .adjustedAmount(new BigDecimal("180000"))
+                .penaltyWaiverReason("Không trừ điểm để giữ chứng từ kế toán")
+                .rationale("Đối chiếu chứng từ ngân hàng cho thấy EO đã chi trả đủ theo mức 180.000đ thỏa thuận lại.")
+                .build());
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_FULL);
+        assertThat(payment.getAgreedAmount()).isEqualByComparingTo(new BigDecimal("180000"));
+        assertThat(payment.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("180000"));
+        assertThat(payment.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(event.getTotalPaid()).isEqualByComparingTo(new BigDecimal("180000"));
     }
 
     // ------------------------------------------------------------------

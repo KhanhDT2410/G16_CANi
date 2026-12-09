@@ -136,9 +136,14 @@ const DisputeDetailModal = ({
           {dispute.outcome && (
             <div style={{ padding: '0.85rem', background: 'var(--color-success-bg)', border: '1px solid var(--color-success-border)', borderRadius: 'var(--radius-md)' }}>
               <div style={{ fontWeight: 700, color: 'var(--color-success-text)', marginBottom: '0.35rem' }}>
-                Kết luận giải quyết: {outcomeLabel}
+                Kết luận Level-1 (CSKH): {outcomeLabel}
               </div>
               <div style={{ fontSize: '0.85rem', color: 'var(--color-text-body)', whiteSpace: 'pre-line' }}>{dispute.decisionRationale}</div>
+              {dispute.adjustedAmount != null && (
+                <div style={{ marginTop: '0.35rem', fontSize: '0.82rem', fontWeight: 600 }}>
+                  Mức thù lao điều chỉnh: {Number(dispute.adjustedAmount).toLocaleString('vi-VN')} đ
+                </div>
+              )}
               {dispute.rsPenaltyApplied && (
                 <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: 'var(--color-danger-text)', fontWeight: 600 }}>
                   Đã tự động khấu trừ -10 điểm uy tín của nhân sự
@@ -153,9 +158,36 @@ const DisputeDetailModal = ({
               <div style={{ fontSize: '0.85rem', color: 'var(--color-text-body)' }}>{dispute.escalationReason}</div>
               {dispute.finalDecisionRationale && (
                 <div style={{ marginTop: '0.5rem', paddingTop: '0.5rem', borderTop: '1px dashed #d8b4fe', fontSize: '0.85rem' }}>
-                  <strong>Phán quyết của Quản trị viên:</strong> <div>{dispute.finalDecisionRationale}</div>
+                  <strong>
+                    Phán quyết cuối của Quản trị viên
+                    {dispute.finalOutcome ? ` (${DISPUTE_OUTCOME_LABELS[dispute.finalOutcome] || dispute.finalOutcome})` : ''}:
+                  </strong>{' '}
+                  <div>{dispute.finalDecisionRationale}</div>
                 </div>
               )}
+            </div>
+          )}
+
+          {Array.isArray(dispute.decisions) && dispute.decisions.length > 0 && (
+            <div style={{ padding: '0.85rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: '0.45rem', fontSize: '0.86rem' }}>
+                Lịch sử phán quyết ({dispute.decisions.length})
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                {dispute.decisions.map((dec) => (
+                  <div key={dec.id} style={{ fontSize: '0.8rem', padding: '0.5rem', background: '#ffffff', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                    <div style={{ fontWeight: 700, color: '#334155' }}>
+                      {dec.decisionLevel === 'LEVEL_2_FINAL' ? 'Level 2 (Admin Final)' : 'Level 1 (CSKH)'} — {DISPUTE_OUTCOME_LABELS[dec.outcome] || dec.outcome}
+                    </div>
+                    <div style={{ color: '#475569', marginTop: 2 }}>{dec.rationale}</div>
+                    {dec.paymentStatusBefore && dec.paymentStatusAfter && (
+                      <div style={{ color: '#64748b', fontSize: '0.74rem', marginTop: 2 }}>
+                        Thanh toán: {dec.paymentStatusBefore} → {dec.paymentStatusAfter}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

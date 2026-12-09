@@ -261,7 +261,16 @@ public class NotificationService {
 
     @Transactional
     public void markAsRead(UUID userId, UUID notificationId) {
-        notificationRepository.markAsRead(notificationId, userId);
+        int updated = notificationRepository.markAsRead(notificationId, userId);
+        if (updated == 0) {
+            Notification existing = notificationRepository.findById(notificationId)
+                    .orElseThrow(() -> new com.cani.exception.ResourceNotFoundException(
+                            "Thông báo", "id", notificationId));
+            if (existing.getUser() == null || !userId.equals(existing.getUser().getUserId())) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Bạn không có quyền đánh dấu thông báo của người khác");
+            }
+        }
     }
 
     @Transactional

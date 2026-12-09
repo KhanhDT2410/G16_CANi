@@ -10,6 +10,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -113,6 +114,14 @@ public class Dispute {
 
     @Column(name = "final_decision_rationale", columnDefinition = "TEXT")
     private String finalDecisionRationale;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "final_outcome")
+    private DisputeOutcome finalOutcome;
+
+    @Column(name = "adjusted_amount", precision = 15, scale = 2)
+    private BigDecimal adjustedAmount;
 
     @Column(name = "final_decided_by")
     private UUID finalDecidedBy;

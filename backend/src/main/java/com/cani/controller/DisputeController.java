@@ -28,6 +28,9 @@ public class DisputeController {
 
     private final DisputeService disputeService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.cani.service.DisputeChatService disputeChatService;
+
     /**
      * UC-96: Nộp tranh chấp.
      * POST /api/v1/disputes
@@ -101,6 +104,22 @@ public class DisputeController {
                         "Lấy danh sách ca làm việc thành công"
                 )
         );
+    }
+
+    /**
+     * Tải lên tệp bằng chứng tranh chấp vào kho riêng tư (Private Bucket).
+     * POST /api/v1/disputes/upload-evidence
+     */
+    @PostMapping(value = "/upload-evidence", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> uploadDisputeEvidence(
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            Authentication authentication) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        if (disputeChatService == null) {
+            throw new com.cani.exception.BadRequestException("Dịch vụ lưu trữ bằng chứng chưa sẵn sàng.");
+        }
+        String url = disputeChatService.uploadAttachment(null, file, userId);
+        return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("url", url), "Tải bằng chứng tranh chấp thành công"));
     }
 
     /**

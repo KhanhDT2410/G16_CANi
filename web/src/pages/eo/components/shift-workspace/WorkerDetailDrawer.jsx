@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { eoService } from '../../../../services/eoService';
 import { formatVndWhole } from '../../utils/eventHelpers';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../../utils/resolveAssetUrl';
+import { resolveMediaUrlAsync } from '../../../../services/mediaService';
 import WorkerReviewForm from '../WorkerReviewForm';
 import WorkerProfileHeader from '../worker-profile/WorkerProfileHeader';
 import WorkerSkillsSection from '../worker-profile/WorkerSkillsSection';
@@ -589,12 +590,13 @@ export default function WorkerDetailDrawer({
                       type="button"
                       className="eo-btn-secondary"
                       style={{ minHeight: '34px', fontSize: '0.78rem', padding: '0 0.85rem', borderRadius: 6 }}
-                      onClick={() =>
+                      onClick={async () => {
+                        const resolved = await resolveMediaUrlAsync(item.paymentProofUrl, resolveAssetUrl);
                         onPreviewImage?.({
-                          url: resolveAssetUrl(item.paymentProofUrl),
+                          url: resolved,
                           title: `Chứng từ thanh toán - ${item.workerName}`,
-                        })
-                      }
+                        });
+                      }}
                     >
                       Xem biên lai
                     </button>

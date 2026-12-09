@@ -1,4 +1,6 @@
-import { resolveAssetUrl, isImageUrl, getFileExtension, getFileName } from '../utils/resolveAssetUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import SignedMediaLink from '../../../components/common/SignedMediaLink';
+import { isImageUrl, getFileExtension, getFileName } from '../utils/resolveAssetUrl';
 
 export const TicketAttachmentsView = ({ attachments }) => {
   if (!attachments || !attachments.length) return null;
@@ -15,20 +17,19 @@ export const TicketAttachmentsView = ({ attachments }) => {
           const fileName = (typeof rawUrl === 'object' && rawUrl.name) ? rawUrl.name : getFileName(fileUrl);
           const isImg = isImageUrl(fileUrl);
           const ext = getFileExtension(fileUrl);
-          const fullHref = resolveAssetUrl(fileUrl);
 
           return (
             <div key={idx} className="ticket-attachment-view-card">
               {isImg ? (
                 <div className="ticket-attachment-img-wrapper">
-                  <a href={fullHref} target="_blank" rel="noopener noreferrer" title="Bấm để xem ảnh kích thước gốc">
-                    <img
-                      src={fullHref}
+                  <SignedMediaLink href={fileUrl} target="_blank" rel="noopener noreferrer" title="Bấm để xem ảnh kích thước gốc">
+                    <PrivateMediaImage
+                      src={fileUrl}
                       alt={fileName}
                       className="ticket-attachment-view-thumb"
                       loading="lazy"
                     />
-                  </a>
+                  </SignedMediaLink>
                 </div>
               ) : (
                 <div className="ticket-attachment-doc-wrapper">
@@ -39,14 +40,14 @@ export const TicketAttachmentsView = ({ attachments }) => {
                 <span className="ticket-attachment-view-name" title={fileName}>
                   {fileName}
                 </span>
-                <a
-                  href={fullHref}
+                <SignedMediaLink
+                  href={fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="ticket-attachment-view-link"
                 >
                   {isImg ? 'Xem ảnh' : 'Tải về / Xem tệp'}
-                </a>
+                </SignedMediaLink>
               </div>
             </div>
           );

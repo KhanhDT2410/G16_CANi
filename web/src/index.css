@@ -87,39 +87,42 @@
   --transition-normal: 0.28s var(--ease-spring);
   --transition-slow: 0.45s var(--ease-spring);
 
-  /* CANi UI Specification Tokens (docs/UI_DESIGN_SPECIFICATION.md) */
-  --cani-primary: #2563eb;
-  --cani-primary-hover: #1d4ed8;
-  --cani-primary-light: #ebf3fe;
-  --cani-brand-gradient: linear-gradient(135deg, #5b86e5 0%, #36d1dc 100%);
+  /* CANi UI Specification Tokens (docs/UI_DESIGN_SPECIFICATION.md)
+     Đồng bộ 1 nguồn chân lý màu thương hiệu #5B86E5 -> #36D1DC */
+  --cani-primary: var(--color-primary);
+  --cani-primary-hover: var(--color-primary-hover);
+  --cani-primary-active: var(--color-primary-active);
+  --cani-primary-deep: #2857b8;
+  --cani-primary-light: var(--color-primary-50);
+  --cani-brand-gradient: var(--gradient-brand);
   --cani-hero-gradient: linear-gradient(135deg, #e0efff 0%, #b8dcff 100%);
 
-  --cani-bg-page: #f4f7fc;
-  --cani-surface: #ffffff;
-  --cani-border: #e2e8f0;
-  --cani-border-subtle: #edf2f7;
+  --cani-bg-page: var(--color-bg-page);
+  --cani-surface: var(--color-surface-card);
+  --cani-border: var(--color-border);
+  --cani-border-subtle: var(--color-border-subtle);
 
-  --cani-text-title: #0f172a;
-  --cani-text-body: #334155;
-  --cani-text-muted: #64748b;
-  --cani-text-placeholder: #94a3b8;
+  --cani-text-title: var(--color-text-main);
+  --cani-text-body: var(--color-text-body);
+  --cani-text-muted: var(--color-text-muted);
+  --cani-text-placeholder: var(--color-text-subtle);
 
-  --cani-success: #10b981;
-  --cani-success-bg: #ecfdf5;
-  --cani-warning: #f59e0b;
-  --cani-warning-bg: #fffbeb;
-  --cani-danger: #ef4444;
-  --cani-danger-bg: #fef2f2;
+  --cani-success: var(--color-success);
+  --cani-success-bg: var(--color-success-bg);
+  --cani-warning: var(--color-warning);
+  --cani-warning-bg: var(--color-warning-bg);
+  --cani-danger: var(--color-danger);
+  --cani-danger-bg: var(--color-danger-bg);
 
-  --cani-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
-  --cani-shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
-  --cani-shadow-float: 0 10px 25px -5px rgba(37, 99, 235, 0.25);
+  --cani-shadow-sm: var(--shadow-subtle);
+  --cani-shadow-card: var(--shadow-card);
+  --cani-shadow-float: 0 10px 25px -5px rgba(91, 134, 229, 0.32);
 
-  --cani-radius-sm: 8px;
-  --cani-radius-md: 12px;
-  --cani-radius-lg: 18px;
-  --cani-radius-xl: 24px;
-  --cani-radius-full: 9999px;
+  --cani-radius-sm: var(--radius-sm);
+  --cani-radius-md: var(--radius-md);
+  --cani-radius-lg: var(--radius-lg);
+  --cani-radius-xl: var(--radius-xl);
+  --cani-radius-full: var(--radius-full);
 }
 
 * {
@@ -431,7 +434,7 @@ label:has(input[type="radio"]) {
   border-radius: var(--cani-radius-full);
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 14px rgba(91, 134, 229, 0.34);
   transition: all 0.2s ease;
   display: inline-flex;
   align-items: center;
@@ -442,7 +445,7 @@ label:has(input[type="radio"]) {
 .cani-btn-primary-pill:hover {
   background: var(--cani-primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+  box-shadow: 0 6px 20px rgba(91, 134, 229, 0.44);
 }
 
 /* Nút hỗ trợ nổi trực tuyến */
@@ -469,7 +472,7 @@ label:has(input[type="radio"]) {
 .cani-floating-support-btn:hover {
   background: var(--cani-primary-hover);
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px -4px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 12px 30px -4px rgba(91, 134, 229, 0.42);
 }
 
 /* ==========================================================================

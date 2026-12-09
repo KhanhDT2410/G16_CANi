@@ -1,3 +1,6 @@
+import { useSignedMediaUrl } from '../../../hooks/useSignedMediaUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+
 /**
  * Hiển thị một bong bóng tin nhắn trong hội thoại đối chất.
  * Hỗ trợ xem ảnh trực tiếp và liên kết tệp đính kèm.
@@ -16,6 +19,7 @@ const formatSenderRole = (role) => {
 
 export const DisputeChatBubble = ({ message }) => {
   const isMe = message.isMe;
+  const resolvedAttachmentUrl = useSignedMediaUrl(message.attachmentUrl);
   const isImage = message.attachmentUrl && (
     /\.(jpg|jpeg|png|webp|gif)/i.test(message.attachmentUrl) ||
     message.attachmentUrl.startsWith('data:image') ||
@@ -38,14 +42,14 @@ export const DisputeChatBubble = ({ message }) => {
           {message.attachmentUrl && (
             <div className="bubble-attachment-box">
               {isImage ? (
-                <img
+                <PrivateMediaImage
                   src={message.attachmentUrl}
                   alt="Minh chứng"
                   className="bubble-attachment-thumb"
-                  onClick={() => window.open(message.attachmentUrl, '_blank')}
+                  onClick={(url) => window.open(url, '_blank')}
                 />
               ) : (
-                <a href={message.attachmentUrl} target="_blank" rel="noreferrer" className="bubble-attachment-link">
+                <a href={resolvedAttachmentUrl || '#'} target="_blank" rel="noreferrer" className="bubble-attachment-link">
                   Tệp tài liệu đính kèm
                 </a>
               )}

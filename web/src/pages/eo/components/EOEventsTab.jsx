@@ -89,6 +89,7 @@ export default function EOEventsTab({
   activeSubTab = 'list',
   onSubTabChange,
   onOpenEventDetail,
+  onOpenShiftWorkspace,
   onDeleteEvent,
   onOpenCreateEvent,
   onOpenAddShift,
@@ -655,11 +656,16 @@ export default function EOEventsTab({
                                   type="button"
                                   className="dropdown-item"
                                   onClick={() => {
-                                    onOpenEventDetail?.(evt, 'QR_ATTENDANCE');
+                                    const firstShift = activeShifts[0] || null;
+                                    if (firstShift && evt.status !== 'DRAFT' && onOpenShiftWorkspace) {
+                                      onOpenShiftWorkspace(firstShift, evt);
+                                    } else {
+                                      onOpenEventDetail?.(evt, 'SHIFTS');
+                                    }
                                     closeMenu();
                                   }}
                                 >
-                                  <span>Điểm danh &amp; Mã QR ca</span>
+                                  <span>Điểm danh &amp; Mã QR</span>
                                 </button>
 
                                 {evt.status === 'DRAFT' &&

@@ -1,10 +1,7 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:cani/app/cani_tokens.dart';
+import 'package:cani/shared/widgets/resolved_media_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/api_constants.dart';
 import '../models/proposal_models.dart';
 
 /// Tách biệt khỏi màn vận hành chính để giữ module sạch sẽ, tái sử dụng được cả Inline và Chế độ mở rộng toàn màn hình.
@@ -622,7 +619,7 @@ class ShiftChecklistFullScreen extends StatelessWidget {
   }
 }
 
-/// Hỗ trợ hiển thị ảnh từ cả URL http(s), đường dẫn tương đối (/api/...), hoặc chuỗi Base64 Data URI từ Web EO.
+/// Hỗ trợ hiển thị ảnh từ URL http(s), đường dẫn tương đối (/api/...), Private Bucket (priv:evidence/...) hoặc Base64 cũ.
 Widget buildResolvedImageWidget(
   String rawPath, {
   BoxFit fit = BoxFit.cover,
@@ -631,80 +628,12 @@ Widget buildResolvedImageWidget(
   String? errorText = 'Không thể tải ảnh chứng từ',
   WidgetBuilder? errorBuilder,
 }) {
-  final trimmed = rawPath.trim();
-  if (trimmed.startsWith('data:image/')) {
-    final commaIdx = trimmed.indexOf(',');
-    if (commaIdx != -1) {
-      try {
-        final base64Str = trimmed.substring(commaIdx + 1).replaceAll(RegExp(r'\s+'), '');
-        final Uint8List bytes = base64Decode(base64Str);
-        return Image.memory(
-          bytes,
-          height: height,
-          width: width,
-          fit: fit,
-          errorBuilder: (ctx, _, _) =>
-              errorBuilder != null ? errorBuilder(ctx) : _imageFallbackBox(height: height, errorText: errorText),
-        );
-      } catch (_) {
-        return Builder(
-          builder: (ctx) =>
-              errorBuilder != null ? errorBuilder(ctx) : _imageFallbackBox(height: height, errorText: errorText),
-        );
-      }
-    }
-  }
-
-  String fullUrl;
-  if (trimmed.startsWith('http://localhost:') || trimmed.startsWith('http://127.0.0.1:')) {
-    // Chuẩn hóa URL localhost do Web EO lưu để thiết bị Android dùng đúng API_BASE_URL đang cấu hình
-    final parsed = Uri.tryParse(trimmed);
-    fullUrl = parsed != null ? '${ApiConstants.baseUrl}${parsed.path}${parsed.hasQuery ? '?${parsed.query}' : ''}' : trimmed;
-  } else if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    fullUrl = trimmed;
-  } else {
-    final normalizedPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
-    fullUrl = '${ApiConstants.baseUrl}$normalizedPath';
-  }
-
-  return Image.network(
-    fullUrl,
+  return ResolvedMediaImage(
+    rawPath: rawPath,
+    fit: fit,
     height: height,
     width: width,
-    fit: fit,
-    errorBuilder: (ctx, _, _) =>
-        errorBuilder != null ? errorBuilder(ctx) : _imageFallbackBox(height: height, errorText: errorText),
-  );
-}
-
-Widget _imageFallbackBox({double? height, String? errorText}) {
-  return Container(
-    height: height ?? 64,
-    width: double.infinity,
-    decoration: BoxDecoration(
-      color: const Color(0xFFF1F5F9),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Center(
-      child: errorText == null
-          ? const Icon(Icons.broken_image_outlined, size: 20, color: Color(0xFF94A3B8))
-          : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.image_not_supported_outlined, size: 18, color: Color(0xFF64748B)),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      errorText,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-    ),
+    errorText: errorText,
+    errorBuilder: errorBuilder,
   );
 }

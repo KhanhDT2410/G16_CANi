@@ -427,6 +427,11 @@ export default function EOPage() {
       return;
     }
     events.setNewEvent(createDefaultNewEvent());
+    try {
+      sessionStorage.removeItem('cani_eo_wizard_draft_id');
+    } catch {
+      // ignore storage errors
+    }
     setDetailEvent(null);
     setWorkspaceShiftId(null);
     setWizardStep(1);
@@ -591,14 +596,23 @@ export default function EOPage() {
             <Suspense fallback={<EOTabFallback />}>
               {(() => {
             if (activeEventSubTab === 'create') {
+              const currentDraftId = searchParams.get('draftId') || '';
               return (
                 <EventCreationWizardModal
                   isOpen={true}
                   asPage={true}
                   controlledStep={wizardStep}
-                  onStepChange={(nextStep) => {
+                  draftEventId={currentDraftId}
+                  onStepChange={(nextStep, nextDraftId) => {
                     setWizardStep(nextStep);
-                    syncUrlRoute({ tab: 'events', view: 'create', step: nextStep });
+                    const resolvedDraftId =
+                      nextDraftId !== undefined ? nextDraftId : currentDraftId;
+                    syncUrlRoute({
+                      tab: 'events',
+                      view: 'create',
+                      step: nextStep,
+                      draftId: resolvedDraftId || undefined,
+                    });
                   }}
                   onClose={() => handleEventSubTabChange('list')}
                   onSuccess={events.loadEvents}
@@ -702,7 +716,7 @@ export default function EOPage() {
                   onEditShift={shifts.setEditingShift}
                   onCancelShift={shifts.handleCancelShift}
                   onReloadEvents={events.loadEvents}
-                  onOpenPaymentDeclaration={payments.handleOpenPaymentDeclarationFromAttendance}
+                  onOpenShiftQr={shifts.handleOpenShiftQr}
                   skillTaxonomy={shifts.skillTaxonomy}
                 />
               );
@@ -849,8 +863,17 @@ export default function EOPage() {
               const active = targetEvt?.eventId
                 ? targetEvt
                 : (events.events.find((e) => e.status === 'ACTIVE' || e.status === 'APPROVED') || events.events[0]);
-              if (active) {
-                handleOpenEventDetailPage(active, 'QR_ATTENDANCE');
+              const firstShift = (active?.shifts || []).find((s) => s.status !== 'CANCELLED') || null;
+              if (active && firstShift && active.status !== 'DRAFT') {
+                setDetailEvent(active);
+                setWorkspaceShiftId(firstShift.shiftId);
+                setActiveTab('events');
+                setActiveNav('events');
+                setActiveEventSubTab('detail');
+                syncUrlRoute({ tab: 'events', eventId: active.eventId, shiftId: firstShift.shiftId });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else if (active) {
+                handleOpenEventDetailPage(active, 'SHIFTS');
               } else {
                 handleNavClick('events');
                 handleEventSubTabChange('list');

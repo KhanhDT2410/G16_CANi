@@ -93,9 +93,11 @@ public class SupportChatController {
             consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE
     )
     public ResponseEntity<ApiResponse<java.util.Map<String, String>>> uploadAttachment(
-            @RequestParam("file") org.springframework.web.multipart.MultipartFile file
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            Authentication authentication
     ) {
-        String url = supportChatService.uploadChatAttachment(file);
+        UUID userId = (authentication != null && authentication.getPrincipal() instanceof User u) ? u.getUserId() : null;
+        String url = supportChatService.uploadChatAttachment(file, userId);
         String name = file.getOriginalFilename() != null
                 ? file.getOriginalFilename()
                 : "tệp đính kèm";

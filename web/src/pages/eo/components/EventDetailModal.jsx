@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { QrCode } from 'lucide-react';
 import { eoService } from '../../../services/eoService';
 import { blockListService } from '../../../services/blockListService';
 import { showToast } from '../../../components/common/Toast';
 import { showPrompt } from '../../../components/common/PromptModal';
-import ShiftQrAndAttendancePanel from './ShiftQrAndAttendancePanel';
 import ShiftEmergencyBanner from './ShiftEmergencyBanner';
 import EmergencyTriggerButton from './EmergencyTriggerButton';
+import ShiftChromeTabs from './ShiftChromeTabs';
 import {
   getActiveEmergencyAlerts,
   getDynamicEventStatus,
@@ -34,11 +35,13 @@ export default function EventDetailModal({
   onEditShift,
   onCancelShift,
   onReloadEvents,
-  onOpenPaymentDeclaration,
+  onOpenShiftQr,
   onOpenShiftWorkspace,
   skillTaxonomy = [],
 }) {
-  const [activeTab, setActiveTab] = useState(initialTab || 'SHIFTS'); // 'SHIFTS' | 'QR_ATTENDANCE' | 'WORKERS'
+  const [activeTab, setActiveTab] = useState(
+    initialTab === 'WORKERS' ? 'WORKERS' : 'SHIFTS'
+  ); // 'SHIFTS' | 'WORKERS'
   const [eventWorkers, setEventWorkers] = useState([]);
   const [loadingWorkers, setLoadingWorkers] = useState(false);
   const [searchWorker, setSearchWorker] = useState('');
@@ -47,25 +50,24 @@ export default function EventDetailModal({
   const [workerPage, setWorkerPage] = useState(1);
   const workerPageSize = 15;
   const workerProfile = useWorkerProfile();
-  const [activeWorkspaceShiftId, setActiveWorkspaceShiftId] = useState(null);
+  const [activeDetailShiftId, setActiveDetailShiftId] = useState(null);
+  const [shiftsViewMode, setShiftsViewMode] = useState('TAB'); // 'TAB' | 'LIST'
   const [showCancelledShifts, setShowCancelledShifts] = useState(false);
   const [dispatchResultsByShiftId] = useState({});
 
   useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
+    setActiveTab(initialTab === 'WORKERS' ? 'WORKERS' : 'SHIFTS');
   }, [initialTab, event?.eventId]);
 
   useEffect(() => {
     if (isOpen && event?.eventId) {
       const validShifts = (event.shifts || []).filter((s) => s.status !== 'CANCELLED');
       if (validShifts.length > 0) {
-        setActiveWorkspaceShiftId((prev) =>
+        setActiveDetailShiftId((prev) =>
           validShifts.some((s) => s.shiftId === prev) ? prev : validShifts[0].shiftId
         );
       } else {
-        setActiveWorkspaceShiftId(null);
+        setActiveDetailShiftId(null);
       }
       setLoadingWorkers(true);
       eoService.getEventWorkers(event.eventId)
@@ -249,7 +251,243 @@ export default function EventDetailModal({
     safeWorkerPage * workerPageSize
   );
 
-  const selectedQrShift = shifts.find((s) => s.shiftId === activeWorkspaceShiftId) || shifts[0] || null;
+  const selectedDetailShift = shifts.find((s) => s.shiftId === activeDetailShiftId) || shifts[0] || null;
+
+  const renderShiftCard = (shift, sIdx, { inChromeTab = false } = {}) => {
+    const shiftConfirmed = shift.confirmedWorkers || 0;
+    const shiftRequired = shift.requiredWorkers || 1;
+    const shiftRate = Math.round((shiftConfirmed / shiftRequired) * 100);
+    const shDynStatus = getDynamicShiftStatus(shift, event.status);
+    const isDraft = event?.status === 'DRAFT' || shift?.status === 'DRAFT';
+
+    return (
+      <div key={shift.shiftId || sIdx} style={{ display: 'flex', flexDirection: 'column' }}>
+        <div
+          className="detail-shift-card"
+          style={inChromeTab ? { background: '#ffffff', border: 'none', borderRadius: 0, padding: '1.15rem 1.25rem' } : undefined}
+        >
+          <div className="shift-card-header">
+            <div className="shift-card-title-group">
+              <span className="shift-job-badge">{shift.jobType}</span>
+              <span className="shift-time-badge">
+                {formatTime(shift.startTime, '08:00')} - {formatTime(shift.endTime, '12:00')}
+                {hasCustomArrival(shift) && (
+                  <span style={{ marginLeft: 6, color: '#b45309', fontWeight: 600 }}>
+                    (Có mặt từ {formatTime(shift.arrivalTime, '')})
+                  </span>
+                )}
+              </span>
+              <span
+                style={{
+                  fontSize: '0.75rem',
+                  padding: '0.2rem 0.6rem',
+                  borderRadius: '999px',
+                  backgroundColor: shDynStatus.bg,
+                  color: shDynStatus.color,
+                  border: `1px solid ${shDynStatus.border}`,
+                  fontWeight: 700,
+                }}
+              >
+                ● {shDynStatus.label}
+              </span>
+              {shift.dressCode && (
+                <span className="shift-dresscode-tag">Đồng phục: {shift.dressCode}</span>
+              )}
+              {skillNames(shift) ? (
+                <span
+                  title={
+                    (shift.skillRequirements && shift.skillRequirements.some((r) => r.requirementType !== 'PREFERRED')) ||
+                    (shift.requiredSkills && shift.requiredSkills.length > 0)
+                      ? 'Có yêu cầu kỹ năng bắt buộc đối với nhân sự'
+                      : 'Kỹ năng chính tích lũy kinh nghiệm (+20 SP), không bắt buộc nhân sự phải có'
+                  }
+                  style={{
+                    fontSize: '0.72rem',
+                    color: '#1d4ed8',
+                    background: '#dbeafe',
+                    border: '1px solid #bfdbfe',
+                    padding: '0.15rem 0.5rem',
+                    borderRadius: '999px',
+                    fontWeight: 600,
+                  }}
+                >
+                  Kỹ năng: {skillNames(shift)}
+                </span>
+              ) : (
+                <span
+                  title="Ca làm việc phổ thông, không yêu cầu kỹ năng chuyên môn"
+                  style={{
+                    fontSize: '0.72rem',
+                    color: '#475569',
+                    background: '#f1f5f9',
+                    border: '1px solid #cbd5e1',
+                    padding: '0.15rem 0.5rem',
+                    borderRadius: '999px',
+                    fontWeight: 500,
+                  }}
+                >
+                  Ca phổ thông (Không yêu cầu kỹ năng)
+                </span>
+              )}
+            </div>
+            <div className="shift-wage-tag">
+              {new Intl.NumberFormat('vi-VN').format(shift.hourlyWage || 50000)} đ/h
+              {shift.allowance > 0 && ` (+${new Intl.NumberFormat('vi-VN').format(shift.allowance)}đ phụ cấp)`}
+            </div>
+          </div>
+
+          {shift.imageUrl && (
+            <div
+              style={{
+                margin: '0.65rem 0',
+                borderRadius: '8px',
+                overflow: 'hidden',
+                border: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
+              }}
+            >
+              <img
+                src={shift.imageUrl}
+                alt={shift.jobType}
+                style={{
+                  width: '100%',
+                  maxHeight: '200px',
+                  objectFit: 'cover',
+                  display: 'block',
+                }}
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                }}
+              />
+            </div>
+          )}
+
+          <div className="shift-card-body">
+            <div className="shift-worker-progress">
+              <div className="progress-labels">
+                <span className="progress-title">
+                  Nhân sự nhận ca: <strong>{shiftConfirmed} / {shiftRequired}</strong> người
+                </span>
+                <span className="progress-percent">{shiftRate}%</span>
+              </div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{
+                    width: `${Math.min(100, shiftRate)}%`,
+                    backgroundColor: shiftRate >= 100 ? '#10b981' : '#2563eb',
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="shift-card-actions">
+              {shift.emergency && shiftRequired > shiftConfirmed ? (() => {
+                const summary = getShiftStaffingSummary(shift, event);
+                const localRes = dispatchResultsByShiftId[shift.shiftId];
+                const hasCandidates =
+                  localRes && typeof localRes.hasCandidates === 'boolean'
+                    ? localRes.hasCandidates
+                    : summary.hasCandidates;
+                return (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      background: '#fff1f2',
+                      color: '#e11d48',
+                      border: '1.5px solid #fecdd3',
+                      borderRadius: '8px',
+                      padding: '0.35rem 0.65rem',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {hasCandidates ? 'Đang điều phối khẩn cấp' : 'Đã bật điều phối · Chưa tìm được Nhân sự phù hợp'}
+                  </span>
+                );
+              })() : (
+                <EmergencyTriggerButton shift={shift} event={event} compact />
+              )}
+
+              {!isDraft && onOpenInvite && (
+                <button
+                  type="button"
+                  className="btn-shift-action purple"
+                  onClick={() => {
+                    if (!asPage) onClose();
+                    onOpenInvite(shift, event);
+                  }}
+                  title="Lấy link & mã mời trực tiếp cho nhân sự"
+                >
+                  Mã Mời Nhân Sự
+                </button>
+              )}
+
+              {onEditShift && (
+                <button
+                  type="button"
+                  className="btn-shift-action"
+                  style={{ background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1' }}
+                  onClick={() => onEditShift(shift)}
+                >
+                  Sửa Ca
+                </button>
+              )}
+
+              {onCancelShift && shift.status !== 'CANCELLED' && (
+                <button
+                  type="button"
+                  className="btn-shift-action"
+                  style={{ background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}
+                  onClick={() => onCancelShift(shift)}
+                >
+                  Hủy Ca
+                </button>
+              )}
+
+              {!isDraft && (onOpenShiftQr || onOpenShiftWorkspace) && (
+                <button
+                  type="button"
+                  className="btn-shift-action"
+                  style={{
+                    background: '#eff6ff',
+                    color: '#2857b8',
+                    border: '1px solid #bfdbfe',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                  }}
+                  onClick={() => {
+                    if (onOpenShiftQr) {
+                      onOpenShiftQr(shift, event);
+                    } else if (onOpenShiftWorkspace) {
+                      onOpenShiftWorkspace(shift);
+                    }
+                  }}
+                  title="Mở mã QR điểm danh cho ca làm việc này"
+                >
+                  <QrCode size={14} aria-hidden="true" />
+                  <span>Điểm Danh &amp; Mã QR</span>
+                </button>
+              )}
+
+              {!isDraft && (
+                <button
+                  type="button"
+                  className="btn-shift-action emerald"
+                  onClick={() => onOpenShiftWorkspace?.(shift)}
+                  title="Mở trang quản lý chi tiết riêng cho ca làm việc này"
+                >
+                  Quản Lý Ca &amp; Nhân Sự
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const contentBox = (
     <div
@@ -383,7 +621,7 @@ export default function EventDetailModal({
                       type="button"
                       onClick={() => onOpenConfirmPublish(event)}
                       style={{
-                        background: '#2563eb',
+                        background: 'var(--color-primary, #5B86E5)',
                         color: '#ffffff',
                         border: 'none',
                         borderRadius: '8px',
@@ -399,6 +637,34 @@ export default function EventDetailModal({
                 </>
               );
             })()}
+            {event.status !== 'DRAFT' && selectedDetailShift && (onOpenShiftQr || onOpenShiftWorkspace) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenShiftQr) {
+                    onOpenShiftQr(selectedDetailShift, event);
+                  } else {
+                    onOpenShiftWorkspace?.(selectedDetailShift);
+                  }
+                }}
+                style={{
+                  background: '#eff6ff',
+                  color: '#2857b8',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '8px',
+                  padding: '0.45rem 0.9rem',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.38rem',
+                }}
+              >
+                <QrCode size={14} aria-hidden="true" />
+                <span>Điểm Danh &amp; Mã QR</span>
+              </button>
+            )}
             {onOpenEditEvent && (
               <button
                 type="button"
@@ -555,7 +821,7 @@ export default function EventDetailModal({
             </div>
           </div>
 
-          {/* Tab Switcher: Ca làm việc | Điểm danh & Mã QR | Danh sách nhân sự */}
+          {/* Tab Switcher: Ca làm việc | Danh sách nhân sự */}
           <div className="event-detail-tabs-header">
             <button
               type="button"
@@ -563,13 +829,6 @@ export default function EventDetailModal({
               onClick={() => setActiveTab('SHIFTS')}
             >
               Chi Tiết Ca Làm Việc ({shifts.length})
-            </button>
-            <button
-              type="button"
-              className={`event-detail-tab-btn ${activeTab === 'QR_ATTENDANCE' ? 'active' : ''}`}
-              onClick={() => setActiveTab('QR_ATTENDANCE')}
-            >
-              Trạm Điểm Danh & Mã QR Ca
             </button>
             <button
               type="button"
@@ -583,20 +842,40 @@ export default function EventDetailModal({
           {/* TAB 1: DANH SÁCH CA LÀM VIỆC */}
           {activeTab === 'SHIFTS' && (
             <div className="event-detail-shifts-section">
-              <div className="shifts-section-header">
+              <div className="shifts-section-header" style={{ flexWrap: 'wrap', gap: '0.6rem' }}>
                 <h4 className="shifts-title">
                   Phân Chia Ca & Lịch Trình Chi Tiết
                 </h4>
-                <button
-                  type="button"
-                  className="btn-add-shift-pill"
-                  onClick={() => {
-                    if (!asPage) onClose();
-                    onOpenAddShift(event.eventId);
-                  }}
-                >
-                  + Thêm ca làm việc
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  {shifts.length > 1 && (
+                    <div className="shifts-view-toggle" role="group" aria-label="Kiểu hiển thị ca làm việc">
+                      <button
+                        type="button"
+                        className={`shifts-view-toggle-btn ${shiftsViewMode === 'TAB' ? 'is-active' : ''}`}
+                        onClick={() => setShiftsViewMode('TAB')}
+                      >
+                        Kiểu tab
+                      </button>
+                      <button
+                        type="button"
+                        className={`shifts-view-toggle-btn ${shiftsViewMode === 'LIST' ? 'is-active' : ''}`}
+                        onClick={() => setShiftsViewMode('LIST')}
+                      >
+                        Danh sách
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-add-shift-pill"
+                    onClick={() => {
+                      if (!asPage) onClose();
+                      onOpenAddShift(event.eventId);
+                    }}
+                  >
+                    + Thêm ca làm việc
+                  </button>
+                </div>
               </div>
 
               {/* Khung điều phối khẩn cấp: chỉ hiển thị sau khi ca đã được kích hoạt khẩn cấp */}
@@ -639,226 +918,24 @@ export default function EventDetailModal({
                   </button>
                 </div>
               ) : (
-                <div className="detail-shifts-list">
-                  {shifts.map((shift, sIdx) => {
-                    const shiftConfirmed = shift.confirmedWorkers || 0;
-                    const shiftRequired = shift.requiredWorkers || 1;
-                    const shiftRate = Math.round((shiftConfirmed / shiftRequired) * 100);
-                    const shDynStatus = getDynamicShiftStatus(shift, event.status);
-                    const isDraft = event?.status === 'DRAFT' || shift?.status === 'DRAFT';
-
-                    return (
-                      <div key={shift.shiftId || sIdx} style={{ display: 'flex', flexDirection: 'column' }}>
-                        <div className="detail-shift-card">
-                          <div className="shift-card-header">
-                            <div className="shift-card-title-group">
-                              <span className="shift-job-badge">{shift.jobType}</span>
-                              <span className="shift-time-badge">
-                                {formatTime(shift.startTime, '08:00')} - {formatTime(shift.endTime, '12:00')}
-                                {hasCustomArrival(shift) && (
-                                  <span style={{ marginLeft: 6, color: '#b45309', fontWeight: 600 }}>
-                                    (Có mặt từ {formatTime(shift.arrivalTime, '')})
-                                  </span>
-                                )}
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: '0.75rem',
-                                  padding: '0.2rem 0.6rem',
-                                  borderRadius: '999px',
-                                  backgroundColor: shDynStatus.bg,
-                                  color: shDynStatus.color,
-                                  border: `1px solid ${shDynStatus.border}`,
-                                  fontWeight: 700,
-                                }}
-                              >
-                                ● {shDynStatus.label}
-                              </span>
-                              {shift.dressCode && (
-                                <span className="shift-dresscode-tag">Đồng phục: {shift.dressCode}</span>
-                              )}
-                              {skillNames(shift) ? (
-                                <span
-                                  title={
-                                    (shift.skillRequirements && shift.skillRequirements.some((r) => r.requirementType !== 'PREFERRED')) ||
-                                    (shift.requiredSkills && shift.requiredSkills.length > 0)
-                                      ? 'Có yêu cầu kỹ năng bắt buộc đối với nhân sự'
-                                      : 'Kỹ năng chính tích lũy kinh nghiệm (+20 SP), không bắt buộc nhân sự phải có'
-                                  }
-                                  style={{
-                                    fontSize: '0.72rem',
-                                    color: '#1d4ed8',
-                                    background: '#dbeafe',
-                                    border: '1px solid #bfdbfe',
-                                    padding: '0.15rem 0.5rem',
-                                    borderRadius: '999px',
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  Kỹ năng: {skillNames(shift)}
-                                </span>
-                              ) : (
-                                <span
-                                  title="Ca làm việc phổ thông, không yêu cầu kỹ năng chuyên môn"
-                                  style={{
-                                    fontSize: '0.72rem',
-                                    color: '#475569',
-                                    background: '#f1f5f9',
-                                    border: '1px solid #cbd5e1',
-                                    padding: '0.15rem 0.5rem',
-                                    borderRadius: '999px',
-                                    fontWeight: 500,
-                                  }}
-                                >
-                                  Ca phổ thông (Không yêu cầu kỹ năng)
-                                </span>
-                              )}
-                            </div>
-                            <div className="shift-wage-tag">
-                              {new Intl.NumberFormat('vi-VN').format(shift.hourlyWage || 50000)} đ/h
-                              {shift.allowance > 0 && ` (+${new Intl.NumberFormat('vi-VN').format(shift.allowance)}đ phụ cấp)`}
-                            </div>
-                          </div>
-
-                          {/* Ảnh minh họa ca làm việc xuống 1 div riêng cho to rõ */}
-                          {shift.imageUrl && (
-                            <div
-                              style={{
-                                margin: '0.65rem 0',
-                                borderRadius: '8px',
-                                overflow: 'hidden',
-                                border: '1px solid #e2e8f0',
-                                backgroundColor: '#f8fafc',
-                              }}
-                            >
-                              <img
-                                src={shift.imageUrl}
-                                alt={shift.jobType}
-                                style={{
-                                  width: '100%',
-                                  maxHeight: '200px',
-                                  objectFit: 'cover',
-                                  display: 'block',
-                                }}
-                                onError={(e) => {
-                                  e.target.style.display = 'none';
-                                }}
-                              />
-                            </div>
-                          )}
-
-                          <div className="shift-card-body">
-                            {/* Tiến độ nhân sự của ca */}
-                            <div className="shift-worker-progress">
-                              <div className="progress-labels">
-                                <span className="progress-title">
-                                  Nhân sự nhận ca: <strong>{shiftConfirmed} / {shiftRequired}</strong> người
-                                </span>
-                                <span className="progress-percent">{shiftRate}%</span>
-                              </div>
-                              <div className="progress-track">
-                                <div
-                                  className="progress-fill"
-                                  style={{
-                                    width: `${Math.min(100, shiftRate)}%`,
-                                    backgroundColor: shiftRate >= 100 ? '#10b981' : '#2563eb',
-                                  }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Thao tác ca */}
-                            <div className="shift-card-actions">
-                              {/* Trạng thái mở rộng khẩn cấp hoặc nút kích hoạt khẩn cấp (chỉ bật khi gần giờ) */}
-                              {shift.emergency && shiftRequired > shiftConfirmed ? (() => {
-                                const summary = getShiftStaffingSummary(shift, event);
-                                const localRes = dispatchResultsByShiftId[shift.shiftId];
-                                const hasCandidates =
-                                  localRes && typeof localRes.hasCandidates === 'boolean'
-                                    ? localRes.hasCandidates
-                                    : summary.hasCandidates;
-                                return (
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      background: '#fff1f2',
-                                      color: '#e11d48',
-                                      border: '1.5px solid #fecdd3',
-                                      borderRadius: '8px',
-                                      padding: '0.35rem 0.65rem',
-                                      fontSize: '0.74rem',
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    {hasCandidates ? 'Đang điều phối khẩn cấp' : 'Đã bật điều phối · Chưa tìm được Nhân sự phù hợp'}
-                                  </span>
-                                );
-                              })() : (
-                                <EmergencyTriggerButton shift={shift} event={event} compact />
-                              )}
-
-                              {/* Mã mời nhân sự: Ẩn khi sự kiện hoặc ca là Bản nháp (DRAFT) */}
-                              {!isDraft && onOpenInvite && (
-                                <button
-                                  type="button"
-                                  className="btn-shift-action purple"
-                                  onClick={() => {
-                                    if (!asPage) onClose();
-                                    onOpenInvite(shift, event);
-                                  }}
-                                  title="Lấy link & mã mời trực tiếp cho nhân sự"
-                                >
-                                  Mã Mời Nhân Sự
-                                </button>
-                              )}
-
-                              {onEditShift && (
-                                <button
-                                  type="button"
-                                  className="btn-shift-action"
-                                  style={{ background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1' }}
-                                  onClick={() => onEditShift(shift)}
-                                >
-                                  Sửa Ca
-                                </button>
-                              )}
-
-                              {onCancelShift && shift.status !== 'CANCELLED' && (
-                                <button
-                                  type="button"
-                                  className="btn-shift-action"
-                                  style={{ background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}
-                                  onClick={() => onCancelShift(shift)}
-                                >
-                                  Hủy Ca
-                                </button>
-                              )}
-
-                              {/* Quản lý ca & nhân sự: Ẩn khi sự kiện hoặc ca là Bản nháp (DRAFT) */}
-                              {!isDraft && (
-                                <button
-                                  type="button"
-                                  className="btn-shift-action emerald"
-                                  onClick={() => {
-                                    if (onOpenShiftWorkspace) {
-                                      onOpenShiftWorkspace(shift);
-                                    } else {
-                                      setActiveWorkspaceShiftId(shift.shiftId);
-                                      setActiveTab('QR_ATTENDANCE');
-                                    }
-                                  }}
-                                  title="Mở trang quản lý chi tiết riêng cho ca làm việc này"
-                                >
-                                  Quản Lý Ca & Nhân Sự
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                <div>
+                  {shiftsViewMode === 'TAB' ? (
+                    <div className="shift-chrome-tabs-wrapper">
+                      <ShiftChromeTabs
+                        shifts={shifts}
+                        activeShiftId={selectedDetailShift?.shiftId}
+                        event={event}
+                        onSelectShift={(nextShift) => setActiveDetailShiftId(nextShift.shiftId)}
+                      />
+                      <div className="shift-chrome-connected-panel">
+                        {selectedDetailShift && renderShiftCard(selectedDetailShift, 0, { inChromeTab: true })}
                       </div>
-                    );
-                  })}
+                    </div>
+                  ) : (
+                    <div className="detail-shifts-list">
+                      {shifts.map((shift, sIdx) => renderShiftCard(shift, sIdx))}
+                    </div>
+                  )}
 
                   {/* Khu vực tách riêng các ca đã hủy / đã xóa */}
                   {cancelledShifts.length > 0 && (
@@ -913,111 +990,7 @@ export default function EventDetailModal({
             </div>
           )}
 
-          {/* TAB 2: TRẠM ĐIỂM DANH & MÃ QR ĐỘNG GỘP TRỰC TIẾP VÀO SỰ KIỆN */}
-          {activeTab === 'QR_ATTENDANCE' && (
-            <div className="event-detail-attendance-section animate-fade-in-up">
-              {shifts.length === 0 ? (
-                <div
-                  style={{
-                    padding: '3rem 1.5rem',
-                    textAlign: 'center',
-                    backgroundColor: '#f8fafc',
-                    borderRadius: '12px',
-                    border: '1.5px dashed #cbd5e1',
-                    color: '#64748b',
-                  }}
-                >
-                  <p style={{ margin: '0 0 0.5rem', fontWeight: 700, color: '#334155', fontSize: '1rem' }}>
-                    Sự kiện này chưa có ca làm việc nào để tạo Mã QR & Điểm danh.
-                  </p>
-                  <p style={{ margin: '0 0 1.25rem', fontSize: '0.85rem' }}>
-                    Vui lòng thiết lập ít nhất một ca làm việc trước khi mở trạm điểm danh.
-                  </p>
-                  <button
-                    type="button"
-                    className="eo-btn-primary"
-                    onClick={() => {
-                      if (!asPage) onClose();
-                      onOpenAddShift(event.eventId);
-                    }}
-                  >
-                    + Thêm Ca Làm Việc Ngay
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  {/* Thanh chọn ca nếu sự kiện có nhiều ca */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '0.75rem',
-                      marginBottom: '1rem',
-                      padding: '0.85rem 1.25rem',
-                      backgroundColor: '#f0fdfa',
-                      borderRadius: '12px',
-                      border: '1px solid #ccfbf1',
-                    }}
-                  >
-                    <div>
-                      <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f766e' }}>
-                        Trạm Điểm Danh & Mã QR Động
-                      </h4>
-                      <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: '#115e59' }}>
-                        Mã QR xoay vòng 20 giây và danh sách điểm danh, duyệt thù lao nhân sự cho từng ca của sự kiện này.
-                      </p>
-                    </div>
-
-                    {shifts.length > 1 && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f766e' }}>Chọn ca trực:</span>
-                        <select
-                          className="eo-form-input"
-                          style={{
-                            width: 'auto',
-                            minWidth: '220px',
-                            padding: '0.45rem 0.85rem',
-                            fontSize: '0.85rem',
-                            fontWeight: 700,
-                            borderRadius: '8px',
-                            borderColor: '#99f6e4',
-                            backgroundColor: '#ffffff',
-                          }}
-                          value={selectedQrShift?.shiftId || ''}
-                          onChange={(e) => setActiveWorkspaceShiftId(e.target.value)}
-                        >
-                          {shifts.map((s) => (
-                            <option key={s.shiftId} value={s.shiftId}>
-                              {s.jobType} ({formatTime(s.startTime, '08:00')} - {formatTime(s.endTime, '12:00')}) - {s.confirmedWorkers || 0}/{s.requiredWorkers || 0} người
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-
-                  {selectedQrShift ? (
-                    <ShiftQrAndAttendancePanel
-                      shift={selectedQrShift}
-                      event={event}
-                      skillTaxonomy={skillTaxonomy}
-                      onSelectShift={(nextShift) => setActiveWorkspaceShiftId(nextShift.shiftId)}
-                      onReloadEvents={onReloadEvents}
-                      onOpenPaymentDeclaration={onOpenPaymentDeclaration}
-                    />
-                  ) : (
-                    <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-                      Vui lòng chọn một ca làm việc để hiển thị trạm điểm danh.
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: DANH SÁCH NHÂN SỰ SỰ KIỆN (WORKFORCE LIST) */}
+          {/* TAB 2: DANH SÁCH NHÂN SỰ SỰ KIỆN (WORKFORCE LIST) */}
           {activeTab === 'WORKERS' && (
             <div className="event-detail-workers-section">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>

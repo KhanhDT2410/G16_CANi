@@ -1336,6 +1336,9 @@ public class WorkerJobService {
                 .orElseThrow(() -> new BadRequestException("Chưa có dữ liệu điểm danh vào ca cho phân công này."));
 
         String cleanUrl = proofImageUrl != null ? proofImageUrl.trim() : "";
+        if (com.cani.service.media.MediaValidationHelper.isBase64DataUri(cleanUrl)) {
+            throw new BadRequestException("Không hỗ trợ lưu ảnh bằng chứng dạng Base64. Vui lòng tải tệp ảnh lên.");
+        }
         if (cleanUrl.isEmpty()) {
             attendanceLog.setProofImageUrl(null);
             attendanceLog.setProofSubmittedAt(null);
@@ -1395,6 +1398,9 @@ public class WorkerJobService {
                     String evidenceUrl = (incoming.getEvidenceImageUrl() != null && !incoming.getEvidenceImageUrl().isBlank())
                             ? incoming.getEvidenceImageUrl().trim()
                             : null;
+                    if (com.cani.service.media.MediaValidationHelper.isBase64DataUri(evidenceUrl)) {
+                        throw new BadRequestException("Không hỗ trợ lưu ảnh checklist dạng Base64. Vui lòng tải tệp ảnh lên.");
+                    }
                     Instant evidenceSubmittedAt = evidenceUrl != null
                             ? (incoming.getEvidenceSubmittedAt() != null ? incoming.getEvidenceSubmittedAt() : now)
                             : null;
@@ -1880,30 +1886,48 @@ public class WorkerJobService {
     }
 
     public String uploadProofImage(org.springframework.web.multipart.MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new BadRequestException("Tệp ảnh bằng chứng không được để trống");
-        }
-        String originalFilename = file.getOriginalFilename();
-        String ext = "";
-        if (originalFilename != null && originalFilename.contains(".")) {
-            ext = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
-        }
-        if (!ALLOWED_IMAGE_EXTS.contains(ext)) {
-            throw new BadRequestException("Chỉ chấp nhận các định dạng ảnh: " + String.join(", ", ALLOWED_IMAGE_EXTS));
-        }
-        if (file.getSize() > 10 * 1024 * 1024) {
-            throw new BadRequestException("Dung lượng ảnh bằng chứng không được vượt quá 10MB");
-        }
+        return uploadProofImage(file, null);
+    }
+
+    public String uploadProofImage(org.springframework.web.multipart.MultipartFile file, UUID uploaderUserId) {
+        String ext = com.cani.service.media.MediaValidationHelper.validateImage(
+                file,
+                10L * 1024L * 1024L,
+                Set.copyOf(ALLOWED_IMAGE_EXTS),
+                false,
+                "Tệp ảnh bằng chứng không được để trống"
+        );
         try {
             String savedFilename = "proof_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
             return supabaseStorageService != null
-                    ? supabaseStorageService.uploadWithLocalFallback(
-                            "proofs", PROOF_UPLOAD_DIR, "/api/v1/workers/proof/", savedFilename, file)
+                    ? supabaseStorageService.uploadEvidenceWithLocalFallback(
+                            "proofs", uploaderUserId, PROOF_UPLOAD_DIR, "/api/v1/workers/proof/", savedFilename, file)
                     : SupabaseStorageService.saveLocally(
                             PROOF_UPLOAD_DIR, "/api/v1/workers/proof/", savedFilename, file);
         } catch (java.io.IOException e) {
             log.error("Lỗi khi lưu tệp ảnh bằng chứng nghiệm thu ca làm: {}", e.getMessage(), e);
             throw new BadRequestException("Không thể lưu tệp ảnh bằng chứng. Vui lòng thử lại.");
+        }
+    }
+
+    public String uploadChecklistPhoto(UUID uploaderUserId, org.springframework.web.multipart.MultipartFile file) {
+        String ext = com.cani.service.media.MediaValidationHelper.validateImage(
+                file,
+                10L * 1024L * 1024L,
+                Set.copyOf(ALLOWED_IMAGE_EXTS),
+                false,
+                "Tệp ảnh checklist không được để trống"
+        );
+        try {
+            String savedFilename = "chk_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
+            return supabaseStorageService != null
+                    ? supabaseStorageService.uploadEvidenceWithLocalFallback(
+                            "checklist", uploaderUserId, PROOF_UPLOAD_DIR, "/api/v1/workers/proof/", savedFilename, file)
+                    : SupabaseStorageService.saveLocally(
+                            PROOF_UPLOAD_DIR, "/api/v1/workers/proof/", savedFilename, file);
+        } catch (java.io.IOException e) {
+            log.error("Lỗi khi lưu tệp ảnh checklist ca làm: {}", e.getMessage(), e);
+            throw new BadRequestException("Không thể lưu tệp ảnh checklist. Vui lòng thử lại.");
         }
     }
 

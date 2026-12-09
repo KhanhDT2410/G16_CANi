@@ -44,6 +44,12 @@ public class FaqService {
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.cani.service.media.CloudinaryStorageService cloudinaryStorageService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SupabaseStorageService supabaseStorageService;
+
     // ------------------------------------------------------------------
     // UC-110b: Help Center công khai cho người dùng
     // ------------------------------------------------------------------
@@ -387,41 +393,26 @@ public class FaqService {
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif");
 
     public String uploadFaqImage(org.springframework.web.multipart.MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new BadRequestException("Tệp tải lên không được để trống");
-        }
-
-        String originalFilename = file.getOriginalFilename();
-        String ext = "";
-        if (originalFilename != null && originalFilename.contains(".")) {
-            ext = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
-        }
-
-        if (!ALLOWED_EXTENSIONS.contains(ext)) {
-            throw new BadRequestException(
-                    "Chỉ chấp nhận các định dạng ảnh: " + String.join(", ", ALLOWED_EXTENSIONS)
-            );
-        }
-
-        if (file.getSize() > 5 * 1024 * 1024) {
-            throw new BadRequestException("Dung lượng tệp ảnh không được vượt quá 5MB");
-        }
+        String ext = com.cani.service.media.MediaValidationHelper.validateImage(
+                file,
+                com.cani.service.media.MediaValidationHelper.MAX_IMAGE_5MB,
+                ALLOWED_EXTENSIONS,
+                false,
+                "Tệp tải lên không được để trống"
+        );
 
         try {
-            java.nio.file.Path uploadPath = java.nio.file.Paths.get(UPLOAD_DIR);
-            if (!java.nio.file.Files.exists(uploadPath)) {
-                java.nio.file.Files.createDirectories(uploadPath);
-            }
-
             String savedFilename = "faq_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
-            java.nio.file.Path targetPath = uploadPath.resolve(savedFilename);
-            java.nio.file.Files.copy(
-                    file.getInputStream(),
-                    targetPath,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
-            );
-
-            return "/api/v1/faqs/images/" + savedFilename;
+            if (cloudinaryStorageService != null) {
+                return cloudinaryStorageService.uploadWithFallback(
+                        "faqs", null, supabaseStorageService,
+                        "faqs", UPLOAD_DIR, "/api/v1/faqs/images/", savedFilename, file);
+            }
+            if (supabaseStorageService != null) {
+                return supabaseStorageService.uploadWithLocalFallback(
+                        "faqs", UPLOAD_DIR, "/api/v1/faqs/images/", savedFilename, file);
+            }
+            return SupabaseStorageService.saveLocally(UPLOAD_DIR, "/api/v1/faqs/images/", savedFilename, file);
         } catch (java.io.IOException e) {
             log.error("Lỗi khi lưu tệp ảnh FAQ: {}", e.getMessage(), e);
             throw new BadRequestException("Không thể lưu tệp ảnh. Vui lòng thử lại.");

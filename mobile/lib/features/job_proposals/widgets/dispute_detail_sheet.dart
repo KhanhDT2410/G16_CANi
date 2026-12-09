@@ -36,7 +36,8 @@ class DisputeDetailSheet extends StatelessWidget {
 
   bool _looksLikeImageUrl(String url) {
     final trimmed = url.trim().toLowerCase();
-    return trimmed.startsWith('/api/') ||
+    return trimmed.startsWith('priv:evidence/') ||
+        trimmed.startsWith('/api/') ||
         trimmed.startsWith('http://') ||
         trimmed.startsWith('https://') ||
         trimmed.startsWith('data:image/');

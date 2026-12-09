@@ -149,14 +149,8 @@ export const AdminDisputeRulesView = () => {
 
   return (
     <div className="admin-dispute-rules-container">
-      {/* Action Header */}
+      {/* Action Bar */}
       <div className="admin-dispute-rules-header">
-        <div>
-          <h3>Bộ Quy Tắc Xử Lý Khiếu Nại & Chế Tài</h3>
-          <p className="admin-dispute-rules-subtitle">
-            Cơ sở pháp lý và quy chuẩn mức phạt giúp CSKH và Quản trị viên ra phán quyết nhất quán.
-          </p>
-        </div>
         <button
           type="button"
           className="btn-primary-action"

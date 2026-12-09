@@ -37,15 +37,8 @@ export const NoShowView = ({ onNavigateAppeal }) => {
 
   return (
     <div className="noshow-container">
-      {/* Header Bar */}
+      {/* Action Bar */}
       <div className="noshow-header-bar">
-        <div>
-          <h2 className="noshow-title">Quản Lý Vi Phạm Vắng Mặt</h2>
-          <p className="noshow-sub">
-            Theo dõi, chế tài vắng mặt ca làm việc và kích hoạt điều phối nhân sự thay thế
-          </p>
-        </div>
-
         <div className="noshow-actions">
           <button
             type="button"

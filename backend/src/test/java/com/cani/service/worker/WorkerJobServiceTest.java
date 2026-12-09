@@ -2206,43 +2206,37 @@ class WorkerJobServiceTest {
     }
 
     @Test
-    @DisplayName("P10 - acceptProposal() - Normal: Proposal source=GROUP gán groupId + isGroupLeader=false (role MEMBER)")
-    void acceptProposal_GroupSource_AttachesGroupIdAndLeaderFlagPerRole() {
+    @DisplayName("P10 - acceptProposal() - Security/Isolation: Proposal source=GROUP bị chặn trên endpoint cá nhân")
+    void acceptProposal_GroupSource_RejectsOnIndividualEndpoint() {
         UUID groupId = UUID.randomUUID();
         UUID proposalId = UUID.randomUUID();
-        WorkerGroup group = groupFixture(groupId);
 
-        mockAcceptFlow(proposalId, AssignmentSource.GROUP, groupId);
-        when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdAndWorker_WorkerId(groupId, worker.getWorkerId()))
-                .thenReturn(Optional.of(membershipFixture(group, GroupRole.MEMBER)));
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(dispatchProposalRepository.findById(proposalId))
+                .thenReturn(Optional.of(proposalFixture(proposalId, AssignmentSource.GROUP, groupId)));
 
-        workerJobService.acceptProposal(userId, proposalId);
-
-        ArgumentCaptor<ShiftAssignment> captor = ArgumentCaptor.forClass(ShiftAssignment.class);
-        verify(shiftAssignmentRepository).save(captor.capture());
-        ShiftAssignment saved = captor.getValue();
-        assertThat(saved.getGroupId()).isEqualTo(groupId);
-        assertThat(saved.getIsGroupLeader()).isFalse();
+        assertThatThrownBy(() -> workerJobService.acceptProposal(userId, proposalId))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Đội nhóm");
+        verify(shiftAssignmentRepository, never()).save(any(ShiftAssignment.class));
+        verify(shiftRepository, never()).incrementConfirmedWorkersAtomic(any());
     }
 
     @Test
-    @DisplayName("P10 - acceptProposal() - Normal: Proposal source=GROUP, role=LEADER gán isGroupLeader=true")
-    void acceptProposal_GroupSource_LeaderRoleSetsIsGroupLeaderTrue() {
+    @DisplayName("P10 - getMyProposals() - Channel Isolation: Ẩn hoàn toàn Group Proposal khỏi danh sách cá nhân")
+    void getMyProposals_FiltersOutGroupProposals() {
         UUID groupId = UUID.randomUUID();
-        UUID proposalId = UUID.randomUUID();
-        WorkerGroup group = groupFixture(groupId);
+        DispatchProposal groupProp = proposalFixture(UUID.randomUUID(), AssignmentSource.GROUP, groupId);
+        DispatchProposal indProp = proposalFixture(UUID.randomUUID(), AssignmentSource.MATCHING, null);
 
-        mockAcceptFlow(proposalId, AssignmentSource.GROUP, groupId);
-        when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdAndWorker_WorkerId(groupId, worker.getWorkerId()))
-                .thenReturn(Optional.of(membershipFixture(group, GroupRole.LEADER)));
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(dispatchProposalRepository.findByWorker_WorkerIdAndStatusOrderByCreatedAtDesc(
+                worker.getWorkerId(), ProposalStatus.PENDING))
+                .thenReturn(List.of(groupProp, indProp));
 
-        workerJobService.acceptProposal(userId, proposalId);
-
-        ArgumentCaptor<ShiftAssignment> captor = ArgumentCaptor.forClass(ShiftAssignment.class);
-        verify(shiftAssignmentRepository).save(captor.capture());
-        ShiftAssignment saved = captor.getValue();
-        assertThat(saved.getGroupId()).isEqualTo(groupId);
-        assertThat(saved.getIsGroupLeader()).isTrue();
+        List<JobProposalResponseDto> result = workerJobService.getMyProposals(userId);
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getProposalId()).isEqualTo(indProp.getProposalId());
     }
 
     @Test

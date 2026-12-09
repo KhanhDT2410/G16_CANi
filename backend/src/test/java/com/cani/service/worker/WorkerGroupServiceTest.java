@@ -549,9 +549,10 @@ class WorkerGroupServiceTest {
         lenient().when(dispatchProposalRepository.findById(proposalId)).thenReturn(Optional.of(task3Proposal));
         lenient().when(membershipRepository.findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE))
                 .thenReturn(List.of(leaderMembership(), memberMembership(memberWorker), memberMembership(secondWorker)));
-        // Mọi member đủ điều kiện (kết quả re-check)
-        lenient().when(matchingDispatchService.groupMemberEligibilityReason(any(Worker.class), eq(task3Shift)))
-                .thenReturn(null);
+        // Mọi member đủ điều kiện (kết quả re-check qua SSOT evaluateGroupMember)
+        lenient().when(matchingDispatchService.evaluateGroupMember(any(Worker.class), eq(task3Shift)))
+                .thenReturn(new com.cani.service.WorkerShiftEligibilityService.GroupMemberEvaluationResult(
+                        true, null, null, List.of(), List.of(), 2.5));
         lenient().when(shiftAssignmentRepository.save(any(ShiftAssignment.class))).thenAnswer(i -> {
             ShiftAssignment a = i.getArgument(0);
             a.setAssignmentId(UUID.randomUUID());
@@ -611,13 +612,28 @@ class WorkerGroupServiceTest {
     }
 
     @Test
-    @DisplayName("T3-2 - acceptGroupProposal() - Cấm partial: gửi subset 2/3 thành viên → BadRequest 400, 0 assignment")
-    void accept_subset_of_members_rejects_400() {
+    @DisplayName("T3-2 - acceptGroupProposal() - Flexible Roster: chọn subset 2/3 thành viên (>= minSize=2) thành công, tự gán Đầu mối hiện trường khi Leader không đi")
+    void accept_subset_of_members_succeeds_with_field_leader_fallback() {
         setupTask3Context();
-        // Nhóm có 3 thành viên, gửi yêu cầu chỉ nhận 2 thành viên -> Phải bị từ chối
+        when(shiftRepository.incrementConfirmedWorkersAtomicBy(shiftId, 2)).thenReturn(1);
+
+        AcceptGroupProposalResponseDto result = workerGroupService.acceptGroupProposal(
+                leaderUserId, groupId, proposalId, List.of(memberWorkerId, secondWorkerId));
+
+        assertEquals(2, result.getMemberCount());
+        ArgumentCaptor<ShiftAssignment> captor = ArgumentCaptor.forClass(ShiftAssignment.class);
+        verify(shiftAssignmentRepository, times(2)).save(captor.capture());
+        long fieldLeaderCount = captor.getAllValues().stream().filter(ShiftAssignment::getIsGroupLeader).count();
+        assertEquals(1, fieldLeaderCount, "Khi Leader không đi, hệ thống phải gán đúng 1 thành viên làm Đầu mối hiện trường");
+    }
+
+    @Test
+    @DisplayName("T3-2b - acceptGroupProposal() - Flexible Roster: chọn ít hơn minSize (1 < 2) → BadRequest 400")
+    void accept_below_min_size_rejects_400() {
+        setupTask3Context();
         BadRequestException ex = assertThrows(BadRequestException.class, () -> workerGroupService.acceptGroupProposal(
-                leaderUserId, groupId, proposalId, List.of(memberWorkerId, secondWorkerId)));
-        assertTrue(ex.getMessage().contains("Đề xuất theo nhóm chỉ hỗ trợ nhận ca trọn đội"));
+                leaderUserId, groupId, proposalId, List.of(memberWorkerId)));
+        assertTrue(ex.getMessage().contains("tối thiểu"));
         verify(shiftAssignmentRepository, never()).save(any(ShiftAssignment.class));
         verify(shiftRepository, never()).incrementConfirmedWorkersAtomicBy(any(UUID.class), anyInt());
     }
@@ -636,24 +652,25 @@ class WorkerGroupServiceTest {
     }
 
     @Test
-    @DisplayName("T3-4 - acceptGroupProposal() - All-or-nothing: 1 member conflict → cả nhóm fail, 0 assignment, proposal giữ PENDING")
+    @DisplayName("T3-4 - acceptGroupProposal() - Hard fail: 1 member được chọn bị conflict → reject 400, 0 assignment, proposal giữ PENDING")
     void accept_one_member_conflict_rejects_all() {
         setupTask3Context();
-        when(matchingDispatchService.groupMemberEligibilityReason(eq(memberWorker), eq(task3Shift)))
-                .thenReturn("SHIFT_CONFLICT");
+        when(matchingDispatchService.evaluateGroupMember(eq(memberWorker), eq(task3Shift)))
+                .thenReturn(new com.cani.service.WorkerShiftEligibilityService.GroupMemberEvaluationResult(
+                        false, "SCHEDULE_CONFLICT", "Trùng lịch", List.of(), List.of(), 2.5));
 
         assertThrows(BadRequestException.class, () -> workerGroupService.acceptGroupProposal(
-                leaderUserId, groupId, proposalId, null));
+                leaderUserId, groupId, proposalId, List.of(leaderWorkerId, memberWorkerId)));
         assertEquals(ProposalStatus.PENDING, task3Proposal.getStatus());
         verify(shiftAssignmentRepository, never()).save(any(ShiftAssignment.class));
         verify(shiftRepository, never()).incrementConfirmedWorkersAtomicBy(any(UUID.class), anyInt());
     }
 
     @Test
-    @DisplayName("T3-4b - acceptGroupProposal() - remaining < packSize → AppException 409 Conflict")
-    void accept_remaining_less_than_pack_size_rejects_409() {
+    @DisplayName("T3-4b - acceptGroupProposal() - remaining < minSize (1 < 2) → AppException 409 Conflict")
+    void accept_remaining_less_than_min_size_rejects_409() {
         setupTask3Context();
-        task3Shift.setRemainingWorkers(2); // packSize = 3 > remaining (2)
+        task3Shift.setRemainingWorkers(1); // minSize = 2 > remaining (1)
 
         AppException ex = assertThrows(AppException.class, () -> workerGroupService.acceptGroupProposal(
                 leaderUserId, groupId, proposalId, null));
@@ -690,10 +707,9 @@ class WorkerGroupServiceTest {
     }
 
     @Test
-    @DisplayName("T3-FINDING1-1 - acceptGroupProposal() - Snapshot drift: member gia nhập sau dispatch → 409 Conflict")
-    void accept_rejects_when_member_joined_since_dispatch() {
+    @DisplayName("T3-FINDING1-1 - acceptGroupProposal() - Flexible Roster: member mới gia nhập sau dispatch KHÔNG làm hỏng proposal")
+    void accept_succeeds_when_member_joined_since_dispatch() {
         setupTask3Context();
-        // Giả sử có thêm 1 member thứ 4 gia nhập đội sau dispatch
         Worker extraWorker = Worker.builder().workerId(UUID.randomUUID()).fullName("Nguyễn Văn Mới").kycStatus(KycStatus.APPROVED).build();
         when(membershipRepository.findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE))
                 .thenReturn(List.of(
@@ -702,36 +718,38 @@ class WorkerGroupServiceTest {
                         memberMembership(secondWorker),
                         memberMembership(extraWorker)
                 ));
+        when(shiftRepository.incrementConfirmedWorkersAtomicBy(shiftId, 3)).thenReturn(1);
 
-        AppException ex = assertThrows(AppException.class, () -> workerGroupService.acceptGroupProposal(
-                leaderUserId, groupId, proposalId, null));
-        assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatus());
-        assertTrue(ex.getMessage().contains("Đội đã thay đổi kể từ khi nhận đề xuất"));
-        verify(shiftAssignmentRepository, never()).save(any(ShiftAssignment.class));
+        AcceptGroupProposalResponseDto response = workerGroupService.acceptGroupProposal(
+                leaderUserId, groupId, proposalId, null);
+        assertEquals(3, response.getMemberCount());
+        verify(shiftAssignmentRepository, times(3)).save(any(ShiftAssignment.class));
     }
 
     @Test
-    @DisplayName("T3-FINDING1-2 - acceptGroupProposal() - Snapshot drift: member rời đội sau dispatch → 409 Conflict")
-    void accept_rejects_when_member_left_since_dispatch() {
+    @DisplayName("T3-FINDING1-2 - acceptGroupProposal() - Flexible Roster: member rời đội nhưng còn >= minSize (2) vẫn nhận ca thành công")
+    void accept_succeeds_when_member_left_and_still_meets_min_size() {
         setupTask3Context();
-        // 1 member đã rời đội -> hiện tại chỉ còn 2 active members
         when(membershipRepository.findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE))
                 .thenReturn(List.of(
                         leaderMembership(),
                         memberMembership(memberWorker)
                 ));
+        when(shiftRepository.incrementConfirmedWorkersAtomicBy(shiftId, 2)).thenReturn(1);
 
-        AppException ex = assertThrows(AppException.class, () -> workerGroupService.acceptGroupProposal(
-                leaderUserId, groupId, proposalId, null));
-        assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatus());
-        assertTrue(ex.getMessage().contains("Đội đã thay đổi kể từ khi nhận đề xuất"));
-        verify(shiftAssignmentRepository, never()).save(any(ShiftAssignment.class));
+        AcceptGroupProposalResponseDto response = workerGroupService.acceptGroupProposal(
+                leaderUserId, groupId, proposalId, null);
+        assertEquals(2, response.getMemberCount());
+        verify(shiftAssignmentRepository, times(2)).save(any(ShiftAssignment.class));
     }
 
     @Test
-    @DisplayName("T3-FINDING1-3 - acceptGroupProposal() - Snapshot hợp lệ: chấp nhận trọn đội thành công")
-    void accept_with_matching_snapshot_creates_full_pack() {
+    @DisplayName("T3-FINDING1-3 - acceptGroupProposal() - Soft Warning: thành viên có cảnh báo vàng vẫn được Leader chọn nhận ca thành công")
+    void accept_with_soft_warning_member_succeeds() {
         setupTask3Context();
+        when(matchingDispatchService.evaluateGroupMember(eq(memberWorker), eq(task3Shift)))
+                .thenReturn(new com.cani.service.WorkerShiftEligibilityService.GroupMemberEvaluationResult(
+                        true, null, null, List.of("AVAILABILITY_WARNING"), List.of("Ngoài lịch rảnh tuần"), 3.0));
         when(shiftRepository.incrementConfirmedWorkersAtomicBy(shiftId, 3)).thenReturn(1);
 
         AcceptGroupProposalResponseDto response = workerGroupService.acceptGroupProposal(
@@ -744,15 +762,15 @@ class WorkerGroupServiceTest {
     }
 
     @Test
-    @DisplayName("T3-FINDING1-4 - acceptGroupProposal() - Breakdown thiếu trường snapshot → 400 BadRequest")
-    void accept_rejects_when_breakdown_missing_pack_fields() {
+    @DisplayName("T3-FINDING1-4 - acceptGroupProposal() - Breakdown cũ không còn làm hỏng Flexible Roster (đánh giá live)")
+    void accept_live_evaluates_even_when_breakdown_minimal() {
         setupTask3Context();
         task3Proposal.setScoreBreakdown("{\"someOtherField\": 123}");
+        when(shiftRepository.incrementConfirmedWorkersAtomicBy(shiftId, 3)).thenReturn(1);
 
-        BadRequestException ex = assertThrows(BadRequestException.class, () -> workerGroupService.acceptGroupProposal(
-                leaderUserId, groupId, proposalId, null));
-        assertTrue(ex.getMessage().contains("Đề xuất này không còn dữ liệu đội phù hợp"));
-        verify(shiftAssignmentRepository, never()).save(any(ShiftAssignment.class));
+        AcceptGroupProposalResponseDto response = workerGroupService.acceptGroupProposal(
+                leaderUserId, groupId, proposalId, null);
+        assertEquals(3, response.getMemberCount());
     }
 
     @Test
@@ -805,8 +823,9 @@ class WorkerGroupServiceTest {
         // Chỉ leader là thành viên ACTIVE (override stub lenient của setup)
         when(membershipRepository.findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE))
                 .thenReturn(List.of(leaderMembership()));
-        when(matchingDispatchService.groupMemberEligibilityReason(any(Worker.class), eq(task3Shift)))
-                .thenReturn(null);
+        when(matchingDispatchService.evaluateGroupMember(any(Worker.class), eq(task3Shift)))
+                .thenReturn(new com.cani.service.WorkerShiftEligibilityService.GroupMemberEvaluationResult(
+                        true, null, null, List.of(), List.of(), 2.0));
 
         // PENDING proposal (createdAt mới) + EXPIRED proposal (createdAt trong 24h)
         task3Proposal.setStatus(ProposalStatus.PENDING);
@@ -854,6 +873,8 @@ class WorkerGroupServiceTest {
     @Test
     @DisplayName("T5-1 - transferLeader() - Normal: role swap (3 sources) atomic + PENDING proposals EXPIRED + FCM leader mới")
     void transfer_leader_swaps_roles_and_expires_old_proposals() {
+        memberUser.setStatus(com.cani.entity.enums.UserStatus.ACTIVE);
+        memberWorker.setKycStatus(KycStatus.APPROVED);
         WorkerGroupMembership newLeaderMs = WorkerGroupMembership.builder()
                 .workerGroup(mockGroup)
                 .worker(memberWorker)
@@ -965,11 +986,18 @@ class WorkerGroupServiceTest {
                 .build();
 
         when(workerGroupRepository.findByInviteCodeIgnoreCase(code)).thenReturn(Optional.of(mockGroup));
+        when(workerGroupRepository.findById(groupId)).thenReturn(Optional.of(mockGroup));
         when(workerRepository.findByUser_UserId(memberUserId)).thenReturn(Optional.of(newWorker));
         when(membershipRepository.findByWorkerGroup_GroupIdAndWorker_WorkerId(groupId, newWorker.getWorkerId()))
                 .thenReturn(Optional.empty());
         when(membershipRepository.countByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE))
-                .thenReturn(3);
+                .thenReturn(2);
+        when(membershipRepository.findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE))
+                .thenReturn(List.of(
+                        WorkerGroupMembership.builder().workerGroup(mockGroup).worker(leaderWorker).status(MembershipStatus.ACTIVE).build(),
+                        WorkerGroupMembership.builder().workerGroup(mockGroup).worker(memberWorker).status(MembershipStatus.ACTIVE).build(),
+                        WorkerGroupMembership.builder().workerGroup(mockGroup).worker(newWorker).status(MembershipStatus.ACTIVE).build()
+                ));
 
         WorkerGroupResponseDto result = workerGroupService.joinByCode(memberUserId, req);
 
@@ -1010,8 +1038,8 @@ class WorkerGroupServiceTest {
     }
 
     @Test
-    @DisplayName("F2 - recalculateGroupMetrics: Nhóm có thành viên nhưng chưa ai có rating -> avgRating mặc định là 5.0 (trung tính)")
-    void recalculateGroupMetrics_noRatedMembers_defaultsTo5() {
+    @DisplayName("F2 - recalculateGroupMetrics: Nhóm chưa ai có rating -> avgRating là 0.00 (unrated, Matching sẽ dùng neutral 3.5)")
+    void recalculateGroupMetrics_noRatedMembers_defaultsToZero() {
         Worker unratedWorker = Worker.builder()
                 .workerId(UUID.randomUUID())
                 .fullName("Thợ Mới")
@@ -1038,7 +1066,7 @@ class WorkerGroupServiceTest {
         ArgumentCaptor<WorkerGroup> groupCaptor = ArgumentCaptor.forClass(WorkerGroup.class);
         verify(workerGroupRepository).save(groupCaptor.capture());
         WorkerGroup saved = groupCaptor.getValue();
-        assertEquals(0, BigDecimal.valueOf(5.0).compareTo(saved.getAvgRating()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(saved.getAvgRating()));
     }
 
     @Test
@@ -1126,5 +1154,110 @@ class WorkerGroupServiceTest {
                 workerGroupService.dissolveGroup(leaderUserId, groupId));
         assertTrue(ex.getMessage().contains("Nhóm đã ngừng hoạt động"));
         verify(dispatchProposalRepository, never()).saveAll(anyList());
+    }
+
+    // ============================= PHASE 2: In-Group Substitution & Group Emergency Direct Apply =============================
+
+    @Test
+    @DisplayName("P2-SUB-1 - substituteGroupMember() - Normal: Leader cử thành viên dự bị thế chỗ atomic 1 slot thành công")
+    void substituteGroupMember_Success() {
+        setupTask3Context();
+        task3Shift.setRemainingWorkers(1);
+        task3Shift.setEmergency(true);
+        task3Shift.setEmergencyBonus(BigDecimal.valueOf(50000));
+
+        ShiftAssignment cancelledGroupAssign = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(task3Shift)
+                .worker(memberWorker)
+                .groupId(groupId)
+                .status(AssignmentStatus.CANCELLED)
+                .build();
+
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(task3Shift));
+        when(shiftAssignmentRepository.findByGroupId(groupId)).thenReturn(List.of(cancelledGroupAssign));
+        when(membershipRepository.findByWorkerGroup_GroupIdAndWorker_WorkerId(groupId, secondWorkerId))
+                .thenReturn(Optional.of(memberMembership(secondWorker)));
+        when(shiftAssignmentRepository.existsByShift_ShiftIdAndWorker_WorkerIdAndStatusIn(
+                eq(shiftId), eq(secondWorkerId), anyList())).thenReturn(false);
+        when(shiftRepository.incrementConfirmedWorkersAtomic(shiftId)).thenReturn(1);
+
+        AcceptGroupProposalResponseDto res = workerGroupService.substituteGroupMember(
+                leaderUserId,
+                groupId,
+                shiftId,
+                com.cani.dto.group.SubstituteGroupMemberRequestDto.builder()
+                        .replacementWorkerId(secondWorkerId)
+                        .replacedAssignmentId(cancelledGroupAssign.getAssignmentId())
+                        .build());
+
+        assertEquals(1, res.getMemberCount());
+        assertEquals(1, res.getAssignmentIds().size());
+        verify(directPaymentService).createInitialPayment(any(ShiftAssignment.class));
+        verify(matchingDispatchService).expireUnsatisfiableGroupProposals(eq(shiftId), eq(0));
+    }
+
+    @Test
+    @DisplayName("P2-SUB-2 - substituteGroupMember() - Race condition: slot đã bị Emergency ngoài lấp trước -> 409 Conflict")
+    void substituteGroupMember_SlotAlreadyTaken_Throws409() {
+        setupTask3Context();
+        ShiftAssignment groupAssign = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(task3Shift)
+                .worker(memberWorker)
+                .groupId(groupId)
+                .status(AssignmentStatus.NO_SHOW)
+                .build();
+
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(task3Shift));
+        when(shiftAssignmentRepository.findByGroupId(groupId)).thenReturn(List.of(groupAssign));
+        when(membershipRepository.findByWorkerGroup_GroupIdAndWorker_WorkerId(groupId, secondWorkerId))
+                .thenReturn(Optional.of(memberMembership(secondWorker)));
+        when(shiftAssignmentRepository.existsByShift_ShiftIdAndWorker_WorkerIdAndStatusIn(
+                eq(shiftId), eq(secondWorkerId), anyList())).thenReturn(false);
+        when(shiftRepository.incrementConfirmedWorkersAtomic(shiftId)).thenReturn(0);
+
+        AppException ex = assertThrows(AppException.class, () -> workerGroupService.substituteGroupMember(
+                leaderUserId,
+                groupId,
+                shiftId,
+                com.cani.dto.group.SubstituteGroupMemberRequestDto.builder()
+                        .replacementWorkerId(secondWorkerId)
+                        .build()));
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatus());
+        verify(shiftAssignmentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("P2-EMG-1 - emergencyApplyForGroup() - Normal: Leader ứng tuyển ca khẩn cấp bằng 2 thành viên thành công + nhận emergencyBonus")
+    void emergencyApplyForGroup_Success() {
+        setupTask3Context();
+        task3Shift.setEmergency(true);
+        task3Shift.setEmergencyBonus(BigDecimal.valueOf(30000));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(task3Shift));
+        when(shiftRepository.incrementConfirmedWorkersAtomicBy(shiftId, 2)).thenReturn(1);
+
+        AcceptGroupProposalResponseDto res = workerGroupService.emergencyApplyForGroup(
+                leaderUserId, groupId, shiftId, List.of(leaderWorkerId, memberWorkerId), null);
+
+        assertEquals(2, res.getMemberCount());
+        ArgumentCaptor<ShiftAssignment> captor = ArgumentCaptor.forClass(ShiftAssignment.class);
+        verify(shiftAssignmentRepository, times(2)).save(captor.capture());
+        for (ShiftAssignment sa : captor.getAllValues()) {
+            assertEquals(AssignmentSource.GROUP, sa.getSource());
+            assertEquals(0, BigDecimal.valueOf(30000).compareTo(sa.getEmergencyBonus()));
+        }
+    }
+
+    @Test
+    @DisplayName("P2-EMG-2 - emergencyApplyForGroup() - Abnormal: Ca chưa bật emergency -> 400 BadRequest")
+    void emergencyApplyForGroup_NotEmergency_Throws400() {
+        setupTask3Context();
+        task3Shift.setEmergency(false);
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(task3Shift));
+
+        assertThrows(BadRequestException.class, () -> workerGroupService.emergencyApplyForGroup(
+                leaderUserId, groupId, shiftId, List.of(leaderWorkerId, memberWorkerId), null));
+        verify(shiftRepository, never()).incrementConfirmedWorkersAtomicBy(any(), anyInt());
     }
 }

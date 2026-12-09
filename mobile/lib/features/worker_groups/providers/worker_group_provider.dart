@@ -24,9 +24,11 @@ class WorkerGroupsState {
   final List<WorkerGroupModel> pendingInvites;
   final List<WorkerGroupMemberModel> currentGroupMembers;
   final List<GroupProposalModel> groupProposals;
+  final List<GroupShiftModel> groupShifts;
   final bool isLoading;
   final bool isMemberLoading;
   final bool isProposalLoading;
+  final bool isShiftsLoading;
   final String? errorMessage;
 
   const WorkerGroupsState({
@@ -34,9 +36,11 @@ class WorkerGroupsState {
     this.pendingInvites = const [],
     this.currentGroupMembers = const [],
     this.groupProposals = const [],
+    this.groupShifts = const [],
     this.isLoading = false,
     this.isMemberLoading = false,
     this.isProposalLoading = false,
+    this.isShiftsLoading = false,
     this.errorMessage,
   });
 
@@ -45,9 +49,11 @@ class WorkerGroupsState {
     List<WorkerGroupModel>? pendingInvites,
     List<WorkerGroupMemberModel>? currentGroupMembers,
     List<GroupProposalModel>? groupProposals,
+    List<GroupShiftModel>? groupShifts,
     bool? isLoading,
     bool? isMemberLoading,
     bool? isProposalLoading,
+    bool? isShiftsLoading,
     String? errorMessage,
   }) {
     return WorkerGroupsState(
@@ -55,9 +61,11 @@ class WorkerGroupsState {
       pendingInvites: pendingInvites ?? this.pendingInvites,
       currentGroupMembers: currentGroupMembers ?? this.currentGroupMembers,
       groupProposals: groupProposals ?? this.groupProposals,
+      groupShifts: groupShifts ?? this.groupShifts,
       isLoading: isLoading ?? this.isLoading,
       isMemberLoading: isMemberLoading ?? this.isMemberLoading,
       isProposalLoading: isProposalLoading ?? this.isProposalLoading,
+      isShiftsLoading: isShiftsLoading ?? this.isShiftsLoading,
       errorMessage: errorMessage,
     );
   }
@@ -433,6 +441,154 @@ class WorkerGroupsNotifier extends StateNotifier<WorkerGroupsState> {
     } catch (e) {
       debugPrint('Lỗi chuyển giao đội trưởng: $e');
       return false;
+    }
+  }
+
+  /// UC-71: Cập nhật thông tin nhóm (chỉ Leader).
+  Future<bool> updateGroup(String groupId, Map<String, dynamic> payload) async {
+    try {
+      final dio = _ref.read(dioProvider);
+      final response = await dio.put('/v1/worker-groups/$groupId', data: payload);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        await loadMyGroups();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('Lỗi cập nhật nhóm: $e');
+      return false;
+    }
+  }
+
+  /// UC-75: Tải danh sách ca làm việc của đội kèm tiến độ quân số.
+  Future<void> loadGroupShifts(String groupId) async {
+    state = state.copyWith(isShiftsLoading: true);
+    try {
+      final dio = _ref.read(dioProvider);
+      final response = await dio.get('/v1/worker-groups/$groupId/shifts');
+      if (response.statusCode == 200 && response.data != null) {
+        final body = response.data;
+        final listRaw = body is Map<String, dynamic> && body.containsKey('data')
+            ? body['data'] as List<dynamic>?
+            : body as List<dynamic>?;
+        final shifts = (listRaw ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(GroupShiftModel.fromJson)
+            .toList();
+        state = state.copyWith(groupShifts: shifts, isShiftsLoading: false);
+        return;
+      }
+      state = state.copyWith(groupShifts: const [], isShiftsLoading: false);
+    } catch (e) {
+      debugPrint('Lỗi tải danh sách ca làm của đội: $e');
+      state = state.copyWith(groupShifts: const [], isShiftsLoading: false);
+    }
+  }
+
+  /// In-Group Substitution: Lấy danh sách thành viên dự bị trong đội cho 1 ca.
+  Future<List<GroupEligibleMemberModel>> loadSubstituteCandidates(
+    String groupId,
+    String shiftId,
+  ) async {
+    try {
+      final dio = _ref.read(dioProvider);
+      final response = await dio.get(
+        '/v1/worker-groups/$groupId/shifts/$shiftId/substitute-candidates',
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final body = response.data;
+        final listRaw = body is Map<String, dynamic> && body.containsKey('data')
+            ? body['data'] as List<dynamic>?
+            : body as List<dynamic>?;
+        return (listRaw ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(GroupEligibleMemberModel.fromJson)
+            .toList();
+      }
+      return const [];
+    } catch (e) {
+      debugPrint('Lỗi tải ứng viên thế chỗ nội bộ: $e');
+      return const [];
+    }
+  }
+
+  /// In-Group Substitution: Cử 1 thành viên dự bị thế chỗ atomic 1 slot.
+  Future<AcceptProposalResult> substituteMember(
+    String groupId,
+    String shiftId,
+    String replacementWorkerId,
+  ) async {
+    try {
+      final dio = _ref.read(dioProvider);
+      final response = await dio.post(
+        '/v1/worker-groups/$groupId/shifts/$shiftId/substitute',
+        data: {'replacementWorkerId': replacementWorkerId},
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        await loadGroupShifts(groupId);
+        return const AcceptProposalResult(success: true);
+      }
+      return AcceptProposalResult(success: false, statusCode: response.statusCode);
+    } catch (e) {
+      debugPrint('Lỗi cử người thế chỗ: $e');
+      return AcceptProposalResult(
+        success: false,
+        statusCode: e is DioException ? e.response?.statusCode : null,
+        message: AppErrorFormatter.format(e, fallback: 'Không thể cử thành viên thế chỗ.'),
+      );
+    }
+  }
+
+  /// Group Emergency Direct Apply: Xem trước thành viên đủ điều kiện cho ca khẩn cấp.
+  Future<GroupProposalModel?> previewEmergencyApply(
+    String groupId,
+    String shiftId,
+  ) async {
+    try {
+      final dio = _ref.read(dioProvider);
+      final response = await dio.get(
+        '/v1/worker-groups/$groupId/emergency-apply/$shiftId/preview',
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final body = response.data;
+        final dto = body is Map<String, dynamic> && body.containsKey('data')
+            ? body['data'] as Map<String, dynamic>?
+            : body as Map<String, dynamic>?;
+        if (dto != null) {
+          return GroupProposalModel.fromJson(dto);
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Lỗi xem trước ứng tuyển ca khẩn cấp bằng đội: $e');
+      return null;
+    }
+  }
+
+  /// Group Emergency Direct Apply: Nhận thẳng ca khẩn cấp trên Radar bằng đội hình k người.
+  Future<AcceptProposalResult> emergencyApplyForGroup(
+    String groupId,
+    String shiftId, [
+    List<String> memberWorkerIds = const [],
+  ]) async {
+    try {
+      final dio = _ref.read(dioProvider);
+      final response = await dio.post(
+        '/v1/worker-groups/$groupId/emergency-apply/$shiftId',
+        data: memberWorkerIds.isEmpty ? {} : {'memberWorkerIds': memberWorkerIds},
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        await loadGroupShifts(groupId);
+        return const AcceptProposalResult(success: true);
+      }
+      return AcceptProposalResult(success: false, statusCode: response.statusCode);
+    } catch (e) {
+      debugPrint('Lỗi ứng tuyển ca khẩn cấp bằng đội: $e');
+      return AcceptProposalResult(
+        success: false,
+        statusCode: e is DioException ? e.response?.statusCode : null,
+        message: AppErrorFormatter.format(e, fallback: 'Không thể nhận ca khẩn cấp bằng đội.'),
+      );
     }
   }
 }

@@ -4,26 +4,32 @@ import com.cani.dto.payment.ConfirmPaymentRequestDto;
 import com.cani.dto.payment.DeclarePaymentRequestDto;
 import com.cani.dto.payment.PaymentResponseDto;
 import com.cani.entity.*;
+import com.cani.entity.enums.DisputeOutcome;
+import com.cani.entity.enums.DisputeStatus;
 import com.cani.entity.enums.NotificationType;
 import com.cani.entity.enums.PaymentStatus;
+import com.cani.entity.enums.WorkerConfirmStatus;
 import com.cani.exception.AppException;
 import com.cani.repository.DisputeRepository;
 import com.cani.repository.PaymentRepository;
+import com.cani.repository.PaymentTransactionRepository;
 import com.cani.repository.ShiftAssignmentRepository;
 import com.cani.repository.ShiftRepository;
 import com.cani.util.VietQrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import org.springframework.dao.DataIntegrityViolationException;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +72,14 @@ public class DirectPaymentService {
     @Autowired(required = false)
     private EmailService emailService;
 
+    @Autowired(required = false)
+    private PaymentTransactionRepository paymentTransactionRepository;
+
+    @Autowired(required = false)
+    private AuditLogService auditLogService;
+
+    private static final long UNVERIFIED_OVERDUE_DAYS = 7L;
+
     /**
      * Khởi tạo bản ghi Payment khi Worker được gán vào ca làm việc
      */
@@ -90,7 +104,7 @@ public class DirectPaymentService {
                 && shift.getStartTime() != null
                 && shift.getEndTime() != null) {
             long minutes = Math.max(
-                    60,
+                    30,
                     Duration.between(shift.getStartTime(), shift.getEndTime()).toMinutes()
             );
             BigDecimal hours = BigDecimal.valueOf(minutes)
@@ -114,6 +128,8 @@ public class DirectPaymentService {
                 .eventOrganizer(eo)
                 .worker(worker)
                 .agreedAmount(agreedAmount)
+                .confirmedReceivedAmount(BigDecimal.ZERO)
+                .remainingAmount(agreedAmount)
                 .status(PaymentStatus.NOT_DECLARED)
                 .build();
 
@@ -125,13 +141,12 @@ public class DirectPaymentService {
      */
     @Transactional
     public PaymentResponseDto declarePayment(UUID eoId, DeclarePaymentRequestDto dto) {
-        // Tìm hoặc khởi tạo bản ghi Payment cho phân công công việc
         ShiftAssignment assignment = assignmentRepository.findById(dto.getAssignmentId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Không tìm thấy phân công công việc: " + dto.getAssignmentId()
                 ));
 
-        Payment payment = paymentRepository.findByAssignmentId(dto.getAssignmentId())
+        Payment payment = findPaymentForUpdate(dto.getAssignmentId())
                 .orElseGet(() -> {
                     try {
                         return createInitialPayment(assignment);
@@ -141,7 +156,6 @@ public class DirectPaymentService {
                     }
                 });
 
-        // Kiểm tra quyền sở hữu của EO và điều kiện đã duyệt công trước khi khai báo trả lương
         if (payment == null || payment.getEventOrganizer() == null) {
             throw new com.cani.exception.BadRequestException(
                     "Không đủ thông tin sự kiện/ca làm hoặc nhân sự để khởi tạo thanh toán."
@@ -163,12 +177,60 @@ public class DirectPaymentService {
             );
         }
 
-        // Cập nhật thông tin khai báo thanh toán và chuyển trạng thái chờ Worker xác nhận
-        payment.setDeclaredAmount(dto.getDeclaredAmount());
+        validateCanDeclarePayment(payment);
+
+        Instant now = Instant.now();
+        BigDecimal batchAmount = dto.getDeclaredAmount();
+
+        // Lưu thêm đợt thanh toán mới (append-only) nếu có repository
+        BigDecimal cumulativeDeclared = batchAmount;
+        if (paymentTransactionRepository != null && payment.getPaymentId() != null) {
+            int nextSeq = paymentTransactionRepository.findTopByPayment_PaymentIdOrderBySequenceNoDesc(payment.getPaymentId())
+                    .map(tx -> (tx.getSequenceNo() != null ? tx.getSequenceNo() : 0) + 1)
+                    .orElse(1);
+            UUID eoUserId = payment.getEventOrganizer().getUser() != null
+                    ? payment.getEventOrganizer().getUser().getUserId()
+                    : null;
+            PaymentTransaction tx = PaymentTransaction.builder()
+                    .payment(payment)
+                    .assignmentId(payment.getAssignmentId())
+                    .sequenceNo(nextSeq)
+                    .declaredAmount(batchAmount)
+                    .paymentMethod(dto.getPaymentMethod())
+                    .externalRef(dto.getExternalRef())
+                    .paymentProofUrl(dto.getPaymentProofUrl())
+                    .declaredBy(eoUserId)
+                    .declaredAt(now)
+                    .build();
+            paymentTransactionRepository.save(tx);
+
+            List<PaymentTransaction> allTxs = paymentTransactionRepository
+                    .findByPayment_PaymentIdOrderBySequenceNoAsc(payment.getPaymentId());
+            if (allTxs != null && !allTxs.isEmpty()) {
+                cumulativeDeclared = allTxs.stream()
+                        .map(PaymentTransaction::getDeclaredAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+            } else if (payment.getDeclaredAmount() != null && (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL || payment.getStatus() == PaymentStatus.DISPUTED)) {
+                cumulativeDeclared = payment.getDeclaredAmount().add(batchAmount);
+            }
+        } else if (payment.getDeclaredAmount() != null
+                && (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL || payment.getStatus() == PaymentStatus.DISPUTED)) {
+            cumulativeDeclared = payment.getDeclaredAmount().add(batchAmount);
+        }
+
+        BigDecimal agreed = payment.getAgreedAmount() != null ? payment.getAgreedAmount() : BigDecimal.ZERO;
+        BigDecimal confirmed = payment.getConfirmedReceivedAmount() != null
+                ? payment.getConfirmedReceivedAmount()
+                : BigDecimal.ZERO;
+
+        payment.setDeclaredAmount(cumulativeDeclared);
         payment.setPaymentMethod(dto.getPaymentMethod());
         payment.setExternalRef(dto.getExternalRef());
         payment.setPaymentProofUrl(dto.getPaymentProofUrl());
-        payment.setDeclaredAt(Instant.now());
+        payment.setDeclaredAt(now);
+        payment.setWorkerConfirmStatus(null);
+        payment.setRemainingAmount(agreed.subtract(confirmed).max(BigDecimal.ZERO));
         payment.setStatus(PaymentStatus.DECLARED_PENDING_WORKER);
 
         Payment saved = paymentRepository.save(payment);
@@ -179,7 +241,6 @@ public class DirectPaymentService {
         Shift shift = assignment.getShift();
         Event event = shift != null ? shift.getEvent() : null;
 
-        // Gửi thông báo In-App/FCM và email đối soát cho Worker sau khi commit
         if (notificationService != null && payment.getWorker() != null
                 && payment.getWorker().getUser() != null && payment.getWorker().getUser().getUserId() != null) {
             String shiftLabel = describeShift(shift, event);
@@ -331,8 +392,7 @@ public class DirectPaymentService {
             UUID assignmentId,
             ConfirmPaymentRequestDto dto
     ) {
-        // Kiểm tra quyền sở hữu và điều kiện hợp lệ để Worker xác nhận nhận tiền
-        Payment payment = paymentRepository.findByAssignmentId(assignmentId)
+        Payment payment = findPaymentForUpdate(assignmentId)
                 .orElseThrow(() -> new com.cani.exception.ResourceNotFoundException(
                         "Không tìm thấy thông tin thanh toán cho ca làm này."
                 ));
@@ -347,6 +407,16 @@ public class DirectPaymentService {
         if (payment.getStatus() == PaymentStatus.NOT_DECLARED) {
             throw new com.cani.exception.BadRequestException(
                     "Ban tổ chức chưa khai báo thanh toán thù lao (Bước 4) cho ca làm việc này.");
+        }
+        if (payment.getStatus() == PaymentStatus.CONFIRMED_FULL) {
+            throw new com.cani.exception.BadRequestException(
+                    "Khoản thanh toán này đã được xác nhận nhận đủ trước đó.");
+        }
+        if (payment.getStatus() != PaymentStatus.DECLARED_PENDING_WORKER
+                && payment.getStatus() != PaymentStatus.CONFIRMED_PARTIAL) {
+            throw new com.cani.exception.BadRequestException(
+                    "Chỉ có thể xác nhận khi Ban tổ chức đã khai báo thanh toán (Trạng thái hiện tại: "
+                            + payment.getStatus() + ").");
         }
 
         ShiftAssignment loadedAssignment = assignmentRepository != null
@@ -365,30 +435,112 @@ public class DirectPaymentService {
             }
         }
 
-        // Chuẩn hóa và cập nhật trạng thái xác nhận nhận tiền từ phía Worker
-        String rawStatus = dto.getConfirmStatus() != null ? dto.getConfirmStatus().trim().toUpperCase() : "";
-        String normalizedConfirmStatus;
-        if ("RECEIVED_FULL".equals(rawStatus) || "CONFIRMED_FULL".equals(rawStatus)) {
-            payment.setStatus(PaymentStatus.CONFIRMED_FULL);
-            normalizedConfirmStatus = "RECEIVED_FULL";
-        } else if ("RECEIVED_PARTIAL".equals(rawStatus) || "CONFIRMED_PARTIAL".equals(rawStatus)) {
-            payment.setStatus(PaymentStatus.CONFIRMED_PARTIAL);
-            normalizedConfirmStatus = "RECEIVED_PARTIAL";
-        } else if ("NOT_RECEIVED".equals(rawStatus) || "DISPUTED".equals(rawStatus)) {
-            payment.setStatus(PaymentStatus.DISPUTED);
-            normalizedConfirmStatus = "NOT_RECEIVED";
-        } else {
-            throw new com.cani.exception.BadRequestException("Trạng thái xác nhận thanh toán không hợp lệ.");
+        WorkerConfirmStatus confirmEnum = parseWorkerConfirmStatus(dto.getConfirmStatus());
+        String normalizedConfirmStatus = confirmEnum.name();
+        Instant confirmedAt = Instant.now();
+
+        PaymentTransaction latestTx = (paymentTransactionRepository != null && payment.getPaymentId() != null)
+                ? paymentTransactionRepository.findTopByPayment_PaymentIdOrderBySequenceNoDesc(payment.getPaymentId()).orElse(null)
+                : null;
+
+        if (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL
+                && latestTx != null
+                && latestTx.getWorkerConfirmStatus() != null) {
+            throw new com.cani.exception.BadRequestException(
+                    "Đợt thanh toán này đã được bạn xác nhận một phần. Vui lòng chờ Ban tổ chức khai báo đợt chuyển khoản bổ sung tiếp theo.");
         }
 
-        payment.setWorkerConfirmedAt(Instant.now());
+        BigDecimal agreed = payment.getAgreedAmount() != null ? payment.getAgreedAmount() : BigDecimal.ZERO;
+        BigDecimal existingConfirmed = payment.getConfirmedReceivedAmount() != null
+                ? payment.getConfirmedReceivedAmount()
+                : BigDecimal.ZERO;
+        BigDecimal currentTrancheDeclared = (latestTx != null && latestTx.getDeclaredAmount() != null)
+                ? latestTx.getDeclaredAmount()
+                : (payment.getDeclaredAmount() != null ? payment.getDeclaredAmount() : agreed);
+
+        BigDecimal trancheReceived;
+        BigDecimal newConfirmedTotal;
+        BigDecimal newRemaining;
+
+        if (confirmEnum == WorkerConfirmStatus.RECEIVED_FULL) {
+            if (dto.getReceivedAmount() != null) {
+                if (dto.getReceivedAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                    throw new com.cani.exception.BadRequestException(
+                            "Số tiền thực nhận phải lớn hơn 0.");
+                }
+                if (currentTrancheDeclared.compareTo(BigDecimal.ZERO) > 0
+                        && dto.getReceivedAmount().compareTo(currentTrancheDeclared) > 0) {
+                    throw new com.cani.exception.BadRequestException(
+                            "Số tiền thực nhận của đợt này không được vượt quá số tiền Ban tổ chức đã khai báo.");
+                }
+            }
+            trancheReceived = dto.getReceivedAmount() != null
+                    ? dto.getReceivedAmount()
+                    : currentTrancheDeclared;
+            if (latestTx != null) {
+                newConfirmedTotal = recomputeConfirmedTotal(payment.getPaymentId(), latestTx, trancheReceived);
+            } else {
+                newConfirmedTotal = existingConfirmed.add(trancheReceived);
+                if (agreed.compareTo(BigDecimal.ZERO) > 0 && newConfirmedTotal.compareTo(agreed) > 0) {
+                    newConfirmedTotal = agreed;
+                }
+            }
+            newRemaining = BigDecimal.ZERO;
+            payment.setStatus(PaymentStatus.CONFIRMED_FULL);
+        } else if (confirmEnum == WorkerConfirmStatus.RECEIVED_PARTIAL) {
+            if (dto.getReceivedAmount() == null || dto.getReceivedAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new com.cani.exception.BadRequestException(
+                        "Vui lòng nhập số tiền thực nhận (> 0) khi xác nhận nhận một phần.");
+            }
+            if (currentTrancheDeclared.compareTo(BigDecimal.ZERO) > 0
+                    && dto.getReceivedAmount().compareTo(currentTrancheDeclared) > 0) {
+                throw new com.cani.exception.BadRequestException(
+                        "Số tiền thực nhận của đợt này không được vượt quá số tiền Ban tổ chức đã khai báo.");
+            }
+            trancheReceived = dto.getReceivedAmount();
+            if (latestTx != null) {
+                newConfirmedTotal = recomputeConfirmedTotal(payment.getPaymentId(), latestTx, trancheReceived);
+            } else {
+                newConfirmedTotal = existingConfirmed.add(trancheReceived);
+            }
+            newRemaining = agreed.subtract(newConfirmedTotal).max(BigDecimal.ZERO);
+            if (agreed.compareTo(BigDecimal.ZERO) > 0 && newRemaining.compareTo(BigDecimal.ZERO) == 0) {
+                payment.setStatus(PaymentStatus.CONFIRMED_FULL);
+            } else {
+                payment.setStatus(PaymentStatus.CONFIRMED_PARTIAL);
+            }
+        } else {
+            trancheReceived = BigDecimal.ZERO;
+            if (latestTx != null) {
+                newConfirmedTotal = recomputeConfirmedTotal(payment.getPaymentId(), latestTx, BigDecimal.ZERO);
+            } else {
+                newConfirmedTotal = existingConfirmed;
+            }
+            newRemaining = agreed.subtract(newConfirmedTotal).max(BigDecimal.ZERO);
+            payment.setStatus(PaymentStatus.DISPUTED);
+        }
+
+        if (latestTx != null && paymentTransactionRepository != null) {
+            UUID workerUserId = (payment.getWorker() != null && payment.getWorker().getUser() != null)
+                    ? payment.getWorker().getUser().getUserId()
+                    : null;
+            latestTx.setWorkerConfirmStatus(normalizedConfirmStatus);
+            latestTx.setWorkerReceivedAmount(trancheReceived);
+            latestTx.setWorkerComment(dto.getComment());
+            latestTx.setWorkerConfirmedBy(workerUserId);
+            latestTx.setWorkerConfirmedAt(confirmedAt);
+            paymentTransactionRepository.save(latestTx);
+        }
+
+        payment.setConfirmedReceivedAmount(newConfirmedTotal);
+        payment.setRemainingAmount(newRemaining);
+        payment.setWorkerConfirmedAt(confirmedAt);
         payment.setWorkerConfirmStatus(normalizedConfirmStatus);
         payment.setWorkerComment(dto.getComment());
 
         Payment saved = paymentRepository.save(payment);
         updateEventTotalPaid(saved.getEventId());
 
-        // Tự động mở hồ sơ tranh chấp (Dispute) nếu Worker báo chưa nhận được thù lao
         if ("NOT_RECEIVED".equals(normalizedConfirmStatus) && disputeService != null) {
             UUID workerUserId = (payment.getWorker() != null && payment.getWorker().getUser() != null)
                     ? payment.getWorker().getUser().getUserId()
@@ -422,7 +574,6 @@ public class DirectPaymentService {
                 assignmentId
         );
 
-        // Gửi thông báo và email phản hồi kết quả nhận tiền về cho Ban tổ chức (EO)
         Shift loadedShift = loadedAssignment != null ? loadedAssignment.getShift() : null;
         Event loadedEvent = loadedShift != null ? loadedShift.getEvent() : null;
         if (loadedEvent != null
@@ -502,7 +653,7 @@ public class DirectPaymentService {
         return loadedShift != null ? mapToDto(saved, loadedShift, loadedEvent) : mapToDto(saved);
     }
 
-    private void updateEventTotalPaid(UUID eventId) {
+    public void updateEventTotalPaid(UUID eventId) {
         if (eventId == null || eventRepository == null) {
             return;
         }
@@ -512,8 +663,15 @@ public class DirectPaymentService {
                 BigDecimal sum = payments.stream()
                         .filter(p -> p.getStatus() == PaymentStatus.CONFIRMED_FULL
                                 || p.getStatus() == PaymentStatus.CONFIRMED_PARTIAL
-                                || p.getStatus() == PaymentStatus.DECLARED_PENDING_WORKER)
-                        .map(p -> p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount())
+                                || (p.getConfirmedReceivedAmount() != null
+                                        && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0))
+                        .map(p -> {
+                            if (p.getConfirmedReceivedAmount() != null
+                                    && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0) {
+                                return p.getConfirmedReceivedAmount();
+                            }
+                            return p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount();
+                        })
                         .filter(java.util.Objects::nonNull)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                 event.setTotalPaid(sum);
@@ -559,7 +717,6 @@ public class DirectPaymentService {
 
     @Transactional(readOnly = true)
     public PaymentResponseDto getPaymentByAssignment(UUID assignmentId, UUID callerId, boolean isAdmin) {
-        // Kiểm tra quyền sở hữu và điều kiện hợp lệ để Worker xác nhận nhận tiền
         Payment payment = paymentRepository.findByAssignmentId(assignmentId)
                 .orElseThrow(() -> new AppException(
                         "Không tìm thấy thông tin thanh toán của ca làm việc",
@@ -649,8 +806,46 @@ public class DirectPaymentService {
         String workerName = (w != null && w.getFullName() != null && !w.getFullName().isBlank())
                 ? w.getFullName()
                 : (w != null && w.getUser() != null ? w.getUser().getFullName() : "");
-        BigDecimal amount = p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount();
-        String workerVietQrUrl = VietQrUtil.buildVietQrUrl(bankCode, bankAccountNumber, bankAccountName, amount);
+        BigDecimal agreed = p.getAgreedAmount() != null ? p.getAgreedAmount() : BigDecimal.ZERO;
+        BigDecimal confirmedReceived = p.getConfirmedReceivedAmount() != null
+                ? p.getConfirmedReceivedAmount()
+                : BigDecimal.ZERO;
+        BigDecimal remaining = p.getRemainingAmount() != null
+                ? p.getRemainingAmount()
+                : agreed.subtract(confirmedReceived).max(BigDecimal.ZERO);
+
+        List<PaymentResponseDto.PaymentTransactionDto> txDtos = List.of();
+        BigDecimal latestDeclaredAmount = p.getDeclaredAmount();
+        if (paymentTransactionRepository != null && p.getPaymentId() != null) {
+            List<PaymentTransaction> txs = paymentTransactionRepository
+                    .findByPayment_PaymentIdOrderBySequenceNoAsc(p.getPaymentId());
+            if (txs != null && !txs.isEmpty()) {
+                txDtos = txs.stream()
+                        .map(tx -> PaymentResponseDto.PaymentTransactionDto.builder()
+                                .transactionId(tx.getTransactionId())
+                                .sequenceNo(tx.getSequenceNo())
+                                .declaredAmount(tx.getDeclaredAmount())
+                                .paymentMethod(tx.getPaymentMethod())
+                                .externalRef(tx.getExternalRef())
+                                .paymentProofUrl(tx.getPaymentProofUrl())
+                                .declaredAt(tx.getDeclaredAt())
+                                .workerConfirmStatus(tx.getWorkerConfirmStatus())
+                                .workerReceivedAmount(tx.getWorkerReceivedAmount())
+                                .workerComment(tx.getWorkerComment())
+                                .workerConfirmedAt(tx.getWorkerConfirmedAt())
+                                .build())
+                        .toList();
+                BigDecimal lastTxAmt = txs.get(txs.size() - 1).getDeclaredAmount();
+                if (lastTxAmt != null) {
+                    latestDeclaredAmount = lastTxAmt;
+                }
+            }
+        }
+
+        BigDecimal qrAmount = remaining.compareTo(BigDecimal.ZERO) > 0
+                ? remaining
+                : (p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount());
+        String workerVietQrUrl = VietQrUtil.buildVietQrUrl(bankCode, bankAccountNumber, bankAccountName, qrAmount);
 
         UUID disputeId = null;
         String disputeStatus = null;
@@ -665,7 +860,10 @@ public class DirectPaymentService {
                 Dispute d = disputes.get(0);
                 disputeId = d.getDisputeId();
                 disputeStatus = d.getStatus() != null ? d.getStatus().name() : null;
-                disputeOutcome = d.getOutcome() != null ? d.getOutcome().name() : null;
+                DisputeOutcome effective = (d.getFinalOutcome() != null && d.getFinalOutcome() != DisputeOutcome.UPHOLD)
+                        ? d.getFinalOutcome()
+                        : d.getOutcome();
+                disputeOutcome = effective != null ? effective.name() : null;
                 disputeRationale = d.getFinalDecisionRationale() != null
                         ? d.getFinalDecisionRationale()
                         : d.getDecisionRationale();
@@ -694,6 +892,9 @@ public class DirectPaymentService {
                 .workerCccd(w != null ? w.getCccdNumber() : null)
                 .agreedAmount(p.getAgreedAmount())
                 .declaredAmount(p.getDeclaredAmount())
+                .confirmedReceivedAmount(confirmedReceived)
+                .remainingAmount(remaining)
+                .latestDeclaredAmount(latestDeclaredAmount)
                 .status(p.getStatus())
                 .paymentMethod(p.getPaymentMethod())
                 .declaredAt(p.getDeclaredAt())
@@ -714,6 +915,161 @@ public class DirectPaymentService {
                 .disputeRationale(disputeRationale)
                 .disputeResolution(disputeResolution)
                 .disputeResolvedAt(disputeResolvedAt)
+                .transactions(txDtos)
                 .build();
+    }
+
+    /**
+     * UC-87 / DBR-13: Quét các khoản thanh toán chưa khai báo quá 7 ngày sau khi ca kết thúc -> UNVERIFIED.
+     */
+    @Scheduled(cron = "${cani.payment.unverified-cron:0 30 * * * *}")
+    @Transactional
+    public int markOverduePaymentsUnverified() {
+        return markOverduePaymentsUnverifiedAt(Instant.now());
+    }
+
+    @Transactional
+    public int markOverduePaymentsUnverifiedAt(Instant now) {
+        if (shiftRepository == null) {
+            return 0;
+        }
+        Instant effectiveNow = now != null ? now : Instant.now();
+        Instant cutoff = effectiveNow.minus(UNVERIFIED_OVERDUE_DAYS, ChronoUnit.DAYS);
+
+        List<Payment> undeclaredPayments = paymentRepository.findByStatus(PaymentStatus.NOT_DECLARED);
+        if (undeclaredPayments == null || undeclaredPayments.isEmpty()) {
+            return 0;
+        }
+
+        Set<UUID> shiftIds = undeclaredPayments.stream()
+                .map(Payment::getShiftId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<UUID, Shift> shiftsById = shiftIds.isEmpty()
+                ? Map.of()
+                : shiftRepository.findAllById(shiftIds).stream()
+                        .filter(s -> s.getShiftId() != null)
+                        .collect(Collectors.toMap(Shift::getShiftId, s -> s, (a, b) -> a));
+
+        int updatedCount = 0;
+        for (Payment p : undeclaredPayments) {
+            Shift shift = p.getShiftId() != null ? shiftsById.get(p.getShiftId()) : null;
+            if (shift == null || shift.getEndTime() == null || shift.getEndTime().isAfter(cutoff)) {
+                continue;
+            }
+            if (disputeRepository != null && p.getAssignmentId() != null
+                    && disputeRepository.existsByAssignmentIdAndStatusIn(
+                            p.getAssignmentId(),
+                            List.of(DisputeStatus.OPEN, DisputeStatus.INVESTIGATING, DisputeStatus.ESCALATED))) {
+                continue;
+            }
+            p.setStatus(PaymentStatus.UNVERIFIED);
+            paymentRepository.save(p);
+            updatedCount++;
+
+            if (auditLogService != null) {
+                auditLogService.logAction(AuditLog.builder()
+                        .action("PAYMENT_MARKED_UNVERIFIED")
+                        .entityType("PAYMENT")
+                        .entityId(p.getPaymentId())
+                        .oldValues("{\"status\":\"NOT_DECLARED\"}")
+                        .newValues("{\"status\":\"UNVERIFIED\",\"reason\":\"OVERDUE_7_DAYS\"}")
+                        .build());
+            }
+            if (notificationService != null && p.getEventOrganizer() != null
+                    && p.getEventOrganizer().getUser() != null
+                    && p.getEventOrganizer().getUser().getUserId() != null) {
+                try {
+                    notificationService.createAndSend(
+                            p.getEventOrganizer().getUser().getUserId(),
+                            "Khoản thanh toán quá hạn 7 ngày chưa khai báo",
+                            "Ca làm việc đã kết thúc quá 7 ngày nhưng bạn chưa khai báo thanh toán. Trạng thái đã chuyển sang Chưa xác minh (UNVERIFIED).",
+                            NotificationType.PAYMENT,
+                            "ASSIGNMENT",
+                            p.getAssignmentId(),
+                            Map.of("paymentId", String.valueOf(p.getPaymentId()), "type", "PAYMENT_UNVERIFIED")
+                    );
+                } catch (Exception ex) {
+                    log.warn("Không thể gửi cảnh báo UNVERIFIED cho EO: {}", ex.getMessage());
+                }
+            }
+        }
+        if (updatedCount > 0) {
+            log.info("DirectPaymentOverdueJob: Đã chuyển {} khoản NOT_DECLARED quá 7 ngày sang UNVERIFIED.", updatedCount);
+        }
+        return updatedCount;
+    }
+
+    private void validateCanDeclarePayment(Payment payment) {
+        PaymentStatus status = payment.getStatus();
+        if (status == PaymentStatus.CONFIRMED_FULL) {
+            throw new com.cani.exception.BadRequestException(
+                    "Khoản thanh toán này đã được xác nhận nhận đủ (CONFIRMED_FULL), không thể khai báo lại.");
+        }
+        if (status == PaymentStatus.DISPUTED) {
+            if (disputeRepository != null && payment.getAssignmentId() != null) {
+                List<Dispute> disputes = disputeRepository.findByAssignmentIdOrderByCreatedAtDesc(payment.getAssignmentId());
+                if (disputes != null && !disputes.isEmpty()) {
+                    Dispute latest = disputes.get(0);
+                    if (latest.getStatus() == DisputeStatus.OPEN
+                            || latest.getStatus() == DisputeStatus.INVESTIGATING
+                            || latest.getStatus() == DisputeStatus.ESCALATED) {
+                        throw new com.cani.exception.BadRequestException(
+                                "Khoản thanh toán đang có tranh chấp chưa phân xử xong, không thể khai báo đè.");
+                    }
+                    DisputeOutcome effective = latest.getFinalOutcome() != null && latest.getFinalOutcome() != DisputeOutcome.UPHOLD
+                            ? latest.getFinalOutcome()
+                            : latest.getOutcome();
+                    if (effective != DisputeOutcome.EO_FAULT) {
+                        throw new com.cani.exception.BadRequestException(
+                                "Tranh chấp thanh toán không có kết luận lỗi thuộc về Ban tổ chức nên không mở trả lương bổ sung.");
+                    }
+                    return;
+                }
+            }
+            throw new com.cani.exception.BadRequestException(
+                    "Khoản thanh toán đang ở trạng thái DISPUTED, cần phân xử hoàn tất trước khi khai báo bổ sung.");
+        }
+    }
+
+    private java.util.Optional<Payment> findPaymentForUpdate(UUID assignmentId) {
+        java.util.Optional<Payment> locked = paymentRepository.findByAssignmentIdForUpdate(assignmentId);
+        if (locked != null && locked.isPresent()) {
+            return locked;
+        }
+        return paymentRepository.findByAssignmentId(assignmentId);
+    }
+
+    private WorkerConfirmStatus parseWorkerConfirmStatus(String raw) {
+        String rawStatus = raw != null ? raw.trim().toUpperCase() : "";
+        if ("RECEIVED_FULL".equals(rawStatus) || "CONFIRMED_FULL".equals(rawStatus)) {
+            return WorkerConfirmStatus.RECEIVED_FULL;
+        }
+        if ("RECEIVED_PARTIAL".equals(rawStatus) || "CONFIRMED_PARTIAL".equals(rawStatus)) {
+            return WorkerConfirmStatus.RECEIVED_PARTIAL;
+        }
+        if ("NOT_RECEIVED".equals(rawStatus) || "DISPUTED".equals(rawStatus)) {
+            return WorkerConfirmStatus.NOT_RECEIVED;
+        }
+        throw new com.cani.exception.BadRequestException("Trạng thái xác nhận thanh toán không hợp lệ.");
+    }
+
+    private BigDecimal recomputeConfirmedTotal(UUID paymentId, PaymentTransaction updatingTx, BigDecimal newAmount) {
+        if (paymentTransactionRepository == null || paymentId == null) {
+            return newAmount != null ? newAmount : BigDecimal.ZERO;
+        }
+        List<PaymentTransaction> allTxs = paymentTransactionRepository.findByPayment_PaymentIdOrderBySequenceNoAsc(paymentId);
+        if (allTxs == null || allTxs.isEmpty()) {
+            return newAmount != null ? newAmount : BigDecimal.ZERO;
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        for (PaymentTransaction tx : allTxs) {
+            if (updatingTx != null && Objects.equals(tx.getTransactionId(), updatingTx.getTransactionId())) {
+                sum = sum.add(newAmount != null ? newAmount : BigDecimal.ZERO);
+            } else if (tx.getWorkerReceivedAmount() != null) {
+                sum = sum.add(tx.getWorkerReceivedAmount());
+            }
+        }
+        return sum;
     }
 }

@@ -324,7 +324,7 @@ public class H2DataSeeder implements CommandLineRunner {
                             .eoId(eo.getEoId())
                             .planType(PlanType.MATCHING_PLUS)
                             .amount(BigDecimal.valueOf(99000))
-                            .status("PAID")
+                            .status(com.cani.entity.enums.PayosOrderStatus.PAID)
                             .createdAt(now.minus(4, ChronoUnit.DAYS))
                             .build(),
                     PayOSOrder.builder()
@@ -332,7 +332,7 @@ public class H2DataSeeder implements CommandLineRunner {
                             .eoId(eo.getEoId())
                             .planType(PlanType.ENTERPRISE)
                             .amount(BigDecimal.valueOf(249000))
-                            .status("PAID")
+                            .status(com.cani.entity.enums.PayosOrderStatus.PAID)
                             .createdAt(now.minus(2, ChronoUnit.DAYS))
                             .build(),
                     PayOSOrder.builder()
@@ -340,7 +340,7 @@ public class H2DataSeeder implements CommandLineRunner {
                             .eoId(eo.getEoId())
                             .planType(PlanType.MATCHING_PLUS)
                             .amount(BigDecimal.valueOf(99000))
-                            .status("PENDING")
+                            .status(com.cani.entity.enums.PayosOrderStatus.PENDING)
                             .createdAt(now.minus(1, ChronoUnit.DAYS))
                             .build(),
                     PayOSOrder.builder()
@@ -348,7 +348,7 @@ public class H2DataSeeder implements CommandLineRunner {
                             .eoId(eo.getEoId())
                             .planType(PlanType.INVITE_ONLY)
                             .amount(BigDecimal.valueOf(50000))
-                            .status("CANCELLED")
+                            .status(com.cani.entity.enums.PayosOrderStatus.CANCELLED)
                             .createdAt(now.minus(12, ChronoUnit.HOURS))
                             .build());
             payOSOrderRepository.saveAll(samplePayOSOrders);

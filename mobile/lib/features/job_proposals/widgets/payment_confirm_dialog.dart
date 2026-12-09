@@ -17,11 +17,13 @@ class PaymentConfirmDialog extends StatefulWidget {
 
 class _PaymentConfirmDialogState extends State<PaymentConfirmDialog> {
   String _selectedStatus = 'CONFIRMED_FULL';
+  final TextEditingController _amountCtrl = TextEditingController();
   final TextEditingController _commentCtrl = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   @override
   void dispose() {
+    _amountCtrl.dispose();
     _commentCtrl.dispose();
     super.dispose();
   }
@@ -170,6 +172,36 @@ class _PaymentConfirmDialogState extends State<PaymentConfirmDialog> {
                 ),
                 const SizedBox(height: 14),
 
+                if (_selectedStatus == 'CONFIRMED_PARTIAL') ...[
+                  TextFormField(
+                    controller: _amountCtrl,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(fontSize: 13),
+                    decoration: InputDecoration(
+                      labelText: 'Số tiền thực nhận đợt này (VNĐ) *',
+                      hintText: 'Ví dụ: 100000',
+                      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: cani.border)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: cani.brand, width: 1.5)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    ),
+                    validator: (val) {
+                      if (_selectedStatus != 'CONFIRMED_PARTIAL') return null;
+                      final digits = (val ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+                      final parsed = double.tryParse(digits) ?? 0.0;
+                      if (parsed <= 0) {
+                        return 'Vui lòng nhập số tiền thực nhận (> 0 VNĐ)';
+                      }
+                      if (declaredAmount > 0 && parsed > declaredAmount) {
+                        return 'Không được vượt quá số tiền BTC khai báo';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
                 // Ô ghi chú
                 TextFormField(
                   controller: _commentCtrl,
@@ -215,9 +247,14 @@ class _PaymentConfirmDialogState extends State<PaymentConfirmDialog> {
                       child: ElevatedButton(
                         onPressed: () {
                           if (_formKey.currentState?.validate() ?? false) {
+                            final digits = _amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+                            final receivedAmount = _selectedStatus == 'CONFIRMED_PARTIAL'
+                                ? double.tryParse(digits)
+                                : null;
                             Navigator.of(context).pop({
                               'status': _selectedStatus,
                               'comment': _commentCtrl.text.trim(),
+                              if (receivedAmount != null) 'receivedAmount': receivedAmount,
                             });
                           }
                         },

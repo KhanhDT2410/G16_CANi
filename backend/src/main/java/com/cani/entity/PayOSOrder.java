@@ -1,5 +1,6 @@
 package com.cani.entity;
 
+import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -40,9 +41,10 @@ public class PayOSOrder {
     @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
     @Builder.Default
-    private String status = "PENDING";
+    private PayosOrderStatus status = PayosOrderStatus.PENDING;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

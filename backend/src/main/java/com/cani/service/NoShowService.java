@@ -54,6 +54,10 @@ public class NoShowService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ShiftStaffingPolicy shiftStaffingPolicy;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private WorkerGroupService workerGroupService;
+
     private ShiftStaffingPolicy getStaffingPolicy() {
         if (shiftStaffingPolicy != null) {
             return shiftStaffingPolicy;
@@ -172,6 +176,29 @@ public class NoShowService {
                 isAccountLocked = true;
                 log.warn("Tài khoản Worker {} tự động bị KHÓA do điểm RS giảm dưới 20 (hiện tại: {})",
                         workerUser.getEmail(), scoreAfter);
+                // Nếu Worker bị khóa đang là Leader có Group Proposal PENDING -> tự động EXPIRED
+                if (dispatchProposalRepository != null) {
+                    List<DispatchProposal> leaderPending = dispatchProposalRepository
+                            .findByWorker_WorkerIdAndStatusAndSource(
+                                    worker.getWorkerId(), ProposalStatus.PENDING, AssignmentSource.GROUP);
+                    if (leaderPending != null && !leaderPending.isEmpty()) {
+                        Instant lockNow = Instant.now();
+                        leaderPending.forEach(p -> {
+                            p.setStatus(ProposalStatus.EXPIRED);
+                            p.setRespondedAt(lockNow);
+                        });
+                        dispatchProposalRepository.saveAll(leaderPending);
+                    }
+                }
+            }
+        }
+
+        // Đồng bộ lại điểm uy tín của các Worker Group mà worker tham gia
+        if (workerGroupService != null) {
+            try {
+                workerGroupService.recalculateGroupMetricsForWorker(worker.getWorkerId());
+            } catch (Exception ex) {
+                log.warn("Không thể cập nhật metrics nhóm sau No-show: {}", ex.getMessage());
             }
         }
 
@@ -276,6 +303,25 @@ public class NoShowService {
             group.setLastNoShowAt(Instant.now());
             workerGroupRepository.save(group);
             log.info("Đội {} bị đánh dấu no-show, cooldown 20 phút khỏi kênh group dispatch.", group.getName());
+            if (group.getLeaderWorkerId() != null && notificationService != null) {
+                workerRepository.findById(group.getLeaderWorkerId()).ifPresent(leader -> {
+                    if (leader.getUser() != null && leader.getUser().getUserId() != null) {
+                        try {
+                            notificationService.createAndSend(
+                                    leader.getUser().getUserId(),
+                                    "⚠️ Thành viên đội vắng mặt không báo trước",
+                                    "Một thành viên trong đội \"" + group.getName()
+                                            + "\" vừa bị ghi nhận No-Show. Bạn có thể cử thành viên dự bị trong đội thế chỗ ngay nếu ca còn thời gian.",
+                                    NotificationType.GROUP,
+                                    "WORKER_GROUP",
+                                    groupId,
+                                    Map.of("groupId", groupId.toString(), "type", "GROUP_MEMBER_NO_SHOW"));
+                        } catch (Exception ex) {
+                            log.warn("Không thể gửi cảnh báo No-Show tới Leader đội {}: {}", groupId, ex.getMessage());
+                        }
+                    }
+                });
+            }
         });
     }
 

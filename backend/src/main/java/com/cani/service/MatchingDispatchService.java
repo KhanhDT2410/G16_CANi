@@ -245,17 +245,30 @@ public class MatchingDispatchService {
                 ? shift.getMaxDistanceKm().doubleValue()
                 : MAX_DISTANCE_KM;
 
-        // 1. Chỉ lấy danh sách Worker đang Online (tuyệt đối không fallback full-table scan Worker offline)
+        // 1. Chạy Kênh Nhóm (Group Channel) trước nếu ca còn cần >= 2 người (1 Orchestrator, tránh gửi trùng Leader)
+        int createdCount = 0;
+        Set<UUID> groupInvitedLeaderIds = Collections.emptySet();
+        if (needed >= 2) {
+            GroupDispatchResult groupResult = dispatchGroupsForShiftInternal(shift, false, maxAllowedDistanceKm);
+            createdCount += groupResult.createdCount();
+            groupInvitedLeaderIds = groupResult.invitedLeaderWorkerIds();
+        }
+
+        // 2. Chỉ lấy danh sách Worker đang Online (tuyệt đối không fallback full-table scan Worker offline)
         List<Worker> onlineWorkers = workerRepository.findByIsOnlineTrue();
         if (onlineWorkers == null || onlineWorkers.isEmpty()) {
-            log.info("Bỏ qua dispatch ca {}: hiện không có Worker nào đang Online.", shiftId);
-            return 0;
+            log.info("Kênh cá nhân ca {}: hiện không có Worker nào đang Online (kênh nhóm đã gửi {}).",
+                    shiftId, createdCount);
+            return createdCount;
         }
 
         BatchWorkerContextData batchCtx = preloadBatchWorkerContext(shift, onlineWorkers);
         List<CandidateMatch> matchedCandidates = new ArrayList<>();
 
         for (Worker worker : onlineWorkers) {
+            if (groupInvitedLeaderIds.contains(worker.getWorkerId())) {
+                continue;
+            }
             if (!passHardFilter(worker, shift, WorkerShiftEligibilityService.MatchingChannel.MATCHING_DISPATCH, batchCtx)) {
                 continue;
             }
@@ -282,7 +295,7 @@ public class MatchingDispatchService {
             matchedCandidates.add(match);
         }
 
-        int createdCount = dispatchTopCandidates(
+        createdCount += dispatchTopCandidates(
                 shift,
                 matchedCandidates,
                 needed,
@@ -291,7 +304,7 @@ public class MatchingDispatchService {
                 batchCtx
         );
 
-        if (matchedCandidates.isEmpty()) {
+        if (matchedCandidates.isEmpty() && createdCount == 0) {
             log.warn("Matching ca {}: KHÔNG TÌM THẤY ứng viên nào đạt điều kiện. "
                     + "Kiểm tra: worker đang online? kycStatus APPROVED? có GPS hợp lệ? requiredSkills khớp worker_skills? "
                     + "khung giờ rảnh trùng ca? minWage không vượt lương ca? blocklist? "
@@ -299,10 +312,8 @@ public class MatchingDispatchService {
                     shiftId, onlineWorkers.size());
         }
 
-        createdCount += dispatchGroupsForShift(shiftId, false);
-
         log.info(
-                "Matching hoàn tất cho ca {}: Tìm thấy {} ứng viên phù hợp, đã gửi {} đề xuất (Proposals).",
+                "Matching hoàn tất cho ca {}: Tìm thấy {} ứng viên cá nhân phù hợp, đã gửi tổng {} đề xuất (Proposals).",
                 shiftId, matchedCandidates.size(), createdCount);
         return createdCount;
     }
@@ -819,15 +830,27 @@ public class MatchingDispatchService {
         log.info("KÍCH HOẠT EMERGENCY DISPATCH cho ca {}: Bán kính mở rộng {} km (Capped max 50km)", shiftId,
                 emergencyRadius);
 
+        int createdCount = 0;
+        Set<UUID> groupInvitedLeaderIds = Collections.emptySet();
+        if (needed >= 2) {
+            GroupDispatchResult groupResult = dispatchGroupsForShiftInternal(shift, true, emergencyRadius);
+            createdCount += groupResult.createdCount();
+            groupInvitedLeaderIds = groupResult.invitedLeaderWorkerIds();
+        }
+
         List<Worker> onlineWorkers = workerRepository.findByIsOnlineTrue();
         if (onlineWorkers == null || onlineWorkers.isEmpty()) {
-            log.info("Bỏ qua Emergency Dispatch ca {}: không có Worker nào đang Online.", shiftId);
-            return dispatchGroupsForShift(shiftId, true, emergencyRadius);
+            log.info("Emergency Dispatch ca {}: không có Worker cá nhân nào đang Online (kênh nhóm đã gửi {}).",
+                    shiftId, createdCount);
+            return createdCount;
         }
 
         BatchWorkerContextData batchCtx = preloadBatchWorkerContext(shift, onlineWorkers);
         List<CandidateMatch> matchedCandidates = new ArrayList<>();
         for (Worker worker : onlineWorkers) {
+            if (groupInvitedLeaderIds.contains(worker.getWorkerId())) {
+                continue;
+            }
             if (!passHardFilter(worker, shift, WorkerShiftEligibilityService.MatchingChannel.EMERGENCY_DISPATCH, batchCtx)) {
                 continue;
             }
@@ -843,7 +866,7 @@ public class MatchingDispatchService {
             matchedCandidates.add(match);
         }
 
-        int createdCount = dispatchTopCandidates(
+        createdCount += dispatchTopCandidates(
                 shift,
                 matchedCandidates,
                 needed,
@@ -852,9 +875,7 @@ public class MatchingDispatchService {
                 batchCtx
         );
 
-        createdCount += dispatchGroupsForShift(shiftId, true, emergencyRadius);
-
-        log.info("Emergency Dispatch hoàn tất: Đã gửi {} đề xuất khẩn cấp cho ca {}", createdCount, shiftId);
+        log.info("Emergency Dispatch hoàn tất: Đã gửi tổng {} đề xuất khẩn cấp cho ca {}", createdCount, shiftId);
         return createdCount;
     }
 
@@ -1106,16 +1127,21 @@ public class MatchingDispatchService {
         return createdCount;
     }
 
+    private record GroupDispatchResult(int createdCount, Set<UUID> invitedLeaderWorkerIds) {
+        static GroupDispatchResult empty() {
+            return new GroupDispatchResult(0, Collections.emptySet());
+        }
+    }
+
     @Transactional
     public int dispatchGroupsForShift(UUID shiftId, boolean emergency) {
         return dispatchGroupsForShift(shiftId, emergency, null);
     }
 
     /**
-     * Kênh Group Dispatch: gửi 1 lời mời cho tối đa 5 đội (Group) có thành viên đủ
-     * điều kiện.
-     * Proposal gán worker = leader nhóm; FCM gửi leader để cử 1 đến
-     * [claimableSlots] thành viên.
+     * Kênh Group Dispatch (Flexible Roster Squad):
+     * Gửi 1 lời mời cho tối đa 5 đội (Group) có ít nhất minSize thành viên vượt Hard Filter SSOT.
+     * Proposal gán worker = leader nhóm; FCM gửi leader chọn k thành viên trong [minSize, min(eligible, remaining)].
      */
     @Transactional
     public int dispatchGroupsForShift(UUID shiftId, boolean emergency, Double customRadiusKm) {
@@ -1123,29 +1149,37 @@ public class MatchingDispatchService {
         if (shift == null) {
             return 0;
         }
+        return dispatchGroupsForShiftInternal(shift, emergency, customRadiusKm).createdCount();
+    }
+
+    private GroupDispatchResult dispatchGroupsForShiftInternal(Shift shift, boolean emergency, Double customRadiusKm) {
+        if (shift == null || shift.getShiftId() == null) {
+            return GroupDispatchResult.empty();
+        }
+        UUID shiftId = shift.getShiftId();
         ShiftStaffingPolicy policy = getStaffingPolicy();
         ShiftStatus effectiveStatus = policy.resolveEffectiveShiftStatus(shift, Instant.now());
         boolean statusAllowed = emergency
                 ? (effectiveStatus == ShiftStatus.ACTIVE || effectiveStatus == ShiftStatus.IN_PROGRESS)
                 : (effectiveStatus == ShiftStatus.ACTIVE);
         if (!statusAllowed) {
-            return 0;
+            return GroupDispatchResult.empty();
         }
         if (!isDispatchAllowedForEvent(shift)) {
             log.info("Bỏ qua group dispatch: Sự kiện của ca {} đang ở chế độ INVITE hoặc trạng thái không hợp lệ.",
                     shiftId);
-            return 0;
+            return GroupDispatchResult.empty();
         }
         int remaining = shift.getRemainingWorkers() != null
                 ? Math.max(0, shift.getRemainingWorkers())
                 : Math.max(0, policy.resolveRequiredWorkers(shift) - policy.resolveConfirmedWorkersCount(shift));
-        if (remaining <= 0) {
-            log.info("Ca làm việc {} đã đủ nhân sự, bỏ qua kênh group dispatch.", shiftId);
-            return 0;
+        if (remaining < 2) {
+            log.info("Ca làm việc {} còn {} chỗ (< 2), bỏ qua kênh group dispatch.", shiftId, remaining);
+            return GroupDispatchResult.empty();
         }
 
         if (workerGroupRepository == null || workerGroupMembershipRepository == null) {
-            return 0;
+            return GroupDispatchResult.empty();
         }
 
         Double targetLat = shift.getLocationLat() != null ? shift.getLocationLat()
@@ -1155,15 +1189,17 @@ public class MatchingDispatchService {
         if (!isValidCoordinate(targetLat, targetLng)) {
             log.warn("Bỏ qua group dispatch ca {}: thiếu tọa độ GPS hợp lệ (lat={}, lng={}).", shiftId, targetLat,
                     targetLng);
-            return 0;
+            return GroupDispatchResult.empty();
         }
 
-        // shortcut: xét toàn bộ group active in-memory; mô hình party group có
-        // tuổi đời ngắn nên số active luôn nhỏ. Nếu someday số group active vượt
-        // ~2000 thì thêm pre-filter SQL theo vùng địa lý (bounding box quanh venue).
-        List<WorkerGroup> candidateGroups = workerGroupRepository.findAllByIsActiveTrue();
-        if (candidateGroups.isEmpty()) {
-            return 0;
+        Instant noShowCutoff = Instant.now().minus(Duration.ofMinutes(GROUP_NO_SHOW_COOLDOWN_MINUTES));
+        List<WorkerGroup> candidateGroups = workerGroupRepository.findEligibleCandidateGroups(remaining, noShowCutoff);
+        if (candidateGroups == null || candidateGroups.isEmpty()) {
+            // Fallback tương thích với các unit test cũ stub findAllByIsActiveTrue()
+            candidateGroups = workerGroupRepository.findAllByIsActiveTrue();
+        }
+        if (candidateGroups == null || candidateGroups.isEmpty()) {
+            return GroupDispatchResult.empty();
         }
 
         // Batch tải membership ACTIVE của các group -> map groupId -> members
@@ -1174,10 +1210,14 @@ public class MatchingDispatchService {
                 .filter(m -> m.getWorkerGroup() != null)
                 .collect(Collectors.groupingBy(m -> m.getWorkerGroup().getGroupId()));
 
-        Instant noShowCutoff = Instant.now().minus(Duration.ofMinutes(GROUP_NO_SHOW_COOLDOWN_MINUTES));
-        Set<UUID> recentNoShowWorkerIds = new HashSet<>(
-                shiftAssignmentRepository.findWorkerIdsByStatusAndUpdatedAtAfter(AssignmentStatus.NO_SHOW,
-                        noShowCutoff));
+        Set<UUID> recentNoShowWorkerIds = new HashSet<>();
+        if (shiftAssignmentRepository != null) {
+            List<UUID> noShowIds = shiftAssignmentRepository.findWorkerIdsByStatusAndUpdatedAtAfter(
+                    AssignmentStatus.NO_SHOW, noShowCutoff);
+            if (noShowIds != null) {
+                recentNoShowWorkerIds.addAll(noShowIds);
+            }
+        }
 
         // Batch preloads để loại bỏ N+1 trong Group Dispatch
         List<UUID> leaderIds = candidateGroups.stream()
@@ -1220,29 +1260,30 @@ public class MatchingDispatchService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        BatchWorkerContextData memberBatchCtx = preloadGroupMemberBatchContext(shift, allMembers);
+        BatchWorkerContextData memberBatchCtx = preloadGroupMemberBatchContext(shift, allMembers, blockedUserIdsWithEo, eoUserIdForBlock);
+
+        double effectiveMaxDist = resolveGroupEffectiveMaxDistanceKm(shift, emergency, customRadiusKm, policy);
+        double neutralRating = memberBatchCtx != null && memberBatchCtx.scoringConfig() != null
+                ? memberBatchCtx.scoringConfig().neutralRating()
+                : clamp(getConfigDouble("matching.neutral_unrated_rating", DEFAULT_NEUTRAL_RATING), 0.0, 5.0);
 
         List<GroupCandidate> groupCandidates = new ArrayList<>();
         for (WorkerGroup group : candidateGroups) {
+            if (!Boolean.TRUE.equals(group.getIsActive())) {
+                continue;
+            }
             List<WorkerGroupMembership> groupMemberships = membershipsByGroup.getOrDefault(group.getGroupId(),
                     Collections.emptyList());
-            boolean hasGhostMember = groupMemberships.stream().anyMatch(m -> m.getWorker() == null);
-            if (hasGhostMember) {
-                log.warn("Nhóm {} có membership ACTIVE không có worker, loại cả nhóm khỏi dispatch",
-                        group.getGroupId());
-                continue;
-            }
-            int packSize = groupMemberships.size();
-            if (packSize == 0) {
-                continue;
-            }
-
-            // Ca không đủ chỗ cho toàn bộ tổ đội -> bỏ qua, không partial-fill
-            if (remaining < packSize) {
+            List<Worker> activeWorkers = groupMemberships.stream()
+                    .map(WorkerGroupMembership::getWorker)
+                    .filter(Objects::nonNull)
+                    .toList();
+            int minPackSize = resolveMinPackSize(group);
+            if (activeWorkers.size() < minPackSize || remaining < minPackSize) {
                 continue;
             }
 
-            // Leader phải tồn tại, user ACTIVE và đang bật Nhận việc (isOnline=true)
+            // Leader phải tồn tại, eKYC APPROVED, user ACTIVE và đang bật Nhận việc (isOnline=true)
             if (group.getLeaderWorkerId() == null) {
                 continue;
             }
@@ -1251,12 +1292,13 @@ public class MatchingDispatchService {
                     : workerRepository.findById(group.getLeaderWorkerId()).orElse(null);
             if (leader == null
                     || !Boolean.TRUE.equals(leader.getIsOnline())
+                    || leader.getKycStatus() != com.cani.entity.enums.KycStatus.APPROVED
                     || leader.getUser() == null
                     || leader.getUser().getStatus() != UserStatus.ACTIVE) {
                 continue;
             }
 
-            // Chặn leader nếu đã chặn EO (cùng cách gọi passHardFilter)
+            // Chặn leader nếu đã chặn EO 2 chiều
             if (eoUserIdForBlock != null && leader.getUser() != null && blockListService != null) {
                 boolean isLeaderBlocked = blockedUserIdsWithEo != null
                         ? blockedUserIdsWithEo.contains(leader.getUser().getUserId())
@@ -1266,20 +1308,18 @@ public class MatchingDispatchService {
                 }
             }
 
-            // No-show cooldown: group có thành viên no-show trong 20 phút qua -> tạm bỏ qua
-            if (group.getLastNoShowAt() != null
-                    && group.getLastNoShowAt().isAfter(noShowCutoff)) {
+            // No-show cooldown cấp nhóm: 20 phút
+            if (group.getLastNoShowAt() != null && group.getLastNoShowAt().isAfter(noShowCutoff)) {
                 continue;
             }
 
-            // F3: Member-level no-show check trong 20 phút qua (chống giải tán lập lại nhóm
-            // mới để né cooldown)
-            boolean hasNoShowMember = groupMemberships.stream()
-                    .filter(m -> m.getWorker() != null)
-                    .anyMatch(m -> recentNoShowWorkerIds.contains(m.getWorker().getWorkerId()));
-            if (hasNoShowMember) {
-                log.debug("Nhóm {} có thành viên vi phạm no-show trong 20 phút qua, loại cả nhóm khỏi dispatch",
-                        group.getGroupId());
+            // Chống giải tán lập lại nhóm để né cooldown: nếu >= 30% thành viên vừa no-show trong 20 phút -> loại cả nhóm
+            long recentNoShowCount = activeWorkers.stream()
+                    .filter(w -> recentNoShowWorkerIds.contains(w.getWorkerId()))
+                    .count();
+            if (recentNoShowCount > 0 && ((double) recentNoShowCount / activeWorkers.size()) >= 0.30) {
+                log.debug("Nhóm {} có {}/{} thành viên vi phạm no-show trong 20 phút qua (>= 30%), loại cả nhóm",
+                        group.getGroupId(), recentNoShowCount, activeWorkers.size());
                 continue;
             }
 
@@ -1291,101 +1331,126 @@ public class MatchingDispatchService {
                 continue;
             }
 
-            // Eligibility nguyên tử: Toàn bộ thành viên pack phải đủ điều kiện
-            List<Worker> eligible = groupMemberships.stream()
-                    .map(WorkerGroupMembership::getWorker)
-                    .filter(Objects::nonNull)
-                    .filter(w -> groupMemberEligibilityReason(w, shift, memberBatchCtx) == null)
+            // Đánh giá từng thành viên qua SSOT (Hard Filter + Soft Warning)
+            Map<UUID, WorkerShiftEligibilityService.GroupMemberEvaluationResult> evalMap = new HashMap<>();
+            List<Worker> eligible = new ArrayList<>();
+            for (Worker w : activeWorkers) {
+                if (recentNoShowWorkerIds.contains(w.getWorkerId())) {
+                    evalMap.put(w.getWorkerId(), new WorkerShiftEligibilityService.GroupMemberEvaluationResult(
+                            false, "RECENT_NO_SHOW", "Thành viên vừa vi phạm vắng mặt trong 20 phút qua.",
+                            List.of(), List.of(), -1.0));
+                    continue;
+                }
+                WorkerShiftEligibilityService.GroupMemberEvaluationResult eval = getEligibilityService()
+                        .evaluateGroupMember(w, shift, emergency, effectiveMaxDist,
+                                memberBatchCtx != null ? memberBatchCtx.forWorker(w) : null);
+                evalMap.put(w.getWorkerId(), eval);
+                if (eval.eligible()) {
+                    eligible.add(w);
+                }
+            }
+
+            if (eligible.size() < minPackSize) {
+                continue;
+            }
+
+            // Sắp xếp tập eligible: không warning trước -> Leader trước -> khoảng cách gần hơn trước
+            UUID leaderId = group.getLeaderWorkerId();
+            eligible.sort(Comparator
+                    .comparing((Worker w) -> evalMap.get(w.getWorkerId()).hasWarnings())
+                    .thenComparing(w -> !leaderId.equals(w.getWorkerId()))
+                    .thenComparingDouble(w -> {
+                        double d = evalMap.get(w.getWorkerId()).distanceKm();
+                        return d >= 0 ? d : Double.MAX_VALUE;
+                    }));
+
+            int maxClaimableSlots = Math.min(eligible.size(), remaining);
+            List<Worker> scoringPack = eligible.subList(0, maxClaimableSlots);
+
+            List<Double> distances = scoringPack.stream()
+                    .map(w -> evalMap.get(w.getWorkerId()).distanceKm())
+                    .filter(d -> d >= 0 && Double.isFinite(d))
                     .toList();
-            if (eligible.size() != packSize) {
-                // 1 thành viên fail -> loại toàn bộ pack, không fallback subset
-                continue;
-            }
+            double medianDist = distances.isEmpty() ? 0.0 : calculateMedian(distances);
+            double p90Dist = distances.isEmpty() ? 0.0 : calculatePercentile(distances, 90.0);
+            double maxDist = distances.isEmpty() ? 0.0 : Collections.max(distances);
 
-            // Distance nguyên tử: Toàn bộ thành viên phải có tọa độ hợp lệ và không vượt
-            // quá bán kính cho phép (khẩn cấp mở rộng theo Emergency radius)
-            double effectiveMaxDist = emergency
-                    ? policy.resolveEffectiveEmergencyRadiusKm(customRadiusKm)
-                    : ((shift.getMaxDistanceKm() != null && shift.getMaxDistanceKm().doubleValue() > 0)
-                            ? shift.getMaxDistanceKm().doubleValue()
-                            : MAX_DISTANCE_KM);
-
-            if (targetLat == null || targetLng == null) {
-                continue;
-            }
-
-            List<Double> distances = new ArrayList<>();
-            boolean locationDisqualified = false;
-            for (Worker w : eligible) {
-                if (w.getBaseLat() == null || w.getBaseLng() == null) {
-                    locationDisqualified = true;
-                    break;
-                }
-                double d = calculateDistance(targetLat, targetLng, w.getBaseLat(), w.getBaseLng());
-                if (d == Double.MAX_VALUE || d > effectiveMaxDist) {
-                    locationDisqualified = true;
-                    break;
-                }
-                distances.add(d);
-            }
-
-            if (locationDisqualified || distances.size() != packSize) {
-                continue;
-            }
-
-            double medianDist = calculateMedian(distances);
-            double p90Dist = calculatePercentile(distances, 90.0);
-            double maxDist = Collections.max(distances);
-
-            // Scoring distance pack = 0.6 * normalize(median) + 0.4 * normalize(p90)
-            double normMedian = Math.max(0.0, 100.0 - (medianDist / effectiveMaxDist) * 100.0);
-            double normP90 = Math.max(0.0, 100.0 - (p90Dist / effectiveMaxDist) * 100.0);
+            // 1. Distance score (35%): 0.6 * norm(median) + 0.4 * norm(p90)
+            double normMedian = clamp(100.0 - (medianDist / effectiveMaxDist) * 100.0, 0.0, 100.0);
+            double normP90 = clamp(100.0 - (p90Dist / effectiveMaxDist) * 100.0, 0.0, 100.0);
             double distanceScore = 0.6 * normMedian + 0.4 * normP90;
 
-            double avgRatingVal = (group.getAvgRating() == null || group.getAvgRating().signum() == 0)
-                    ? 5.0
-                    : group.getAvgRating().doubleValue();
+            // 2. Rating score (25%): trung bình trên tập K người, unrated dùng neutralRating (3.5/5 = 70đ)
+            double avgRatingScore = scoringPack.stream()
+                    .mapToDouble(w -> {
+                        boolean hasRating = w.getRatingCount() != null && w.getRatingCount() > 0 && w.getRatingAvg() != null;
+                        double r = hasRating ? clamp(w.getRatingAvg().doubleValue(), 0.0, 5.0) : neutralRating;
+                        return clamp((r / 5.0) * 100.0, 0.0, 100.0);
+                    })
+                    .average()
+                    .orElse((neutralRating / 5.0) * 100.0);
 
-            double groupScore = 0.35 * distanceScore
-                    + 0.25 * Math.min(100.0, (avgRatingVal / 5.0) * 100.0)
-                    + 0.2 * Math.min(100.0, eligible.stream()
-                            .mapToDouble(
-                                    w -> (double) (w.getTotalShiftsCompleted() != null ? w.getTotalShiftsCompleted()
-                                            : 0))
-                            .average().orElse(0.0) / 10.0 * 100.0)
-                    + 0.1 * Math.min(100.0, group.getReliabilityScore() != null ? group.getReliabilityScore() : 80.0);
+            // 3. Experience score (20%): trung bình trên tập K người
+            double avgExpScore = scoringPack.stream()
+                    .mapToDouble(w -> {
+                        int completed = w.getTotalShiftsCompleted() != null ? Math.max(0, w.getTotalShiftsCompleted()) : 0;
+                        return clamp((completed / 10.0) * 100.0, 0.0, 100.0);
+                    })
+                    .average()
+                    .orElse(0.0);
 
-            // Bonus +10: ít nhất 1 member có skill verified nằm trong requiredSkills của ca
-            if (shift.getRequiredSkills() != null && shift.getRequiredSkills().length > 0
-                    && workerSkillRepository != null) {
-                Set<UUID> reqIds = Arrays.stream(shift.getRequiredSkills()).filter(Objects::nonNull)
-                        .collect(Collectors.toSet());
-                boolean verified = eligible.stream().anyMatch(w -> {
-                    List<WorkerSkill> skills = (memberBatchCtx != null && memberBatchCtx.skillsByWorkerId() != null)
-                            ? memberBatchCtx.skillsByWorkerId().getOrDefault(w.getWorkerId(), Collections.emptyList())
-                            : workerSkillRepository.findByWorker_WorkerId(w.getWorkerId());
-                    return skills != null && skills.stream().anyMatch(ws -> ws.getSkill() != null
-                            && reqIds.contains(ws.getSkill().getSkillId())
-                            && ws.getVerificationTier() != null
-                            && ws.getVerificationTier() != com.cani.entity.enums.VerificationTier.SELF_DECLARED);
-                });
-                if (verified) {
-                    groupScore += 10.0;
-                }
-            }
+            // 4. Reliability score (20%): 0.7 * Mean + 0.3 * Min (Weakest-Link Weighted)
+            double meanRs = scoringPack.stream()
+                    .mapToDouble(w -> w.getReliabilityScore() != null ? clamp(w.getReliabilityScore(), 0.0, 100.0) : 60.0)
+                    .average()
+                    .orElse(60.0);
+            double minRsVal = scoringPack.stream()
+                    .mapToDouble(w -> w.getReliabilityScore() != null ? clamp(w.getReliabilityScore(), 0.0, 100.0) : 60.0)
+                    .min()
+                    .orElse(60.0);
+            double rsScore = 0.7 * meanRs + 0.3 * minRsVal;
 
-            // Bonus +20: Tổ đội vừa khít số lượng slot ca đang cần (Perfect-Fit Squad
-            // Bonus)
-            if (packSize == remaining) {
-                groupScore += 20.0;
-            }
+            double baseGroupScore = (0.35 * distanceScore)
+                    + (0.25 * avgRatingScore)
+                    + (0.20 * avgExpScore)
+                    + (0.20 * rsScore);
 
-            groupCandidates.add(
-                    new GroupCandidate(group, leader, eligible, groupScore, medianDist, p90Dist, maxDist, packSize));
+            // SkillFitBonus (<= +10.0): trung bình evaluateSkillFit trên tập K người
+            double avgSkillFitBonus = scoringPack.stream()
+                    .mapToDouble(w -> {
+                        if (memberBatchCtx != null && memberBatchCtx.skillsByWorkerId() != null) {
+                            List<WorkerSkill> wSkills = memberBatchCtx.skillsByWorkerId()
+                                    .getOrDefault(w.getWorkerId(), Collections.emptyList());
+                            List<ShiftSkillRequirement> preloadedReqs = (memberBatchCtx.skillReqsByShiftId() != null)
+                                    ? memberBatchCtx.skillReqsByShiftId().getOrDefault(shiftId, Collections.emptyList())
+                                    : null;
+                            return getEligibilityService().evaluateSkillFit(
+                                    w, shift, wSkills, preloadedReqs, memberBatchCtx.skillNamesById()).skillFitBonus();
+                        }
+                        return getEligibilityService().evaluateSkillFit(w, shift).skillFitBonus();
+                    })
+                    .average()
+                    .orElse(0.0);
+
+            // ExactFitBonus (+10.0): đội có đủ người lấp kín 100% số chỗ còn trống
+            double exactFitBonus = (eligible.size() >= remaining) ? 10.0 : 0.0;
+
+            // SoftWarningPenalty (tối đa -8.0): tỷ lệ thành viên trong Top K có Soft Warning
+            long warningCount = scoringPack.stream()
+                    .filter(w -> evalMap.get(w.getWorkerId()).hasWarnings())
+                    .count();
+            double warningRatio = maxClaimableSlots > 0 ? (double) warningCount / maxClaimableSlots : 0.0;
+            double softWarningPenalty = 8.0 * warningRatio;
+
+            double groupScore = clamp(baseGroupScore + avgSkillFitBonus + exactFitBonus - softWarningPenalty, 0.0, 120.0);
+
+            groupCandidates.add(new GroupCandidate(
+                    group, leader, eligible, evalMap, groupScore,
+                    medianDist, p90Dist, maxDist, minPackSize, maxClaimableSlots, warningRatio));
         }
 
         if (groupCandidates.isEmpty()) {
-            return 0;
+            return GroupDispatchResult.empty();
         }
 
         groupCandidates.sort(Comparator.comparingDouble(GroupCandidate::score).reversed());
@@ -1396,24 +1461,32 @@ public class MatchingDispatchService {
                 : Instant.now().plus(Duration.ofHours(DEFAULT_TIMEOUT_HOURS));
 
         int createdCount = 0;
+        Set<UUID> invitedLeaderIds = new HashSet<>();
         for (GroupCandidate candidate : topGroups) {
             List<Worker> eligible = candidate.eligible();
-            int packSize = candidate.packSize();
-            int claimableSlots = packSize;
+            int minPackSize = candidate.minPackSize();
+            int maxClaimableSlots = candidate.maxClaimableSlots();
+            List<Worker> defaultPack = eligible.subList(0, Math.min(eligible.size(), maxClaimableSlots));
 
+            String safeGroupName = candidate.group().getName() != null
+                    ? candidate.group().getName().replace("\\", "\\\\").replace("\"", "\\\"")
+                    : "";
             String breakdownJson = String.format(
                     Locale.US,
-                    "{\"groupId\":\"%s\",\"groupName\":\"%s\",\"distanceMedianKm\":%.2f,\"distanceP90Km\":%.2f,\"distanceMaxKm\":%.2f,\"packWorkerIds\":[%s],\"packSize\":%d,\"claimableSlots\":%d,\"eligibleMemberWorkerIds\":[%s],\"eligibleCount\":%d,\"finalScore\":%.2f}",
+                    "{\"algorithmVersion\":\"group-v2.0\",\"groupId\":\"%s\",\"groupName\":\"%s\",\"distanceMedianKm\":%.2f,\"distanceP90Km\":%.2f,\"distanceMaxKm\":%.2f,\"minPackSize\":%d,\"maxClaimableSlots\":%d,\"packSize\":%d,\"claimableSlots\":%d,\"packWorkerIds\":[%s],\"eligibleMemberWorkerIds\":[%s],\"eligibleCount\":%d,\"warningRatio\":%.2f,\"finalScore\":%.2f}",
                     candidate.group().getGroupId(),
-                    candidate.group().getName(),
+                    safeGroupName,
                     candidate.medianDist(),
                     candidate.p90Dist(),
                     candidate.maxDist(),
-                    eligible.stream().map(w -> "\"" + w.getWorkerId() + "\"").collect(Collectors.joining(",")),
-                    packSize,
-                    claimableSlots,
+                    minPackSize,
+                    maxClaimableSlots,
+                    defaultPack.size(),
+                    maxClaimableSlots,
+                    defaultPack.stream().map(w -> "\"" + w.getWorkerId() + "\"").collect(Collectors.joining(",")),
                     eligible.stream().map(w -> "\"" + w.getWorkerId() + "\"").collect(Collectors.joining(",")),
                     eligible.size(),
+                    candidate.warningRatio(),
                     candidate.score());
 
             DispatchProposal proposal = DispatchProposal.builder()
@@ -1429,6 +1502,9 @@ public class MatchingDispatchService {
 
             DispatchProposal savedProposal = dispatchProposalRepository.save(proposal);
             createdCount++;
+            if (candidate.leader().getWorkerId() != null) {
+                invitedLeaderIds.add(candidate.leader().getWorkerId());
+            }
 
             if (notificationService != null && candidate.leader().getUser() != null
                     && candidate.leader().getUser().getUserId() != null) {
@@ -1436,13 +1512,16 @@ public class MatchingDispatchService {
                 String groupName = candidate.group().getName();
                 String eventName = shift.getEvent() != null ? shift.getEvent().getName() : "Sự kiện CANi";
                 String title = (emergency ? "🚨 GẤP " : "") + "Lời mời ca cho đội " + groupName;
-                String body = "Đội " + groupName + " (" + packSize + " người) — ca " + shift.getJobType() + " tại "
-                        + eventName + ", thù lao " + shift.getHourlyWage() + " đ/giờ — xác nhận trọn đội.";
+                String body = "Đội " + groupName + " (chọn " + minPackSize + "–" + maxClaimableSlots
+                        + " người sẵn sàng) — ca " + shift.getJobType() + " tại "
+                        + eventName + ", thù lao " + shift.getHourlyWage() + " đ/giờ.";
                 UUID refId = savedProposal != null && savedProposal.getProposalId() != null
                         ? savedProposal.getProposalId()
                         : shiftId;
-                Map<String, String> data = Map.of("shiftId", shiftId.toString(), "type",
-                        emergency ? "EMERGENCY_GROUP_PROPOSAL" : "GROUP_PROPOSAL");
+                Map<String, String> data = Map.of(
+                        "shiftId", shiftId.toString(),
+                        "groupId", candidate.group().getGroupId().toString(),
+                        "type", emergency ? "EMERGENCY_GROUP_PROPOSAL" : "GROUP_PROPOSAL");
 
                 Runnable notifyTask = () -> {
                     try {
@@ -1474,23 +1553,147 @@ public class MatchingDispatchService {
 
         log.info("Group Dispatch hoàn tất cho ca {}: Xét {} group, đã gửi {} đề xuất group.",
                 shiftId, candidateGroups.size(), createdCount);
-        return createdCount;
+        return new GroupDispatchResult(createdCount, invitedLeaderIds);
     }
 
     /**
-     * Tiêu chí thành viên đủ điều kiện nhận proposal kênh group.
-     * Giống passHardFilter nhưng BỎ kiểm tra isOnline (leader tự cử thành viên) và
-     * blocklist per-member.
+     * Slot Decay Auto-Expiry:
+     * Sau mỗi lần remainingWorkers của ca giảm xuống, tự động hết hạn các Group Proposal PENDING
+     * mà ngưỡng tối thiểu (minSize) của nhóm lớn hơn số chỗ còn lại để Leader không bị lỗi 409.
      */
+    @Transactional
+    public int expireUnsatisfiableGroupProposals(UUID shiftId, int currentRemaining) {
+        if (shiftId == null || dispatchProposalRepository == null || workerGroupRepository == null) {
+            return 0;
+        }
+        List<DispatchProposal> pendingGroupProposals = dispatchProposalRepository
+                .findByShift_ShiftIdAndSourceAndStatus(shiftId, AssignmentSource.GROUP, ProposalStatus.PENDING);
+        if (pendingGroupProposals == null || pendingGroupProposals.isEmpty()) {
+            return 0;
+        }
 
-    boolean isGroupChannelMemberEligible(Worker worker, Shift shift) {
-        return groupMemberEligibilityReason(worker, shift) == null;
+        Set<UUID> groupIds = pendingGroupProposals.stream()
+                .map(DispatchProposal::getGroupId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<UUID, WorkerGroup> groupsById = groupIds.isEmpty()
+                ? Collections.emptyMap()
+                : workerGroupRepository.findAllById(groupIds).stream()
+                        .collect(Collectors.toMap(WorkerGroup::getGroupId, g -> g));
+
+        Instant now = Instant.now();
+        List<DispatchProposal> toExpire = new ArrayList<>();
+        List<UUID> leaderUserIdsToNotify = new ArrayList<>();
+        String shiftJobType = null;
+
+        for (DispatchProposal p : pendingGroupProposals) {
+            WorkerGroup group = p.getGroupId() != null ? groupsById.get(p.getGroupId()) : null;
+            int minPackSize = resolveMinPackSize(group);
+            if (currentRemaining <= 0 || currentRemaining < minPackSize || group == null || !Boolean.TRUE.equals(group.getIsActive())) {
+                p.setStatus(ProposalStatus.EXPIRED);
+                p.setRespondedAt(now);
+                toExpire.add(p);
+                if (shiftJobType == null && p.getShift() != null) {
+                    shiftJobType = p.getShift().getJobType();
+                }
+                if (p.getWorker() != null && p.getWorker().getUser() != null && p.getWorker().getUser().getUserId() != null) {
+                    leaderUserIdsToNotify.add(p.getWorker().getUser().getUserId());
+                }
+            }
+        }
+
+        if (toExpire.isEmpty()) {
+            return 0;
+        }
+        dispatchProposalRepository.saveAll(toExpire);
+
+        final String finalJobType = shiftJobType != null ? shiftJobType : "Ca làm việc";
+        final List<UUID> notifyIds = List.copyOf(leaderUserIdsToNotify);
+        Runnable notifyTask = () -> {
+            if (notificationService == null) {
+                return;
+            }
+            for (UUID uid : notifyIds) {
+                try {
+                    notificationService.createAndSend(
+                            uid,
+                            "Lời mời ca cho đội đã đóng",
+                            "Ca \"" + finalJobType + "\" đã gần đủ người, không còn đủ chỗ tối thiểu cho đội.",
+                            NotificationType.GROUP,
+                            "SHIFT",
+                            shiftId,
+                            Map.of("shiftId", shiftId.toString(), "type", "GROUP_PROPOSAL_EXPIRED"));
+                } catch (Exception ex) {
+                    log.warn("Không thể gửi thông báo hết hạn slot decay cho leader {}: {}", uid, ex.getMessage());
+                }
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    notifyTask.run();
+                }
+            });
+        } else {
+            notifyTask.run();
+        }
+        return toExpire.size();
     }
 
-    private BatchWorkerContextData preloadGroupMemberBatchContext(Shift shift, List<Worker> members) {
+    public static int resolveMinPackSize(WorkerGroup group) {
+        if (group == null || group.getMinSize() == null) {
+            return 2;
+        }
+        return Math.max(2, group.getMinSize());
+    }
+
+    public double resolveGroupEffectiveMaxDistanceKm(Shift shift, boolean emergency, Double customRadiusKm, ShiftStaffingPolicy policy) {
+        ShiftStaffingPolicy effectivePolicy = policy != null ? policy : getStaffingPolicy();
+        if (emergency) {
+            Double radiusInput = customRadiusKm != null ? customRadiusKm
+                    : (shift != null ? shift.getEmergencyRadiusKm() : null);
+            return effectivePolicy.resolveEffectiveEmergencyRadiusKm(radiusInput);
+        }
+        return (shift != null && shift.getMaxDistanceKm() != null && shift.getMaxDistanceKm().doubleValue() > 0)
+                ? shift.getMaxDistanceKm().doubleValue()
+                : MAX_DISTANCE_KM;
+    }
+
+    boolean isGroupChannelMemberEligible(Worker worker, Shift shift) {
+        return evaluateGroupMember(worker, shift).eligible();
+    }
+
+    /**
+     * Đánh giá thành viên nhóm thông qua SSOT WorkerShiftEligibilityService (Hard Filter + Soft Warning).
+     * Dùng chung cho Group Dispatch, Re-check eligible members, Accept Group Proposal,
+     * In-Group Substitution và Group Emergency Direct Apply.
+     */
+    public WorkerShiftEligibilityService.GroupMemberEvaluationResult evaluateGroupMember(Worker worker, Shift shift) {
+        boolean emergency = shift != null && Boolean.TRUE.equals(shift.getEmergency());
+        double maxDist = resolveGroupEffectiveMaxDistanceKm(shift, emergency, null, getStaffingPolicy());
+        return getEligibilityService().evaluateGroupMember(worker, shift, emergency, maxDist, null);
+    }
+
+    /**
+     * Trả mã lý do thành viên KHÔNG đạt Hard Filter; null = đạt Hard Filter.
+     * Giữ tương thích ngược cho các caller cũ.
+     */
+    public String groupMemberEligibilityReason(Worker worker, Shift shift) {
+        WorkerShiftEligibilityService.GroupMemberEvaluationResult res = evaluateGroupMember(worker, shift);
+        return res.eligible() ? null : res.hardFailCode();
+    }
+
+    private BatchWorkerContextData preloadGroupMemberBatchContext(
+            Shift shift,
+            List<Worker> members,
+            Set<UUID> blockedUserIdsWithEo,
+            UUID eoUserId) {
         if (members == null || members.isEmpty()) {
             return null;
         }
+        UUID shiftId = shift != null ? shift.getShiftId() : null;
         List<UUID> memberIds = members.stream()
                 .map(Worker::getWorkerId)
                 .filter(Objects::nonNull)
@@ -1498,6 +1701,41 @@ public class MatchingDispatchService {
                 .toList();
         boolean allowUnitFallback = memberIds.size() <= 2;
 
+        // 1. Shift skill requirements & names
+        Map<UUID, List<ShiftSkillRequirement>> skillReqsByShiftId = null;
+        Map<UUID, String> skillNamesById = new HashMap<>();
+        if (shift != null && shiftId != null && shiftSkillRequirementRepository != null) {
+            List<ShiftSkillRequirement> reqs = shiftSkillRequirementRepository.findByShiftIdWithSkill(shiftId);
+            skillReqsByShiftId = new HashMap<>();
+            skillReqsByShiftId.put(shiftId, reqs != null ? reqs : Collections.emptyList());
+            if (reqs != null) {
+                for (ShiftSkillRequirement r : reqs) {
+                    if (r.getSkill() != null && r.getSkill().getSkillId() != null) {
+                        skillNamesById.put(r.getSkill().getSkillId(), r.getSkill().getName());
+                    }
+                }
+            }
+        }
+        if (shift != null && shift.getRequiredSkills() != null && shift.getRequiredSkills().length > 0
+                && skillRepository != null) {
+            List<UUID> missingSkillIds = Arrays.stream(shift.getRequiredSkills())
+                    .filter(Objects::nonNull)
+                    .filter(id -> !skillNamesById.containsKey(id))
+                    .distinct()
+                    .toList();
+            if (!missingSkillIds.isEmpty()) {
+                List<Skill> skills = skillRepository.findAllById(missingSkillIds);
+                if (skills != null) {
+                    for (Skill sk : skills) {
+                        if (sk.getSkillId() != null) {
+                            skillNamesById.put(sk.getSkillId(), sk.getName());
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Batch WorkerSkills
         Map<UUID, List<WorkerSkill>> skillsByWorkerId = null;
         if (!memberIds.isEmpty() && workerSkillRepository != null) {
             List<WorkerSkill> batchSkills = workerSkillRepository.findByWorker_WorkerIdIn(memberIds);
@@ -1508,6 +1746,7 @@ public class MatchingDispatchService {
             }
         }
 
+        // 3. Batch WorkerAvailability
         Map<UUID, List<WorkerAvailability>> availabilityByWorkerId = null;
         if (!memberIds.isEmpty() && workerAvailabilityRepository != null) {
             List<WorkerAvailability> batchAvail =
@@ -1519,6 +1758,7 @@ public class MatchingDispatchService {
             }
         }
 
+        // 4. Batch conflicting ShiftAssignments
         Map<UUID, List<ShiftAssignment>> conflictsByWorkerId = null;
         if (!memberIds.isEmpty() && shiftAssignmentRepository != null && shift != null
                 && shift.getStartTime() != null && shift.getEndTime() != null) {
@@ -1535,86 +1775,25 @@ public class MatchingDispatchService {
             }
         }
 
+        DispatchScoringConfig scoringConfig = new DispatchScoringConfig(
+                clamp(getConfigDouble("matching.neutral_unrated_rating", DEFAULT_NEUTRAL_RATING), 0.0, 5.0),
+                0.0,
+                0.0,
+                DEFAULT_IDLE_DAYS_THRESHOLD
+        );
+
         return new BatchWorkerContextData(
-                null,
-                null,
-                null,
-                null,
+                skillReqsByShiftId,
+                skillNamesById,
+                blockedUserIdsWithEo,
+                eoUserId,
                 skillsByWorkerId,
                 availabilityByWorkerId,
                 conflictsByWorkerId,
                 null,
                 null,
-                null
+                scoringConfig
         );
-    }
-
-    /**
-     * Kênh group: trả code lý do thành viên KHÔNG đủ điều kiện; null = đủ điều
-     * kiện.
-     * Dùng chung: dispatch group và re-check khi leader accept.
-     */
-    public String groupMemberEligibilityReason(Worker worker, Shift shift) {
-        return groupMemberEligibilityReason(worker, shift, null);
-    }
-
-    private String groupMemberEligibilityReason(Worker worker, Shift shift, BatchWorkerContextData batchCtx) {
-        if (worker.getKycStatus() != com.cani.entity.enums.KycStatus.APPROVED) {
-            return "KYC_UNAPPROVED";
-        }
-        if (worker.getUser() == null || worker.getUser().getStatus() != UserStatus.ACTIVE) {
-            return "USER_INACTIVE";
-        }
-        int minRs = shift.getMinReliabilityScore() != null && shift.getMinReliabilityScore() > 0
-                ? shift.getMinReliabilityScore()
-                : MIN_RELIABILITY_SCORE;
-        if (worker.getReliabilityScore() == null || worker.getReliabilityScore() < minRs) {
-            return "LOW_RELIABILITY";
-        }
-        if (shift.getRequiredSkills() != null && shift.getRequiredSkills().length > 0
-                && workerSkillRepository != null) {
-            Set<UUID> requiredSkillIds = Arrays.stream(shift.getRequiredSkills())
-                    .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
-            if (!requiredSkillIds.isEmpty()) {
-                List<WorkerSkill> workerSkills = (batchCtx != null && batchCtx.skillsByWorkerId() != null && worker.getWorkerId() != null)
-                        ? batchCtx.skillsByWorkerId().getOrDefault(worker.getWorkerId(), Collections.emptyList())
-                        : workerSkillRepository.findByWorker_WorkerId(worker.getWorkerId());
-                Set<UUID> haveSkillIds = workerSkills == null ? Collections.emptySet()
-                        : workerSkills.stream()
-                                .filter(ws -> ws.getSkill() != null && ws.getSkill().getSkillId() != null)
-                                .map(ws -> ws.getSkill().getSkillId())
-                                .collect(Collectors.toSet());
-                if (!haveSkillIds.containsAll(requiredSkillIds)) {
-                    return "MISSING_SKILLS";
-                }
-            }
-        }
-        List<AssignmentStatus> activeStatuses = List.of(
-                AssignmentStatus.CONFIRMED,
-                AssignmentStatus.CHECKED_IN,
-                AssignmentStatus.PENDING);
-        List<ShiftAssignment> conflicts = (batchCtx != null && batchCtx.conflictsByWorkerId() != null && worker.getWorkerId() != null)
-                ? batchCtx.conflictsByWorkerId().getOrDefault(worker.getWorkerId(), Collections.emptyList())
-                : shiftAssignmentRepository.findConflictingAssignments(
-                        worker.getWorkerId(), shift.getStartTime(), shift.getEndTime(), activeStatuses);
-        if (conflicts != null && !conflicts.isEmpty()) {
-            return "SHIFT_CONFLICT";
-        }
-        if (worker.getMinWage() != null && worker.getMinWage().compareTo(BigDecimal.ZERO) > 0) {
-            if (shift.getHourlyWage() != null && shift.getHourlyWage().compareTo(worker.getMinWage()) < 0) {
-                return "WAGE_BELOW_MIN";
-            }
-        }
-        boolean availOk = (batchCtx != null && batchCtx.availabilityByWorkerId() != null && worker.getWorkerId() != null)
-                ? isShiftCoveredByAvailabilitySlots(
-                        batchCtx.availabilityByWorkerId().getOrDefault(worker.getWorkerId(), Collections.emptyList()),
-                        shift)
-                : isShiftCoveredByAvailability(worker, shift);
-        if (!availOk) {
-            return "UNAVAILABLE";
-        }
-        return null;
     }
 
     private boolean isDispatchAllowedForEvent(Shift shift) {

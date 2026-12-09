@@ -24,6 +24,8 @@ public class InviteResponseDto {
     private UUID shiftId;
     private String jobType;
     private String venueAddress;
+    private com.cani.entity.enums.InviteTargetType targetType;
+    private UUID groupId;
     private BigDecimal hourlyWage;
     private Instant startTime;
     private Instant endTime;

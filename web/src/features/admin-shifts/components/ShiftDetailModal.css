@@ -72,8 +72,8 @@
   font-weight: 500;
   line-height: 1.25;
   color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   box-sizing: border-box;
@@ -230,8 +230,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   font-family: var(--font-family, 'Be Vietnam Pro', -apple-system, sans-serif);
@@ -312,8 +312,8 @@
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.25;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b45309;
   padding: 1px 6px;
   border-radius: 4px;
@@ -419,14 +419,14 @@
 }
 
 .eo-confirmed-badge.done {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #15803d;
 }
 
 .eo-confirmed-badge.pending {
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b45309;
 }
 

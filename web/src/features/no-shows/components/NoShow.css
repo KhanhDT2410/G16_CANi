@@ -269,8 +269,8 @@
   line-height: 1.25;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b91c1c;
   box-sizing: border-box;
   white-space: nowrap;
@@ -306,50 +306,50 @@
 }
 
 .badge-sys {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #1d4ed8;
 }
 
 .badge-admin {
-  background: #faf5ff;
-  border-color: #e9d5ff;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #7e22ce;
 }
 
 .badge-cc {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #1d4ed8;
 }
 
 .badge-eo {
-  background: #fffbeb;
-  border-color: #fde68a;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #b45309;
 }
 
 .badge-warning {
-  background: #fffbeb;
-  border-color: #fde68a;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #b45309;
 }
 
 .badge-info {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #1d4ed8;
 }
 
 .badge-success {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #15803d;
 }
 
 .badge-danger {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #b91c1c;
 }
 
@@ -363,8 +363,8 @@
   line-height: 1.25;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b91c1c;
   box-sizing: border-box;
   white-space: nowrap;

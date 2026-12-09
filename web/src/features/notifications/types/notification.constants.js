@@ -1,61 +1,81 @@
+import {
+  AlertTriangle,
+  Bell,
+  Briefcase,
+  CalendarClock,
+  CreditCard,
+  Info,
+  LifeBuoy,
+  Mail,
+  ShieldAlert,
+  Siren,
+  Star,
+  Users,
+} from 'lucide-react';
+
 /**
  * Cấu hình hiển thị theo từng loại thông báo nghiệp vụ (SRS UC-117)
  */
 export const NOTIFICATION_TYPE_CONFIG = {
   PROPOSAL: {
     label: 'Lời mời nhận ca',
-    icon: 'CV',
+    Icon: Mail,
     badgeClass: 'notif-type-proposal',
   },
   ASSIGNMENT: {
     label: 'Ca làm việc',
-    icon: 'CA',
+    Icon: Briefcase,
     badgeClass: 'notif-type-assignment',
   },
   REMINDER: {
     label: 'Nhắc nhở ca làm',
-    icon: 'NN',
+    Icon: CalendarClock,
     badgeClass: 'notif-type-reminder',
   },
   PAYMENT: {
     label: 'Thanh toán & Gói',
-    icon: 'TT',
+    Icon: CreditCard,
     badgeClass: 'notif-type-payment',
   },
   DISPUTE: {
     label: 'Tranh chấp khiếu nại',
-    icon: 'TC',
+    Icon: AlertTriangle,
     badgeClass: 'notif-type-dispute',
   },
   RATING: {
     label: 'Đánh giá & Uy tín',
-    icon: 'DG',
+    Icon: Star,
     badgeClass: 'notif-type-rating',
   },
   SYSTEM: {
     label: 'Hệ thống',
-    icon: 'HT',
+    Icon: Info,
     badgeClass: 'notif-type-system',
   },
   GROUP: {
     label: 'Nhóm nhân sự',
-    icon: 'NH',
+    Icon: Users,
     badgeClass: 'notif-type-group',
   },
   SUPPORT_TICKET: {
     label: 'Phiếu hỗ trợ',
-    icon: 'PH',
+    Icon: LifeBuoy,
     badgeClass: 'notif-type-ticket',
   },
   RS_APPEAL: {
     label: 'Kháng cáo điểm uy tín',
-    icon: 'UT',
+    Icon: ShieldAlert,
     badgeClass: 'notif-type-appeal',
   },
   EMERGENCY: {
     label: 'Điều phối khẩn cấp',
-    icon: '🚨',
+    Icon: Siren,
     badgeClass: 'notif-type-emergency',
+  },
+  DEFAULT: {
+    label: 'Thông báo',
+    Icon: Bell,
+    badgeClass: 'notif-type-system',
   },
 };
 
@@ -111,4 +131,3 @@ export const formatRelativeTime = (dateInput) => {
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${day}/${month}/${year} ${hours}:${minutes}`;
 };
-

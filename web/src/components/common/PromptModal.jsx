@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { AlertTriangle, Check, Info, X } from 'lucide-react';
 import './PromptModal.css';
 
 let dialogHandler = null;
@@ -93,14 +94,14 @@ const PromptModal = ({
   const getIcon = () => {
     switch (type) {
       case 'danger':
-        return '✕';
+        return <X size={20} strokeWidth={2.5} aria-hidden="true" />;
       case 'warning':
-        return '⚠';
+        return <AlertTriangle size={20} strokeWidth={2.2} aria-hidden="true" />;
       case 'success':
-        return '✓';
+        return <Check size={20} strokeWidth={2.5} aria-hidden="true" />;
       case 'info':
       default:
-        return 'ℹ';
+        return <Info size={20} strokeWidth={2.2} aria-hidden="true" />;
     }
   };
 

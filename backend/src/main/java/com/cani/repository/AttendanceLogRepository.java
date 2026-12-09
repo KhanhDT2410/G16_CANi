@@ -14,4 +14,6 @@ public interface AttendanceLogRepository extends JpaRepository<AttendanceLog, UU
     Optional<AttendanceLog> findByShiftAssignment_AssignmentId(UUID assignmentId);
     List<AttendanceLog> findByShiftAssignment_AssignmentIdIn(Collection<UUID> assignmentIds);
     List<AttendanceLog> findByWorker_WorkerId(UUID workerId);
+    boolean existsByProofImageUrlAndShiftAssignment_Shift_Event_EventOrganizer_User_UserId(String proofImageUrl, UUID userId);
+    boolean existsByProofImageUrlAndWorker_User_UserId(String proofImageUrl, UUID userId);
 }

@@ -1,7 +1,9 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { ChevronLeft, ChevronRight, FileText, QrCode, RefreshCw, X } from 'lucide-react';
 import DisputeResolutionDetailModal from './DisputeResolutionDetailModal';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
+import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import { showConfirm } from '../../../components/common/PromptModal';
@@ -116,7 +118,7 @@ export default function EOPaymentsTab({
   };
 
   const renderActions = (p, isDisputeActive, isDisputeResolved) => (
-    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+    <div className="eo-payments-actions-cell">
       {isDisputeActive && (
         <>
           <button type="button" className="btn-dispute-track" onClick={() => setSelectedDisputePayment(p)}>
@@ -124,7 +126,7 @@ export default function EOPaymentsTab({
           </button>
           {onNavigateToDisputes && (
             <button type="button" className="btn-dispute-nav" onClick={() => onNavigateToDisputes(p.disputeId || p.assignmentId)}>
-              Đến CSKH &rarr;
+              Đến CSKH
             </button>
           )}
         </>
@@ -150,7 +152,7 @@ export default function EOPaymentsTab({
           )}
           <button
             type="button"
-            style={{ background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5', borderRadius: 6, padding: '4px 8px', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
+            className="eo-btn-claim-danger"
             onClick={() => onOpenDisputeModal && onOpenDisputeModal(p)}
           >
             Khiếu Nại
@@ -162,16 +164,16 @@ export default function EOPaymentsTab({
 
   return (
     <section className="eo-payments-section animate-fade-in-up">
-      <div className="eo-widget-card" style={{ padding: '1.25rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+      <div className="eo-payments-header-card">
         <div>
-          <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
-            Khai Báo Lương & Quyết Toán Thù Lao Nhân Sự
+          <h3 className="eo-payments-title">
+            Khai Báo Lương &amp; Quyết Toán Thù Lao Nhân Sự
           </h3>
-          <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-            Đối soát chấm công GPS QR, thanh toán trực tiếp sau ca và xuất chứng từ chi chuẩn kế toán.
+          <p className="eo-payments-subtitle">
+            Đối soát chấm công GPS QR, khai báo thanh toán sau ca và xuất chứng từ chi chuẩn kế toán.
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <div className="eo-payments-toolbar">
           <select
             className="filter-select"
             value={eventFilter}
@@ -202,53 +204,41 @@ export default function EOPaymentsTab({
           {onRefresh && (
             <button
               type="button"
+              className="eo-btn-secondary"
               onClick={onRefresh}
               disabled={loading}
-              style={{ background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1', borderRadius: 8, padding: '0.52rem 0.9rem', fontSize: '0.84rem', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}
             >
-              {loading ? 'Đang tải...' : 'Làm Mới'}
+              <RefreshCw size={14} />
+              <span>{loading ? 'Đang tải...' : 'Làm mới'}</span>
             </button>
           )}
           <button
             type="button"
+            className="eo-btn-primary"
             onClick={onOpenVoucherModal}
             disabled={filteredPayments.length === 0}
             title={filteredPayments.length === 0 ? 'Cần có ít nhất 1 khoản thanh toán để xuất phiếu chi' : 'Xuất Phiếu Chi Thù Lao (PDF / In)'}
-            style={{ backgroundColor: filteredPayments.length === 0 ? '#cbd5e1' : '#2563eb', color: '#ffffff', border: 'none', borderRadius: 8, padding: '0.55rem 1.25rem', fontSize: '0.85rem', fontWeight: 700, cursor: filteredPayments.length === 0 ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', boxShadow: filteredPayments.length === 0 ? 'none' : '0 2px 6px rgba(37, 99, 235, 0.2)' }}
           >
-            Xuất Phiếu Chi Thù Lao (PDF / In)
+            <FileText size={15} />
+            <span>Xuất Phiếu Chi Thù Lao</span>
           </button>
         </div>
       </div>
 
       {(selectedIds.length > 0 || bulkPaying) && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '0.65rem',
-            padding: '0.7rem 1rem',
-            marginBottom: '0.75rem',
-            borderRadius: 10,
-            background: '#eff6ff',
-            border: '1px solid #bfdbfe',
-            fontSize: '0.84rem',
-          }}
-        >
+        <div className="eo-payments-bulk-bar">
           {bulkPaying ? (
-            <strong style={{ color: '#1d4ed8' }}>
+            <strong className="eo-payments-bulk-label">
               Đang khai báo tiền mặt: {bulkPaying.current}/{bulkPaying.total}...
             </strong>
           ) : (
             <>
-              <span style={{ color: '#1e40af', fontWeight: 700 }}>Đã chọn {selectedIds.length} khoản thanh toán</span>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button type="button" className="eo-btn-primary" style={{ fontSize: '0.8rem', padding: '0.38rem 0.85rem' }} onClick={handleBulkCashDeclare}>
+              <span className="eo-payments-bulk-label">Đã chọn {selectedIds.length} khoản thanh toán</span>
+              <div className="eo-payments-actions-cell">
+                <button type="button" className="eo-btn-primary" onClick={handleBulkCashDeclare}>
                   Khai báo tiền mặt ({selectedCashItems.length})
                 </button>
-                <button type="button" className="eo-btn-secondary" style={{ fontSize: '0.8rem', padding: '0.38rem 0.75rem' }} onClick={() => setSelectedIds([])}>
+                <button type="button" className="eo-btn-secondary" onClick={() => setSelectedIds([])}>
                   Bỏ chọn
                 </button>
               </div>
@@ -354,13 +344,13 @@ export default function EOPaymentsTab({
                       )}
                     </td>
                     <td style={{ fontWeight: 600 }}>{(p.agreedAmount != null ? p.agreedAmount : 0).toLocaleString()} đ</td>
-                    <td style={{ color: p.declaredAmount > 0 ? '#059669' : '#9ca3af', fontWeight: 600 }}>
+                    <td style={{ color: p.declaredAmount > 0 ? '#15803d' : '#64748b', fontWeight: 600 }}>
                       <div>{p.declaredAmount > 0 ? `${(p.declaredAmount || 0).toLocaleString()} đ` : 'Chưa trả'}</div>
                       {(p.status === 'CONFIRMED_PARTIAL' || Number(p.confirmedReceivedAmount) > 0) && (
                         <div style={{ fontSize: '0.73rem', color: '#475569', fontWeight: 500, marginTop: 2 }}>
                           Thực nhận: {(p.confirmedReceivedAmount || 0).toLocaleString()} đ
                           {Number(p.remainingAmount) > 0 && (
-                            <span style={{ color: '#d97706', fontWeight: 700 }}>
+                            <span style={{ color: '#b45309', fontWeight: 700 }}>
                               {' '}• Thiếu: {p.remainingAmount.toLocaleString()} đ
                             </span>
                           )}
@@ -374,11 +364,14 @@ export default function EOPaymentsTab({
                         {p.paymentProofUrl && (
                           <button
                             type="button"
-                            onClick={() => setPreviewImage({
-                              url: resolveAssetUrl(p.paymentProofUrl),
-                              title: `Chứng từ thanh toán cho ${p.workerName}${p.externalRef ? ' (' + p.externalRef + ')' : ''}`,
-                            })}
-                            style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 4, padding: '2px 6px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                            className="eo-btn-mini-outline is-info"
+                            onClick={async () => {
+                              const resolved = await resolveMediaUrlAsync(p.paymentProofUrl, resolveAssetUrl);
+                              setPreviewImage({
+                                url: resolved,
+                                title: `Chứng từ thanh toán cho ${p.workerName}${p.externalRef ? ' (' + p.externalRef + ')' : ''}`,
+                              });
+                            }}
                           >
                             Xem chứng từ
                           </button>
@@ -386,13 +379,14 @@ export default function EOPaymentsTab({
                         {buildWorkerVietQrUrl(p) && (
                           <button
                             type="button"
+                            className="eo-btn-mini-outline"
                             onClick={() => setPreviewImage({
                               url: buildWorkerVietQrUrl(p),
                               title: `Mã VietQR nhận lương của ${p.workerName}`,
                             })}
-                            style={{ background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1', borderRadius: 4, padding: '2px 6px', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
                           >
-                            QR
+                            <QrCode size={12} />
+                            <span>QR</span>
                           </button>
                         )}
                       </div>
@@ -408,19 +402,21 @@ export default function EOPaymentsTab({
       </div>
 
       {filteredPayments.length > pageSize && (
-        <div className="ev-pagination-bar" style={{ marginTop: '0.75rem', borderRadius: 10, border: '1px solid #e2e8f0' }}>
+        <div className="ev-pagination-bar eo-payments-pagination">
           <span className="ev-pagination-summary">
             Hiển thị <strong>{(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filteredPayments.length)}</strong> / <strong>{filteredPayments.length}</strong> khoản thanh toán
           </span>
           <div className="ev-pagination-controls">
             <button type="button" className="ev-page-btn" disabled={safePage <= 1} onClick={() => setCurrentPage(safePage - 1)}>
-              ← Trước
+              <ChevronLeft size={14} />
+              <span>Trước</span>
             </button>
             <span style={{ fontSize: '0.8rem', color: '#475569', padding: '0 0.5rem', fontWeight: 600 }}>
               Trang {safePage} / {totalPages}
             </span>
             <button type="button" className="ev-page-btn" disabled={safePage >= totalPages} onClick={() => setCurrentPage(safePage + 1)}>
-              Sau →
+              <span>Sau</span>
+              <ChevronRight size={14} />
             </button>
           </div>
         </div>
@@ -435,36 +431,21 @@ export default function EOPaymentsTab({
       />
 
       {previewImage && typeof document !== 'undefined' && createPortal(
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.85)',
-            backdropFilter: 'blur(4px)',
-            zIndex: 10060,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem',
-          }}
-          onClick={() => setPreviewImage(null)}
-        >
-          <div style={{ color: '#ffffff', fontWeight: 700, marginBottom: '1rem', fontSize: '1.05rem' }}>
-            {previewImage.title}
-          </div>
+        <div className="eo-lightbox-overlay" onClick={() => setPreviewImage(null)}>
+          <div className="eo-lightbox-title">{previewImage.title}</div>
           <img
             src={previewImage.url}
             alt={previewImage.title}
-            style={{ maxWidth: '90vw', maxHeight: '80vh', borderRadius: '12px', backgroundColor: '#ffffff' }}
+            className="eo-lightbox-img"
             onClick={(e) => e.stopPropagation()}
           />
           <button
             type="button"
+            className="eo-lightbox-close"
             onClick={() => setPreviewImage(null)}
-            style={{ marginTop: '1rem', background: '#ffffff', color: '#0f172a', border: 'none', borderRadius: '8px', padding: '0.5rem 1.25rem', fontWeight: 700, cursor: 'pointer' }}
           >
-            Đóng ảnh
+            <X size={15} />
+            <span>Đóng ảnh</span>
           </button>
         </div>,
         document.body

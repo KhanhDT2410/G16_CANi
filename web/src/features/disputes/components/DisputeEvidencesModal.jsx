@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { resolveAssetUrl } from '../../../utils/assetUrl';
+import { useSignedMediaUrl } from '../../../hooks/useSignedMediaUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import { DISPUTE_EVIDENCE_LABELS, DISPUTE_OUTCOME_LABELS } from '../types/dispute.constants';
 
 const isImageFile = (url, fileType) => {
@@ -23,7 +24,7 @@ const resolveEvidenceSubmitter = (ev, dispute) => {
 };
 
 const ProofCard = ({ id, partyName, partyRole, isEo, badgeLabel, title, note, time, rawUrl, fileType }) => {
-  const fileUrl = resolveAssetUrl(rawUrl);
+  const fileUrl = useSignedMediaUrl(rawUrl);
   const isImg = isImageFile(rawUrl, fileType);
 
   return (
@@ -50,9 +51,9 @@ const ProofCard = ({ id, partyName, partyRole, isEo, badgeLabel, title, note, ti
           </a>
         )}
       </div>
-      {isImg && fileUrl && (
-        <a href={fileUrl} target="_blank" rel="noreferrer" className="evidence-preview-wrap">
-          <img src={fileUrl} alt={title || 'Minh chứng'} className="evidence-preview-img" />
+      {isImg && rawUrl && (
+        <a href={fileUrl || '#'} target="_blank" rel="noreferrer" className="evidence-preview-wrap">
+          <PrivateMediaImage src={rawUrl} alt={title || 'Minh chứng'} className="evidence-preview-img" />
         </a>
       )}
     </div>

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { eoService } from '../../../services/eoService';
-import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import { showToast } from '../../../components/common/Toast';
+import { buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
 import { roundVndAmount } from '../utils/eventHelpers';
 import { computeActualHoursBreakdown } from '../utils/wageCalculationHelpers';
 import PaymentHoursBreakdownBox from './PaymentHoursBreakdownBox';
@@ -376,21 +378,19 @@ const PaymentDeclarationModal = ({
                   if (!file) return;
                   setUploadingProof(true);
                   try {
-                    const uploadedUrl = await eoService.uploadImage(file);
+                    const uploadedUrl = await eoService.uploadPaymentProof(file);
                     if (uploadedUrl) {
                       setPaymentForm((prev) => ({ ...prev, paymentProofUrl: uploadedUrl }));
-                      return;
+                      showToast('Tải ảnh chứng từ lên thành công', 'success');
+                    } else {
+                      showToast('Không nhận được đường dẫn chứng từ từ máy chủ', 'error');
                     }
-                  } catch {
-                    // Fallback Base64 Data URI khi endpoint upload không khả dụng (VD: chế độ Demo)
+                  } catch (err) {
+                    showToast(err.response?.data?.message || err.message || 'Lỗi tải ảnh chứng từ', 'error');
                   } finally {
                     setUploadingProof(false);
+                    if (e.target) e.target.value = '';
                   }
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    setPaymentForm((prev) => ({ ...prev, paymentProofUrl: reader.result }));
-                  };
-                  reader.readAsDataURL(file);
                 }}
                 className="eo-form-input"
                 style={{ padding: '6px' }}
@@ -402,8 +402,8 @@ const PaymentDeclarationModal = ({
               )}
               {paymentForm.paymentProofUrl && (
                 <div style={{ position: 'relative', width: 'fit-content', border: '1px solid #cbd5e1', borderRadius: 8, padding: 6, background: '#f8fafc' }}>
-                  <img
-                    src={resolveAssetUrl(paymentForm.paymentProofUrl)}
+                  <PrivateMediaImage
+                    src={paymentForm.paymentProofUrl}
                     alt="Chứng từ thanh toán"
                     style={{ maxHeight: '140px', maxWidth: '240px', objectFit: 'contain', borderRadius: 6, display: 'block' }}
                   />

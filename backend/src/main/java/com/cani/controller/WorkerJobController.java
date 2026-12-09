@@ -398,10 +398,27 @@ public class WorkerJobController {
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     @PostMapping(value = "/upload-proof", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<java.util.Map<String, String>>> uploadProofImage(
-            @RequestParam("file") org.springframework.web.multipart.MultipartFile file
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            Authentication authentication
     ) {
-        String url = workerJobService.uploadProofImage(file);
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        String url = workerJobService.uploadProofImage(file, userId);
         return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("url", url), "Tải ảnh bằng chứng nghiệm thu lên thành công!"));
+    }
+
+    /**
+     * Tải ảnh minh họa checklist công việc trong ca (UC-45)
+     * POST /api/v1/workers/checklist/upload-photo
+     */
+    @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
+    @PostMapping(value = "/checklist/upload-photo", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> uploadChecklistPhoto(
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            Authentication authentication
+    ) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        String url = workerJobService.uploadChecklistPhoto(userId, file);
+        return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("url", url), "Tải ảnh checklist lên thành công!"));
     }
 
     /**

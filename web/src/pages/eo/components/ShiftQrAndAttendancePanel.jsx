@@ -8,6 +8,9 @@ import ReportNoShowModal from './ReportNoShowModal';
 import { WorkerProfileModal } from './worker-profile';
 import { useWorkerProfile } from '../hooks/useWorkerProfile';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
+import { resolveMediaUrlAsync } from '../../../services/mediaService';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import ShiftChromeTabs from './ShiftChromeTabs';
 import { formatVndWhole } from '../utils/eventHelpers';
 
 /**
@@ -23,6 +26,8 @@ export default function ShiftQrAndAttendancePanel({
   onClose,
   onReloadEvents,
   onOpenPaymentDeclaration,
+  hideShiftSelector = false,
+  connectedTop = false,
 }) {
   const panelRef = useRef(null);
   const [qrMode, setQrMode] = useState('CHECKIN'); // 'CHECKIN' | 'CHECKOUT'
@@ -244,19 +249,21 @@ export default function ShiftQrAndAttendancePanel({
   };
 
   // Danh sách các ca của sự kiện hiện tại để chuyển nhanh
-  const availableShifts = event?.shifts || [];
+  const availableShifts = (event?.shifts || []).filter((s) => s.status !== 'CANCELLED');
+  const showStandaloneTabs = !hideShiftSelector && availableShifts.length > 1 && Boolean(onSelectShift);
 
-  return (
+  const panelCard = (
     <div
       ref={panelRef}
-      className="eo-widget-card animate-fade-in-up"
+      className={`eo-widget-card animate-fade-in-up ${connectedTop || showStandaloneTabs ? 'shift-chrome-connected-panel' : ''}`}
       style={{
-        marginTop: '1.5rem',
-        padding: '1.5rem',
-        border: '2px solid #2563eb',
-        borderRadius: '1rem',
+        marginTop: connectedTop || showStandaloneTabs ? 0 : '1.5rem',
+        padding: '1.35rem',
+        border: '1px solid #e2e8f0',
+        borderTop: connectedTop || showStandaloneTabs ? 'none' : '1px solid #e2e8f0',
+        borderRadius: connectedTop || showStandaloneTabs ? '0 0 14px 14px' : '14px',
         background: '#ffffff',
-        boxShadow: '0 12px 32px -4px rgba(37, 99, 235, 0.12)',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
       }}
     >
       {/* HEADER BAR */}
@@ -277,15 +284,16 @@ export default function ShiftQrAndAttendancePanel({
             <span
               style={{
                 background: '#eff6ff',
-                color: '#2563eb',
-                padding: '4px 10px',
+                color: '#3f67c4',
+                border: '1px solid #bfdbfe',
+                padding: '3px 10px',
                 borderRadius: 8,
-                fontSize: '0.75rem',
+                fontSize: '0.73rem',
                 fontWeight: 700,
                 textTransform: 'uppercase',
               }}
             >
-              Trạm Điểm Danh & QR Trực Tiếp
+              Điểm Danh &amp; Mã QR
             </span>
             <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
               {shift.jobType} — {event?.name || shift.eventName || 'Sự kiện'}
@@ -307,30 +315,6 @@ export default function ShiftQrAndAttendancePanel({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-          {availableShifts.length > 1 && onSelectShift && (
-            <select
-              className="table-filter-select"
-              value={shift.shiftId}
-              onChange={(e) => {
-                const found = availableShifts.find((s) => s.shiftId === e.target.value);
-                if (found) onSelectShift(found, event);
-              }}
-              style={{ fontWeight: 600 }}
-            >
-              {availableShifts
-                .filter((s) => s.status !== 'CANCELLED')
-                .map((s) => (
-                  <option key={s.shiftId} value={s.shiftId}>
-                    Chuyển ca: {s.jobType} (
-                    {s.startTime
-                      ? new Date(s.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                      : '08:00'}
-                    )
-                  </option>
-                ))}
-            </select>
-          )}
-
           <button
             type="button"
             onClick={loadAttendance}
@@ -579,7 +563,7 @@ export default function ShiftQrAndAttendancePanel({
                             onClick={() => workerProfile.openProfile(item.workerId || item.userId)}
                             style={{
                               fontWeight: 700,
-                              color: '#0066FF',
+                              color: '#2563eb',
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -590,29 +574,29 @@ export default function ShiftQrAndAttendancePanel({
                             <span>{item.workerName}</span>
                           </div>
                           <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{item.workerPhone}</div>
-                          <div style={{ fontSize: '0.75rem', color: '#2563eb', marginTop: 2 }}>
+                          <div style={{ fontSize: '0.75rem', color: '#5B86E5', marginTop: 2, fontWeight: 600 }}>
                             Đánh giá: {item.workerRatingAvg || 5.0} • Uy tín: {item.workerReliabilityScore || 100}
                           </div>
                         </td>
 
                         <td style={{ padding: '12px 14px' }}>
                           {isNoShow && (
-                            <span style={{ background: '#fee2e2', color: '#b91c1c', border: '1px solid #fecaca', padding: '2px 8px', borderRadius: 4, fontWeight: 500, fontSize: '0.78rem' }}>
+                            <span style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Vắng mặt
                             </span>
                           )}
                           {!isNoShow && isCheckedIn && (
-                            <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 8px', borderRadius: 12, fontWeight: 600, fontSize: '0.75rem' }}>
+                            <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
                             </span>
                           )}
                           {!isNoShow && isCompleted && (
-                            <span style={{ background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '3px 8px', borderRadius: 12, fontWeight: 600, fontSize: '0.75rem' }}>
+                            <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Đã Hoàn Thành
                             </span>
                           )}
                           {!isNoShow && !isCheckedIn && !isCompleted && (
-                            <span style={{ background: '#fef3c7', color: '#b45309', padding: '3px 8px', borderRadius: 12, fontWeight: 600, fontSize: '0.75rem' }}>
+                            <span style={{ background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Chờ Đến Ca
                             </span>
                           )}
@@ -632,7 +616,7 @@ export default function ShiftQrAndAttendancePanel({
                               : '—'}
                           </div>
                           {item.hoursWorked && (
-                            <div style={{ color: '#0d9488', fontWeight: 600 }}>{item.hoursWorked} giờ làm</div>
+                            <div style={{ color: '#0891b2', fontWeight: 600 }}>{item.hoursWorked} giờ làm</div>
                           )}
                         </td>
 
@@ -714,10 +698,13 @@ export default function ShiftQrAndAttendancePanel({
                                 {item.paymentProofUrl && (
                                   <button
                                     type="button"
-                                    onClick={() => setPreviewImage({
-                                      url: resolveAssetUrl(item.paymentProofUrl),
-                                      title: `Chứng từ thanh toán cho ${item.workerName}${item.externalRef ? ' (' + item.externalRef + ')' : ''}`,
-                                    })}
+                                    onClick={async () => {
+                                      const resolved = await resolveMediaUrlAsync(item.paymentProofUrl, resolveAssetUrl);
+                                      setPreviewImage({
+                                        url: resolved,
+                                        title: `Chứng từ thanh toán cho ${item.workerName}${item.externalRef ? ' (' + item.externalRef + ')' : ''}`,
+                                      });
+                                    }}
                                     style={{
                                       display: 'inline-flex',
                                       alignItems: 'center',
@@ -732,8 +719,8 @@ export default function ShiftQrAndAttendancePanel({
                                       cursor: 'pointer',
                                     }}
                                   >
-                                    <img
-                                      src={resolveAssetUrl(item.paymentProofUrl)}
+                                    <PrivateMediaImage
+                                      src={item.paymentProofUrl}
                                       alt="Biên lai"
                                       style={{ width: 18, height: 18, objectFit: 'cover', borderRadius: 3 }}
                                     />
@@ -1053,6 +1040,23 @@ export default function ShiftQrAndAttendancePanel({
           </button>
         </div>
       )}
+    </div>
+  );
+
+  if (!showStandaloneTabs) {
+    return panelCard;
+  }
+
+  return (
+    <div className="shift-chrome-tabs-wrapper" style={{ marginTop: '1.5rem' }}>
+      <ShiftChromeTabs
+        shifts={availableShifts}
+        activeShiftId={shift.shiftId}
+        event={event}
+        onSelectShift={(nextShift) => onSelectShift(nextShift, event)}
+        accentColor="#2563eb"
+      />
+      {panelCard}
     </div>
   );
 }

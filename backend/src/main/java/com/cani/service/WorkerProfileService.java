@@ -11,7 +11,9 @@ import com.cani.entity.enums.EventStatus;
 import com.cani.entity.enums.SkillTier;
 import com.cani.entity.enums.VerificationStatus;
 import com.cani.entity.enums.VerificationTier;
+import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
+import com.cani.service.media.MediaValidationHelper;
 import com.cani.repository.*;
 import com.cani.service.ekyc.EkycConsentAndAgeHelper;
 import lombok.RequiredArgsConstructor;
@@ -86,7 +88,11 @@ public class WorkerProfileService {
                 worker.setBaseAddress(request.getBaseAddress().trim());
             }
             if (request.getAvatarUrl() != null && user != null) {
-                user.setAvatarUrl(request.getAvatarUrl().trim());
+                String trimmedAvatar = request.getAvatarUrl().trim();
+                if (MediaValidationHelper.isBase64DataUri(trimmedAvatar)) {
+                    throw new BadRequestException("Không hỗ trợ lưu ảnh đại diện dạng Base64. Vui lòng dùng API tải ảnh lên.");
+                }
+                user.setAvatarUrl(trimmedAvatar);
             }
         }
 

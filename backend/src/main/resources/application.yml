@@ -101,6 +101,19 @@ cani:
     certificate-dir: ${CERTIFICATE_STORAGE_DIR:uploads/certificates}
     ekyc-dir: ${EKYC_STORAGE_DIR:uploads/ekyc-private}
     ekyc-max-file-size-bytes: ${EKYC_MAX_FILE_SIZE_BYTES:5242880}
+    supabase:
+      evidence-bucket: ${SUPABASE_EVIDENCE_BUCKET:cani-evidence-private}
+      kyc-bucket: ${SUPABASE_KYC_BUCKET:cani-kyc-private}
+      signed-url-ttl-seconds: ${SUPABASE_SIGNED_URL_TTL_SECONDS:900}
+  migration:
+    media:
+      enabled: ${MEDIA_MIGRATION_ENABLED:false}
+  cloudinary:
+    enabled: ${CLOUDINARY_ENABLED:true}
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder-prefix: ${CLOUDINARY_FOLDER_PREFIX:cani}
   skill:
     ai:
       enabled: ${SKILL_AI_ENABLED:false}

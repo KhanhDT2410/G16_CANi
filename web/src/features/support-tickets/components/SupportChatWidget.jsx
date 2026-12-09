@@ -2,6 +2,9 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from '../../auth';
 import { supportChatApi } from '../api/supportChatApi';
 import { showToast } from '../../../components/common/Toast';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import SignedMediaLink from '../../../components/common/SignedMediaLink';
+import { isImageUrl } from '../utils/resolveAssetUrl';
 import SupportChatFaqModal from './SupportChatFaqModal';
 import './SupportChatWidget.css';
 
@@ -566,14 +569,14 @@ export const SupportChatWidget = () => {
                 <div className="support-msg-bubble">{m.text}</div>
                 {m.attachmentUrl && (
                   <div className="support-msg-attachment-wrap">
-                    {/\.(png|jpe?g|webp|gif)$/i.test(m.attachmentUrl) ? (
-                      <a href={m.attachmentUrl} target="_blank" rel="noopener noreferrer">
-                        <img src={m.attachmentUrl} alt="Đính kèm" className="support-attachment-thumb" />
-                      </a>
+                    {isImageUrl(m.attachmentUrl) ? (
+                      <SignedMediaLink href={m.attachmentUrl} target="_blank" rel="noopener noreferrer">
+                        <PrivateMediaImage src={m.attachmentUrl} alt="Đính kèm" className="support-attachment-thumb" />
+                      </SignedMediaLink>
                     ) : (
-                      <a href={m.attachmentUrl} target="_blank" rel="noopener noreferrer" className="support-attachment-doc">
+                      <SignedMediaLink href={m.attachmentUrl} target="_blank" rel="noopener noreferrer" className="support-attachment-doc">
                         Xem tệp đính kèm ↗
-                      </a>
+                      </SignedMediaLink>
                     )}
                   </div>
                 )}

@@ -1,40 +1,35 @@
 import React from 'react';
+import { Clock, Wallet } from 'lucide-react';
+import StatusBadge from '../../../components/common/StatusBadge';
+import './EmergencyDispatch.css';
 
 /**
- * EmergencyShiftInfoCard
- * Khối tóm tắt thông tin ca làm việc và số lượng nhân sự đang thiếu.
+ * EmergencyShiftInfoCard - Khối tóm tắt ca làm việc và số lượng nhân sự đang thiếu.
  */
 export default function EmergencyShiftInfoCard({ shift, event, summary, wageFormatted }) {
   return (
-    <div
-      style={{
-        background: '#fff1f2',
-        border: '1px solid #fecdd3',
-        borderRadius: 10,
-        padding: '0.85rem 1rem',
-        marginBottom: '1rem',
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-        <span style={{ fontWeight: 800, color: '#9f1239', fontSize: '0.95rem' }}>
+    <div className="emg-shift-card">
+      <div className="emg-shift-card-top">
+        <span className="emg-shift-card-title">
           {shift?.jobType} {event?.name ? `— ${event.name}` : ''}
         </span>
-        <span
-          style={{
-            backgroundColor: '#dc2626',
-            color: '#ffffff',
-            padding: '2px 8px',
-            borderRadius: 99,
-            fontSize: '0.74rem',
-            fontWeight: 700,
-          }}
-        >
+        <StatusBadge tone="danger" size="sm" dot>
           Thiếu {summary?.missing} người
-        </span>
+        </StatusBadge>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.3rem', fontSize: '0.82rem', color: '#881337' }}>
-        <div><strong>Bắt đầu:</strong> {summary?.startTimeText}</div>
-        <div><strong>Thù lao:</strong> {wageFormatted}</div>
+      <div className="emg-shift-card-meta">
+        <span className="emg-meta-item">
+          <Clock size={14} aria-hidden="true" />
+          <span>
+            <strong>Bắt đầu:</strong> {summary?.startTimeText}
+          </span>
+        </span>
+        <span className="emg-meta-item">
+          <Wallet size={14} aria-hidden="true" />
+          <span>
+            <strong>Thù lao:</strong> {wageFormatted}
+          </span>
+        </span>
       </div>
     </div>
   );

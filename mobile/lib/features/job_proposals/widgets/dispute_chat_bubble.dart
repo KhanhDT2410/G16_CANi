@@ -22,7 +22,8 @@ class DisputeChatBubble extends StatelessWidget {
     final isMe = message.isMe;
     final attUrl = message.attachmentUrl;
     final looksLikeImage = attUrl != null &&
-        (attUrl.startsWith('/api/') ||
+        (attUrl.startsWith('priv:evidence/') ||
+            attUrl.startsWith('/api/') ||
             attUrl.startsWith('http://') ||
             attUrl.startsWith('https://') ||
             attUrl.startsWith('data:image/'));

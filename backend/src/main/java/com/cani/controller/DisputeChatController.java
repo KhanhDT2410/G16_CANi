@@ -121,8 +121,10 @@ public class DisputeChatController {
     )
     public ResponseEntity<ApiResponse<Map<String, String>>> uploadAttachment(
             @PathVariable("disputeId") UUID disputeId,
-            @RequestParam("file") MultipartFile file) {
-        String url = disputeChatService.uploadAttachment(disputeId, file);
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        String url = disputeChatService.uploadAttachment(disputeId, file, userId);
 
         return ResponseEntity.ok(
                 ApiResponse.ok(

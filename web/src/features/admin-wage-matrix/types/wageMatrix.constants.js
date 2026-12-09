@@ -18,10 +18,10 @@ export const REGION_LABELS = {
 };
 
 export const REGION_CONFIG = {
-  REGION_1: { label: 'Vùng I', color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  REGION_2: { label: 'Vùng II', color: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' },
-  REGION_3: { label: 'Vùng III', color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
-  REGION_4: { label: 'Vùng IV', color: '#475569', bg: '#f8fafc', border: '#cbd5e1' },
+  REGION_1: { label: 'Vùng I', color: '#1d4ed8', bg: '#ffffff', border: '#d1d5db' },
+  REGION_2: { label: 'Vùng II', color: '#0369a1', bg: '#ffffff', border: '#d1d5db' },
+  REGION_3: { label: 'Vùng III', color: '#b45309', bg: '#ffffff', border: '#d1d5db' },
+  REGION_4: { label: 'Vùng IV', color: '#475569', bg: '#ffffff', border: '#d1d5db' },
 };
 
 export const JOB_TIER_OPTIONS = [
@@ -86,10 +86,10 @@ export const JOB_TIER_LABELS = Object.fromEntries(
 );
 
 export const JOB_TIER_CONFIG = {
-  TIER_1_GENERAL: { label: 'Bậc 1 · Phổ thông', color: '#475569', bg: '#f1f5f9', border: '#cbd5e1' },
-  TIER_2_SERVICE: { label: 'Bậc 2 · Giao tiếp & Dịch vụ', color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0' },
-  TIER_3_PHYSICAL: { label: 'Bậc 3 · Thể lực / An ninh', color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
-  TIER_4_PROMOTION: { label: 'Bậc 4 · PG/PB & Pha chế', color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  TIER_5_TECHNICAL: { label: 'Bậc 5 · Điều phối & Kỹ thuật', color: '#7e22ce', bg: '#faf5ff', border: '#e9d5ff' },
-  TIER_6_SPECIALIST: { label: 'Bậc 6 · Chuyên nghiệp / Ngoại ngữ', color: '#be123c', bg: '#fff1f2', border: '#fecdd3' },
+  TIER_1_GENERAL: { label: 'Bậc 1 · Phổ thông', color: '#475569', bg: '#ffffff', border: '#d1d5db' },
+  TIER_2_SERVICE: { label: 'Bậc 2 · Giao tiếp & Dịch vụ', color: '#15803d', bg: '#ffffff', border: '#d1d5db' },
+  TIER_3_PHYSICAL: { label: 'Bậc 3 · Thể lực / An ninh', color: '#b45309', bg: '#ffffff', border: '#d1d5db' },
+  TIER_4_PROMOTION: { label: 'Bậc 4 · PG/PB & Pha chế', color: '#1d4ed8', bg: '#ffffff', border: '#d1d5db' },
+  TIER_5_TECHNICAL: { label: 'Bậc 5 · Điều phối & Kỹ thuật', color: '#7e22ce', bg: '#ffffff', border: '#d1d5db' },
+  TIER_6_SPECIALIST: { label: 'Bậc 6 · Chuyên nghiệp / Ngoại ngữ', color: '#be123c', bg: '#ffffff', border: '#d1d5db' },
 };

@@ -4,8 +4,8 @@ export const RsAppealStatusBadge = ({ status }) => {
   const config = RS_APPEAL_STATUS_CONFIG[status] || {
     label: status || '—',
     color: '#475569',
-    bg: '#f8fafc',
-    border: '#e2e8f0',
+    bg: '#ffffff',
+    border: '#d1d5db',
   };
 
   return (

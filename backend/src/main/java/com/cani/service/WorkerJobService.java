@@ -80,6 +80,13 @@ public class WorkerJobService {
     private WorkerGroupMembershipRepository workerGroupMembershipRepository;
 
     @Autowired(required = false)
+    private WorkerGroupRepository workerGroupRepository;
+
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private WorkerGroupService workerGroupService;
+
+    @Autowired(required = false)
     private NotificationService notificationService;
 
     @Autowired(required = false)
@@ -219,6 +226,7 @@ public class WorkerJobService {
 
         Instant now = Instant.now();
         List<DispatchProposal> filteredProposals = proposals.stream()
+                .filter(p -> p.getSource() != AssignmentSource.GROUP && p.getGroupId() == null)
                 .filter(p -> p.getExpiresAt() == null || p.getExpiresAt().isAfter(now))
                 .filter(p -> isProposalStillMatchingWorkerPreferences(p, worker, availabilitySlots, eligibilityService, now))
                 .toList();
@@ -324,6 +332,10 @@ public class WorkerJobService {
 
         DispatchProposal proposal = getWorkerProposalOrThrow(proposalId, worker);
 
+        if (proposal.getSource() == AssignmentSource.GROUP || proposal.getGroupId() != null) {
+            throw new BadRequestException("Đây là đề xuất ca dành cho Đội nhóm. Vui lòng mở mục Đội của tôi để chọn thành viên và xác nhận cho đội.");
+        }
+
         if (proposal.getStatus() != ProposalStatus.PENDING) {
             throw new BadRequestException("Đề xuất việc làm này đã được xử lý hoặc không còn khả dụng (Trạng thái: " + proposal.getStatus() + ")");
         }
@@ -384,9 +396,15 @@ public class WorkerJobService {
                 .eoConfirmed(false)
                 .emergencyBonus(emergencyBonusSnapshot)
                 .build();
-        attachGroupInfoIfPresent(assignment, worker,
-                proposal.getSource() == AssignmentSource.GROUP ? proposal.getGroupId() : null);
         assignment = shiftAssignmentRepository.save(assignment);
+
+        // Slot Decay Auto-Expiry: tự động đóng các Group Proposal không còn đủ minSize
+        try {
+            int currentRemaining = shift.getRemainingWorkers() != null ? shift.getRemainingWorkers() : 0;
+            matchingDispatchService.expireUnsatisfiableGroupProposals(shift.getShiftId(), currentRemaining);
+        } catch (Exception ex) {
+            log.warn("Lỗi khi kiểm tra slot decay sau acceptProposal: {}", ex.getMessage());
+        }
 
         // Tạo bản ghi theo dõi thanh toán trực tiếp (Non-Escrow)
         directPaymentService.createInitialPayment(assignment);
@@ -412,6 +430,10 @@ public class WorkerJobService {
     public void rejectProposal(UUID userId, UUID proposalId, String reason) {
         Worker worker = getWorkerOrThrow(userId);
         DispatchProposal proposal = getWorkerProposalOrThrow(proposalId, worker);
+
+        if (proposal.getSource() == AssignmentSource.GROUP || proposal.getGroupId() != null) {
+            throw new BadRequestException("Đây là đề xuất ca dành cho Đội nhóm. Vui lòng từ chối trong mục Đội của tôi.");
+        }
 
         if (proposal.getStatus() != ProposalStatus.PENDING) {
             throw new BadRequestException("Đề xuất việc làm này đã ở trạng thái: " + proposal.getStatus());
@@ -1139,6 +1161,45 @@ public class WorkerJobService {
         assignment.setCancelledAt(now);
         assignment.setCancellationType("WORKER_CANCELLED");
         shiftAssignmentRepository.save(assignment);
+
+        // Đồng bộ lại điểm uy tín nhóm & cảnh báo Leader nếu hủy ca thuộc kênh GROUP
+        if (workerGroupService != null) {
+            try {
+                workerGroupService.recalculateGroupMetricsForWorker(worker.getWorkerId());
+            } catch (Exception ex) {
+                log.warn("Không thể cập nhật metrics nhóm sau hủy ca: {}", ex.getMessage());
+            }
+        }
+        if (assignment.getGroupId() != null && assignment.getSource() == AssignmentSource.GROUP
+                && workerGroupRepository != null && notificationService != null && shift != null) {
+            try {
+                UUID cancelGroupId = assignment.getGroupId();
+                workerGroupRepository.findById(cancelGroupId).ifPresent(grp -> {
+                    if (grp.getLeaderWorkerId() != null && !grp.getLeaderWorkerId().equals(worker.getWorkerId())) {
+                        workerRepository.findById(grp.getLeaderWorkerId()).ifPresent(leaderW -> {
+                            if (leaderW.getUser() != null && leaderW.getUser().getUserId() != null) {
+                                notificationService.createAndSend(
+                                        leaderW.getUser().getUserId(),
+                                        "⚠️ Thành viên đội vừa hủy ca: " + shift.getJobType(),
+                                        worker.getFullName() + " vừa hủy ca \"" + shift.getJobType()
+                                                + "\" của đội \"" + grp.getName()
+                                                + "\". Bạn có thể cử thành viên dự bị trong đội thế chỗ ngay.",
+                                        com.cani.entity.enums.NotificationType.GROUP,
+                                        "SHIFT",
+                                        shift.getShiftId(),
+                                        Map.of(
+                                                "shiftId", shift.getShiftId().toString(),
+                                                "groupId", cancelGroupId.toString(),
+                                                "type", "GROUP_MEMBER_CANCELLED"
+                                        ));
+                            }
+                        });
+                    }
+                });
+            } catch (Exception ex) {
+                log.warn("Không thể gửi cảnh báo hủy ca tới Leader nhóm {}: {}", assignment.getGroupId(), ex.getMessage());
+            }
+        }
 
         if (shift != null) {
             shiftRepository.decrementConfirmedWorkersAtomic(shift.getShiftId());

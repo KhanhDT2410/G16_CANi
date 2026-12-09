@@ -27,6 +27,7 @@ class _WorkerGroupDetailScreenState
       final notifier = ref.read(workerGroupsProvider.notifier);
       notifier.loadGroupMembers(widget.group.groupId);
       notifier.loadGroupProposals(widget.group.groupId);
+      notifier.loadGroupShifts(widget.group.groupId);
     });
   }
 
@@ -285,85 +286,105 @@ class _WorkerGroupDetailScreenState
   }
 
   void _confirmFullSquadProposal(GroupProposalModel proposal) {
-    final packSize = proposal.claimableSlots ?? proposal.eligibleMembers.length;
-    showDialog(
+    _openMemberSheet(proposal);
+  }
+
+  Future<void> _openSubstituteSheet(GroupShiftModel groupShift) async {
+    final notifier = ref.read(workerGroupsProvider.notifier);
+    final candidates = await notifier.loadSubstituteCandidates(
+      widget.group.groupId,
+      groupShift.shiftId,
+    );
+    if (!mounted) return;
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.groups_rounded, color: Color(0xFF0D9488)),
-            SizedBox(width: 8),
-            Text('Nhận ca trọn đội', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          ],
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        constraints: const BoxConstraints(maxHeight: 500),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        content: Column(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Đội của bạn sẽ nhận trọn gói ca "${proposal.jobType ?? 'Công việc'}" (${proposal.eventName ?? 'Sự kiện'}).',
-              style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155)),
+              'Cử thành viên dự bị thế chỗ',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${groupShift.eventName} — ${groupShift.jobType}',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0FDFA),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCCFBF1)),
+            if (candidates.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(
+                  child: Text('Không có thành viên dự bị nào chưa tham gia ca này.'),
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: candidates.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, idx) {
+                    final c = candidates[idx];
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(c.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                        !c.eligible
+                            ? (c.reasonMessage ?? groupEligibilityReasonLabel(c.reasonCode))
+                            : (c.hasWarnings
+                                ? '⚠️ ${groupEligibilityReasonLabel(c.warningCodes.first)}'
+                                : 'Sẵn sàng thế chỗ'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: !c.eligible
+                              ? Colors.redAccent
+                              : (c.hasWarnings ? const Color(0xFFB45309) : Colors.green),
+                        ),
+                      ),
+                      trailing: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF0D9488),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        onPressed: !c.eligible
+                            ? null
+                            : () async {
+                                Navigator.of(ctx).pop();
+                                final res = await notifier.substituteMember(
+                                  widget.group.groupId,
+                                  groupShift.shiftId,
+                                  c.workerId,
+                                );
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(res.success
+                                        ? 'Đã cử ${c.fullName} thế chỗ thành công!'
+                                        : (res.message ?? 'Không thể cử thế chỗ.')),
+                                    backgroundColor:
+                                        res.success ? const Color(0xFF0D9488) : Colors.redAccent,
+                                  ),
+                                );
+                              },
+                        child: const Text('Cử đi'),
+                      ),
+                    );
+                  },
+                ),
               ),
-              child: Text(
-                'Toàn bộ $packSize thành viên đang hoạt động sẽ nhận ca cùng nhau. 1 người vướng → cả đội không nhận được.',
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F766E)),
-              ),
-            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Hủy', style: TextStyle(color: Color(0xFF64748B))),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF0D9488),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              final result = await ref
-                  .read(workerGroupsProvider.notifier)
-                  .acceptGroupProposal(widget.group.groupId, proposal.proposalId);
-              if (mounted) {
-                if (result.success) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Đội của bạn đã nhận ca trọn đội thành công!'),
-                      backgroundColor: Color(0xFF0D9488),
-                    ),
-                  );
-                } else if (result.statusCode == 409) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Ca vừa đủ người trước khi đội xác nhận'),
-                      backgroundColor: Colors.redAccent,
-                    ),
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(result.message ??
-                          'Không thể nhận ca. Ca có thể đã đủ người hoặc có thành viên không đủ điều kiện.'),
-                      backgroundColor: Colors.redAccent,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Xác nhận nhận ca'),
-          ),
-        ],
       ),
     );
   }
@@ -1300,6 +1321,82 @@ class _WorkerGroupDetailScreenState
                     );
                   },
                 ),
+              const SizedBox(height: 20),
+              // UC-75: Danh sách ca làm việc của đội + Thế chỗ nội bộ
+              Row(
+                children: [
+                  const Icon(Icons.event_note_rounded, size: 18, color: Color(0xFF0D9488)),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Ca làm của đội (${state.groupShifts.length})',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (state.isShiftsLoading)
+                const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
+              else if (state.groupShifts.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: const Text(
+                    'Đội chưa có ca làm việc nào được phân công.',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                  ),
+                )
+              else
+                ...state.groupShifts.map((gs) => Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${gs.eventName} — ${gs.jobType}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Xác nhận: ${gs.confirmedCount} · Đã check-in: ${gs.checkedInCount} · Hoàn thành: ${gs.completedCount} · Hủy: ${gs.cancelledCount}',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                          ),
+                          if (_isCurrentUserLeader(state) && gs.hasVacancyFromCancellation) ...[
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: OutlinedButton.icon(
+                                onPressed: () => _openSubstituteSheet(gs),
+                                icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                                label: const Text('Cử người thế chỗ'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF0D9488),
+                                  side: const BorderSide(color: Color(0xFF0D9488)),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    )),
             ],
           ),
         ),

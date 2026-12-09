@@ -26,7 +26,7 @@ public class CreateWorkerGroupRequestDto {
 
     @Min(value = 2, message = "Số lượng thành viên tối thiểu là 2")
     @Builder.Default
-    private Integer minSize = 5;
+    private Integer minSize = 2;
 
     @Max(value = 100, message = "Số lượng thành viên tối đa là 100")
     @Builder.Default

@@ -42,6 +42,9 @@ public class InviteService {
     private WorkerGroupMembershipRepository workerGroupMembershipRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private WorkerGroupRepository workerGroupRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NotificationService notificationService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -64,6 +67,10 @@ public class InviteService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AuditLogService auditLogService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private MatchingDispatchService matchingDispatchService;
 
     @Value("${cani.frontend-base-url:http://localhost:5173}")
     private String frontendBaseUrl;
@@ -110,24 +117,50 @@ public class InviteService {
             throw new AppException("Bạn không có quyền quản lý ca làm việc này", HttpStatus.FORBIDDEN);
         }
 
-        // Kiểm tra xem đã có mã mời đang kích hoạt chưa
-        Optional<Invite> existingInvite =
-                inviteRepository.findFirstByShift_ShiftIdAndIsActiveTrueOrderByCreatedAtDesc(shiftId);
-        if (existingInvite.isPresent()) {
-            Invite inv = existingInvite.get();
-            if (inv.getExpiresAt() == null || inv.getExpiresAt().isAfter(Instant.now())) {
-                return mapToDto(inv);
-            } else {
-                inv.setIsActive(false);
-                inviteRepository.save(inv);
+        InviteTargetType targetType = (request != null && request.getTargetType() != null)
+                ? request.getTargetType()
+                : InviteTargetType.SHIFT;
+        UUID targetGroupId = (request != null) ? request.getGroupId() : null;
+        WorkerGroup targetGroup = null;
+        if (targetType == InviteTargetType.GROUP) {
+            if (targetGroupId == null) {
+                throw new BadRequestException("Vui lòng chọn Đội nhóm cần gửi lời mời");
+            }
+            if (workerGroupRepository == null) {
+                throw new BadRequestException("Hệ thống chưa sẵn sàng xử lý lời mời Đội nhóm");
+            }
+            targetGroup = workerGroupRepository.findById(targetGroupId)
+                    .orElseThrow(() -> new ResourceNotFoundException("WorkerGroup", "id", targetGroupId));
+            if (!Boolean.TRUE.equals(targetGroup.getIsActive())) {
+                throw new BadRequestException("Đội nhóm này hiện đã ngừng hoạt động");
+            }
+        }
+
+        // Kiểm tra xem đã có mã mời SHIFT đang kích hoạt chưa (với GROUP invite luôn tạo mã riêng cho từng đội)
+        if (targetType == InviteTargetType.SHIFT) {
+            Optional<Invite> existingInvite =
+                    inviteRepository.findFirstByShift_ShiftIdAndIsActiveTrueOrderByCreatedAtDesc(shiftId);
+            if (existingInvite.isPresent()) {
+                Invite inv = existingInvite.get();
+                if (inv.getTargetType() == InviteTargetType.SHIFT
+                        && (inv.getExpiresAt() == null || inv.getExpiresAt().isAfter(Instant.now()))) {
+                    return mapToDto(inv);
+                } else if (inv.getExpiresAt() != null && !inv.getExpiresAt().isAfter(Instant.now())) {
+                    inv.setIsActive(false);
+                    inviteRepository.save(inv);
+                }
             }
         }
 
         int required = shift.getRequiredWorkers() != null ? shift.getRequiredWorkers() : 1;
         int confirmed = shift.getConfirmedWorkers() != null ? shift.getConfirmedWorkers() : 0;
+        int remaining = Math.max(1, required - confirmed);
+        int defaultMaxUses = (targetGroup != null && targetGroup.getMemberCount() != null && targetGroup.getMemberCount() > 0)
+                ? Math.min(remaining, targetGroup.getMemberCount())
+                : remaining;
         int maxUses = (request != null && request.getMaxUses() != null)
                 ? request.getMaxUses()
-                : Math.max(1, required - confirmed);
+                : defaultMaxUses;
 
         int expiryHours = request != null && request.getExpiryHours() != null
                 ? request.getExpiryHours()
@@ -138,7 +171,8 @@ public class InviteService {
         Invite invite = Invite.builder()
                 .event(shift.getEvent())
                 .shift(shift)
-                .targetType(InviteTargetType.SHIFT)
+                .targetType(targetType)
+                .groupId(targetType == InviteTargetType.GROUP ? targetGroupId : null)
                 .code(code)
                 .maxUses(maxUses)
                 .usedCount(0)
@@ -147,7 +181,36 @@ public class InviteService {
                 .build();
 
         Invite saved = inviteRepository.save(invite);
-        log.info("EO {} đã sinh mã mời trực tiếp {} cho ca {}", eo.getEoId(), code, shiftId);
+        log.info("EO {} đã sinh mã mời {} (type={}, groupId={}) cho ca {}",
+                eo.getEoId(), code, targetType, targetGroupId, shiftId);
+
+        if (targetGroup != null && targetGroup.getLeaderWorkerId() != null && notificationService != null) {
+            final WorkerGroup invitedGroup = targetGroup;
+            workerRepository.findById(invitedGroup.getLeaderWorkerId()).ifPresent(leaderW -> {
+                if (leaderW.getUser() != null && leaderW.getUser().getUserId() != null) {
+                    try {
+                        notificationService.createAndSend(
+                                leaderW.getUser().getUserId(),
+                                "Lời mời trực tiếp từ Ban tổ chức cho đội " + invitedGroup.getName(),
+                                "Ban tổ chức mời đội \"" + invitedGroup.getName() + "\" tham gia ca \""
+                                        + shift.getJobType() + "\" (" + shift.getEvent().getName()
+                                        + "). Mã mời đội: " + code + ".",
+                                com.cani.entity.enums.NotificationType.GROUP,
+                                "SHIFT",
+                                shiftId,
+                                java.util.Map.of(
+                                        "shiftId", shiftId.toString(),
+                                        "groupId", invitedGroup.getGroupId().toString(),
+                                        "inviteCode", code,
+                                        "type", "EO_DIRECT_GROUP_INVITE"
+                                ));
+                    } catch (Exception ex) {
+                        log.warn("Không thể gửi thông báo EO Direct Group Invite cho leader {}: {}",
+                                invitedGroup.getLeaderWorkerId(), ex.getMessage());
+                    }
+                }
+            });
+        }
         return mapToDto(saved);
     }
 
@@ -264,16 +327,29 @@ public class InviteService {
                         ? overrideReason.trim()
                         : null;
 
-        // Tạo ShiftAssignment với source = DIRECT
+        boolean isGroupInvite = invite.getTargetType() == InviteTargetType.GROUP && invite.getGroupId() != null;
+        if (isGroupInvite && workerGroupMembershipRepository != null) {
+            boolean isActiveMemberOfInvitedGroup = workerGroupMembershipRepository
+                    .findByWorkerGroup_GroupIdAndWorker_WorkerId(invite.getGroupId(), worker.getWorkerId())
+                    .filter(m -> m.getStatus() == com.cani.entity.enums.MembershipStatus.ACTIVE)
+                    .isPresent();
+            if (!isActiveMemberOfInvitedGroup) {
+                throw new BadRequestException("Mã mời này chỉ dành riêng cho thành viên chính thức của đội nhóm được mời");
+            }
+        }
+
+        // Tạo ShiftAssignment: chỉ gán source = GROUP & groupId khi là mã mời dành cho Đội nhóm
         ShiftAssignment assignment = ShiftAssignment.builder()
                 .shift(shift)
                 .worker(worker)
                 .inviteId(invite.getInviteId())
-                .source(AssignmentSource.DIRECT)
+                .source(isGroupInvite ? AssignmentSource.GROUP : AssignmentSource.DIRECT)
                 .status(AssignmentStatus.CONFIRMED)
                 .inviteOverrideReason(cleanOverrideReason)
                 .build();
-        attachGroupInfoIfPresent(assignment, worker);
+        if (isGroupInvite) {
+            attachGroupInfoForGroupInvite(assignment, worker, invite.getGroupId());
+        }
 
         ShiftAssignment savedAssignment = shiftAssignmentRepository.save(assignment);
 
@@ -313,6 +389,16 @@ public class InviteService {
             shift.setUnderstaffedAlertSent(false);
         }
         shiftRepository.save(shift);
+
+        if (matchingDispatchService != null) {
+            try {
+                matchingDispatchService.expireUnsatisfiableGroupProposals(
+                        shift.getShiftId(),
+                        shift.getRemainingWorkers() != null ? shift.getRemainingWorkers() : 0);
+            } catch (Exception ex) {
+                log.warn("Không thể kiểm tra slot decay sau joinViaInviteCode: {}", ex.getMessage());
+            }
+        }
 
         if (notificationService != null && shift.getEvent() != null
                 && shift.getEvent().getEventOrganizer() != null
@@ -399,6 +485,8 @@ public class InviteService {
                 .shiftId(shift != null ? shift.getShiftId() : null)
                 .jobType(shift != null ? shift.getJobType() : null)
                 .venueAddress(event != null ? event.getVenueAddress() : null)
+                .targetType(inv.getTargetType())
+                .groupId(inv.getGroupId())
                 .hourlyWage(shift != null ? shift.getHourlyWage() : null)
                 .startTime(shift != null ? shift.getStartTime() : null)
                 .endTime(shift != null ? shift.getEndTime() : null)
@@ -411,25 +499,20 @@ public class InviteService {
                 .build();
     }
 
-    private void attachGroupInfoIfPresent(ShiftAssignment assignment, Worker worker) {
-        if (workerGroupMembershipRepository == null || worker == null || assignment == null) {
+    private void attachGroupInfoForGroupInvite(ShiftAssignment assignment, Worker worker, UUID groupId) {
+        if (groupId == null || workerGroupMembershipRepository == null || worker == null || assignment == null) {
             return;
         }
         try {
-            java.util.List<WorkerGroupMembership> activeMemberships =
-                    workerGroupMembershipRepository.findByWorker_WorkerIdAndStatus(
-                            worker.getWorkerId(),
-                            com.cani.entity.enums.MembershipStatus.ACTIVE
-                    );
-            if (!activeMemberships.isEmpty()) {
-                WorkerGroupMembership m = activeMemberships.get(0);
-                if (m.getWorkerGroup() != null) {
-                    assignment.setGroupId(m.getWorkerGroup().getGroupId());
-                    assignment.setIsGroupLeader(worker.getWorkerId().equals(m.getWorkerGroup().getLeaderWorkerId()));
-                }
+            Optional<WorkerGroupMembership> membershipOpt = workerGroupMembershipRepository
+                    .findByWorkerGroup_GroupIdAndWorker_WorkerId(groupId, worker.getWorkerId());
+            assignment.setGroupId(groupId);
+            if (membershipOpt.isPresent() && membershipOpt.get().getWorkerGroup() != null) {
+                assignment.setIsGroupLeader(
+                        worker.getWorkerId().equals(membershipOpt.get().getWorkerGroup().getLeaderWorkerId()));
             }
         } catch (Exception ex) {
-            log.warn("Không thể gán group info cho assignment: {}", ex.getMessage());
+            log.warn("Không thể gán group info cho assignment từ group invite: {}", ex.getMessage());
         }
     }
 }

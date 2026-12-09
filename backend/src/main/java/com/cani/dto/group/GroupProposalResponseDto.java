@@ -28,12 +28,15 @@ public class GroupProposalResponseDto {
     private Integer requiredWorkers;
     private Integer remainingWorkers;
     private Boolean emergency;
+    private BigDecimal emergencyBonus;
 
     // Thông tin đề xuất nhóm
     private UUID proposalId;
     private ProposalStatus status;
     private BigDecimal matchScore;
     private Instant expiresAt;
+    private Integer minPackSize;
+    private Integer maxClaimableSlots;
     private Integer claimableSlots;
     private Integer eligibleCount;
     private List<EligibleMemberDto> eligibleMembers;
@@ -46,7 +49,12 @@ public class GroupProposalResponseDto {
     public static class EligibleMemberDto {
         private UUID workerId;
         private String fullName;
+        private Boolean isLeader;
         private Boolean eligible;
         private String reasonCode;
+        private String reasonMessage;
+        private Double distanceKm;
+        private List<String> warningCodes;
+        private List<String> warningMessages;
     }
 }

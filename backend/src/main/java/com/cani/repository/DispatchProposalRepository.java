@@ -1,6 +1,7 @@
 package com.cani.repository;
 
 import com.cani.entity.DispatchProposal;
+import com.cani.entity.enums.AssignmentSource;
 import com.cani.entity.enums.ProposalStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -31,6 +32,18 @@ public interface DispatchProposalRepository extends JpaRepository<DispatchPropos
             "worker"
     })
     List<DispatchProposal> findByWorker_WorkerIdAndStatusOrderByCreatedAtDesc(
+            UUID workerId,
+            ProposalStatus status
+    );
+
+    @EntityGraph(attributePaths = {
+            "shift",
+            "shift.event",
+            "shift.event.eventOrganizer",
+            "shift.event.eventOrganizer.user",
+            "worker"
+    })
+    List<DispatchProposal> findByWorker_WorkerIdAndStatusAndGroupIdIsNullOrderByCreatedAtDesc(
             UUID workerId,
             ProposalStatus status
     );
@@ -74,6 +87,24 @@ public interface DispatchProposalRepository extends JpaRepository<DispatchPropos
     );
 
     List<DispatchProposal> findByGroupIdAndStatus(UUID groupId, ProposalStatus status);
+
+    List<DispatchProposal> findByShift_ShiftIdAndSourceAndStatus(
+            UUID shiftId,
+            AssignmentSource source,
+            ProposalStatus status
+    );
+
+    List<DispatchProposal> findByShift_ShiftIdAndWorker_WorkerIdInAndStatus(
+            UUID shiftId,
+            Collection<UUID> workerIds,
+            ProposalStatus status
+    );
+
+    List<DispatchProposal> findByWorker_WorkerIdAndStatusAndSource(
+            UUID workerId,
+            ProposalStatus status,
+            AssignmentSource source
+    );
 
     @Query("SELECT DISTINCT dp.worker.workerId "
             + "FROM DispatchProposal dp "

@@ -738,14 +738,17 @@ class MatchingDispatchServiceTest {
                                         .leaderWorkerId(leader3.getWorkerId())
                                         .isActive(true)
                                         .build();
-                        when(workerRepository.findById(leader3.getWorkerId())).thenReturn(Optional.of(leader3));
+                        lenient().when(workerRepository.findById(leader3.getWorkerId())).thenReturn(Optional.of(leader3));
 
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
                         when(workerGroupRepository.findAllByIsActiveTrue())
                                         .thenReturn(List.of(g1.group(), g2.group(), g3));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
-                                        .thenReturn(List.of(membership(g1.group(), g1.member()),
+                                        .thenReturn(List.of(
+                                                        membership(g1.group(), g1.leader()),
+                                                        membership(g1.group(), g1.member()),
+                                                        membership(g2.group(), g2.leader()),
                                                         membership(g2.group(), g2.member()),
                                                         membership(g3, badMember)));
                         when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
@@ -851,7 +854,7 @@ class MatchingDispatchServiceTest {
                         when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
-                                        .thenReturn(List.of(membership(group, offlineMember)));
+                                        .thenReturn(List.of(membership(group, leader), membership(group, offlineMember)));
                         when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
                                 DispatchProposal p = inv.getArgument(0);
                                 p.setProposalId(UUID.randomUUID());
@@ -882,7 +885,10 @@ class MatchingDispatchServiceTest {
                                         .thenReturn(List.of(hot.group(), old.group()));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
-                                        .thenReturn(List.of(membership(hot.group(), hot.member()),
+                                        .thenReturn(List.of(
+                                                        membership(hot.group(), hot.leader()),
+                                                        membership(hot.group(), hot.member()),
+                                                        membership(old.group(), old.leader()),
                                                         membership(old.group(), old.member())));
                         when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
                                 DispatchProposal p = inv.getArgument(0);
@@ -1021,7 +1027,7 @@ class MatchingDispatchServiceTest {
                         when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(g.group()));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
-                                        .thenReturn(List.of(membership(g.group(), g.member())));
+                                        .thenReturn(List.of(membership(g.group(), g.leader()), membership(g.group(), g.member())));
                         when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
                                 DispatchProposal p = inv.getArgument(0);
                                 p.setProposalId(UUID.randomUUID());
@@ -1098,8 +1104,8 @@ class MatchingDispatchServiceTest {
                 }
 
                 @Test
-                @DisplayName("SQUAD002: 5 ACTIVE, remaining 4 -> 0 proposal (không đủ chỗ cho cả đội)")
-                void dispatch_squad_pack_5_active_remaining_4_skips_group() {
+                @DisplayName("SQUAD002: Flexible Roster - 5 ACTIVE (minSize=2), remaining 4 -> 1 proposal với maxClaimableSlots=4")
+                void dispatch_squad_pack_5_active_remaining_4_flexible_creates_proposal() {
                         sampleShift.setRemainingWorkers(4);
                         Worker leader = groupWorker("Leader Squad", KycStatus.APPROVED, true, 90);
                         List<Worker> members = List.of(
@@ -1111,6 +1117,7 @@ class MatchingDispatchServiceTest {
                         WorkerGroup group = WorkerGroup.builder()
                                         .groupId(UUID.randomUUID())
                                         .name("Đội 5 Người")
+                                        .minSize(2)
                                         .leaderWorkerId(leader.getWorkerId())
                                         .isActive(true)
                                         .build();
@@ -1120,16 +1127,23 @@ class MatchingDispatchServiceTest {
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
+                        when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
+                                DispatchProposal p = inv.getArgument(0);
+                                p.setProposalId(UUID.randomUUID());
+                                return p;
+                        });
 
                         int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
 
-                        assertEquals(0, count);
-                        verify(dispatchProposalRepository, never()).save(any());
+                        assertEquals(1, count);
+                        ArgumentCaptor<DispatchProposal> captor = ArgumentCaptor.forClass(DispatchProposal.class);
+                        verify(dispatchProposalRepository).save(captor.capture());
+                        assertTrue(captor.getValue().getScoreBreakdown().contains("\"maxClaimableSlots\":4"));
                 }
 
                 @Test
-                @DisplayName("SQUAD003: 5 ACTIVE, 1 conflict -> 0 proposal (KHÔNG proposal 4 người)")
-                void dispatch_squad_pack_5_active_1_conflict_skips_group() {
+                @DisplayName("SQUAD003: Flexible Roster - 5 ACTIVE, 1 conflict -> vẫn tạo 1 proposal cho 4 người đủ điều kiện")
+                void dispatch_squad_pack_5_active_1_conflict_allows_4_eligible() {
                         sampleShift.setRemainingWorkers(5);
                         Worker leader = groupWorker("Leader Squad", KycStatus.APPROVED, true, 90);
                         Worker conflicted = groupWorker("Member Trùng Lịch", KycStatus.APPROVED, true, 85);
@@ -1142,6 +1156,7 @@ class MatchingDispatchServiceTest {
                         WorkerGroup group = WorkerGroup.builder()
                                         .groupId(UUID.randomUUID())
                                         .name("Đội 5 Người")
+                                        .minSize(2)
                                         .leaderWorkerId(leader.getWorkerId())
                                         .isActive(true)
                                         .build();
@@ -1162,30 +1177,34 @@ class MatchingDispatchServiceTest {
                         when(shiftAssignmentRepository.findConflictingAssignmentsForWorkers(anyCollection(), any(),
                                         any(), anyList()))
                                         .thenReturn(List.of(conflictAssignment));
+                        when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
+                                DispatchProposal p = inv.getArgument(0);
+                                p.setProposalId(UUID.randomUUID());
+                                return p;
+                        });
 
                         int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
 
-                        assertEquals(0, count);
-                        verify(dispatchProposalRepository, never()).save(any());
+                        assertEquals(1, count);
+                        ArgumentCaptor<DispatchProposal> captor = ArgumentCaptor.forClass(DispatchProposal.class);
+                        verify(dispatchProposalRepository).save(captor.capture());
+                        assertTrue(captor.getValue().getScoreBreakdown().contains("\"eligibleCount\":4"));
+                        assertFalse(captor.getValue().getScoreBreakdown().contains(conflicted.getWorkerId().toString()));
                 }
 
                 @Test
-                @DisplayName("SQUAD004: 1 member thiếu location -> 0 proposal (không fallback GPS leader)")
-                void dispatch_squad_pack_1_member_missing_location_skips_group() {
+                @DisplayName("SQUAD004: 2 ACTIVE (minSize=2), 1 member thiếu location -> chỉ còn 1 eligible < minSize -> 0 proposal")
+                void dispatch_squad_pack_below_min_size_due_to_missing_location_skips_group() {
                         sampleShift.setRemainingWorkers(5);
                         Worker leader = groupWorker("Leader Squad", KycStatus.APPROVED, true, 90);
                         Worker missingLoc = groupWorker("Member Mất Tọa Độ", KycStatus.APPROVED, true, 85);
                         missingLoc.setBaseLat(null);
                         missingLoc.setBaseLng(null);
-                        List<Worker> members = List.of(
-                                        missingLoc,
-                                        groupWorker("Member 2", KycStatus.APPROVED, true, 80),
-                                        groupWorker("Member 3", KycStatus.APPROVED, true, 82),
-                                        groupWorker("Member 4", KycStatus.APPROVED, true, 88),
-                                        groupWorker("Member 5", KycStatus.APPROVED, true, 86));
+                        List<Worker> members = List.of(leader, missingLoc);
                         WorkerGroup group = WorkerGroup.builder()
                                         .groupId(UUID.randomUUID())
                                         .name("Đội Thiếu GPS")
+                                        .minSize(2)
                                         .leaderWorkerId(leader.getWorkerId())
                                         .isActive(true)
                                         .build();
@@ -1203,23 +1222,18 @@ class MatchingDispatchServiceTest {
                 }
 
                 @Test
-                @DisplayName("SQUAD005: 1 member khoảng cách > maxDistance -> 0 proposal (hard safety check)")
-                void dispatch_squad_pack_1_member_exceeds_radius_skips_group() {
+                @DisplayName("SQUAD005: 2 ACTIVE (minSize=2), 1 member khoảng cách > maxDistance -> chỉ còn 1 eligible < minSize -> 0 proposal")
+                void dispatch_squad_pack_below_min_size_due_to_exceeds_radius_skips_group() {
                         sampleShift.setRemainingWorkers(5);
                         Worker leader = groupWorker("Leader Squad", KycStatus.APPROVED, true, 90);
                         Worker farAway = groupWorker("Member Ở Quá Xa", KycStatus.APPROVED, true, 85);
-                        // Hà Nội vs TP.HCM -> ~1140 km > 15 km
                         farAway.setBaseLat(21.0285);
                         farAway.setBaseLng(105.8542);
-                        List<Worker> members = List.of(
-                                        farAway,
-                                        groupWorker("Member 2", KycStatus.APPROVED, true, 80),
-                                        groupWorker("Member 3", KycStatus.APPROVED, true, 82),
-                                        groupWorker("Member 4", KycStatus.APPROVED, true, 88),
-                                        groupWorker("Member 5", KycStatus.APPROVED, true, 86));
+                        List<Worker> members = List.of(leader, farAway);
                         WorkerGroup group = WorkerGroup.builder()
                                         .groupId(UUID.randomUUID())
                                         .name("Đội Có Người Ở Xa")
+                                        .minSize(2)
                                         .leaderWorkerId(leader.getWorkerId())
                                         .isActive(true)
                                         .build();
@@ -1237,8 +1251,8 @@ class MatchingDispatchServiceTest {
                 }
 
                 @Test
-                @DisplayName("SQUAD006: Membership ACTIVE có worker == null (ghost member) -> log cảnh báo và bỏ qua cả nhóm")
-                void dispatch_squad_pack_ghost_member_null_worker_skips_group() {
+                @DisplayName("SQUAD006: Membership ACTIVE có ghost member (worker==null) bị lọc an toàn, không ảnh hưởng 4 thành viên thật")
+                void dispatch_squad_pack_ghost_member_null_worker_filtered_safely() {
                         sampleShift.setRemainingWorkers(5);
                         Worker leader = groupWorker("Leader Squad", KycStatus.APPROVED, true, 90);
                         List<Worker> members = List.of(
@@ -1249,6 +1263,7 @@ class MatchingDispatchServiceTest {
                         WorkerGroup group = WorkerGroup.builder()
                                         .groupId(UUID.randomUUID())
                                         .name("Đội Có Ghost Member")
+                                        .minSize(2)
                                         .leaderWorkerId(leader.getWorkerId())
                                         .isActive(true)
                                         .build();
@@ -1269,11 +1284,15 @@ class MatchingDispatchServiceTest {
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(memberships);
+                        when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
+                                DispatchProposal p = inv.getArgument(0);
+                                p.setProposalId(UUID.randomUUID());
+                                return p;
+                        });
 
                         int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
 
-                        assertEquals(0, count);
-                        verify(dispatchProposalRepository, never()).save(any());
+                        assertEquals(1, count);
                 }
 
                 @Test
@@ -1316,16 +1335,17 @@ class MatchingDispatchServiceTest {
                 }
 
                 @Test
-                @DisplayName("SQUAD008: Group có member no-show trong 20 phút qua -> loại cả nhóm (F3)")
-                void dispatch_skips_group_containing_no_show_member_within_20min() {
+                @DisplayName("SQUAD008: Group có >= 30% member no-show trong 20 phút qua -> loại cả nhóm (chống giải tán lập đội mới)")
+                void dispatch_skips_group_containing_high_ratio_no_show_members_within_20min() {
                         sampleShift.setRemainingWorkers(5);
 
                         Worker leader = groupWorker("Leader Squad", KycStatus.APPROVED, true, 90);
-                        Worker noShowWorker = groupWorker("Worker No-show", KycStatus.APPROVED, true, 80);
+                        Worker noShow1 = groupWorker("Worker No-show 1", KycStatus.APPROVED, true, 80);
+                        Worker noShow2 = groupWorker("Worker No-show 2", KycStatus.APPROVED, true, 80);
                         List<Worker> members = List.of(
                                         leader,
-                                        noShowWorker,
-                                        groupWorker("Member 2", KycStatus.APPROVED, true, 82),
+                                        noShow1,
+                                        noShow2,
                                         groupWorker("Member 3", KycStatus.APPROVED, true, 88),
                                         groupWorker("Member 4", KycStatus.APPROVED, true, 86));
                         WorkerGroup group = WorkerGroup.builder()
@@ -1342,10 +1362,10 @@ class MatchingDispatchServiceTest {
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
 
-                        // noShowWorker vi phạm NO_SHOW trong 20 phút qua
+                        // 2/5 = 40% >= 30% vi phạm NO_SHOW trong 20 phút qua -> loại cả nhóm
                         when(shiftAssignmentRepository.findWorkerIdsByStatusAndUpdatedAtAfter(
                                         eq(AssignmentStatus.NO_SHOW), any(Instant.class)))
-                                        .thenReturn(List.of(noShowWorker.getWorkerId()));
+                                        .thenReturn(List.of(noShow1.getWorkerId(), noShow2.getWorkerId()));
 
                         int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
 

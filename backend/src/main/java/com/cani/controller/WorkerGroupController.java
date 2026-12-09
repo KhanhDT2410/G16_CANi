@@ -263,8 +263,9 @@ public class WorkerGroupController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<UUID> memberWorkerIds = request != null ? request.getMemberWorkerIds() : null;
+        UUID fieldLeaderWorkerId = request != null ? request.getFieldLeaderWorkerId() : null;
         AcceptGroupProposalResponseDto dto = workerGroupService.acceptGroupProposal(
-                userId, id, proposalId, memberWorkerIds);
+                userId, id, proposalId, memberWorkerIds, fieldLeaderWorkerId);
         return ResponseEntity.ok(ApiResponse.ok(dto, "Đội của bạn đã nhận ca làm việc thành công!"));
     }
 
@@ -299,5 +300,76 @@ public class WorkerGroupController {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         workerGroupService.transferLeader(userId, id, request.getNewLeaderWorkerId());
         return ResponseEntity.ok(ApiResponse.ok(null, "Đã chuyển giao Trưởng nhóm thành công"));
+    }
+
+    /**
+     * In-Group Substitution: Danh sách thành viên dự bị trong đội cho một ca đang thiếu người
+     */
+    @Operation(summary = "Ứng viên thế chỗ nội bộ", description = "Trưởng nhóm xem danh sách thành viên ACTIVE trong đội chưa tham gia ca để cử thế chỗ khi đồng đội hủy/No-Show.")
+    @PreAuthorize("hasAnyRole('WORKER','ADMIN')")
+    @GetMapping("/{id}/shifts/{shiftId}/substitute-candidates")
+    public ResponseEntity<ApiResponse<List<GroupProposalResponseDto.EligibleMemberDto>>> getSubstituteCandidates(
+            @PathVariable UUID id,
+            @PathVariable UUID shiftId,
+            Authentication authentication
+    ) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        List<GroupProposalResponseDto.EligibleMemberDto> list =
+                workerGroupService.getSubstituteCandidates(userId, id, shiftId);
+        return ResponseEntity.ok(ApiResponse.ok(list, "Lấy danh sách thành viên dự bị thành công"));
+    }
+
+    /**
+     * In-Group Substitution: Trưởng nhóm cử thành viên dự bị cùng đội thế chỗ (atomic 1 slot)
+     */
+    @Operation(summary = "Cử thành viên thế chỗ nội bộ", description = "Trưởng nhóm cử một thành viên ACTIVE đủ điều kiện trong đội thế chỗ 1 slot trống của ca.")
+    @PreAuthorize("hasAnyRole('WORKER','ADMIN')")
+    @PostMapping("/{id}/shifts/{shiftId}/substitute")
+    public ResponseEntity<ApiResponse<AcceptGroupProposalResponseDto>> substituteGroupMember(
+            @PathVariable UUID id,
+            @PathVariable UUID shiftId,
+            @Valid @RequestBody SubstituteGroupMemberRequestDto request,
+            Authentication authentication
+    ) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        AcceptGroupProposalResponseDto dto =
+                workerGroupService.substituteGroupMember(userId, id, shiftId, request);
+        return ResponseEntity.ok(ApiResponse.ok(dto, "Đã cử thành viên dự bị thế chỗ thành công!"));
+    }
+
+    /**
+     * Group Emergency Direct Apply: Preview trạng thái thành viên của đội trước khi ứng tuyển ca khẩn cấp trên Radar
+     */
+    @Operation(summary = "Xem trước ứng tuyển ca khẩn cấp bằng Đội", description = "Trưởng nhóm kiểm tra danh sách thành viên đủ điều kiện & cảnh báo mềm trước khi ứng tuyển ca khẩn cấp.")
+    @PreAuthorize("hasAnyRole('WORKER','ADMIN')")
+    @GetMapping("/{id}/emergency-apply/{shiftId}/preview")
+    public ResponseEntity<ApiResponse<GroupProposalResponseDto>> previewEmergencyApplyForGroup(
+            @PathVariable UUID id,
+            @PathVariable UUID shiftId,
+            Authentication authentication
+    ) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        GroupProposalResponseDto dto = workerGroupService.previewEmergencyApplyForGroup(userId, id, shiftId);
+        return ResponseEntity.ok(ApiResponse.ok(dto, "Lấy thông tin ứng tuyển ca khẩn cấp bằng đội thành công"));
+    }
+
+    /**
+     * Group Emergency Direct Apply: Trưởng nhóm chủ động ứng tuyển ca khẩn cấp trên Radar bằng đội hình k người
+     */
+    @Operation(summary = "Ứng tuyển ca khẩn cấp bằng Đội", description = "Trưởng nhóm chọn k thành viên (minSize <= k <= remaining) để nhận thẳng ca khẩn cấp trên Radar.")
+    @PreAuthorize("hasAnyRole('WORKER','ADMIN')")
+    @PostMapping("/{id}/emergency-apply/{shiftId}")
+    public ResponseEntity<ApiResponse<AcceptGroupProposalResponseDto>> emergencyApplyForGroup(
+            @PathVariable UUID id,
+            @PathVariable UUID shiftId,
+            @Valid @RequestBody(required = false) GroupProposalAcceptRequestDto request,
+            Authentication authentication
+    ) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        List<UUID> memberWorkerIds = request != null ? request.getMemberWorkerIds() : null;
+        UUID fieldLeaderWorkerId = request != null ? request.getFieldLeaderWorkerId() : null;
+        AcceptGroupProposalResponseDto dto = workerGroupService.emergencyApplyForGroup(
+                userId, id, shiftId, memberWorkerIds, fieldLeaderWorkerId);
+        return ResponseEntity.ok(ApiResponse.ok(dto, "Đội của bạn đã nhận ca khẩn cấp thành công!"));
     }
 }

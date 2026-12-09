@@ -76,6 +76,8 @@ public class ShiftAttendanceDto {
     // Nguồn fill ca: MATCHING, DIRECT, BULK, GROUP
     private AssignmentSource source;
 
-    // ID nhóm nếu fill qua nhóm (source = GROUP)
+    // ID & tên nhóm nếu fill qua nhóm (source = GROUP)
     private UUID groupId;
+    private String groupName;
+    private Boolean isGroupLeader;
 }

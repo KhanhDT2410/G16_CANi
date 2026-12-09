@@ -10,6 +10,7 @@ import { useWorkerProfile } from '../hooks/useWorkerProfile';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
 import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import ShiftChromeTabs from './ShiftChromeTabs';
 import { formatVndWhole } from '../utils/eventHelpers';
 
 /**
@@ -25,6 +26,8 @@ export default function ShiftQrAndAttendancePanel({
   onClose,
   onReloadEvents,
   onOpenPaymentDeclaration,
+  hideShiftSelector = false,
+  connectedTop = false,
 }) {
   const panelRef = useRef(null);
   const [qrMode, setQrMode] = useState('CHECKIN'); // 'CHECKIN' | 'CHECKOUT'
@@ -246,19 +249,23 @@ export default function ShiftQrAndAttendancePanel({
   };
 
   // Danh sách các ca của sự kiện hiện tại để chuyển nhanh
-  const availableShifts = event?.shifts || [];
+  const availableShifts = (event?.shifts || []).filter((s) => s.status !== 'CANCELLED');
+  const showStandaloneTabs = !hideShiftSelector && availableShifts.length > 1 && Boolean(onSelectShift);
 
-  return (
+  const panelCard = (
     <div
       ref={panelRef}
-      className="eo-widget-card animate-fade-in-up"
+      className={`eo-widget-card animate-fade-in-up ${connectedTop || showStandaloneTabs ? 'shift-chrome-connected-panel' : ''}`}
       style={{
-        marginTop: '1.5rem',
+        marginTop: connectedTop || showStandaloneTabs ? 0 : '1.5rem',
         padding: '1.5rem',
-        border: '2px solid #2563eb',
-        borderRadius: '1rem',
+        border: connectedTop || showStandaloneTabs ? '1px solid #d5deea' : '2px solid #2563eb',
+        borderTop: connectedTop || showStandaloneTabs ? 'none' : '2px solid #2563eb',
+        borderRadius: connectedTop || showStandaloneTabs ? '0 0 14px 14px' : '1rem',
         background: '#ffffff',
-        boxShadow: '0 12px 32px -4px rgba(37, 99, 235, 0.12)',
+        boxShadow: connectedTop || showStandaloneTabs
+          ? '0 6px 18px rgba(15, 23, 42, 0.04)'
+          : '0 12px 32px -4px rgba(37, 99, 235, 0.12)',
       }}
     >
       {/* HEADER BAR */}
@@ -287,7 +294,7 @@ export default function ShiftQrAndAttendancePanel({
                 textTransform: 'uppercase',
               }}
             >
-              Trạm Điểm Danh & QR Trực Tiếp
+              Điểm Danh &amp; Mã QR
             </span>
             <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
               {shift.jobType} — {event?.name || shift.eventName || 'Sự kiện'}
@@ -309,30 +316,6 @@ export default function ShiftQrAndAttendancePanel({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-          {availableShifts.length > 1 && onSelectShift && (
-            <select
-              className="table-filter-select"
-              value={shift.shiftId}
-              onChange={(e) => {
-                const found = availableShifts.find((s) => s.shiftId === e.target.value);
-                if (found) onSelectShift(found, event);
-              }}
-              style={{ fontWeight: 600 }}
-            >
-              {availableShifts
-                .filter((s) => s.status !== 'CANCELLED')
-                .map((s) => (
-                  <option key={s.shiftId} value={s.shiftId}>
-                    Chuyển ca: {s.jobType} (
-                    {s.startTime
-                      ? new Date(s.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                      : '08:00'}
-                    )
-                  </option>
-                ))}
-            </select>
-          )}
-
           <button
             type="button"
             onClick={loadAttendance}
@@ -1058,6 +1041,23 @@ export default function ShiftQrAndAttendancePanel({
           </button>
         </div>
       )}
+    </div>
+  );
+
+  if (!showStandaloneTabs) {
+    return panelCard;
+  }
+
+  return (
+    <div className="shift-chrome-tabs-wrapper" style={{ marginTop: '1.5rem' }}>
+      <ShiftChromeTabs
+        shifts={availableShifts}
+        activeShiftId={shift.shiftId}
+        event={event}
+        onSelectShift={(nextShift) => onSelectShift(nextShift, event)}
+        accentColor="#2563eb"
+      />
+      {panelCard}
     </div>
   );
 }

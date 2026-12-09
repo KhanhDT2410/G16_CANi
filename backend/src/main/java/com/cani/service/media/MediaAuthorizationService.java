@@ -5,10 +5,13 @@ import com.cani.entity.enums.UserRole;
 import com.cani.exception.AppException;
 import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
+import com.cani.repository.AccountAppealRepository;
 import com.cani.repository.AttendanceLogRepository;
 import com.cani.repository.DisputeEvidenceRepository;
 import com.cani.repository.PaymentRepository;
 import com.cani.repository.ShiftAssignmentRepository;
+import com.cani.repository.SupportMessageRepository;
+import com.cani.repository.SupportTicketMessageRepository;
 import com.cani.service.SupabaseStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +42,9 @@ public class MediaAuthorizationService {
     private final PaymentRepository paymentRepository;
     private final DisputeEvidenceRepository disputeEvidenceRepository;
     private final ShiftAssignmentRepository shiftAssignmentRepository;
+    private final SupportTicketMessageRepository supportTicketMessageRepository;
+    private final SupportMessageRepository supportMessageRepository;
+    private final AccountAppealRepository accountAppealRepository;
 
     /**
      * Cấp Signed URL cho 1 tham chiếu {@code priv:evidence/...}.
@@ -125,12 +131,15 @@ public class MediaAuthorizationService {
             case "proofs" -> attendanceLogRepository
                     .existsByProofImageUrlAndShiftAssignment_Shift_Event_EventOrganizer_User_UserId(parsed.fullRef(), userId)
                     || attendanceLogRepository.existsByProofImageUrlAndWorker_User_UserId(parsed.fullRef(), userId);
-            case "checklist" -> parsed.uploaderUserId() != null
-                    && shiftAssignmentRepository.existsByWorker_User_UserIdAndShift_Event_EventOrganizer_User_UserId(
-                            parsed.uploaderUserId(), userId);
+            case "checklist" -> shiftAssignmentRepository
+                    .existsEoAssignmentWithChecklistEvidence(parsed.fullRef(), userId);
             case "payments" -> paymentRepository.existsByPaymentProofUrlAndWorker_User_UserId(parsed.fullRef(), userId)
                     || paymentRepository.existsByPaymentProofUrlAndEventOrganizer_User_UserId(parsed.fullRef(), userId);
-            case "disputes" -> disputeEvidenceRepository.isUserParticipantInEvidence(parsed.fullRef(), userId);
+            case "disputes" -> disputeEvidenceRepository.isUserParticipantInEvidence(parsed.fullRef(), userId)
+                    || supportMessageRepository.existsDisputeChatAttachmentForParticipant(parsed.fullRef(), userId);
+            case "support" -> supportTicketMessageRepository.existsVisibleTicketAttachmentForUser(parsed.fullRef(), userId)
+                    || supportMessageRepository.existsSupportChatAttachmentForUser(parsed.fullRef(), userId);
+            case "appeals" -> accountAppealRepository.existsByUser_UserIdAndAttachmentUrlsContaining(userId, parsed.fullRef());
             default -> false;
         };
 

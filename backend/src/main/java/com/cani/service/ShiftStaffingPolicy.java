@@ -193,35 +193,21 @@ public class ShiftStaffingPolicy {
     }
 
     public boolean isPreferOnlyRelaxationAllowed(Shift shift) {
-        if (shift == null) {
-            return false;
-        }
-        JobTierClassifier classifier = jobTierClassifier != null ? jobTierClassifier : new JobTierClassifier();
-        JobTier tier = classifier.classify(shift.getJobType(), null);
-        return tier == JobTier.TIER_1_GENERAL
-                || tier == JobTier.TIER_2_SERVICE
-                || tier == JobTier.TIER_3_PHYSICAL;
+        return false;
     }
 
+    /**
+     * Điều phối khẩn cấp chỉ mở rộng bán kính và phụ cấp, KHÔNG nới lỏng kỹ năng của ca.
+     */
     public EmergencySkillRelaxation sanitizeSkillRelaxation(Shift shift, EmergencySkillRelaxation requested) {
-        if (requested == null || requested == EmergencySkillRelaxation.NONE) {
-            return EmergencySkillRelaxation.NONE;
-        }
-        if (requested == EmergencySkillRelaxation.PREFER_ONLY && !isPreferOnlyRelaxationAllowed(shift)) {
-            return EmergencySkillRelaxation.LOWER_TIER;
-        }
-        return requested;
+        return EmergencySkillRelaxation.NONE;
     }
 
+    /**
+     * Điều phối khẩn cấp giữ nguyên sàn điểm uy tín đã cấu hình của ca.
+     */
     public Integer sanitizeEmergencyMinRs(Shift shift, Integer requestedMinRs) {
-        if (requestedMinRs == null) {
-            return null;
-        }
-        int shiftMinRs = (shift != null && shift.getMinReliabilityScore() != null && shift.getMinReliabilityScore() > 0)
-                ? shift.getMinReliabilityScore()
-                : 60;
-        int floor = Math.min(MIN_EMERGENCY_RELIABILITY_SCORE, shiftMinRs);
-        return Math.max(floor, Math.min(shiftMinRs, requestedMinRs));
+        return null;
     }
 
     public RedispatchEligibility evaluateRedispatchEligibility(Shift shift, Instant now) {

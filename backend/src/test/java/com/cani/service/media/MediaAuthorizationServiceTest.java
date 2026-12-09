@@ -4,10 +4,13 @@ import com.cani.entity.User;
 import com.cani.entity.enums.UserRole;
 import com.cani.exception.AppException;
 import com.cani.exception.BadRequestException;
+import com.cani.repository.AccountAppealRepository;
 import com.cani.repository.AttendanceLogRepository;
 import com.cani.repository.DisputeEvidenceRepository;
 import com.cani.repository.PaymentRepository;
 import com.cani.repository.ShiftAssignmentRepository;
+import com.cani.repository.SupportMessageRepository;
+import com.cani.repository.SupportTicketMessageRepository;
 import com.cani.service.SupabaseStorageService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,12 @@ class MediaAuthorizationServiceTest {
     private DisputeEvidenceRepository disputeEvidenceRepository;
     @Mock
     private ShiftAssignmentRepository shiftAssignmentRepository;
+    @Mock
+    private SupportTicketMessageRepository supportTicketMessageRepository;
+    @Mock
+    private SupportMessageRepository supportMessageRepository;
+    @Mock
+    private AccountAppealRepository accountAppealRepository;
 
     @InjectMocks
     private MediaAuthorizationService mediaAuthorizationService;
@@ -144,5 +153,102 @@ class MediaAuthorizationServiceTest {
 
         assertThat(batch).containsOnlyKeys(ownRef);
         assertThat(batch.get(ownRef)).isEqualTo("https://supa.co/signed/p1.jpg");
+    }
+
+    @Test
+    @DisplayName("7. Support Ticket/Live Chat: Chủ sở hữu được xem tệp công khai do CSKH gửi, chặn ghi chú nội bộ và người lạ")
+    void issueSignedUrl_SupportDomain_ChecksOwnerAndInternalVisibility() {
+        UUID ccUserId = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+        UUID strangerId = UUID.randomUUID();
+        User owner = User.builder().userId(ownerId).role(UserRole.WORKER).build();
+        User stranger = User.builder().userId(strangerId).role(UserRole.WORKER).build();
+        String ref = "priv:evidence/support/" + ccUserId + "/reply.png";
+
+        when(supportTicketMessageRepository.existsVisibleTicketAttachmentForUser(ref, ownerId)).thenReturn(true);
+        when(supabaseStorageService.isEnabled()).thenReturn(true);
+        when(supabaseStorageService.getEvidenceBucket()).thenReturn("cani-evidence-private");
+        when(supabaseStorageService.getDefaultSignedUrlTtlSeconds()).thenReturn(900);
+        when(supabaseStorageService.createSignedUrl("cani-evidence-private", "support/" + ccUserId + "/reply.png", 900))
+                .thenReturn(Optional.of("https://supa.co/signed/reply.png"));
+
+        assertThat(mediaAuthorizationService.issueSignedUrl(owner, ref))
+                .isEqualTo("https://supa.co/signed/reply.png");
+
+        when(supportTicketMessageRepository.existsVisibleTicketAttachmentForUser(ref, strangerId)).thenReturn(false);
+        when(supportMessageRepository.existsSupportChatAttachmentForUser(ref, strangerId)).thenReturn(false);
+
+        assertThatThrownBy(() -> mediaAuthorizationService.issueSignedUrl(stranger, ref))
+                .isInstanceOf(AppException.class)
+                .hasMessageContaining("không có quyền");
+    }
+
+    @Test
+    @DisplayName("8. Disputes: Bên tham gia được xem tệp đính kèm trong phòng chat khiếu nại do CSKH gửi")
+    void issueSignedUrl_DisputeChatAttachment_ParticipantAllowed() {
+        UUID ccUserId = UUID.randomUUID();
+        UUID participantId = UUID.randomUUID();
+        User participant = User.builder().userId(participantId).role(UserRole.EVENT_ORGANIZER).build();
+        String ref = "priv:evidence/disputes/" + ccUserId + "/chat_evidence.jpg";
+
+        when(disputeEvidenceRepository.isUserParticipantInEvidence(ref, participantId)).thenReturn(false);
+        when(supportMessageRepository.existsDisputeChatAttachmentForParticipant(ref, participantId)).thenReturn(true);
+        when(supabaseStorageService.isEnabled()).thenReturn(true);
+        when(supabaseStorageService.getEvidenceBucket()).thenReturn("cani-evidence-private");
+        when(supabaseStorageService.getDefaultSignedUrlTtlSeconds()).thenReturn(900);
+        when(supabaseStorageService.createSignedUrl("cani-evidence-private", "disputes/" + ccUserId + "/chat_evidence.jpg", 900))
+                .thenReturn(Optional.of("https://supa.co/signed/chat_evidence.jpg"));
+
+        assertThat(mediaAuthorizationService.issueSignedUrl(participant, ref))
+                .isEqualTo("https://supa.co/signed/chat_evidence.jpg");
+    }
+
+    @Test
+    @DisplayName("9. Checklist Least Privilege: EO chỉ xem được ảnh gắn đúng trong checklistProgress ca của mình")
+    void issueSignedUrl_ChecklistDomain_RequiresExactAssignmentEvidence() {
+        UUID workerId = UUID.randomUUID();
+        UUID eoId = UUID.randomUUID();
+        User eo = User.builder().userId(eoId).role(UserRole.EVENT_ORGANIZER).build();
+        String ref = "priv:evidence/checklist/" + workerId + "/task_photo.jpg";
+
+        when(shiftAssignmentRepository.existsEoAssignmentWithChecklistEvidence(ref, eoId)).thenReturn(false);
+        assertThatThrownBy(() -> mediaAuthorizationService.issueSignedUrl(eo, ref))
+                .isInstanceOf(AppException.class)
+                .hasMessageContaining("không có quyền");
+
+        when(shiftAssignmentRepository.existsEoAssignmentWithChecklistEvidence(ref, eoId)).thenReturn(true);
+        when(supabaseStorageService.isEnabled()).thenReturn(true);
+        when(supabaseStorageService.getEvidenceBucket()).thenReturn("cani-evidence-private");
+        when(supabaseStorageService.getDefaultSignedUrlTtlSeconds()).thenReturn(900);
+        when(supabaseStorageService.createSignedUrl("cani-evidence-private", "checklist/" + workerId + "/task_photo.jpg", 900))
+                .thenReturn(Optional.of("https://supa.co/signed/task_photo.jpg"));
+
+        assertThat(mediaAuthorizationService.issueSignedUrl(eo, ref))
+                .isEqualTo("https://supa.co/signed/task_photo.jpg");
+    }
+
+    @Test
+    @DisplayName("10. Appeals: Chủ sở hữu kháng cáo được xem tệp minh chứng kháng cáo của mình, chặn người lạ")
+    void issueSignedUrl_AppealsDomain_ChecksAppealOwnership() {
+        UUID appealerId = UUID.randomUUID();
+        UUID strangerId = UUID.randomUUID();
+        User appealer = User.builder().userId(appealerId).role(UserRole.WORKER).build();
+        User stranger = User.builder().userId(strangerId).role(UserRole.WORKER).build();
+        String ref = "priv:evidence/appeals/anonymous/appeal_doc.jpg";
+
+        when(accountAppealRepository.existsByUser_UserIdAndAttachmentUrlsContaining(appealerId, ref)).thenReturn(true);
+        when(supabaseStorageService.isEnabled()).thenReturn(true);
+        when(supabaseStorageService.getEvidenceBucket()).thenReturn("cani-evidence-private");
+        when(supabaseStorageService.getDefaultSignedUrlTtlSeconds()).thenReturn(900);
+        when(supabaseStorageService.createSignedUrl("cani-evidence-private", "appeals/anonymous/appeal_doc.jpg", 900))
+                .thenReturn(Optional.of("https://supa.co/signed/appeal_doc.jpg"));
+
+        assertThat(mediaAuthorizationService.issueSignedUrl(appealer, ref))
+                .isEqualTo("https://supa.co/signed/appeal_doc.jpg");
+
+        when(accountAppealRepository.existsByUser_UserIdAndAttachmentUrlsContaining(strangerId, ref)).thenReturn(false);
+        assertThatThrownBy(() -> mediaAuthorizationService.issueSignedUrl(stranger, ref))
+                .isInstanceOf(AppException.class)
+                .hasMessageContaining("không có quyền");
     }
 }

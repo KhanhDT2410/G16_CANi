@@ -437,8 +437,8 @@ class EmergencyDispatchFlowIntegrationTest {
     }
 
     @Test
-    @DisplayName("Tiered Relaxation + Emergency Bonus + Redispatch Cooldown + Disable Reset")
-    void tieredRelaxation_BonusSnapshot_CooldownAndDisable() {
+    @DisplayName("Strict Skill Lock + Expanded Radius + Emergency Bonus + Redispatch Cooldown + Disable Reset")
+    void strictSkillLock_BonusSnapshot_CooldownAndDisable() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         User eoUser = saveUser("eo-adv-" + suffix, UserRole.EVENT_ORGANIZER);
         EventOrganizer eo = eventOrganizerRepository.save(EventOrganizer.builder()
@@ -450,11 +450,11 @@ class EmergencyDispatchFlowIntegrationTest {
                 .isActive(true)
                 .build());
 
-        // Worker cách ~34km, RS = 56 (< 60 mặc định), chỉ có SELF_DECLARED (thấp hơn AI_DOCUMENT)
-        User wUser = saveUser("wk-adv-" + suffix, UserRole.WORKER);
-        Worker w = workerRepository.save(Worker.builder()
-                .user(wUser)
-                .fullName("Worker Far Relaxed")
+        // Worker 1: cách ~34km nhưng thiếu tier AI_DOCUMENT & RS=56 -> KHÔNG được nới lỏng dù request gửi LOWER_TIER
+        User wUnderUser = saveUser("wk-under-" + suffix, UserRole.WORKER);
+        Worker wUnder = workerRepository.save(Worker.builder()
+                .user(wUnderUser)
+                .fullName("Worker Underqualified")
                 .kycStatus(KycStatus.APPROVED)
                 .isOnline(true)
                 .baseLat(11.0800)
@@ -463,9 +463,27 @@ class EmergencyDispatchFlowIntegrationTest {
                 .minWage(BigDecimal.ZERO)
                 .build());
         workerSkillRepository.save(WorkerSkill.builder()
-                .worker(w)
+                .worker(wUnder)
                 .skill(serviceSkill)
                 .verificationTier(VerificationTier.SELF_DECLARED)
+                .build());
+
+        // Worker 2: cách ~34km, đủ chuẩn kỹ năng AI_DOCUMENT & RS=70 -> nhận đề xuất mở rộng bán kính + phụ cấp
+        User wUser = saveUser("wk-adv-" + suffix, UserRole.WORKER);
+        Worker w = workerRepository.save(Worker.builder()
+                .user(wUser)
+                .fullName("Worker Far Qualified")
+                .kycStatus(KycStatus.APPROVED)
+                .isOnline(true)
+                .baseLat(11.0800)
+                .baseLng(106.7009)
+                .reliabilityScore(70)
+                .minWage(BigDecimal.valueOf(58000)) // 50k/h + (50k bonus / 4h = 12.5k/h) = 62.5k/h >= 58k
+                .build());
+        workerSkillRepository.save(WorkerSkill.builder()
+                .worker(w)
+                .skill(serviceSkill)
+                .verificationTier(VerificationTier.AI_DOCUMENT)
                 .build());
 
         Instant now = Instant.now();
@@ -501,7 +519,7 @@ class EmergencyDispatchFlowIntegrationTest {
                 .requiresValidCertificate(false)
                 .build());
 
-        // 1. Kích hoạt với radius 40km, LOWER_TIER, minRS=55, bonus=50000 -> gửi proposal thành công
+        // 1. Kích hoạt dù truyền LOWER_TIER / minRS=55 vẫn phải khóa NONE / null và chỉ áp dụng radius=40km + bonus=50000
         EmergencyDispatchRequestDto req = EmergencyDispatchRequestDto.builder()
                 .radiusKm(40.0)
                 .skillRelaxation(EmergencySkillRelaxation.LOWER_TIER)
@@ -510,9 +528,11 @@ class EmergencyDispatchFlowIntegrationTest {
                 .build();
         Map<String, Object> res = eoEventService.triggerEmergencyDispatchWithOptions(eoUser.getUserId(), shift.getShiftId(), req);
         assertEquals(true, res.get("emergency"));
-        assertTrue(((Number) res.get("dispatchedCount")).intValue() >= 1);
+        assertEquals("NONE", res.get("emergencySkillRelaxation"));
+        assertNull(res.get("emergencyMinRs"));
+        assertEquals(1, ((Number) res.get("dispatchedCount")).intValue());
 
-        // 2. Worker nhận ca -> snapshot emergencyBonus = 50000 vào ShiftAssignment & Payment.agreedAmount
+        // 2. Worker đủ chuẩn nhận ca -> snapshot emergencyBonus = 50000 vào ShiftAssignment & Payment.agreedAmount
         ShiftAssignmentResponseDto assignmentDto = workerJobService.applyForShift(wUser.getUserId(), shift.getShiftId());
         assertEquals(0, BigDecimal.valueOf(50000).compareTo(assignmentDto.getEmergencyBonus()));
         Payment pay = paymentRepository.findByAssignmentId(assignmentDto.getAssignmentId()).orElseThrow();

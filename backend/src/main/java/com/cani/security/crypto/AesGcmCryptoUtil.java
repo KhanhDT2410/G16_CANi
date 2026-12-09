@@ -28,7 +28,6 @@ public final class AesGcmCryptoUtil {
 
     // Khóa fallback 256-bit (32 bytes) cho môi trường Dev/Test khi chưa cấu hình biến môi trường
     private static final String DEFAULT_DEV_KEY = "CANI_DEV_SECRET_BANK_KEY_32BYTES!";
-    private static final String DEFAULT_EKYC_DEV_KEY = "CANI_DEV_SECRET_EKYC_KEY_32BYTES!";
     private static final byte[] BINARY_MAGIC = "CANIENC1".getBytes(StandardCharsets.US_ASCII);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -140,24 +139,65 @@ public final class AesGcmCryptoUtil {
         return "•".repeat(maskLength) + clean.substring(clean.length() - visibleCount);
     }
 
+    public static final int MIN_EKYC_KEY_LENGTH = 32;
+    private static final String DEFAULT_EKYC_DEV_KEY = "CANI_DEV_SECRET_EKYC_KEY_32BYTES!";
+
     /**
      * Lấy khóa AES-256 riêng cho dữ liệu nhị phân eKYC / chứng chỉ (tách biệt với khóa ngân hàng).
+     * Trên môi trường production (profile {@code prod}), bắt buộc phải cấu hình {@code CANI_EKYC_CRYPTO_KEY}
+     * tối thiểu 32 ký tự và không được dùng khóa dev mặc định.
      */
     public static SecretKey getEkycSecretKey() {
         String raw = System.getenv("CANI_EKYC_CRYPTO_KEY");
         if (raw == null || raw.isBlank()) {
             raw = System.getProperty("cani.ekyc.crypto-key");
         }
+        boolean prod = isProductionProfileActive();
         if (raw == null || raw.isBlank()) {
+            if (prod) {
+                throw new IllegalStateException(
+                        "CANI_EKYC_CRYPTO_KEY must be configured (>= 32 chars) in production");
+            }
             raw = DEFAULT_EKYC_DEV_KEY;
+        } else {
+            String trimmed = raw.trim();
+            if (trimmed.length() < MIN_EKYC_KEY_LENGTH) {
+                throw new IllegalStateException(
+                        "CANI_EKYC_CRYPTO_KEY must be at least " + MIN_EKYC_KEY_LENGTH + " characters");
+            }
+            if (prod && isDefaultDevEkycKey(trimmed)) {
+                throw new IllegalStateException(
+                        "CANI_EKYC_CRYPTO_KEY must not use the default development key in production");
+            }
+            raw = trimmed;
         }
         try {
             byte[] keyBytes = MessageDigest.getInstance("SHA-256")
-                    .digest(raw.trim().getBytes(StandardCharsets.UTF_8));
+                    .digest(raw.getBytes(StandardCharsets.UTF_8));
             return new SecretKeySpec(keyBytes, "AES");
         } catch (Exception e) {
             throw new IllegalStateException("Không thể khởi tạo khóa AES-256 cho eKYC", e);
         }
+    }
+
+    public static boolean isDefaultDevEkycKey(String candidate) {
+        return candidate != null && DEFAULT_EKYC_DEV_KEY.equals(candidate.trim());
+    }
+
+    private static boolean isProductionProfileActive() {
+        String rawProfiles = System.getProperty("spring.profiles.active");
+        if (rawProfiles == null || rawProfiles.isBlank()) {
+            rawProfiles = System.getenv("SPRING_PROFILES_ACTIVE");
+        }
+        if (rawProfiles == null || rawProfiles.isBlank()) {
+            return false;
+        }
+        for (String profile : rawProfiles.split(",")) {
+            if ("prod".equalsIgnoreCase(profile.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

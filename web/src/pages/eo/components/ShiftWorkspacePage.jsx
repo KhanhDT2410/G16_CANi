@@ -10,6 +10,7 @@ import ConfirmVerifySkillModal, { resolvePreassignedPerformedSkillId } from './C
 import ReportNoShowModal from './ReportNoShowModal';
 import ShiftEmergencyBanner from './ShiftEmergencyBanner';
 import EmergencyTriggerButton from './EmergencyTriggerButton';
+import ShiftChromeTabs from './ShiftChromeTabs';
 import { resolveAssetUrl } from '../utils/resolveAssetUrl';
 import WorkerDetailDrawer from './shift-workspace/WorkerDetailDrawer';
 import QuickEvidenceReviewModal from './shift-workspace/QuickEvidenceReviewModal';
@@ -571,24 +572,9 @@ export default function ShiftWorkspacePage({
           >
             ← Quay lại "{event.name}"
           </button>
-
-          {allShifts.length > 1 && onSelectShift && (
-            <select
-              value={shift.shiftId}
-              onChange={(e) => {
-                const found = allShifts.find((s) => s.shiftId === e.target.value);
-                if (found) onSelectShift(found);
-              }}
-              className="table-filter-select"
-              aria-label="Chuyển ca làm việc"
-            >
-              {allShifts.map((s) => (
-                <option key={s.shiftId} value={s.shiftId}>
-                  {s.jobType} ({formatTimeShort(s.startTime)} - {formatTimeShort(s.endTime)})
-                </option>
-              ))}
-            </select>
-          )}
+          <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
+            {allShifts.length} ca làm việc
+          </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -660,10 +646,25 @@ export default function ShiftWorkspacePage({
         </div>
       </div>
 
-      <ShiftEmergencyBanner shift={shift} event={event} onOpenInvite={onOpenInvite} />
-
-      {/* 2. TỔNG QUAN CA + THANH TIẾN ĐỘ PHÂN ĐOẠN */}
-      <div className="eo-widget-card" style={{ padding: '1.15rem 1.35rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+      {/* 2. THANH CHUYỂN CA KIỂU CHROME TAB + TỔNG QUAN CA */}
+      <div className="shift-chrome-tabs-wrapper">
+        <ShiftChromeTabs
+          shifts={allShifts}
+          activeShiftId={shift.shiftId}
+          event={event}
+          onSelectShift={onSelectShift}
+        />
+        <div
+          className="eo-widget-card shift-chrome-connected-panel"
+          style={{
+            padding: '1.15rem 1.35rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.85rem',
+            borderRadius: '0 0 14px 14px',
+            borderTop: 'none',
+          }}
+        >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -728,7 +729,10 @@ export default function ShiftWorkspacePage({
             <span style={{ color: '#059669', fontWeight: 600 }}>Đã trả đủ: <strong>{paidCount}</strong></span>
           </div>
         )}
+        </div>
       </div>
+
+      <ShiftEmergencyBanner shift={shift} event={event} onOpenInvite={onOpenInvite} />
 
       {endSummaryBanner.showEndBanner && (
         <div

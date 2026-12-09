@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { supportTicketApi } from '../api/supportTicketApi';
-import { resolveAssetUrl, isImageUrl, getFileExtension, getFileName } from '../utils/resolveAssetUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import { isImageUrl, getFileExtension, getFileName } from '../utils/resolveAssetUrl';
 import { showToast } from '../../../components/common/Toast';
 
 export const TicketAttachmentUpload = ({ attachments = [], onChange, disabled = false, maxFiles = 5 }) => {
@@ -134,8 +135,8 @@ export const TicketAttachmentUpload = ({ attachments = [], onChange, disabled = 
             return (
               <div key={idx} className="ticket-attachment-preview-card">
                 {isImg ? (
-                  <img
-                    src={resolveAssetUrl(fileUrl)}
+                  <PrivateMediaImage
+                    src={fileUrl}
                     alt={fileName}
                     className="ticket-attachment-thumb"
                   />

@@ -367,11 +367,6 @@ export const eoService = {
       typeof optionsOrRadius === 'object' && optionsOrRadius !== null
         ? {
             radiusKm: optionsOrRadius.radiusKm != null ? Number(optionsOrRadius.radiusKm) : 25,
-            skillRelaxation: optionsOrRadius.skillRelaxation || 'NONE',
-            minReliabilityScore:
-              optionsOrRadius.minReliabilityScore != null && optionsOrRadius.minReliabilityScore !== ''
-                ? Number(optionsOrRadius.minReliabilityScore)
-                : null,
             emergencyBonus:
               optionsOrRadius.emergencyBonus != null && Number(optionsOrRadius.emergencyBonus) > 0
                 ? Number(optionsOrRadius.emergencyBonus)
@@ -384,15 +379,10 @@ export const eoService = {
     return response.data?.data;
   },
 
-  // Cập nhật tham số (bán kính, nới lỏng kỹ năng, phụ cấp) và quét lại điều phối khẩn cấp
+  // Cập nhật tham số (bán kính, phụ cấp) và quét lại điều phối khẩn cấp
   redispatchEmergencyDispatch: async (shiftId, options = {}) => {
     const payload = {
       radiusKm: options.radiusKm != null ? Number(options.radiusKm) : undefined,
-      skillRelaxation: options.skillRelaxation || undefined,
-      minReliabilityScore:
-        options.minReliabilityScore != null && options.minReliabilityScore !== ''
-          ? Number(options.minReliabilityScore)
-          : undefined,
       emergencyBonus:
         options.emergencyBonus != null && Number(options.emergencyBonus) >= 0
           ? Number(options.emergencyBonus)

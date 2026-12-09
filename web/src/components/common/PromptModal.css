@@ -65,7 +65,7 @@
 
 .cani-modal-icon-badge.info {
   background: #eff6ff;
-  color: #2563eb;
+  color: var(--color-primary, #5B86E5);
 }
 
 .cani-modal-icon-badge.warning {
@@ -125,9 +125,9 @@
 
 .cani-modal-input:focus,
 .cani-modal-textarea:focus {
-  border-color: #2563eb;
+  border-color: var(--color-primary, #5B86E5);
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px rgba(91, 134, 229, 0.16);
 }
 
 .cani-modal-footer {

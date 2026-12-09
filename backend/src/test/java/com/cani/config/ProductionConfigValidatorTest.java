@@ -20,6 +20,11 @@ class ProductionConfigValidatorTest {
     private static final String VALID_CHECKSUM_KEY = "payos-checksum-key";
     private static final String VALID_RETURN_URL = "https://app.cani.vn/eo";
     private static final String VALID_CANCEL_URL = "https://app.cani.vn/eo?cancel=true";
+    private static final String VALID_EKYC_KEY = "prod-super-secret-ekyc-key-at-least-32-chars!!";
+    private static final String VALID_SUPABASE_KEY = "sb_service_role_prod_key_example";
+    private static final String VALID_CLOUD_NAME = "kyhuxdet";
+    private static final String VALID_CLOUD_KEY = "158388741423595";
+    private static final String VALID_CLOUD_SECRET = "prod-cloudinary-secret";
 
     private final ProductionConfigValidator validator = new ProductionConfigValidator();
 
@@ -49,8 +54,40 @@ class ProductionConfigValidatorTest {
         ReflectionTestUtils.setField(validator, "payosReturnUrl", VALID_RETURN_URL);
         ReflectionTestUtils.setField(validator, "payosCancelUrl", VALID_CANCEL_URL);
         ReflectionTestUtils.setField(validator, "demoEnabled", false);
+        ReflectionTestUtils.setField(validator, "ekycCryptoKey", VALID_EKYC_KEY);
+        ReflectionTestUtils.setField(validator, "supabaseServiceRoleKey", VALID_SUPABASE_KEY);
+        ReflectionTestUtils.setField(validator, "cloudinaryEnabled", true);
+        ReflectionTestUtils.setField(validator, "cloudinaryCloudName", VALID_CLOUD_NAME);
+        ReflectionTestUtils.setField(validator, "cloudinaryApiKey", VALID_CLOUD_KEY);
+        ReflectionTestUtils.setField(validator, "cloudinaryApiSecret", VALID_CLOUD_SECRET);
 
         assertThatCode(validator::afterPropertiesSet).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("Fail-fast khi thiếu CANI_EKYC_CRYPTO_KEY hoặc dùng khóa dev mặc định trên production")
+    void validateMediaAndCrypto_MissingOrDefaultEkycKey_Throws() {
+        assertThatThrownBy(() -> validator.validateMediaAndCrypto(
+                "", VALID_SUPABASE_KEY, true, VALID_CLOUD_NAME, VALID_CLOUD_KEY, VALID_CLOUD_SECRET
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("CANI_EKYC_CRYPTO_KEY");
+
+        assertThatThrownBy(() -> validator.validateMediaAndCrypto(
+                "CANI_DEV_SECRET_EKYC_KEY_32BYTES!", VALID_SUPABASE_KEY, true, VALID_CLOUD_NAME, VALID_CLOUD_KEY, VALID_CLOUD_SECRET
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("default development key");
+    }
+
+    @Test
+    @DisplayName("Fail-fast khi bật Cloudinary trên production nhưng thiếu credentials")
+    void validateMediaAndCrypto_CloudinaryEnabledMissingCreds_Throws() {
+        assertThatThrownBy(() -> validator.validateMediaAndCrypto(
+                VALID_EKYC_KEY, VALID_SUPABASE_KEY, true, "", "", ""
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("cani.cloudinary.cloud-name");
     }
 
     @Test

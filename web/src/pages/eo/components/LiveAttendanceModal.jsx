@@ -198,7 +198,7 @@ const LiveAttendanceModal = ({
                             onClick={() => workerProfile.openProfile(item.workerId || item.userId)}
                             style={{
                               fontWeight: 600,
-                              color: '#0066FF',
+                              color: '#2563eb',
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -209,7 +209,7 @@ const LiveAttendanceModal = ({
                             <span>{item.workerName}</span>
                           </div>
                           <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{item.workerPhone}</div>
-                          <div style={{ fontSize: '0.75rem', color: '#2563eb', marginTop: 2 }}>
+                          <div style={{ fontSize: '0.75rem', color: '#5B86E5', marginTop: 2, fontWeight: 600 }}>
                             Đánh giá: {item.workerRatingAvg || 5.0} • Uy tín: {item.workerReliabilityScore || 100}
                           </div>
                         </td>
@@ -217,17 +217,17 @@ const LiveAttendanceModal = ({
                         {/* Trạng thái điểm danh */}
                         <td style={{ padding: '12px 14px' }}>
                           {isCheckedIn && (
-                            <span style={{ background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: 4, fontWeight: 500, fontSize: '0.78rem' }}>
+                            <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
                             </span>
                           )}
                           {isCompleted && (
-                            <span style={{ background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
+                            <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Đã Hoàn Thành
                             </span>
                           )}
                           {!isCheckedIn && !isCompleted && (
-                            <span style={{ background: '#fef3c7', color: '#b45309', padding: '2px 8px', borderRadius: 4, fontWeight: 500, fontSize: '0.78rem' }}>
+                            <span style={{ background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Chờ Đến Ca
                             </span>
                           )}
@@ -237,7 +237,7 @@ const LiveAttendanceModal = ({
                         <td style={{ padding: '12px 14px', color: '#475569', fontSize: '0.8rem' }}>
                           <div>Vào: {item.checkinTime ? new Date(item.checkinTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</div>
                           <div>Ra: {item.checkoutTime ? new Date(item.checkoutTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</div>
-                          {item.hoursWorked && <div style={{ color: '#0d9488', fontWeight: 500 }}>{item.hoursWorked} giờ làm</div>}
+                          {item.hoursWorked && <div style={{ color: '#0891b2', fontWeight: 600 }}>{item.hoursWorked} giờ làm</div>}
                         </td>
 
                         {/* Tiến độ checklist */}

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import {
   USER_ROLE_LABELS,
   USER_STATUS_LABELS,
@@ -45,13 +46,13 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
         <div className="user-modal-header">
           <h3>Chi Tiết Tài Khoản Người Dùng</h3>
           <button type="button" className="btn-modal-close" onClick={onClose} aria-label="Đóng cửa sổ">
-            ✕
+            <X size={16} />
           </button>
         </div>
 
         {loading ? (
-          <div className="user-modal-body" style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
-            <div className="cani-spinner" style={{ margin: '0 auto 1rem' }} />
+          <div className="user-modal-body is-loading">
+            <div className="cani-spinner user-modal-spinner" />
             <span>Đang tải thông tin chi tiết...</span>
           </div>
         ) : (
@@ -93,10 +94,10 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
                       value={SKILL_STATUS_LABELS[user.workerProfile.skillStatus]?.label || user.workerProfile.skillStatus || 'Chưa kê khai'}
                       badgeClass={SKILL_STATUS_LABELS[user.workerProfile.skillStatus]?.badgeClass || 'badge-status-pending'}
                     />
-                    <DetailItem label="Điểm uy tín" value={`${user.workerProfile.reliabilityScore} / 100`} color="#16a34a" />
-                    <DetailItem label="Đánh giá trung bình" value={`${user.workerProfile.ratingAvg} (${user.workerProfile.ratingCount || 0} lượt)`} color="#d97706" />
+                    <DetailItem label="Điểm uy tín" value={`${user.workerProfile.reliabilityScore} / 100`} color="#15803d" />
+                    <DetailItem label="Đánh giá trung bình" value={`${user.workerProfile.ratingAvg} (${user.workerProfile.ratingCount || 0} lượt)`} color="#b45309" />
                     <DetailItem label="Ca hoàn thành" value={`${user.workerProfile.totalShiftsCompleted} ca`} />
-                    <DetailItem label="Hủy ca / Bỏ ca" value={`${user.workerProfile.totalCancellations} hủy / ${user.workerProfile.totalNoshows} bỏ`} color="#dc2626" />
+                    <DetailItem label="Hủy ca / Bỏ ca" value={`${user.workerProfile.totalCancellations} hủy / ${user.workerProfile.totalNoshows} bỏ`} color="#b91c1c" />
                   </div>
                 </div>
               )}
@@ -116,7 +117,7 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
                       value={KYC_STATUS_LABELS[user.eoProfile.verificationStatus]?.label || user.eoProfile.verificationStatus || 'Chưa xác thực'}
                       badgeClass={KYC_STATUS_LABELS[user.eoProfile.verificationStatus]?.badgeClass || 'badge-status-pending'}
                     />
-                    <DetailItem label="Đánh giá trung bình" value={`${user.eoProfile.ratingAvg} (${user.eoProfile.ratingCount || 0} lượt)`} color="#d97706" />
+                    <DetailItem label="Đánh giá trung bình" value={`${user.eoProfile.ratingAvg} (${user.eoProfile.ratingCount || 0} lượt)`} color="#b45309" />
                     <DetailItem label="Sự kiện đã hoàn tất" value={`${user.eoProfile.totalEventsCompleted} sự kiện`} />
                   </div>
                 </div>
@@ -135,8 +136,7 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
               {user.status === 'LOCKED' ? (
                 <button
                   type="button"
-                  className="btn-action-unlock"
-                  style={{ padding: '0.55rem 1.25rem', fontSize: '0.85rem' }}
+                  className="btn-action-unlock btn-action-footer"
                   onClick={() => {
                     onClose();
                     if (onOpenStatusModal) onOpenStatusModal(user);
@@ -147,8 +147,7 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
               ) : (
                 <button
                   type="button"
-                  className="btn-action-lock"
-                  style={{ padding: '0.55rem 1.25rem', fontSize: '0.85rem' }}
+                  className="btn-action-lock btn-action-footer"
                   onClick={() => {
                     onClose();
                     if (onOpenStatusModal) onOpenStatusModal(user);

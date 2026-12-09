@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { X } from 'lucide-react';
 import { useAuth } from '../features/auth';
 import { ToastContainer } from '../components/common/Toast';
 import CaniLogo from '../components/common/CaniLogo';
@@ -142,18 +143,9 @@ const MainLayout = () => {
                   onClick={handleClearSearch}
                   className="header-search-clear-btn"
                   title="Xóa tìm kiếm"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    fontSize: '1rem',
-                    color: '#94a3b8',
-                    cursor: 'pointer',
-                    padding: '0 4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
+                  aria-label="Xóa tìm kiếm"
                 >
-                  ×
+                  <X size={15} />
                 </button>
               )}
             </div>
@@ -204,8 +196,9 @@ const MainLayout = () => {
                 onClick={handleClearSearch}
                 className="header-search-clear-btn"
                 title="Xóa tìm kiếm"
+                aria-label="Xóa tìm kiếm"
               >
-                ×
+                <X size={15} />
               </button>
             )}
           </div>

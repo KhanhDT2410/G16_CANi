@@ -2,7 +2,6 @@ import { NOTIFICATION_TYPE_CONFIG, formatRelativeTime, isEmergencyNotification }
 
 /**
  * Hiển thị một dòng thông báo đơn lẻ trong danh sách (SRS UC-117 & Ticket EO-011)
- * Tiêu chuẩn < 200 dòng theo AGENTS.md.
  */
 export const NotificationItem = ({ notification, onSelect }) => {
   const { title, body, type, isRead, createdAt } = notification;
@@ -10,11 +9,8 @@ export const NotificationItem = ({ notification, onSelect }) => {
   const isEmergency = isEmergencyNotification(notification);
   const typeConfig = isEmergency
     ? NOTIFICATION_TYPE_CONFIG.EMERGENCY
-    : NOTIFICATION_TYPE_CONFIG[type] || {
-        label: 'Thông báo',
-        icon: 'TB',
-        badgeClass: 'notif-type-system',
-      };
+    : NOTIFICATION_TYPE_CONFIG[type] || NOTIFICATION_TYPE_CONFIG.DEFAULT;
+  const Icon = typeConfig.Icon;
 
   const handleClick = () => {
     if (onSelect) {
@@ -35,10 +31,8 @@ export const NotificationItem = ({ notification, onSelect }) => {
         }
       }}
     >
-      <div className={`notif-item-icon-box ${typeConfig.badgeClass}`}>
-        <span className="notif-item-icon" role="img" aria-label={typeConfig.label}>
-          {typeConfig.icon}
-        </span>
+      <div className={`notif-item-icon-box ${typeConfig.badgeClass}`} aria-hidden="true">
+        <Icon size={17} strokeWidth={2} />
       </div>
 
       <div className="notif-item-content">
@@ -57,4 +51,3 @@ export const NotificationItem = ({ notification, onSelect }) => {
 };
 
 export default NotificationItem;
-

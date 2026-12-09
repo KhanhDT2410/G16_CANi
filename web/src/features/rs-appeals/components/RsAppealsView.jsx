@@ -30,13 +30,6 @@ export const RsAppealsView = () => {
     <div className="appeals-container">
       {/* Header bar */}
       <div className="appeals-header-bar">
-        <div>
-          <h2 className="appeals-title">Hàng Đợi Kháng Cáo Điểm Uy Tín</h2>
-          <p className="appeals-sub">
-            Xem xét các trường hợp nhân sự khiếu nại điểm phạt do lý do bất khả kháng
-          </p>
-        </div>
-
         <div className="appeals-actions">
           <select
             className="appeals-filter-select"

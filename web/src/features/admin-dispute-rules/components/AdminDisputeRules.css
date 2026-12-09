@@ -7,10 +7,8 @@
 
 .admin-dispute-rules-header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-  border-bottom: 1px solid #e2e8f0;
-  padding-bottom: 14px;
 }
 
 .admin-dispute-rules-header h3 {

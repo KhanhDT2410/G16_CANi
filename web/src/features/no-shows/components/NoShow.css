@@ -9,14 +9,10 @@
 
 .noshow-header-bar {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  background: #ffffff;
-  padding: 16px 20px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
+  gap: 12px;
 }
 
 .noshow-title {

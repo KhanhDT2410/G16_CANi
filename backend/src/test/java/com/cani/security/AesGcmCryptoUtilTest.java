@@ -84,4 +84,43 @@ class AesGcmCryptoUtilTest {
         assertThatThrownBy(() -> AesGcmCryptoUtil.decryptBytes(tampered, key))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("UTC-SEC-07: Fail-fast trên profile prod nếu thiếu, quá ngắn hoặc dùng khóa eKYC dev mặc định")
+    void testFailFastWhenProdProfileHasInvalidEkycKey() {
+        String prevProfiles = System.getProperty("spring.profiles.active");
+        String prevKey = System.getProperty("cani.ekyc.crypto-key");
+        try {
+            System.setProperty("spring.profiles.active", "prod");
+
+            System.clearProperty("cani.ekyc.crypto-key");
+            assertThatThrownBy(AesGcmCryptoUtil::getEkycSecretKey)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("CANI_EKYC_CRYPTO_KEY");
+
+            System.setProperty("cani.ekyc.crypto-key", "CANI_DEV_SECRET_EKYC_KEY_32BYTES!");
+            assertThatThrownBy(AesGcmCryptoUtil::getEkycSecretKey)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("CANI_EKYC_CRYPTO_KEY");
+
+            System.setProperty("cani.ekyc.crypto-key", "too_short_key");
+            assertThatThrownBy(AesGcmCryptoUtil::getEkycSecretKey)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("32");
+
+            System.setProperty("cani.ekyc.crypto-key", "ProdStrongRandomKeyMaterial_AtLeast32Chars!");
+            assertThat(AesGcmCryptoUtil.getEkycSecretKey()).isNotNull();
+        } finally {
+            if (prevProfiles == null) {
+                System.clearProperty("spring.profiles.active");
+            } else {
+                System.setProperty("spring.profiles.active", prevProfiles);
+            }
+            if (prevKey == null) {
+                System.clearProperty("cani.ekyc.crypto-key");
+            } else {
+                System.setProperty("cani.ekyc.crypto-key", prevKey);
+            }
+        }
+    }
 }

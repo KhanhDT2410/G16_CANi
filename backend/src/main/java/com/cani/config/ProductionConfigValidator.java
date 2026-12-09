@@ -1,5 +1,6 @@
 package com.cani.config;
 
+import com.cani.security.crypto.AesGcmCryptoUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,6 +46,24 @@ public class ProductionConfigValidator implements InitializingBean {
     @Value("${cani.subscription.demo-enabled:false}")
     private boolean demoEnabled;
 
+    @Value("${CANI_EKYC_CRYPTO_KEY:}")
+    private String ekycCryptoKey;
+
+    @Value("${cani.auth.supabase.service-role-key:}")
+    private String supabaseServiceRoleKey;
+
+    @Value("${cani.cloudinary.enabled:true}")
+    private boolean cloudinaryEnabled;
+
+    @Value("${cani.cloudinary.cloud-name:}")
+    private String cloudinaryCloudName;
+
+    @Value("${cani.cloudinary.api-key:}")
+    private String cloudinaryApiKey;
+
+    @Value("${cani.cloudinary.api-secret:}")
+    private String cloudinaryApiSecret;
+
     @Override
     public void afterPropertiesSet() {
         validate(
@@ -57,7 +76,67 @@ public class ProductionConfigValidator implements InitializingBean {
                 payosCancelUrl,
                 demoEnabled
         );
+        validateMediaAndCrypto(
+                ekycCryptoKey,
+                supabaseServiceRoleKey,
+                cloudinaryEnabled,
+                cloudinaryCloudName,
+                cloudinaryApiKey,
+                cloudinaryApiSecret
+        );
         log.info("ProductionConfigValidator: Cấu hình production hợp lệ.");
+    }
+
+    public void validateMediaAndCrypto(
+            String ekycCryptoKey,
+            String supabaseServiceRoleKey,
+            boolean cloudinaryEnabled,
+            String cloudinaryCloudName,
+            String cloudinaryApiKey,
+            String cloudinaryApiSecret
+    ) {
+        List<String> violations = new ArrayList<>();
+
+        String effectiveEkycKey = (ekycCryptoKey != null && !ekycCryptoKey.isBlank())
+                ? ekycCryptoKey.trim()
+                : resolveSystemEkycKey();
+        if (effectiveEkycKey == null || effectiveEkycKey.isBlank()) {
+            violations.add("CANI_EKYC_CRYPTO_KEY must not be blank in production");
+        } else {
+            if (effectiveEkycKey.length() < AesGcmCryptoUtil.MIN_EKYC_KEY_LENGTH) {
+                violations.add("CANI_EKYC_CRYPTO_KEY must be at least "
+                        + AesGcmCryptoUtil.MIN_EKYC_KEY_LENGTH + " characters in production");
+            }
+            if (AesGcmCryptoUtil.isDefaultDevEkycKey(effectiveEkycKey)) {
+                violations.add("CANI_EKYC_CRYPTO_KEY must not use the default development key in production");
+            }
+        }
+
+        if (supabaseServiceRoleKey == null || supabaseServiceRoleKey.isBlank()
+                || "dummy".equalsIgnoreCase(supabaseServiceRoleKey.trim())) {
+            violations.add("cani.auth.supabase.service-role-key must be configured (not dummy) in production");
+        }
+
+        if (cloudinaryEnabled) {
+            requireNonBlank(violations, "cani.cloudinary.cloud-name", cloudinaryCloudName);
+            requireNonBlank(violations, "cani.cloudinary.api-key", cloudinaryApiKey);
+            requireNonBlank(violations, "cani.cloudinary.api-secret", cloudinaryApiSecret);
+        }
+
+        if (!violations.isEmpty()) {
+            throw new IllegalStateException(
+                    "Invalid production media/crypto configuration: " + String.join("; ", violations)
+            );
+        }
+    }
+
+    private static String resolveSystemEkycKey() {
+        String env = System.getenv("CANI_EKYC_CRYPTO_KEY");
+        if (env != null && !env.isBlank()) {
+            return env.trim();
+        }
+        String prop = System.getProperty("cani.ekyc.crypto-key");
+        return (prop != null && !prop.isBlank()) ? prop.trim() : null;
     }
 
     public void validate(

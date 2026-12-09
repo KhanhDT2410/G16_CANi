@@ -139,6 +139,52 @@ public class DirectPaymentService {
     /**
      * EO khai báo đã thanh toán trực tiếp cho Worker sau khi hoàn thành ca làm
      */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SupabaseStorageService supabaseStorageService;
+
+    private static final String PAYMENT_PROOF_UPLOAD_DIR = "uploads/payments";
+
+    public String uploadPaymentProof(UUID eoUserId, org.springframework.web.multipart.MultipartFile file) {
+        String ext = com.cani.service.media.MediaValidationHelper.validateImage(
+                file,
+                com.cani.service.media.MediaValidationHelper.MAX_IMAGE_5MB,
+                com.cani.service.media.MediaValidationHelper.STANDARD_IMAGE_EXTS,
+                false,
+                "Tệp chứng từ thanh toán không được để trống"
+        );
+        try {
+            String savedFilename = "pay_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
+            return supabaseStorageService != null
+                    ? supabaseStorageService.uploadEvidenceWithLocalFallback(
+                            "payments", eoUserId, PAYMENT_PROOF_UPLOAD_DIR, "/api/v1/payments/proofs/", savedFilename, file)
+                    : SupabaseStorageService.saveLocally(
+                            PAYMENT_PROOF_UPLOAD_DIR, "/api/v1/payments/proofs/", savedFilename, file);
+        } catch (java.io.IOException e) {
+            log.error("Lỗi khi lưu tệp chứng từ thanh toán: {}", e.getMessage(), e);
+            throw new com.cani.exception.BadRequestException("Không thể lưu tệp chứng từ thanh toán. Vui lòng thử lại.");
+        }
+    }
+
+    public org.springframework.core.io.Resource loadPaymentProof(String filename) {
+        try {
+            if (filename == null || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+                throw new com.cani.exception.BadRequestException("Tên tệp không hợp lệ");
+            }
+            java.nio.file.Path basePath = java.nio.file.Paths.get(PAYMENT_PROOF_UPLOAD_DIR).toAbsolutePath().normalize();
+            java.nio.file.Path filePath = basePath.resolve(filename).normalize();
+            if (!filePath.startsWith(basePath)) {
+                throw new com.cani.exception.BadRequestException("Đường dẫn tệp không hợp lệ");
+            }
+            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(filePath.toUri());
+            if (resource.exists() && resource.isReadable()) {
+                return resource;
+            }
+            throw new com.cani.exception.ResourceNotFoundException("Không tìm thấy tệp chứng từ: " + filename);
+        } catch (java.net.MalformedURLException e) {
+            throw new com.cani.exception.ResourceNotFoundException("Đường dẫn tệp không hợp lệ: " + filename);
+        }
+    }
+
     @Transactional
     public PaymentResponseDto declarePayment(UUID eoId, DeclarePaymentRequestDto dto) {
         ShiftAssignment assignment = assignmentRepository.findById(dto.getAssignmentId())
@@ -178,6 +224,11 @@ public class DirectPaymentService {
         }
 
         validateCanDeclarePayment(payment);
+
+        if (com.cani.service.media.MediaValidationHelper.isBase64DataUri(dto.getPaymentProofUrl())) {
+            throw new com.cani.exception.BadRequestException(
+                    "Không hỗ trợ lưu chứng từ dạng Base64. Vui lòng tải tệp ảnh lên máy chủ.");
+        }
 
         Instant now = Instant.now();
         BigDecimal batchAmount = dto.getDeclaredAmount();

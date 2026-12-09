@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AesGcmCryptoUtilTest {
 
@@ -62,5 +63,64 @@ class AesGcmCryptoUtilTest {
         assertThat(AesGcmCryptoUtil.mask("1234")).isEqualTo("1234");
         assertThat(AesGcmCryptoUtil.mask(null)).isEmpty();
         assertThat(AesGcmCryptoUtil.mask("")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("UTC-SEC-06: Round-trip mã hóa & giải mã nhị phân AES-256-GCM cho ảnh CCCD / chứng chỉ")
+    void testBinaryRoundTripAndTamperDetection() {
+        byte[] plainBytes = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x01, 0x02, 0x03, 0x04};
+        javax.crypto.SecretKey key = AesGcmCryptoUtil.getEkycSecretKey();
+
+        byte[] encrypted = AesGcmCryptoUtil.encryptBytes(plainBytes, key);
+        assertThat(AesGcmCryptoUtil.isEncryptedBinary(encrypted)).isTrue();
+        assertThat(encrypted).isNotEqualTo(plainBytes);
+
+        byte[] decrypted = AesGcmCryptoUtil.decryptBytes(encrypted, key);
+        assertThat(decrypted).isEqualTo(plainBytes);
+
+        // Sửa 1 byte ciphertext -> GCM authentication tag phải từ chối
+        byte[] tampered = encrypted.clone();
+        tampered[tampered.length - 1] ^= 0x01;
+        assertThatThrownBy(() -> AesGcmCryptoUtil.decryptBytes(tampered, key))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("UTC-SEC-07: Fail-fast trên profile prod nếu thiếu, quá ngắn hoặc dùng khóa eKYC dev mặc định")
+    void testFailFastWhenProdProfileHasInvalidEkycKey() {
+        String prevProfiles = System.getProperty("spring.profiles.active");
+        String prevKey = System.getProperty("cani.ekyc.crypto-key");
+        try {
+            System.setProperty("spring.profiles.active", "prod");
+
+            System.clearProperty("cani.ekyc.crypto-key");
+            assertThatThrownBy(AesGcmCryptoUtil::getEkycSecretKey)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("CANI_EKYC_CRYPTO_KEY");
+
+            System.setProperty("cani.ekyc.crypto-key", "CANI_DEV_SECRET_EKYC_KEY_32BYTES!");
+            assertThatThrownBy(AesGcmCryptoUtil::getEkycSecretKey)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("CANI_EKYC_CRYPTO_KEY");
+
+            System.setProperty("cani.ekyc.crypto-key", "too_short_key");
+            assertThatThrownBy(AesGcmCryptoUtil::getEkycSecretKey)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("32");
+
+            System.setProperty("cani.ekyc.crypto-key", "ProdStrongRandomKeyMaterial_AtLeast32Chars!");
+            assertThat(AesGcmCryptoUtil.getEkycSecretKey()).isNotNull();
+        } finally {
+            if (prevProfiles == null) {
+                System.clearProperty("spring.profiles.active");
+            } else {
+                System.setProperty("spring.profiles.active", prevProfiles);
+            }
+            if (prevKey == null) {
+                System.clearProperty("cani.ekyc.crypto-key");
+            } else {
+                System.setProperty("cani.ekyc.crypto-key", prevKey);
+            }
+        }
     }
 }

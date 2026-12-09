@@ -19,6 +19,7 @@ public class EoProfileDto {
     private String fullName;
     private String phone;
     private String email;
+    private String avatarUrl;
     private String verificationStatus;
     private Instant verifiedAt;
     private BigDecimal ratingAvg;

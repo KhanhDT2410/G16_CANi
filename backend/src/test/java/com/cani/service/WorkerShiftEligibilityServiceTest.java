@@ -237,4 +237,52 @@ class WorkerShiftEligibilityServiceTest {
         assertEquals(1.0, fit.preferredFit(), 0.001);
         assertEquals(7.0, fit.skillFitBonus(), 0.001); // 6*0.5 + 4*1.0 = 7.0
     }
+
+    @Test
+    @DisplayName("Emergency Dispatch khóa cứng kỹ năng & uy tín gốc, và cộng phụ cấp khẩn cấp khi xét minWage")
+    void emergencyDispatch_locksSkillsAndRs_andCountsEmergencyBonusForMinWage() {
+        shift.setEmergency(true);
+        shift.setEmergencySkillRelaxation(EmergencySkillRelaxation.PREFER_ONLY);
+        shift.setEmergencyMinRs(50);
+        shift.setMinReliabilityScore(70);
+        shift.setStartTime(Instant.now().plus(2, ChronoUnit.HOURS));
+        shift.setEndTime(Instant.now().plus(4, ChronoUnit.HOURS));
+        shift.setHourlyWage(BigDecimal.valueOf(40000));
+        shift.setEmergencyBonus(BigDecimal.valueOf(60000)); // 40k + (60k / 2h) = 70k/h
+
+        worker.setIsOnline(true);
+        worker.setMinWage(BigDecimal.valueOf(65000));
+
+        ShiftSkillRequirement req = ShiftSkillRequirement.builder()
+                .shift(shift)
+                .skill(skillRequired)
+                .requirementType(SkillRequirementType.REQUIRED)
+                .minVerificationTier(VerificationTier.AI_DOCUMENT)
+                .requiresValidCertificate(false)
+                .build();
+
+        when(shiftSkillRequirementRepository.findByShiftIdWithSkill(shift.getShiftId())).thenReturn(List.of(req));
+
+        // 1. Worker chưa có skill -> VẪN BỊ CHẶN dù shift cũ từng lưu PREFER_ONLY
+        when(workerSkillRepository.findByWorker_WorkerId(worker.getWorkerId())).thenReturn(List.of());
+        WorkerShiftEligibilityService.EligibilityResult missingSkill = service.evaluate(
+                worker, shift, WorkerShiftEligibilityService.MatchingChannel.EMERGENCY_DISPATCH
+        );
+        assertFalse(missingSkill.eligible());
+        assertEquals("MISSING_REQUIRED_SKILL", missingSkill.reasonCode());
+
+        // 2. Worker có skill đạt AI_DOCUMENT và minWage=65k (< 70k hiệu dụng nhờ phụ cấp) -> ĐẠT
+        when(workerSkillRepository.findByWorker_WorkerId(worker.getWorkerId())).thenReturn(List.of(
+                WorkerSkill.builder()
+                        .worker(worker)
+                        .skill(skillRequired)
+                        .verificationTier(VerificationTier.AI_DOCUMENT)
+                        .expiresAt(Instant.now().plus(30, ChronoUnit.DAYS))
+                        .build()
+        ));
+        WorkerShiftEligibilityService.EligibilityResult ok = service.evaluate(
+                worker, shift, WorkerShiftEligibilityService.MatchingChannel.EMERGENCY_DISPATCH
+        );
+        assertTrue(ok.eligible());
+    }
 }

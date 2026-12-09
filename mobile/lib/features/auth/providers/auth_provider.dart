@@ -161,6 +161,38 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  Future<String?> uploadAvatar(List<int> bytes, String fileName) async {
+    state = state.copyWith(errorMessage: null);
+    try {
+      final url = await _repository.uploadWorkerAvatar(bytes, fileName);
+      if (url.isNotEmpty && state.user != null) {
+        state = state.copyWith(user: state.user!.copyWith(avatarUrl: url));
+      }
+      return url;
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      );
+      return null;
+    }
+  }
+
+  Future<bool> removeAvatar() async {
+    state = state.copyWith(errorMessage: null);
+    try {
+      await _repository.removeWorkerAvatar();
+      if (state.user != null) {
+        state = state.copyWith(user: state.user!.copyWith(clearAvatarUrl: true));
+      }
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      );
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     state = state.copyWith(isLoading: true);
     final currentUserId = state.user?.id;

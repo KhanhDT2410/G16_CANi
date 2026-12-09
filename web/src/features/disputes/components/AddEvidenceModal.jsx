@@ -27,7 +27,7 @@ const AddEvidenceModal = ({ dispute, onClose, onSubmit }) => {
     if (!file) return;
     setUploading(true);
     try {
-      const url = await eoService.uploadImage(file);
+      const url = await eoService.uploadDisputeEvidence(file);
       if (url) {
         setFileUrl(url);
         setFileType(DISPUTE_EVIDENCE_TYPES.IMAGE);

@@ -138,9 +138,11 @@ public class SupportTicketController {
             consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE
     )
     public ResponseEntity<ApiResponse<Map<String, Object>>> uploadAttachment(
-            @RequestParam("file") org.springframework.web.multipart.MultipartFile file
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            Authentication authentication
     ) {
-        String url = supportTicketService.uploadAttachment(file);
+        UUID userId = currentUserId(authentication);
+        String url = supportTicketService.uploadAttachment(file, userId);
         String name = file.getOriginalFilename() != null
                 ? file.getOriginalFilename()
                 : "tệp đính kèm";

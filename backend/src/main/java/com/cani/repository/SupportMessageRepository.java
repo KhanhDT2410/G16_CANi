@@ -38,4 +38,21 @@ public interface SupportMessageRepository extends JpaRepository<SupportMessage, 
     @Modifying
     @Query("DELETE FROM SupportMessage m WHERE m.conversationId IN :conversationIds")
     int deleteByConversationIdIn(@Param("conversationIds") Collection<UUID> conversationIds);
+
+    @Query("""
+            SELECT COUNT(m) > 0 FROM SupportMessage m, SupportConversation c
+            WHERE m.conversationId = c.id
+              AND c.userId = :userId
+              AND m.attachmentUrl = :ref
+            """)
+    boolean existsSupportChatAttachmentForUser(@Param("ref") String ref, @Param("userId") UUID userId);
+
+    @Query("""
+            SELECT COUNT(m) > 0 FROM SupportMessage m, SupportConversation c, Dispute d
+            WHERE m.conversationId = c.id
+              AND c.disputeId = d.disputeId
+              AND m.attachmentUrl = :ref
+              AND (d.complainantId = :userId OR d.respondentId = :userId)
+            """)
+    boolean existsDisputeChatAttachmentForParticipant(@Param("ref") String ref, @Param("userId") UUID userId);
 }

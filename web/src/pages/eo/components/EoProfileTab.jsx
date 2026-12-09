@@ -3,6 +3,7 @@ import { eoService } from '../../../services/eoService';
 import { useAuth } from '../../../features/auth';
 import { authApi } from '../../../features/auth/api/authApi';
 import { showToast } from '../../../components/common/Toast';
+import { resolveAssetUrl } from '../../../utils/assetUrl';
 import EOSettingsTab from './EOSettingsTab';
 import EoReviewsSection from './EoReviewsSection';
 import './EoProfileTab.css';
@@ -29,8 +30,9 @@ const maskPhone = (phone) => {
 };
 
 export default function EoProfileTab({ events: preloadedEvents = null }) {
-  const { user } = useAuth();
+  const { user, setUser, refreshUser } = useAuth();
   const fileInputRef = useRef(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [activeSection, setActiveSection] = useState('PROFILE'); // 'PROFILE' | 'EKYC' | 'SECURITY' | 'BLOCKLIST'
   const [loading, setLoading] = useState(true);
@@ -66,13 +68,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
   }, [otpCountdown]);
 
   // Avatar State & Sync
-  const [avatarUrl, setAvatarUrl] = useState(() => {
-    try {
-      return localStorage.getItem('cani_eo_avatar') || user?.avatarUrl || null;
-    } catch {
-      return user?.avatarUrl || null;
-    }
-  });
+  const [avatarUrl, setAvatarUrl] = useState(() => user?.avatarUrl || null);
 
   // Hồ Sơ Nhà Tổ Chức - Khởi tạo từ thông tin người dùng thực tế
   const [profile, setProfile] = useState({
@@ -143,6 +139,9 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
       }, 0);
 
       const pVal = profileRes.status === 'fulfilled' ? profileRes.value : null;
+      if (pVal && pVal.avatarUrl !== undefined) {
+        setAvatarUrl(pVal.avatarUrl || null);
+      }
       setProfile((prev) => ({
         ...prev,
         companyName: pVal?.companyName || prev.companyName,
@@ -180,13 +179,13 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
     loadData();
   }, []);
 
-  // Xử lý Thay đổi Ảnh Đại Diện (Avatar Upload)
-  const handleAvatarFileSelect = (e) => {
+  // Xử lý Thay đổi Ảnh Đại Diện (Avatar Upload lên Cloudinary qua Backend)
+  const handleAvatarFileSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      showToast('Vui lòng chọn tệp định dạng hình ảnh (PNG, JPG, WEBP)', 'error');
+      showToast('Vui lòng chọn tệp định dạng hình ảnh (PNG, JPG, WEBP, GIF)', 'error');
       return;
     }
 
@@ -195,30 +194,52 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64Url = event.target.result;
-      setAvatarUrl(base64Url);
-      try {
-        localStorage.setItem('cani_eo_avatar', base64Url);
-        window.dispatchEvent(new CustomEvent('cani_avatar_updated', { detail: { avatarUrl: base64Url } }));
-      } catch (err) {
-        console.warn('Lỗi lưu avatar vào localStorage:', err);
+    setUploadingAvatar(true);
+    try {
+      const uploadedUrl = await eoService.uploadEoAvatar(file);
+      if (uploadedUrl) {
+        setAvatarUrl(uploadedUrl);
+        try {
+          localStorage.removeItem('cani_eo_avatar');
+        } catch { /* ignore */ }
+        if (typeof setUser === 'function') {
+          setUser((prev) => (prev ? { ...prev, avatarUrl: uploadedUrl } : prev));
+        }
+        window.dispatchEvent(new CustomEvent('cani_avatar_updated', { detail: { avatarUrl: uploadedUrl } }));
+        if (typeof refreshUser === 'function') {
+          refreshUser().catch(() => {});
+        }
+        showToast('Cập nhật ảnh đại diện thành công!', 'success');
       }
-      showToast('Cập nhật ảnh đại diện thành công!', 'success');
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      showToast(err.response?.data?.message || err.message || 'Không thể tải lên ảnh đại diện', 'error');
+    } finally {
+      setUploadingAvatar(false);
+      if (e.target) e.target.value = '';
+    }
   };
 
-  const handleRemoveAvatar = () => {
-    setAvatarUrl(null);
+  const handleRemoveAvatar = async () => {
+    setUploadingAvatar(true);
     try {
-      localStorage.removeItem('cani_eo_avatar');
+      await eoService.removeEoAvatar();
+      setAvatarUrl(null);
+      try {
+        localStorage.removeItem('cani_eo_avatar');
+      } catch { /* ignore */ }
+      if (typeof setUser === 'function') {
+        setUser((prev) => (prev ? { ...prev, avatarUrl: null } : prev));
+      }
       window.dispatchEvent(new CustomEvent('cani_avatar_updated', { detail: { avatarUrl: null } }));
+      if (typeof refreshUser === 'function') {
+        refreshUser().catch(() => {});
+      }
+      showToast('Đã khôi phục ảnh đại diện mặc định', 'info');
     } catch (err) {
-      console.warn('Lỗi xóa avatar:', err);
+      showToast(err.response?.data?.message || err.message || 'Không thể xóa ảnh đại diện', 'error');
+    } finally {
+      setUploadingAvatar(false);
     }
-    showToast('Đã khôi phục ảnh đại diện mặc định', 'info');
   };
 
   // Cập nhật Thông Tin Hồ Sơ
@@ -384,7 +405,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
           <div className="profile-avatar-col">
             <div className="profile-avatar-wrapper">
               {avatarUrl ? (
-                <img src={avatarUrl} alt="Ảnh đại diện" className="profile-avatar-img" />
+                <img src={resolveAssetUrl(avatarUrl)} alt="Ảnh đại diện" className="profile-avatar-img" />
               ) : (
                 <div className="profile-avatar-fallback">
                   {(profile.fullName || user?.username || 'D').charAt(0).toUpperCase()}
@@ -395,21 +416,24 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                 ref={fileInputRef}
                 accept="image/*"
                 style={{ display: 'none' }}
+                disabled={uploadingAvatar}
                 onChange={handleAvatarFileSelect}
               />
               <button
                 type="button"
                 className="profile-avatar-upload-btn"
                 title="Thay đổi ảnh đại diện"
+                disabled={uploadingAvatar}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <span style={{ fontSize: '0.68rem', fontWeight: 700 }}>Ảnh</span>
+                <span style={{ fontSize: '0.68rem', fontWeight: 700 }}>{uploadingAvatar ? '...' : 'Ảnh'}</span>
               </button>
             </div>
             {avatarUrl && (
               <button
                 type="button"
                 className="profile-avatar-remove-btn"
+                disabled={uploadingAvatar}
                 onClick={handleRemoveAvatar}
               >
                 Xóa ảnh

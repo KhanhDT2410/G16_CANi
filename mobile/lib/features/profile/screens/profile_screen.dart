@@ -1,6 +1,7 @@
 // CANi · tab "Tài khoản" — Worker profile screen.
 // Composition of profile blocks wired to the real aggregated providers with live auto-refresh.
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,6 +30,8 @@ class WorkerProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
+  bool _isUploadingAvatar = false;
+
   @override
   void initState() {
     super.initState();
@@ -89,7 +92,11 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 16),
           children: [
-            ProfileIdentityHeader(user: data.user),
+            ProfileIdentityHeader(
+              user: data.user,
+              isUploadingAvatar: _isUploadingAvatar,
+              onAvatarTap: () => _handleAvatarTap(data.user?.avatarUrl),
+            ),
             ProfileTrustSkillStrip(
               totalSp: data.totalSp,
               tier: data.tier,
@@ -242,6 +249,92 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
         Navigator.of(ctx).pop();
         await ref.read(themeModeProvider.notifier).setThemeMode(mode);
       },
+    );
+  }
+
+  void _handleAvatarTap(String? currentAvatarUrl) {
+    final hasAvatar = currentAvatarUrl != null && currentAvatarUrl.trim().isNotEmpty;
+    if (!hasAvatar) {
+      _pickAndUploadAvatar();
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Chọn ảnh đại diện mới'),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _pickAndUploadAvatar();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: const Text('Xóa ảnh đại diện', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _removeAvatar();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    try {
+      final result = await FilePickerPlatform.instance.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+      );
+      if (result.isEmpty) return;
+      final file = result.first;
+      final bytes = await file.readAsBytes();
+      if (bytes.lengthInBytes > 5 * 1024 * 1024) {
+        _showSnack('Kích thước ảnh không vượt quá 5MB', isError: true);
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _isUploadingAvatar = true);
+      final url = await ref.read(authStateProvider.notifier).uploadAvatar(bytes, file.name);
+      if (!mounted) return;
+      if (url != null && url.isNotEmpty) {
+        _showSnack('Cập nhật ảnh đại diện thành công!');
+      } else {
+        final err = ref.read(authStateProvider).errorMessage ?? 'Không thể tải lên ảnh đại diện';
+        _showSnack(err, isError: true);
+      }
+    } catch (e) {
+      if (mounted) _showSnack('Không thể chọn ảnh: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _isUploadingAvatar = false);
+    }
+  }
+
+  Future<void> _removeAvatar() async {
+    setState(() => _isUploadingAvatar = true);
+    final ok = await ref.read(authStateProvider.notifier).removeAvatar();
+    if (!mounted) return;
+    setState(() => _isUploadingAvatar = false);
+    if (ok) {
+      _showSnack('Đã gỡ ảnh đại diện');
+    } else {
+      final err = ref.read(authStateProvider).errorMessage ?? 'Không thể xóa ảnh đại diện';
+      _showSnack(err, isError: true);
+    }
+  }
+
+  void _showSnack(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF059669),
+      ),
     );
   }
 }

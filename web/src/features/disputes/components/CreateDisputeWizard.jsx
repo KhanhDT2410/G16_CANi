@@ -109,7 +109,7 @@ const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
     if (!file) return;
     setUploading(true);
     try {
-      const url = await eoService.uploadImage(file);
+      const url = await eoService.uploadDisputeEvidence(file);
       if (url) {
         setEvidenceUrl(url);
         showToast('Tải ảnh minh chứng lên thành công', 'success');

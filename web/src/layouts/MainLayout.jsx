@@ -17,13 +17,7 @@ const MainLayout = () => {
   const isCustomerCare = location.pathname.startsWith('/customer-care') || user?.role === 'CUSTOMER_CARE';
   const isStaff = isAdmin || isCustomerCare;
 
-  const [userAvatar, setUserAvatar] = useState(() => {
-    try {
-      return localStorage.getItem('cani_eo_avatar') || user?.avatarUrl || null;
-    } catch {
-      return user?.avatarUrl || null;
-    }
-  });
+  const [userAvatar, setUserAvatar] = useState(() => user?.avatarUrl || null);
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
@@ -75,21 +69,12 @@ const MainLayout = () => {
   };
 
   useEffect(() => {
-    try {
-      setUserAvatar(localStorage.getItem('cani_eo_avatar') || user?.avatarUrl || null);
-    } catch {
-      setUserAvatar(user?.avatarUrl || null);
-    }
+    setUserAvatar(user?.avatarUrl || null);
   }, [user?.userId, user?.avatarUrl]);
 
   useEffect(() => {
     const handleAvatarUpdate = (e) => {
-      try {
-        const newAvatar = e.detail?.avatarUrl ?? localStorage.getItem('cani_eo_avatar') ?? null;
-        setUserAvatar(newAvatar);
-      } catch {
-        setUserAvatar(e.detail?.avatarUrl ?? null);
-      }
+      setUserAvatar(e.detail?.avatarUrl ?? null);
     };
     window.addEventListener('cani_avatar_updated', handleAvatarUpdate);
     return () => window.removeEventListener('cani_avatar_updated', handleAvatarUpdate);

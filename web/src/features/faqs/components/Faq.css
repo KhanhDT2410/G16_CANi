@@ -10,8 +10,8 @@
 
 .faq-header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  justify-content: flex-end;
+  align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
 }

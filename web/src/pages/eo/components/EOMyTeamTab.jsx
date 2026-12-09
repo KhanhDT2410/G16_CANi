@@ -265,7 +265,7 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <button type="submit" className="eo-btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
+          <button type="submit" className="eo-btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
             Tìm kiếm
           </button>
         </form>
@@ -326,7 +326,7 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.85rem',
-                        border: w.isFavorited ? '1.5px solid #f59e0b' : '1px solid #e2e8f0',
+                        border: w.isFavorited ? '1.5px solid #fde68a' : '1px solid #e2e8f0',
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
@@ -366,7 +366,7 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                             onClick={() => workerProfile.openProfile(w.workerId)}
                             style={{ cursor: 'pointer' }}
                           >
-                            <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0066FF' }}>
+                            <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#2563eb' }}>
                               {w.fullName}
                             </h4>
                             <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.15rem' }}>
@@ -409,11 +409,11 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                         </div>
                         <div>
                           <span style={{ color: '#64748b' }}>Làm chung:</span>{' '}
-                          <strong style={{ color: '#059669' }}>{w.totalShiftsTogether || 0} ca</strong>
+                          <strong style={{ color: '#15803d' }}>{w.totalShiftsTogether || 0} ca</strong>
                         </div>
                         <div>
                           <span style={{ color: '#64748b' }}>Uy tín:</span>{' '}
-                          <strong style={{ color: '#0066FF' }}>{w.reliabilityScore || 100}/100</strong>
+                          <strong style={{ color: '#2563eb' }}>{w.reliabilityScore || 100}/100</strong>
                         </div>
                       </div>
 
@@ -424,7 +424,7 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                             <button
                               type="button"
                               onClick={() => { setEditingNoteId(w.workerId); setTempNote(w.internalNote || ''); }}
-                              style={{ background: 'none', border: 'none', color: '#0066FF', fontSize: '0.74rem', cursor: 'pointer', fontWeight: 600 }}
+                              style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '0.74rem', cursor: 'pointer', fontWeight: 600 }}
                             >
                               {w.internalNote ? 'Sửa ghi chú' : 'Thêm ghi chú'}
                             </button>

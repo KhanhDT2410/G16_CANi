@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 
 const UserStatusModal = ({ user, submitting, onClose, onConfirm }) => {
   const [reason, setReason] = useState('');
@@ -25,7 +26,6 @@ const UserStatusModal = ({ user, submitting, onClose, onConfirm }) => {
   const isCurrentlyLocked = user.status === 'LOCKED';
   const targetStatus = isCurrentlyLocked ? 'ACTIVE' : 'LOCKED';
   const actionTitle = isCurrentlyLocked ? 'Mở Khóa Tài Khoản' : 'Khóa Tài Khoản';
-  const confirmBtnColor = isCurrentlyLocked ? '#16a34a' : '#dc2626';
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -40,44 +40,33 @@ const UserStatusModal = ({ user, submitting, onClose, onConfirm }) => {
   const modalNode = (
     <div className="user-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div
-        className="user-modal-box"
-        style={{ maxWidth: '480px' }}
+        className="user-modal-box is-compact"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="user-modal-header">
-          <h3 style={{ color: isCurrentlyLocked ? '#16a34a' : '#dc2626' }}>
+          <h3 className={isCurrentlyLocked ? 'is-success' : 'is-danger'}>
             {actionTitle}
           </h3>
           <button type="button" className="btn-modal-close" onClick={onClose} aria-label="Đóng cửa sổ">
-            ✕
+            <X size={16} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+        <form onSubmit={handleSubmit} className="user-status-form">
           <div className="user-modal-body">
-            <p style={{ fontSize: '0.9rem', color: '#374151', margin: '0 0 1rem 0' }}>
+            <p className="user-status-desc">
               Bạn đang thực hiện {actionTitle.toLowerCase()} cho người dùng{' '}
               <strong>{user.fullName}</strong> ({user.email}).
             </p>
 
-            <div style={{ marginBottom: '0.5rem' }}>
-              <label
-                htmlFor="status-reason-input"
-                style={{
-                  display: 'block',
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  color: '#374151',
-                  marginBottom: '0.35rem',
-                }}
-              >
-                Lý do thay đổi <span style={{ color: '#dc2626' }}>*</span>
+            <div className="user-status-field">
+              <label htmlFor="status-reason-input" className="user-status-label">
+                Lý do thay đổi <span className="user-status-required">*</span>
               </label>
               <textarea
                 id="status-reason-input"
                 rows={3}
-                className="user-filter-input"
-                style={{ width: '100%', resize: 'vertical' }}
+                className="user-filter-input user-status-textarea"
                 placeholder={
                   isCurrentlyLocked
                     ? 'Ví dụ: Đã giải trình thỏa đáng và hoàn tất bồi thường vi phạm...'
@@ -89,11 +78,7 @@ const UserStatusModal = ({ user, submitting, onClose, onConfirm }) => {
                   if (error) setError('');
                 }}
               />
-              {error && (
-                <span style={{ color: '#dc2626', fontSize: '0.8rem', display: 'block', marginTop: '0.25rem' }}>
-                  {error}
-                </span>
-              )}
+              {error && <span className="user-status-error">{error}</span>}
             </div>
           </div>
 
@@ -108,8 +93,7 @@ const UserStatusModal = ({ user, submitting, onClose, onConfirm }) => {
             </button>
             <button
               type="submit"
-              className="btn-admin-approve"
-              style={{ background: confirmBtnColor }}
+              className={isCurrentlyLocked ? 'btn-admin-approve' : 'btn-admin-danger'}
               disabled={submitting}
             >
               {submitting ? 'Đang xử lý...' : `Xác nhận ${actionTitle}`}

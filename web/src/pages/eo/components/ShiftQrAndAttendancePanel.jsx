@@ -258,14 +258,12 @@ export default function ShiftQrAndAttendancePanel({
       className={`eo-widget-card animate-fade-in-up ${connectedTop || showStandaloneTabs ? 'shift-chrome-connected-panel' : ''}`}
       style={{
         marginTop: connectedTop || showStandaloneTabs ? 0 : '1.5rem',
-        padding: '1.5rem',
-        border: connectedTop || showStandaloneTabs ? '1px solid #d5deea' : '2px solid #2563eb',
-        borderTop: connectedTop || showStandaloneTabs ? 'none' : '2px solid #2563eb',
-        borderRadius: connectedTop || showStandaloneTabs ? '0 0 14px 14px' : '1rem',
+        padding: '1.35rem',
+        border: '1px solid #e2e8f0',
+        borderTop: connectedTop || showStandaloneTabs ? 'none' : '1px solid #e2e8f0',
+        borderRadius: connectedTop || showStandaloneTabs ? '0 0 14px 14px' : '14px',
         background: '#ffffff',
-        boxShadow: connectedTop || showStandaloneTabs
-          ? '0 6px 18px rgba(15, 23, 42, 0.04)'
-          : '0 12px 32px -4px rgba(37, 99, 235, 0.12)',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
       }}
     >
       {/* HEADER BAR */}
@@ -286,10 +284,11 @@ export default function ShiftQrAndAttendancePanel({
             <span
               style={{
                 background: '#eff6ff',
-                color: '#2563eb',
-                padding: '4px 10px',
+                color: '#3f67c4',
+                border: '1px solid #bfdbfe',
+                padding: '3px 10px',
                 borderRadius: 8,
-                fontSize: '0.75rem',
+                fontSize: '0.73rem',
                 fontWeight: 700,
                 textTransform: 'uppercase',
               }}
@@ -564,7 +563,7 @@ export default function ShiftQrAndAttendancePanel({
                             onClick={() => workerProfile.openProfile(item.workerId || item.userId)}
                             style={{
                               fontWeight: 700,
-                              color: '#0066FF',
+                              color: '#2563eb',
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -575,29 +574,29 @@ export default function ShiftQrAndAttendancePanel({
                             <span>{item.workerName}</span>
                           </div>
                           <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{item.workerPhone}</div>
-                          <div style={{ fontSize: '0.75rem', color: '#2563eb', marginTop: 2 }}>
+                          <div style={{ fontSize: '0.75rem', color: '#5B86E5', marginTop: 2, fontWeight: 600 }}>
                             Đánh giá: {item.workerRatingAvg || 5.0} • Uy tín: {item.workerReliabilityScore || 100}
                           </div>
                         </td>
 
                         <td style={{ padding: '12px 14px' }}>
                           {isNoShow && (
-                            <span style={{ background: '#fee2e2', color: '#b91c1c', border: '1px solid #fecaca', padding: '2px 8px', borderRadius: 4, fontWeight: 500, fontSize: '0.78rem' }}>
+                            <span style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Vắng mặt
                             </span>
                           )}
                           {!isNoShow && isCheckedIn && (
-                            <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 8px', borderRadius: 12, fontWeight: 600, fontSize: '0.75rem' }}>
+                            <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
                             </span>
                           )}
                           {!isNoShow && isCompleted && (
-                            <span style={{ background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '3px 8px', borderRadius: 12, fontWeight: 600, fontSize: '0.75rem' }}>
+                            <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Đã Hoàn Thành
                             </span>
                           )}
                           {!isNoShow && !isCheckedIn && !isCompleted && (
-                            <span style={{ background: '#fef3c7', color: '#b45309', padding: '3px 8px', borderRadius: 12, fontWeight: 600, fontSize: '0.75rem' }}>
+                            <span style={{ background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Chờ Đến Ca
                             </span>
                           )}
@@ -617,7 +616,7 @@ export default function ShiftQrAndAttendancePanel({
                               : '—'}
                           </div>
                           {item.hoursWorked && (
-                            <div style={{ color: '#0d9488', fontWeight: 600 }}>{item.hoursWorked} giờ làm</div>
+                            <div style={{ color: '#0891b2', fontWeight: 600 }}>{item.hoursWorked} giờ làm</div>
                           )}
                         </td>
 

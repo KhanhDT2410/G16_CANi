@@ -1,11 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Calendar, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import './EORightSidebar.css';
 
-// Chuyển đổi Date thành chuỗi 'YYYY-MM-DD' đồng nhất
 const toDateKey = (dateInput) => {
   if (!dateInput) return '';
   try {
     const d = new Date(dateInput);
-    if (isNaN(d.getTime())) return '';
+    if (Number.isNaN(d.getTime())) return '';
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -15,11 +16,17 @@ const toDateKey = (dateInput) => {
   }
 };
 
+const formatDisplayDate = (key) => {
+  if (!key) return '';
+  const parts = key.split('-');
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : key;
+};
+
+const WEEK_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
 /**
  * EORightSidebar
- * Cột tiện ích bên phải tích hợp Lịch Hoạt Động & Sự Kiện Hợp Nhất
- * - Bảng màu chuẩn Ocean Blue + Neutral Slate (loại bỏ tím/coral)
- * - Đồng bộ chọn ngày và hiển thị sự kiện tương ứng
+ * Synchronized monthly activity calendar and selected-day event panel.
  */
 export default function EORightSidebar({
   events = [],
@@ -27,27 +34,26 @@ export default function EORightSidebar({
   onSelectEvent,
   onViewAllEvents,
 }) {
-  // 1. Lọc danh sách sự kiện chưa hủy
   const activeEvents = useMemo(() => {
     return (events || [])
       .filter((e) => e && e.status !== 'CANCELLED')
-      .sort((a, b) => new Date(a.eventDate || a.createdAt || 0) - new Date(b.eventDate || b.createdAt || 0));
+      .sort(
+        (a, b) =>
+          new Date(a.startTime || a.eventDate || a.createdAt || 0) -
+          new Date(b.startTime || b.eventDate || b.createdAt || 0)
+      );
   }, [events]);
 
-  // 2. Gom nhóm sự kiện theo ngày 'YYYY-MM-DD' để hiển thị chấm trên lịch
   const eventsByDate = useMemo(() => {
     const map = {};
     activeEvents.forEach((evt) => {
       const dateKeys = new Set();
-      if (evt.eventDate) {
-        const k = toDateKey(evt.eventDate);
-        if (k) dateKeys.add(k);
-      }
+      const baseKey = toDateKey(evt.startTime || evt.eventDate);
+      if (baseKey) dateKeys.add(baseKey);
       (evt.shifts || []).forEach((sh) => {
-        if (sh.startTime) {
-          const k = toDateKey(sh.startTime);
-          if (k) dateKeys.add(k);
-        }
+        if (sh.status === 'CANCELLED') return;
+        const shKey = toDateKey(sh.startTime);
+        if (shKey) dateKeys.add(shKey);
       });
       dateKeys.forEach((k) => {
         if (!map[k]) map[k] = [];
@@ -59,69 +65,109 @@ export default function EORightSidebar({
     return map;
   }, [activeEvents]);
 
-  // 3. Quản lý trạng thái xem lịch
-  const [calendarViewDate, setCalendarViewDate] = useState(() => {
-    if (activeEvents.length > 0 && activeEvents[0].eventDate) {
-      const d = new Date(activeEvents[0].eventDate);
-      if (!isNaN(d.getTime())) return new Date(d.getFullYear(), d.getMonth(), 1);
-    }
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1);
-  });
-
   const todayKey = toDateKey(new Date());
+
+  const [calendarViewDate, setCalendarViewDate] = useState(() => {
+    const firstDate = activeEvents[0]?.startTime || activeEvents[0]?.eventDate;
+    if (firstDate) {
+      const d = new Date(firstDate);
+      if (!Number.isNaN(d.getTime())) {
+        return new Date(d.getFullYear(), d.getMonth(), 1);
+      }
+    }
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
 
   const [selectedDateKey, setSelectedDateKey] = useState(() => {
     if (eventsByDate[todayKey]) return todayKey;
-    const firstEventKey = Object.keys(eventsByDate)[0];
-    return firstEventKey || todayKey;
+    const firstKey = Object.keys(eventsByDate).sort()[0];
+    return firstKey || todayKey;
   });
 
   const year = calendarViewDate.getFullYear();
-  const month = calendarViewDate.getMonth(); // 0 - 11
+  const month = calendarViewDate.getMonth();
+  const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+
+  // Count distinct events scheduled inside the displayed month
+  const monthEventCount = useMemo(() => {
+    const uniqueIds = new Set();
+    Object.entries(eventsByDate).forEach(([key, list]) => {
+      if (key.startsWith(monthPrefix)) {
+        list.forEach((evt) => uniqueIds.add(evt.eventId));
+      }
+    });
+    return uniqueIds.size;
+  }, [eventsByDate, monthPrefix]);
+
+  const syncSelectedDateToMonth = (targetYear, targetMonth) => {
+    const prefix = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}`;
+    if (selectedDateKey.startsWith(prefix)) return;
+
+    const firstEventInMonth = Object.keys(eventsByDate)
+      .filter((k) => k.startsWith(prefix))
+      .sort()[0];
+    if (firstEventInMonth) {
+      setSelectedDateKey(firstEventInMonth);
+      return;
+    }
+    if (todayKey.startsWith(prefix)) {
+      setSelectedDateKey(todayKey);
+      return;
+    }
+    setSelectedDateKey(`${prefix}-01`);
+  };
 
   const handlePrevMonth = () => {
-    setCalendarViewDate(new Date(year, month - 1, 1));
+    const next = new Date(year, month - 1, 1);
+    setCalendarViewDate(next);
+    syncSelectedDateToMonth(next.getFullYear(), next.getMonth());
   };
 
   const handleNextMonth = () => {
-    setCalendarViewDate(new Date(year, month + 1, 1));
+    const next = new Date(year, month + 1, 1);
+    setCalendarViewDate(next);
+    syncSelectedDateToMonth(next.getFullYear(), next.getMonth());
   };
 
-  const handleCurrentMonth = () => {
-    const today = new Date();
-    setCalendarViewDate(new Date(today.getFullYear(), today.getMonth(), 1));
+  const handleToday = () => {
+    const now = new Date();
+    setCalendarViewDate(new Date(now.getFullYear(), now.getMonth(), 1));
     setSelectedDateKey(todayKey);
   };
 
-  // Tính ma trận các ngày trong tháng (T2 - CN)
+  const handleSelectCell = (cell) => {
+    if (!cell.dateKey) return;
+    setSelectedDateKey(cell.dateKey);
+    const [yStr, mStr] = cell.dateKey.split('-');
+    const targetYear = Number(yStr);
+    const targetMonth = Number(mStr) - 1;
+    if (targetYear !== year || targetMonth !== month) {
+      setCalendarViewDate(new Date(targetYear, targetMonth, 1));
+    }
+  };
+
   const calendarDays = useMemo(() => {
     const firstDay = new Date(year, month, 1);
     const startDayIndex = (firstDay.getDay() + 6) % 7;
-    const daysInCurrentMonth = new Date(year, month + 1, 0).getDate();
-    const daysInPrevMonth = new Date(year, month, 0).getDate();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const daysInPrev = new Date(year, month, 0).getDate();
 
     const cells = [];
-
-    // Các ngày cuối tháng trước
     for (let i = startDayIndex - 1; i >= 0; i--) {
       cells.push({
-        dayNumber: daysInPrevMonth - i,
+        dayNumber: daysInPrev - i,
         isCurrentMonth: false,
-        dateKey: toDateKey(new Date(year, month - 1, daysInPrevMonth - i)),
+        dateKey: toDateKey(new Date(year, month - 1, daysInPrev - i)),
       });
     }
-
-    // Các ngày tháng hiện tại
-    for (let d = 1; d <= daysInCurrentMonth; d++) {
+    for (let d = 1; d <= daysInMonth; d++) {
       cells.push({
         dayNumber: d,
         isCurrentMonth: true,
         dateKey: toDateKey(new Date(year, month, d)),
       });
     }
-
-    // Các ngày đầu tháng sau
     const totalCells = cells.length > 35 ? 42 : 35;
     const remaining = totalCells - cells.length;
     for (let d = 1; d <= remaining; d++) {
@@ -131,19 +177,12 @@ export default function EORightSidebar({
         dateKey: toDateKey(new Date(year, month + 1, d)),
       });
     }
-
     return cells;
   }, [year, month]);
 
-  // Sự kiện của ngày được chọn
   const selectedDayEvents = eventsByDate[selectedDateKey] || [];
+  const upcomingEvents = useMemo(() => activeEvents.slice(0, 3), [activeEvents]);
 
-  // Danh sách sự kiện sắp tới (dùng làm fallback khi ngày chọn không có sự kiện)
-  const upcomingEvents = useMemo(() => {
-    return activeEvents.slice(0, 3);
-  }, [activeEvents]);
-
-  // Hàm điều hướng trực tiếp vào sự kiện (ưu tiên onSelectEvent, fallback onOpenQr)
   const handleOpenEvent = (evt) => {
     if (onSelectEvent) {
       onSelectEvent(evt);
@@ -154,299 +193,160 @@ export default function EORightSidebar({
     }
   };
 
-  // Format ngày để hiển thị tiêu đề
-  const formatDisplayDate = (key) => {
-    if (!key) return '';
-    try {
-      const parts = key.split('-');
-      if (parts.length === 3) {
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
-      }
-    } catch {
-      // ignore
-    }
-    return key;
-  };
-
   return (
-    <aside className="eo-right-sidebar eo-widget-panel">
-      {/* =========================================================================
-          WIDGET: LỊCH HOẠT ĐỘNG & SỰ KIỆN HỢP NHẤT (CALENDAR + UPCOMING SCHEDULE)
-          ========================================================================= */}
-      <div className="eo-widget-card" style={{ padding: '1.15rem' }}>
-        {/* Header Lịch & Nút Điều Hướng Tháng */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+    <aside className="eo-right-sidebar eo-widget-panel" aria-label="Lịch sự kiện">
+      <div className="eo-cal-card">
+        <div className="eo-cal-header">
           <div>
-            <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: 'var(--color-primary-active)', display: 'inline-block' }} />
-              Tháng {month + 1}/{year}
-            </h4>
-            <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
-              Lịch hoạt động & sự kiện
+            <h3 className="eo-cal-title">
+              <Calendar size={15} className="eo-cal-title-icon" aria-hidden="true" />
+              <span>Tháng {month + 1}/{year}</span>
+            </h3>
+            <span className="eo-cal-sub">
+              {monthEventCount} sự kiện trong tháng
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+          <div className="eo-cal-nav">
             <button
               type="button"
-              onClick={handleCurrentMonth}
-              style={{
-                background: 'var(--color-primary-50)',
-                border: '1px solid var(--color-primary-200)',
-                borderRadius: 6,
-                padding: '2px 7px',
-                fontSize: '0.7rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                color: 'var(--color-primary-active)',
-              }}
-              title="Về tháng hiện tại"
+              className="eo-cal-today-btn"
+              onClick={handleToday}
+              title="Về hôm nay"
             >
               Hôm nay
             </button>
             <button
               type="button"
+              className="eo-cal-arrow-btn"
               onClick={handlePrevMonth}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: 6,
-                width: 24,
-                height: 24,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                fontSize: '0.8rem',
-                color: '#475569',
-              }}
-              title="Tháng trước"
+              aria-label="Tháng trước"
             >
-              &lsaquo;
+              <ChevronLeft size={14} />
             </button>
             <button
               type="button"
+              className="eo-cal-arrow-btn"
               onClick={handleNextMonth}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: 6,
-                width: 24,
-                height: 24,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                fontSize: '0.8rem',
-                color: '#475569',
-              }}
-              title="Tháng sau"
+              aria-label="Tháng sau"
             >
-              &rsaquo;
+              <ChevronRight size={14} />
             </button>
           </div>
         </div>
 
-        {/* Hàng Tiêu Đề Thứ Trong Tuần (T2 - CN) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', marginBottom: '0.35rem' }}>
-          {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((w, idx) => (
+        <div className="eo-cal-weekdays">
+          {WEEK_DAYS.map((day, idx) => (
             <span
-              key={idx}
-              style={{
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                color: idx >= 5 ? 'var(--color-primary-active)' : '#94a3b8',
-              }}
+              key={day}
+              className={`eo-cal-weekday ${idx >= 5 ? 'is-weekend' : ''}`}
             >
-              {w}
+              {day}
             </span>
           ))}
         </div>
 
-        {/* Lưới Ngày Trong Tháng */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '3px', textAlign: 'center' }}>
-          {calendarDays.map((cell, idx) => {
-            const hasEvents = (eventsByDate[cell.dateKey] || []).length > 0;
+        <div className="eo-cal-grid">
+          {calendarDays.map((cell) => {
+            const count = (eventsByDate[cell.dateKey] || []).length;
             const isSelected = cell.dateKey === selectedDateKey;
             const isToday = cell.dateKey === todayKey;
 
             return (
-              <div
-                key={idx}
-                onClick={() => cell.dateKey && setSelectedDateKey(cell.dateKey)}
-                style={{
-                  padding: '4px 0',
-                  borderRadius: 7,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minHeight: '34px',
-                  backgroundColor: isSelected
-                    ? '#2563eb'
-                    : isToday
-                    ? '#eff6ff'
-                    : 'transparent',
-                  border: isToday && !isSelected
-                    ? '1px solid #bfdbfe'
-                    : isSelected
-                    ? '1px solid #2563eb'
-                    : '1px solid transparent',
-                  color: isSelected
-                    ? '#ffffff'
-                    : !cell.isCurrentMonth
-                    ? '#cbd5e1'
-                    : isToday
-                    ? '#1d4ed8'
-                    : '#1e293b',
-                  transition: 'all 0.15s ease',
-                  boxShadow: isSelected ? '0 2px 6px rgba(37, 99, 235, 0.25)' : 'none',
-                }}
-                title={hasEvents ? `${cell.dateKey}: Có sự kiện` : cell.dateKey}
+              <button
+                key={cell.dateKey}
+                type="button"
+                className={`eo-cal-day ${isSelected ? 'is-selected' : ''} ${
+                  isToday ? 'is-today' : ''
+                } ${!cell.isCurrentMonth ? 'is-outside' : ''} ${
+                  count > 0 ? 'has-events' : ''
+                }`}
+                onClick={() => handleSelectCell(cell)}
+                title={
+                  count > 0
+                    ? `${formatDisplayDate(cell.dateKey)}: ${count} sự kiện`
+                    : formatDisplayDate(cell.dateKey)
+                }
               >
-                <span style={{ fontSize: '0.75rem', fontWeight: isToday || isSelected || hasEvents ? 700 : 500, lineHeight: 1 }}>
-                  {cell.dayNumber}
+                <span className="eo-cal-day-num">{cell.dayNumber}</span>
+                <span className="eo-cal-day-dots" aria-hidden="true">
+                  {count > 0 && <span className="eo-cal-dot" />}
                 </span>
-
-                {/* Dấu chấm chỉ báo ngày có sự kiện */}
-                <div style={{ height: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
-                  {hasEvents && (
-                    <span
-                      style={{
-                        width: '4px',
-                        height: '4px',
-                        borderRadius: '50%',
-                        backgroundColor: isSelected ? '#ffffff' : '#2563eb',
-                        display: 'inline-block',
-                      }}
-                    />
-                  )}
-                </div>
-              </div>
+              </button>
             );
           })}
         </div>
 
-        {/* Khung Hiển Thị Danh Sách Sự Kiện Tương Ứng (Tích Hợp Bên Dưới Lịch) */}
-        <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
+        <div className="eo-cal-agenda">
+          <div className="eo-cal-agenda-head">
+            <span className="eo-cal-agenda-title">
               {selectedDayEvents.length > 0
-                ? `Lịch ngày ${formatDisplayDate(selectedDateKey)}`
+                ? `Ngày ${formatDisplayDate(selectedDateKey)}`
                 : 'Sự kiện sắp tới'}
             </span>
-            <span style={{ fontSize: '0.68rem', color: 'var(--color-primary-active)', fontWeight: 600 }}>
-              {selectedDayEvents.length > 0 ? `${selectedDayEvents.length} sự kiện` : `${upcomingEvents.length} sắp tới`}
+            <span className="eo-cal-agenda-count">
+              {selectedDayEvents.length > 0
+                ? `${selectedDayEvents.length} sự kiện`
+                : `${upcomingEvents.length} lịch`}
             </span>
           </div>
 
-          {/* Danh sách các sự kiện */}
           {selectedDayEvents.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+            <div className="eo-cal-list">
               {selectedDayEvents.map((evt) => (
-                <div
+                <button
                   key={evt.eventId}
+                  type="button"
+                  className="eo-cal-item is-selected-day"
                   onClick={() => handleOpenEvent(evt)}
-                  className="upcoming-event-item"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0.45rem 0.6rem',
-                    borderRadius: 8,
-                    backgroundColor: '#eff6ff',
-                    border: '1px solid #dbeafe',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                  }}
-                  title="Nhấn để mở chi tiết sự kiện"
                 >
-                  <div style={{ minWidth: 0, paddingRight: '0.5rem' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {evt.name || 'Sự kiện không tên'}
-                    </div>
-                    <div style={{ fontSize: '0.68rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {evt.venueAddress || 'Chưa cập nhật địa điểm'}
-                    </div>
+                  <div className="eo-cal-item-copy">
+                    <span className="eo-cal-item-name">{evt.name || 'Sự kiện'}</span>
+                    <span className="eo-cal-item-loc">
+                      <MapPin size={11} aria-hidden="true" />
+                      <span>{evt.venueAddress || 'Chưa cập nhật địa điểm'}</span>
+                    </span>
                   </div>
-                  <span style={{ color: 'var(--color-primary-active)', fontWeight: 700, fontSize: '0.85rem', flexShrink: 0 }}>
-                    &rarr;
-                  </span>
-                </div>
+                  <ArrowRight size={14} className="eo-cal-item-arrow" aria-hidden="true" />
+                </button>
               ))}
             </div>
           ) : upcomingEvents.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginBottom: 2 }}>
-                Ngày này chưa có lịch, xem sự kiện gần nhất:
-              </div>
+            <div className="eo-cal-list">
+              <p className="eo-cal-empty-hint">
+                Ngày {formatDisplayDate(selectedDateKey)} chưa có lịch. Gợi ý gần nhất:
+              </p>
               {upcomingEvents.map((evt) => {
-                let dayStr = '--';
-                let monthStr = 'Thg --';
-                if (evt.eventDate) {
-                  try {
-                    const d = new Date(evt.eventDate);
-                    if (!isNaN(d.getTime())) {
-                      dayStr = String(d.getDate()).padStart(2, '0');
-                      monthStr = `Thg ${d.getMonth() + 1}`;
-                    }
-                  } catch {
-                    // ignore
-                  }
-                }
+                const rawDate = evt.startTime || evt.eventDate;
+                const d = rawDate ? new Date(rawDate) : null;
+                const valid = d && !Number.isNaN(d.getTime());
+                const dayStr = valid ? String(d.getDate()).padStart(2, '0') : '--';
+                const monthStr = valid ? `Thg ${d.getMonth() + 1}` : '---';
+
                 return (
-                  <div
+                  <button
                     key={evt.eventId}
+                    type="button"
+                    className="eo-cal-item"
                     onClick={() => handleOpenEvent(evt)}
-                    className="upcoming-event-item"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      padding: '0.4rem 0.55rem',
-                      borderRadius: 8,
-                      backgroundColor: '#f8fafc',
-                      border: '1px solid #f1f5f9',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                    title="Nhấn để mở chi tiết sự kiện"
                   >
-                    <div
-                      style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 6,
-                        backgroundColor: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>{dayStr}</span>
-                      <span style={{ fontSize: '0.55rem', color: '#64748b', fontWeight: 600 }}>{monthStr}</span>
+                    <div className="eo-cal-date-chip">
+                      <strong>{dayStr}</strong>
+                      <span>{monthStr}</span>
                     </div>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {evt.name || 'Sự kiện không tên'}
-                      </div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div className="eo-cal-item-copy">
+                      <span className="eo-cal-item-name">{evt.name || 'Sự kiện'}</span>
+                      <span className="eo-cal-item-loc">
                         {evt.venueAddress || 'Chưa cập nhật địa điểm'}
-                      </div>
+                      </span>
                     </div>
-                    <span style={{ color: '#94a3b8', fontSize: '0.8rem', flexShrink: 0 }}>&rarr;</span>
-                  </div>
+                    <ArrowRight size={14} className="eo-cal-item-arrow" aria-hidden="true" />
+                  </button>
                 );
               })}
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '0.75rem 0', color: '#94a3b8', fontSize: '0.75rem' }}>
-              Chưa có lịch sự kiện sắp tới
-            </div>
+            <div className="eo-cal-none">Chưa có lịch sự kiện sắp tới.</div>
           )}
         </div>
       </div>

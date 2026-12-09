@@ -744,24 +744,24 @@ export default function ShiftWorkspacePage({
             gap: '0.75rem',
             padding: '0.85rem 1.25rem',
             borderRadius: '12px',
-            background: 'linear-gradient(90deg, #ecfdf5 0%, #eff6ff 100%)',
-            border: '1px solid #a7f3d0',
+            background: '#f0fdf4',
+            border: '1px solid #bbf7d0',
           }}
         >
           <div>
-            <strong style={{ color: '#065f46', fontSize: '0.9rem' }}>
+            <strong style={{ color: '#15803d', fontSize: '0.9rem' }}>
               {endSummaryBanner.isShiftCompleted
                 ? 'Ca làm việc đã kết thúc — sẵn sàng tổng kết & quyết toán thù lao'
                 : 'Tất cả nhân sự vào ca đã hoàn thành điểm danh kết ca'}
             </strong>
-            <div style={{ fontSize: '0.78rem', color: '#047857', marginTop: '0.15rem' }}>
+            <div style={{ fontSize: '0.78rem', color: '#166534', marginTop: '0.15rem' }}>
               Kiểm tra tổng giờ thực tế, thù lao theo giờ, đánh giá nhân sự và xuất phiếu chi tổng hợp.
             </div>
           </div>
           <button
             type="button"
             className="eo-btn-primary"
-            style={{ padding: '0.45rem 0.95rem', fontSize: '0.82rem', background: '#059669', border: 'none' }}
+            style={{ padding: '0.45rem 0.95rem', fontSize: '0.82rem', background: '#15803d', borderColor: '#166534' }}
             onClick={() => setShowEndSummaryModal(true)}
           >
             Xem màn tổng kết kết thúc ca

@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  --chrome-tab-accent: #2563eb;
+  --chrome-tab-accent: #5B86E5;
 }
 
 .shift-chrome-tabs-bar {
@@ -272,4 +272,133 @@
   color: #1d4ed8;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
+
+/* Event Chrome Tab Close & Restore Controls */
+.event-chrome-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  margin-left: 2px;
+  opacity: 0.72;
+  transition: background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.shift-chrome-tab:hover .event-chrome-tab-close,
+.shift-chrome-tab.is-active .event-chrome-tab-close {
+  opacity: 1;
+}
+
+.event-chrome-tab-close:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.event-chrome-restore-wrap {
+  position: relative;
+}
+
+.event-chrome-restore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: rgba(255, 255, 255, 0.86);
+  color: #2857b8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.event-chrome-restore-btn:hover {
+  background: #ffffff;
+  border-color: #93c5fd;
+}
+
+.event-chrome-restore-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 260px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #d5deea;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.18);
+  padding: 0.45rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.event-chrome-restore-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.45rem 0.4rem;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.event-chrome-restore-all {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2857b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.event-chrome-restore-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #0f172a;
+}
+
+.event-chrome-restore-item:hover {
+  background: #eff6ff;
+  color: #2857b8;
+}
+
+.event-chrome-restore-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-chrome-restore-tag {
+  font-size: 0.7rem;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
 

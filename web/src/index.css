@@ -28,29 +28,29 @@
   --gradient-brand-subtle: linear-gradient(135deg, rgba(91, 134, 229, 0.06) 0%, rgba(54, 209, 220, 0.08) 100%);
   --gradient-glow: radial-gradient(circle at top right, rgba(54, 209, 220, 0.12), transparent 60%);
 
-  /* Semantic Feedback */
-  --color-success: #10b981;
-  --color-success-hover: #059669;
-  --color-success-bg: #ecfdf5;
-  --color-success-border: #a7f3d0;
-  --color-success-text: #065f46;
+  /* Semantic Feedback — Modern Enterprise SaaS Blue & Slate */
+  --color-success: #15803d;
+  --color-success-hover: #166534;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-success-text: #15803d;
 
-  --color-warning: #f59e0b;
-  --color-warning-hover: #d97706;
+  --color-warning: #b45309;
+  --color-warning-hover: #92400e;
   --color-warning-bg: #fffbeb;
   --color-warning-border: #fde68a;
-  --color-warning-text: #92400e;
+  --color-warning-text: #b45309;
 
-  --color-danger: #ef4444;
-  --color-danger-hover: #dc2626;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
   --color-danger-bg: #fef2f2;
   --color-danger-border: #fecaca;
-  --color-danger-text: #991b1b;
+  --color-danger-text: #b91c1c;
 
-  --color-info: #0284c7;
-  --color-info-bg: #f0f9ff;
-  --color-info-border: #bae6fd;
-  --color-info-text: #075985;
+  --color-info: #2563eb;
+  --color-info-bg: #eff6ff;
+  --color-info-border: #bfdbfe;
+  --color-info-text: #2563eb;
 
   /* Surfaces & Backgrounds */
   --color-bg-page: #f8fafc;
@@ -310,8 +310,8 @@ button:active {
   max-width: 640px !important;
   max-height: calc(100vh - 3rem) !important;
   background: #ffffff !important;
-  border-radius: 16px !important;
-  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(226, 232, 240, 0.9) !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
@@ -385,15 +385,14 @@ label:has(input[type="radio"]) {
 .cani-metric-card {
   background: var(--cani-surface);
   border: 1px solid var(--cani-border);
-  border-radius: var(--cani-radius-lg);
+  border-radius: 12px;
   padding: 20px 24px;
-  box-shadow: var(--cani-shadow-sm);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .cani-metric-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 24px -4px rgba(91, 134, 229, 0.12);
+  box-shadow: var(--shadow-subtle);
   border-color: #cbd5e1;
 }
 

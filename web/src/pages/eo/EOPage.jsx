@@ -12,6 +12,7 @@ import EORightSidebar from './components/EORightSidebar';
 import EOEventDataState from './components/EOEventDataState';
 import EOMetricsGrid from './components/EOMetricsGrid';
 import EOOverviewAnalytics from './components/EOOverviewAnalytics';
+import { EOOverviewHero } from './components/overview';
 import EOModals from './components/EOModals';
 import EkycRequiredModal from './components/EkycRequiredModal';
 import { eoService } from '../../services/eoService';
@@ -214,6 +215,8 @@ export default function EOPage() {
   useEffect(() => {
     if (activeTab === 'payments') {
       loadEoPayments();
+    } else if (activeTab === 'overview') {
+      loadEoPayments({ silent: true });
     }
   }, [activeTab, loadEoPayments]);
 
@@ -533,20 +536,13 @@ export default function EOPage() {
           {/* TRANG TỔNG QUAN (Gộp Báo Cáo & Thống Kê Tài Chính + Uy Tín vào Tổng Quan) */}
           {activeTab === 'overview' && (
             <>
-              <section className="eo-workspace-hero" aria-labelledby="eo-overview-title">
-                <div className="eo-workspace-hero-copy">
-                  <p>Xin chào, {displayName}</p>
-                  <h1 id="eo-overview-title">Tổng quan điều hành</h1>
-                  <div className="eo-workspace-actions">
-                    <button type="button" className="eo-workspace-create" onClick={handleOpenCreateEvent}>
-                      <span aria-hidden="true">+</span> Tạo sự kiện
-                    </button>
-                    <button type="button" className="eo-workspace-secondary" onClick={() => handleNavClick('events')}>
-                      Xem sự kiện <span aria-hidden="true">→</span>
-                    </button>
-                  </div>
-                </div>
-              </section>
+              <EOOverviewHero
+                displayName={displayName}
+                events={events.events}
+                metrics={events.metrics}
+                onCreateEvent={handleOpenCreateEvent}
+                onViewEvents={() => handleNavClick('events')}
+              />
 
               {/* Banner cảnh báo khi tài khoản chưa hoàn tất eKYC */}
               {ekycStatus && ekycStatus !== 'APPROVED' && (
@@ -584,7 +580,10 @@ export default function EOPage() {
                   />
                   <EOOverviewAnalytics
                     events={events.events}
+                    payments={payments.payments}
                     onSelectEvent={handleOpenEventDetailPage}
+                    onNavigatePayments={() => handleNavClick('payments')}
+                    onCreateEvent={handleOpenCreateEvent}
                   />
                 </>
               )}

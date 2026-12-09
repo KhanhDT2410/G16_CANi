@@ -337,6 +337,7 @@ public class SupportChatService {
                 .orElseThrow(() -> new ResourceNotFoundException("Phiên trò chuyện", "id",
                         conversationId));
 
+        // Nạp lại danh sách tin nhắn và trả về chi tiết hội thoại đã đóng
         User customer = userRepository.findById(conv.getUserId()).orElse(null);
 
         // Đánh dấu các tin nhắn chưa đọc từ User là đã đọc
@@ -427,6 +428,7 @@ public class SupportChatService {
                     .build());
         }
 
+        // Tạo tin nhắn thông báo đóng phiên chat từ hệ thống và cập nhật trạng thái CLOSED
         String closeNotice = "Phiên trò chuyện hỗ trợ đã được kết thúc và đóng bởi " + staffName + ".";
         messageRepository.save(SupportMessage.builder()
                 .conversationId(conv.getId())
@@ -445,6 +447,7 @@ public class SupportChatService {
         conv.setUnreadUserCount((conv.getUnreadUserCount() == null ? 0 : conv.getUnreadUserCount()) + 1);
         conv = conversationRepository.save(conv);
 
+        // Nạp lại danh sách tin nhắn và trả về chi tiết hội thoại đã đóng
         User customer = userRepository.findById(conv.getUserId()).orElse(null);
         List<SupportMessage> messages = messageRepository.findByConversationIdOrderByCreatedAtAsc(conv.getId());
 

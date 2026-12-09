@@ -36,6 +36,7 @@ public class AdminDisputeController {
      */
     @GetMapping("/queue")
     public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getQueue() {
+        // Lấy danh sách hàng đợi tranh chấp chưa xử lý (ưu tiên theo SLA)
         List<DisputeQueueItemDto> queue = disputeService.getDisputeQueue();
 
         return ResponseEntity.ok(
@@ -52,6 +53,7 @@ public class AdminDisputeController {
      */
     @GetMapping("/resolved")
     public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getResolvedDisputes() {
+        // Lấy danh sách tranh chấp đã giải quyết xong
         List<DisputeQueueItemDto> resolved = disputeService.getResolvedDisputes();
 
         return ResponseEntity.ok(
@@ -70,6 +72,7 @@ public class AdminDisputeController {
     public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getMyQueue(
             Authentication authentication
     ) {
+        // Lấy danh sách tranh chấp đang được giao riêng cho CC hiện tại
         UUID actorId = currentUserId(authentication);
 
         List<DisputeQueueItemDto> queue = disputeService.getDisputeQueueForCc(actorId);
@@ -88,6 +91,7 @@ public class AdminDisputeController {
      */
     @GetMapping("/customer-care-staff")
     public ResponseEntity<ApiResponse<List<CustomerCareStaffDto>>> getCustomerCareStaff() {
+        // Lấy danh sách nhân sự Chăm sóc khách hàng để phân công/chuyển đơn
         List<CustomerCareStaffDto> staff = disputeService.getCustomerCareStaff();
 
         return ResponseEntity.ok(
@@ -108,6 +112,7 @@ public class AdminDisputeController {
             @RequestBody(required = false) AssignDisputeRequestDto request,
             Authentication authentication
     ) {
+        // Xác định người thao tác và phân công tranh chấp cho CC
         UUID actorId = currentUserId(authentication);
         UUID target = request != null ? request.getTargetCcUserId() : null;
 
@@ -131,6 +136,7 @@ public class AdminDisputeController {
             @Valid @RequestBody IssueDecisionRequestDto request,
             Authentication authentication
     ) {
+        // Ghi nhận quyết định xử lý tranh chấp (CC cấp 1 hoặc Admin cấp cuối)
         UUID actorId = currentUserId(authentication);
 
         DisputeDetailResponseDto response = disputeService.issueDecision(actorId, id, request);
@@ -151,6 +157,7 @@ public class AdminDisputeController {
     public ResponseEntity<ApiResponse<EoStrikeSummaryDto>> getEoStrikes(
             @PathVariable("id") UUID id
     ) {
+        // Lấy thống kê số lần vi phạm (Strike) của EO liên quan trong 90 ngày
         EoStrikeSummaryDto summary = disputeService.getEoStrikesForDispute(id);
 
         return ResponseEntity.ok(

@@ -33,6 +33,7 @@ export const useAdminDashboard = () => {
     setError(null);
 
     try {
+      // Gọi song song 3 API: chỉ số vận hành, hoạt động gần nhất và tổng quan doanh thu
       const [metricsData, activitiesData, revenueData] = await Promise.all([
         adminDashboardApi.getMetrics(),
         adminDashboardApi.getRecentActivities(),
@@ -43,6 +44,7 @@ export const useAdminDashboard = () => {
       ]);
 
       if (metricsData) {
+        // Gắn số liệu doanh thu kỳ hiện tại vào object metrics
         if (revenueData?.currentPeriod) {
           metricsData.revenue = {
             totalPackageRevenue: revenueData.currentPeriod.totalPackageRevenue ?? 0,
@@ -94,6 +96,7 @@ export const useAdminDashboard = () => {
           }
         }
 
+        // Cập nhật state và hiển thị thông báo nếu người dùng bấm làm mới thủ công
         setMetrics(metricsData);
         setActivities(enrichedActivities);
         if (isRefresh) {

@@ -16,6 +16,7 @@ export const useRsAppeals = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
+  // Tải danh sách kháng cáo điểm uy tín RS theo bộ lọc và phân trang
   const fetchAppeals = useCallback(async () => {
     try {
       setLoading(true);
@@ -48,6 +49,7 @@ export const useRsAppeals = () => {
     setReviewModalOpen(true);
   };
 
+  // Gửi quyết định duyệt hoặc từ chối kháng cáo điểm uy tín
   const handleReviewDecision = async ({ approved, decisionNote }) => {
     if (!selectedAppeal) return;
     try {

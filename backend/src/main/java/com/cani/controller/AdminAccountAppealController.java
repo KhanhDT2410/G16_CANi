@@ -35,6 +35,7 @@ public class AdminAccountAppealController {
      */
     @GetMapping("/pending-count")
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> getPendingCount() {
+        // Đếm số lượng đơn giải trình đang chờ thẩm định
         long count = accountAppealService.countPendingAppeals();
 
         return ResponseEntity.ok(
@@ -57,6 +58,7 @@ public class AdminAccountAppealController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
+        // Truy vấn danh sách đơn giải trình theo trạng thái và phân trang
         Page<AccountAppealResponseDto> page =
                 accountAppealService.getAdminAppeals(status, pageable);
 
@@ -75,6 +77,7 @@ public class AdminAccountAppealController {
     public ResponseEntity<ApiResponse<AccountAppealResponseDto>> getAppealDetail(
             @PathVariable("id") UUID id
     ) {
+        // Lấy chi tiết đơn giải trình theo ID
         AccountAppealResponseDto dto = accountAppealService.getAppealDetail(id);
 
         return ResponseEntity.ok(
@@ -94,6 +97,7 @@ public class AdminAccountAppealController {
             @Valid @RequestBody ReviewAccountAppealRequestDto request,
             Authentication authentication
     ) {
+        // Lấy ID Admin thực hiện thẩm định và xử lý duyệt/từ chối đơn
         UUID adminUserId = SecurityUtils.getCurrentUserId(authentication);
         AccountAppealResponseDto result = accountAppealService.reviewAppeal(adminUserId, id, request);
 

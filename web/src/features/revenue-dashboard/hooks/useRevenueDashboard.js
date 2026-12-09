@@ -16,6 +16,7 @@ export const useRevenueDashboard = () => {
   const [error, setError] = useState(null);
 
   // Tính toán thời điểm from / to
+  // Tính toán khoảng thời gian (from, to) dựa trên bộ lọc ngày
   const calculateDateRange = useCallback(() => {
     const to = new Date().toISOString();
     const fromDate = new Date();
@@ -24,6 +25,7 @@ export const useRevenueDashboard = () => {
     return { from, to };
   }, [dateFilterDays]);
 
+  // Tải số liệu tổng quan doanh thu và biểu đồ so sánh kỳ trước
   const fetchSummary = useCallback(async () => {
     try {
       setLoading(true);
@@ -40,6 +42,7 @@ export const useRevenueDashboard = () => {
     }
   }, [calculateDateRange]);
 
+  // Tải bảng chi tiết giao dịch doanh thu theo bộ lọc và phân trang
   const fetchTransactions = useCallback(async () => {
     try {
       const { from, to } = calculateDateRange();

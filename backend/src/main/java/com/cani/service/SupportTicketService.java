@@ -284,6 +284,7 @@ public class SupportTicketService {
 
     @Transactional
     public SupportTicketResponseDto closeTicket(UUID ticketId, UUID ccId, CloseTicketRequestDto req) {
+        // Kiểm tra quyền nhân sự CSKH/Admin và trạng thái phiếu chưa bị đóng
         SupportTicket ticket = getTicketOrThrow(ticketId);
         User cc = userRepository.findById(ccId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", ccId));
@@ -296,6 +297,7 @@ public class SupportTicketService {
             throw new BadRequestException("Phiếu hỗ trợ đã được đóng trước đó");
         }
 
+        // Chuyển trạng thái phiếu sang CLOSED, lưu thông tin người đóng và ghi tin nhắn lý do đóng
         TicketStatus oldStatus = ticket.getStatus();
         ticket.setStatus(TicketStatus.CLOSED);
         ticket.setResolvedBy(ccId);
@@ -309,6 +311,7 @@ public class SupportTicketService {
                 .isInternal(false)
                 .build());
 
+        // Gửi thông báo cho người tạo phiếu và ghi AuditLog
         notifyUser(ticket.getUserId(), "Phiếu hỗ trợ " + ticket.getReferenceNo() + " đã được đóng",
                 "Lý do: " + req.getRationale(), ticket);
 
@@ -465,6 +468,7 @@ public class SupportTicketService {
 
     @Transactional
     public SupportTicketResponseDto assignTicket(UUID ticketId, UUID actorId, AssignTicketRequestDto req) {
+        // Kiểm tra quyền nhân sự CSKH/Admin và xác định người nhận phân công
         SupportTicket ticket = getTicketOrThrow(ticketId);
         User actor = userRepository.findById(actorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", actorId));
@@ -484,6 +488,7 @@ public class SupportTicketService {
             throw new BadRequestException("Người nhận phân công phải thuộc Bộ phận Chăm sóc khách hàng hoặc Quản trị viên");
         }
 
+        // Gán người phụ trách, chuyển trạng thái OPEN -> IN_PROGRESS và gửi thông báo + AuditLog
         UUID oldAssigned = ticket.getAssignedTo();
         ticket.setAssignedTo(targetCcUserId);
         if (ticket.getStatus() == TicketStatus.OPEN) {

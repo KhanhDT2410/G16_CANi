@@ -30,6 +30,7 @@ public class AdminDisputeRuleController {
             @RequestParam(value = "rule_type", required = false) DisputeType ruleType,
             @RequestParam(value = "enabled", required = false) Boolean enabled
     ) {
+        // Lấy danh sách quy tắc khiếu nại theo loại và trạng thái kích hoạt
         List<DisputeRuleResponseDto> rules = disputeRuleService.getRules(ruleType, enabled);
 
         return ResponseEntity.ok(
@@ -44,6 +45,7 @@ public class AdminDisputeRuleController {
     public ResponseEntity<ApiResponse<DisputeRuleResponseDto>> getRuleById(
             @PathVariable("id") UUID id
     ) {
+        // Lấy chi tiết một quy tắc khiếu nại theo ID
         DisputeRuleResponseDto rule = disputeRuleService.getRuleById(id);
 
         return ResponseEntity.ok(
@@ -61,6 +63,7 @@ public class AdminDisputeRuleController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và tạo mới quy tắc khiếu nại
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         DisputeRuleResponseDto response = disputeRuleService.createRule(adminId, request);
 
@@ -80,6 +83,7 @@ public class AdminDisputeRuleController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và cập nhật quy tắc khiếu nại
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         DisputeRuleResponseDto response = disputeRuleService.updateRule(adminId, id, request);
 
@@ -98,6 +102,7 @@ public class AdminDisputeRuleController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và vô hiệu hóa quy tắc khiếu nại
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         disputeRuleService.deleteRule(adminId, id);
 

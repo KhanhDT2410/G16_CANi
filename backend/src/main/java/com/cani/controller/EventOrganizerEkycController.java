@@ -168,6 +168,7 @@ public class EventOrganizerEkycController {
             @PathVariable UUID verificationId,
             @Valid @RequestBody EkycLegalHoldRequestDto request,
             Authentication authentication) {
+        // Xác định ID Admin và cập nhật trạng thái bảo lưu pháp lý (Legal Hold) cho hồ sơ eKYC EO
         UUID adminUserId = SecurityUtils.getCurrentUserId(authentication);
         EoEkycVerificationResultDto result = eoEkycService.updateLegalHold(
                 adminUserId,

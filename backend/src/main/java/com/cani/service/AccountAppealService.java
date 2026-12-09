@@ -156,6 +156,7 @@ public class AccountAppealService {
      * Admin xem chi tiết một đơn giải trình
      */
     public AccountAppealResponseDto getAppealDetail(UUID appealId) {
+        // Kiểm tra đơn giải trình tồn tại, chưa được xử lý và lấy thông tin Admin thẩm định
         AccountAppeal appeal = accountAppealRepository.findById(appealId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Không tìm thấy đơn giải trình có ID: " + appealId
@@ -173,6 +174,7 @@ public class AccountAppealService {
             UUID appealId,
             ReviewAccountAppealRequestDto request
     ) {
+        // Kiểm tra đơn giải trình tồn tại, chưa được xử lý và lấy thông tin Admin thẩm định
         AccountAppeal appeal = accountAppealRepository.findById(appealId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Không tìm thấy đơn giải trình có ID: " + appealId
@@ -190,6 +192,7 @@ public class AccountAppealService {
                         "Không tìm thấy thông tin Quản trị viên: " + adminUserId
                 ));
 
+        // Thực hiện quyết định: APPROVED (mở khóa tài khoản về ACTIVE) hoặc REJECTED (từ chối)
         String decision = request.getDecision().trim().toUpperCase();
         User targetUser = appeal.getUser();
 

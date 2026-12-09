@@ -129,6 +129,7 @@ public class WageMatrixService {
 
     @Transactional(readOnly = true)
     public WageMatrixResponseDto getWageMatrixById(UUID matrixId) {
+        // Tìm bản ghi hiện tại và kiểm tra trùng cặp Region x JobTier nếu có thay đổi
         WageMatrix wm = wageMatrixRepository.findById(matrixId)
                 .orElseThrow(() -> new ResourceNotFoundException("WageMatrix", "id", matrixId));
         WageRegion region = wageRegionRepository.findById(wm.getRegionCode()).orElse(null);
@@ -137,6 +138,7 @@ public class WageMatrixService {
 
     @Transactional
     public WageMatrixResponseDto createWageMatrix(WageMatrixRequestDto request) {
+        // Kiểm tra trùng cấu hình Region x JobTier và validate hệ số nhân/sàn lương
         Optional<WageMatrix> existing = wageMatrixRepository.findByRegionCodeAndJobTier(
                 request.getRegionCode(), request.getJobTier()
         );
@@ -149,6 +151,7 @@ public class WageMatrixService {
         WageRegion region = resolveOrDefaultRegion(request.getRegionCode());
         validateMultipliersAndOverride(request, region);
 
+        // Tạo và lưu bản ghi ma trận lương mới
         WageMatrix wm = WageMatrix.builder()
                 .regionCode(request.getRegionCode())
                 .jobTier(request.getJobTier())
@@ -169,6 +172,7 @@ public class WageMatrixService {
 
     @Transactional
     public WageMatrixResponseDto updateWageMatrix(UUID matrixId, WageMatrixRequestDto request) {
+        // Tìm bản ghi hiện tại và kiểm tra trùng cặp Region x JobTier nếu có thay đổi
         WageMatrix wm = wageMatrixRepository.findById(matrixId)
                 .orElseThrow(() -> new ResourceNotFoundException("WageMatrix", "id", matrixId));
 
@@ -205,6 +209,7 @@ public class WageMatrixService {
 
     @Transactional
     public WageMatrixResponseDto toggleActive(UUID matrixId) {
+        // Tìm bản ghi hiện tại và kiểm tra trùng cặp Region x JobTier nếu có thay đổi
         WageMatrix wm = wageMatrixRepository.findById(matrixId)
                 .orElseThrow(() -> new ResourceNotFoundException("WageMatrix", "id", matrixId));
         wm.setIsActive(!Boolean.TRUE.equals(wm.getIsActive()));

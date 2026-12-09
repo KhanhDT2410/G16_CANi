@@ -35,6 +35,7 @@ public class SystemConfigController {
      */
     @GetMapping
     public ResponseEntity<ApiResponse<List<SystemConfigResponseDto>>> getAllConfigs() {
+        // Lấy danh sách toàn bộ tham số cấu hình hệ thống
         List<SystemConfigResponseDto> configs = systemConfigService.getAllConfigs();
 
         return ResponseEntity.ok(
@@ -53,6 +54,7 @@ public class SystemConfigController {
     public ResponseEntity<ApiResponse<List<com.cani.dto.admin.config.SystemConfigAuditDto>>> getAuditHistory(
             @RequestParam(value = "key", required = false) String key
     ) {
+        // Lấy lịch sử kiểm toán (Audit History) các lần thay đổi cấu hình hệ thống
         List<com.cani.dto.admin.config.SystemConfigAuditDto> history =
                 systemConfigService.getAuditHistory(key);
 
@@ -72,6 +74,7 @@ public class SystemConfigController {
     public ResponseEntity<ApiResponse<SystemConfigResponseDto>> getConfigByKey(
             @PathVariable("key") String key
     ) {
+        // Lấy chi tiết một tham số cấu hình theo key
         SystemConfigResponseDto config = systemConfigService.getConfigByKey(key);
 
         return ResponseEntity.ok(
@@ -93,6 +96,7 @@ public class SystemConfigController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và cập nhật giá trị một tham số cấu hình đơn lẻ
         UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
         SystemConfigResponseDto updated =
                 systemConfigService.updateConfig(key, request, adminUserId);
@@ -115,6 +119,7 @@ public class SystemConfigController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và cập nhật hàng loạt nhiều tham số cấu hình
         UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
         List<SystemConfigResponseDto> updatedList =
                 systemConfigService.bulkUpdateConfigs(request, adminUserId);

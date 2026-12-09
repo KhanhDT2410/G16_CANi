@@ -65,6 +65,7 @@ public class DisputeRuleService {
      * Lấy chi tiết quy tắc theo ID.
      */
     public DisputeRuleResponseDto getRuleById(UUID id) {
+        // Tìm quy tắc hiện tại và snapshot giá trị cũ để ghi AuditLog
         DisputeRule rule = disputeRuleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Quy tắc xử lý khiếu nại", "id", id));
         return toDto(rule);
@@ -75,6 +76,7 @@ public class DisputeRuleService {
      */
     @Transactional
     public DisputeRuleResponseDto createRule(UUID adminId, CreateDisputeRuleRequestDto request) {
+        // Khởi tạo và lưu quy tắc khiếu nại mới
         DisputeRule rule = DisputeRule.builder()
                 .code(request.getCode().trim().toUpperCase())
                 .behavior(request.getBehavior().trim())
@@ -93,6 +95,7 @@ public class DisputeRuleService {
         DisputeRule saved = disputeRuleRepository.save(rule);
         log.info("Admin {} tạo mới DisputeRule id={}, code={}", adminId, saved.getId(), saved.getCode());
 
+        // Ghi nhận AuditLog tạo mới quy tắc khiếu nại
         try {
             AuditLog auditLog = AuditLog.builder()
                     .userId(adminId)
@@ -119,6 +122,7 @@ public class DisputeRuleService {
      */
     @Transactional
     public DisputeRuleResponseDto updateRule(UUID adminId, UUID id, UpdateDisputeRuleRequestDto request) {
+        // Tìm quy tắc hiện tại và snapshot giá trị cũ để ghi AuditLog
         DisputeRule rule = disputeRuleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Quy tắc xử lý khiếu nại", "id", id));
 
@@ -132,6 +136,7 @@ public class DisputeRuleService {
             ));
         } catch (Exception ignored) {}
 
+        // Cập nhật các trường thông tin quy tắc khiếu nại và lưu vào CSDL
         rule.setCode(request.getCode().trim().toUpperCase());
         rule.setBehavior(request.getBehavior().trim());
         rule.setViolatingParty(request.getViolatingParty().trim());
@@ -181,6 +186,7 @@ public class DisputeRuleService {
      */
     @Transactional
     public void deleteRule(UUID adminId, UUID id) {
+        // Tìm quy tắc hiện tại và snapshot giá trị cũ để ghi AuditLog
         DisputeRule rule = disputeRuleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Quy tắc xử lý khiếu nại", "id", id));
 

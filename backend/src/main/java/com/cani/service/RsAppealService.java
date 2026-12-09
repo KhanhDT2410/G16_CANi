@@ -180,6 +180,7 @@ public class RsAppealService {
      */
     @Transactional
     public RsAppealResponseDto reviewAppeal(UUID reviewerUserId, UUID appealId, ReviewRsAppealRequestDto request) {
+        // Kiểm tra đơn kháng cáo tồn tại và chưa có quyết định cuối cùng
         RsAppeal appeal = rsAppealRepository.findById(appealId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn kháng cáo điểm uy tín"));
 
@@ -187,6 +188,7 @@ public class RsAppealService {
             throw new BadRequestException("Đơn kháng cáo này đã có quyết định cuối cùng, không thể sửa đổi");
         }
 
+        // Ghi nhận thông tin người thẩm định và thời điểm ra quyết định
         Instant now = Instant.now();
         appeal.setReviewerId(reviewerUserId);
         appeal.setDecisionNote(request.getDecisionNote());
@@ -194,6 +196,7 @@ public class RsAppealService {
 
         Worker worker = appeal.getWorker();
 
+        // Nếu chấp thuận: khôi phục điểm RS, ghi ReliabilityLog, AuditLog và thông báo Worker
         if (Boolean.TRUE.equals(request.getApproved())) {
             appeal.setStatus(RsAppealStatus.APPROVED);
 

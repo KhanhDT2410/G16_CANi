@@ -21,6 +21,7 @@ export const useNoShows = () => {
   const [scanning, setScanning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Tải số liệu thống kê tổng hợp No-show
   const fetchStats = useCallback(async () => {
     try {
       const data = await noShowApi.getStats();
@@ -30,6 +31,7 @@ export const useNoShows = () => {
     }
   }, []);
 
+  // Tải danh sách phân công chưa điểm danh để chọn đánh dấu No-show
   const fetchCandidates = useCallback(async () => {
     try {
       const list = await noShowApi.getCandidates(keyword || undefined);
@@ -78,6 +80,7 @@ export const useNoShows = () => {
     setManualModalOpen(true);
   };
 
+  // Đánh dấu No-show thủ công cho một phân công ca làm việc
   const handleManualMark = async (assignmentId, { notes }) => {
     try {
       setSubmitting(true);
@@ -118,6 +121,7 @@ export const useNoShows = () => {
     }
   };
 
+  // Kích hoạt quét No-show tự động trên toàn hệ thống
   const handleTriggerScan = async () => {
     try {
       setScanning(true);

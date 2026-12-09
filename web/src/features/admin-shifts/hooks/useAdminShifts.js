@@ -21,6 +21,7 @@ export const useAdminShifts = () => {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
+  // Gọi API lấy danh sách ca làm việc toàn hệ thống theo từ khóa và trạng thái
   const fetchShifts = useCallback(async () => {
     try {
       setLoading(true);
@@ -63,6 +64,7 @@ export const useAdminShifts = () => {
     setPage(0);
   };
 
+  // Mở modal xem chi tiết ca làm việc và danh sách nhân sự tham gia
   const openDetailModal = async (shiftId) => {
     try {
       setIsDetailOpen(true);
@@ -83,6 +85,7 @@ export const useAdminShifts = () => {
     setSelectedShift(null);
   };
 
+  // Thực hiện hủy ca cưỡng chế và làm mới danh sách
   const handleCancelShift = async (shiftId, reason) => {
     try {
       setActionLoading(true);
@@ -101,6 +104,7 @@ export const useAdminShifts = () => {
     }
   };
 
+  // Thực hiện tạm đình chỉ ca làm việc và làm mới danh sách
   const handleSuspendShift = async (shiftId, reason) => {
     try {
       setActionLoading(true);

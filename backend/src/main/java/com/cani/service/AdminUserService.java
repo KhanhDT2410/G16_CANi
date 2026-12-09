@@ -147,6 +147,7 @@ public class AdminUserService {
     @Transactional
     public UserDetailResponseDto updateUserStatus(UUID targetUserId, UUID adminUserId,
             UpdateUserStatusRequestDto request) {
+        // Kiểm tra người dùng tồn tại và chặn Admin tự khóa tài khoản của chính mình
         User user = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", targetUserId));
 
@@ -156,6 +157,7 @@ public class AdminUserService {
                     "Quản trị viên không thể tự thay đổi trạng thái tài khoản của chính mình");
         }
 
+        // Cập nhật trạng thái mới và thời hạn tạm khóa (nếu có)
         UserStatus oldStatus = user.getStatus();
         UserStatus newStatus = request.getStatus();
 
@@ -188,6 +190,7 @@ public class AdminUserService {
     @Transactional
     public AdminAdjustReliabilityResponseDto adjustReliabilityScore(
             UUID targetUserId, UUID adminUserId, AdminAdjustReliabilityRequestDto request) {
+        // Tìm hồ sơ Worker và tính toán điểm uy tín mới trong khoảng [0, 100]
         Worker worker = workerRepository.findByUser_UserId(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hồ sơ Nhân sự", "userId",
                         targetUserId));
@@ -198,6 +201,7 @@ public class AdminUserService {
         worker.setReliabilityScore(after);
         workerRepository.save(worker);
 
+        // Lưu lịch sử thay đổi điểm uy tín (ReliabilityLog)
         String refType = (request.getReferenceType() != null && !request.getReferenceType().isBlank())
                 ? request.getReferenceType()
                 : "ADMIN_ADJUST";

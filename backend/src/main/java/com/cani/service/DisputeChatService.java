@@ -41,6 +41,7 @@ public class DisputeChatService {
 
     @Transactional
     public DisputeDualChatDto getDisputeChat(UUID disputeId, UUID currentUserId) {
+        // Lấy thông tin vụ việc tranh chấp và người dùng hiện tại
         Dispute dispute = disputeRepository.findById(disputeId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Không tìm thấy vụ việc tranh chấp: " + disputeId
@@ -49,6 +50,7 @@ public class DisputeChatService {
         User currentUser = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng không tồn tại"));
 
+        // Xác định các bên liên quan (Worker, EO) và kiểm tra quyền truy cập kênh chat
         DisputeParties parties = resolveDisputeParties(dispute);
 
         boolean isArbitrator = currentUser.getRole() == UserRole.ADMIN
@@ -64,6 +66,7 @@ public class DisputeChatService {
             );
         }
 
+        // Khởi tạo hoặc lấy sẵn cuộc hội thoại riêng biệt cho từng bên (Worker / EO)
         SupportConversation workerConv = null;
         if (parties.workerUser != null) {
             workerConv = getOrCreateConversation(disputeId, parties.workerUser.getUserId(), "WORKER");
@@ -76,6 +79,7 @@ public class DisputeChatService {
 
         ShiftContext shiftCtx = resolveShiftContext(dispute);
 
+        // Lấy tin nhắn theo quyền người dùng (Trọng tài xem cả 2 bên; Worker/EO chỉ xem kênh của mình)
         DisputePartyChatDto workerDto = null;
         if ((isArbitrator || isWorker) && workerConv != null && parties.workerUser != null) {
             List<SupportMessage> messages =
@@ -112,6 +116,7 @@ public class DisputeChatService {
             UUID currentUserId,
             SendDisputeChatMessageDto request
     ) {
+        // Kiểm tra vụ việc tranh chấp còn mở và người gửi có quyền tham gia
         Dispute dispute = disputeRepository.findById(disputeId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Không tìm thấy vụ việc tranh chấp: " + disputeId
@@ -138,6 +143,7 @@ public class DisputeChatService {
             throw new AccessDeniedException("Bạn không có quyền nhắn tin trong vụ việc này");
         }
 
+        // Xác định kênh đích (WORKER hoặc EO) dựa theo vai trò người gửi
         String targetParty = request.getTargetParty();
         if (isWorker) {
             targetParty = "WORKER";
@@ -160,6 +166,7 @@ public class DisputeChatService {
             );
         }
 
+        // Lưu tin nhắn mới và cập nhật preview + bộ đếm tin chưa đọc cho phía đối diện
         SupportConversation conv = getOrCreateConversation(disputeId, partyUser.getUserId(), targetParty);
         ShiftContext shiftCtx = resolveShiftContext(dispute);
 

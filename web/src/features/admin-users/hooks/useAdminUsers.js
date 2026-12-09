@@ -3,6 +3,7 @@ import { userManagementApi } from '../api/userManagementApi';
 import { showToast } from '../../../components/common/Toast';
 
 export const useAdminUsers = () => {
+  // Trạng thái danh sách, bộ lọc và phân trang người dùng
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState({ search: '', role: '', status: '' });
@@ -17,6 +18,7 @@ export const useAdminUsers = () => {
   const [statusModalUser, setStatusModalUser] = useState(null);
   const [actionSubmitting, setActionSubmitting] = useState(false);
 
+  // Gọi API lấy danh sách người dùng theo bộ lọc và phân trang hiện tại
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
@@ -57,6 +59,7 @@ export const useAdminUsers = () => {
     setPage(0);
   };
 
+  // Mở modal xem chi tiết tài khoản theo userId
   const openDetailModal = async (userId) => {
     setDetailLoading(true);
     setSelectedUser(null);
@@ -83,6 +86,7 @@ export const useAdminUsers = () => {
     setStatusModalUser(null);
   };
 
+  // Gửi yêu cầu khóa hoặc mở khóa tài khoản và tải lại danh sách
   const confirmUpdateStatus = async (targetStatus, reason) => {
     if (!statusModalUser) return;
     setActionSubmitting(true);

@@ -301,6 +301,7 @@ public class SkillVerificationController {
     public ResponseEntity<ApiResponse<List<SkillVerificationResponseDto>>> getAllVerifications(
             @RequestParam(value = "status", required = false) SkillVerificationStatus status
     ) {
+        // Lấy danh sách toàn bộ hồ sơ thẩm định kỹ năng cho Admin/CSKH (có lọc theo trạng thái)
         List<SkillVerificationResponseDto> all =
                 verificationService.getAllVerificationsForAdmin(status);
 
@@ -321,6 +322,7 @@ public class SkillVerificationController {
             @PathVariable("id") UUID verificationId,
             Authentication authentication
     ) {
+        // Lấy chi tiết một hồ sơ thẩm định kỹ năng kèm quyền xem của Admin/CSKH
         SkillVerificationResponseDto detail = verificationService.getVerificationDetail(
                 verificationId,
                 extractUser(authentication)
@@ -344,6 +346,7 @@ public class SkillVerificationController {
             @RequestParam(value = "reason", required = false) String reason,
             Authentication authentication
     ) {
+        // Xác định ID Admin/CSKH và thực hiện thu hồi chứng nhận kỹ năng + khấu trừ điểm SP
         User admin = extractUser(authentication);
         UUID adminUserId = admin != null ? admin.getUserId() : null;
 

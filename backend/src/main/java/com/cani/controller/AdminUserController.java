@@ -54,6 +54,7 @@ public class AdminUserController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
+        // Khởi tạo bộ lọc tìm kiếm người dùng và truy vấn danh sách có phân trang
         UserFilterRequest filter = UserFilterRequest.builder()
                 .search(search)
                 .role(role)
@@ -78,6 +79,7 @@ public class AdminUserController {
     public ResponseEntity<ApiResponse<UserDetailResponseDto>> getUserById(
             @PathVariable("id") UUID id
     ) {
+        // Lấy thông tin chi tiết tài khoản kèm hồ sơ Worker/EO tương ứng
         UserDetailResponseDto response = adminUserService.getUserById(id);
 
         return ResponseEntity.ok(
@@ -99,6 +101,7 @@ public class AdminUserController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và cập nhật trạng thái tài khoản (Khóa/Mở khóa)
         UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
         UserDetailResponseDto updatedUser =
                 adminUserService.updateUserStatus(id, adminUserId, request);
@@ -126,6 +129,7 @@ public class AdminUserController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và điều chỉnh điểm uy tín RS của Worker
         UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
         AdminAdjustReliabilityResponseDto response =
                 adminUserService.adjustReliabilityScore(userId, adminUserId, request);
@@ -147,6 +151,7 @@ public class AdminUserController {
             @PathVariable("userId") UUID userId,
             @RequestParam(value = "days", defaultValue = "60") int days
     ) {
+        // Lấy lịch sử vi phạm của người dùng trong N ngày gần nhất
         UserViolationHistoryResponseDto response = adminUserService.getViolationHistory(userId, days);
 
         return ResponseEntity.ok(

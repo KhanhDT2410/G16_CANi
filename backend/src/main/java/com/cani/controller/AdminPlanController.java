@@ -38,6 +38,7 @@ public class AdminPlanController {
     @Operation(summary = "Lấy danh sách tất cả gói dịch vụ")
     @GetMapping
     public ResponseEntity<ApiResponse<List<Plan>>> getAllPlans() {
+        // Lấy danh sách tất cả gói dịch vụ hiện có
         List<Plan> plans = planRepository.findAll();
 
         return ResponseEntity.ok(
@@ -51,6 +52,7 @@ public class AdminPlanController {
     @Operation(summary = "Lấy thông tin chi tiết một gói dịch vụ")
     @GetMapping("/{planId}")
     public ResponseEntity<ApiResponse<Plan>> getPlanById(@PathVariable UUID planId) {
+        // Tìm gói cước theo ID
         Plan plan = planRepository.findById(planId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy gói cước: " + planId));
 
@@ -68,12 +70,14 @@ public class AdminPlanController {
     public ResponseEntity<ApiResponse<Plan>> createPlan(
             @Valid @RequestBody AdminPlanRequestDto request
     ) {
+        // Kiểm tra trùng tên gói cước trước khi tạo mới
         planRepository.findByPlanName(request.getPlanName()).ifPresent(p -> {
             throw new BadRequestException(
                     "Tên gói cước '" + request.getPlanName() + "' đã tồn tại"
             );
         });
 
+        // Khởi tạo và lưu gói dịch vụ mới vào CSDL
         String featuresJson = serializeFeatures(request.getFeatures());
         Integer baseMatchingQuota = request.getBaseMatchingQuota() != null
                 ? request.getBaseMatchingQuota()
@@ -115,18 +119,21 @@ public class AdminPlanController {
             @PathVariable UUID planId,
             @Valid @RequestBody AdminPlanRequestDto request
     ) {
+        // Tìm gói cước cần cập nhật và kiểm tra trùng tên nếu đổi tên
         Plan plan = planRepository.findById(planId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy gói cước: " + planId));
 
         // Kiểm tra trùng tên gói nếu thay đổi
         if (!plan.getPlanName().equalsIgnoreCase(request.getPlanName())) {
-            planRepository.findByPlanName(request.getPlanName()).ifPresent(p -> {
+            // Kiểm tra trùng tên gói cước trước khi tạo mới
+        planRepository.findByPlanName(request.getPlanName()).ifPresent(p -> {
                 throw new BadRequestException(
                         "Tên gói cước '" + request.getPlanName() + "' đã tồn tại"
                 );
             });
         }
 
+        // Cập nhật thông tin gói cước và lưu lại
         plan.setPlanName(request.getPlanName().trim());
         plan.setPlanType(request.getPlanType());
         plan.setPrice(request.getPrice());
@@ -163,6 +170,7 @@ public class AdminPlanController {
     @DeleteMapping("/{planId}")
     @Transactional
     public ResponseEntity<ApiResponse<Void>> deletePlan(@PathVariable UUID planId) {
+        // Kiểm tra gói cước tồn tại và chưa có EO nào đăng ký trước khi xóa
         Plan plan = planRepository.findById(planId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy gói cước: " + planId));
 

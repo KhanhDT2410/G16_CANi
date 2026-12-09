@@ -44,6 +44,7 @@ public class AdminWageMatrixController {
     )
     @GetMapping("/regions")
     public ResponseEntity<ApiResponse<List<WageRegionDto>>> getRegions() {
+        // Lấy danh sách cấu hình 4 vùng lương pháp lý
         List<WageRegionDto> regions = wageMatrixService.getAllRegions();
 
         return ResponseEntity.ok(
@@ -63,6 +64,7 @@ public class AdminWageMatrixController {
             @PathVariable WageRegionCode code,
             @Valid @RequestBody UpdateWageRegionRequestDto request
     ) {
+        // Cập nhật sàn lương tối thiểu hoặc hệ số thị trường cho một vùng lương
         WageRegionDto updated = wageMatrixService.updateRegion(code, request);
 
         return ResponseEntity.ok(
@@ -89,6 +91,7 @@ public class AdminWageMatrixController {
                     direction = Sort.Direction.ASC
             ) Pageable pageable
     ) {
+        // Truy vấn danh sách ma trận Region x JobTier theo bộ lọc và phân trang
         PageResponse<WageMatrixResponseDto> response =
                 wageMatrixService.filterWageMatrix(regionCode, jobTier, isActive, pageable);
 
@@ -108,6 +111,7 @@ public class AdminWageMatrixController {
     public ResponseEntity<ApiResponse<WageMatrixResponseDto>> getWageMatrixById(
             @PathVariable UUID id
     ) {
+        // Lấy chi tiết một dòng cấu hình ma trận lương theo ID
         WageMatrixResponseDto dto = wageMatrixService.getWageMatrixById(id);
 
         return ResponseEntity.ok(
@@ -126,6 +130,7 @@ public class AdminWageMatrixController {
     public ResponseEntity<ApiResponse<WageMatrixResponseDto>> createWageMatrix(
             @Valid @RequestBody WageMatrixRequestDto request
     ) {
+        // Tạo mới cấu hình ma trận lương Region x JobTier
         WageMatrixResponseDto dto = wageMatrixService.createWageMatrix(request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -146,6 +151,7 @@ public class AdminWageMatrixController {
             @PathVariable UUID id,
             @Valid @RequestBody WageMatrixRequestDto request
     ) {
+        // Cập nhật cấu hình ma trận lương Region x JobTier theo ID
         WageMatrixResponseDto dto = wageMatrixService.updateWageMatrix(id, request);
 
         return ResponseEntity.ok(
@@ -164,6 +170,7 @@ public class AdminWageMatrixController {
     public ResponseEntity<ApiResponse<WageMatrixResponseDto>> toggleActive(
             @PathVariable UUID id
     ) {
+        // Bật/tắt trạng thái hoạt động của một dòng ma trận lương
         WageMatrixResponseDto dto = wageMatrixService.toggleActive(id);
 
         return ResponseEntity.ok(
@@ -180,6 +187,7 @@ public class AdminWageMatrixController {
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteWageMatrix(@PathVariable UUID id) {
+        // Xóa vĩnh viễn một cấu hình ma trận lương theo ID
         wageMatrixService.deleteWageMatrix(id);
 
         return ResponseEntity.ok(

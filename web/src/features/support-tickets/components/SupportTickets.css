@@ -726,7 +726,7 @@
   position: fixed;
   bottom: 16px;
   right: 24px;
-  width: 380px;
+  width: 470px;
   max-width: calc(100vw - 32px);
   background: #ffffff;
   border: 1px solid #bae6fd;
@@ -753,14 +753,16 @@
 .dock-customer-info {
   display: flex;
   flex-direction: column;
-  gap: 0.22rem;
+  gap: 0.25rem;
   overflow: hidden;
   flex: 1;
+  min-width: 0;
 }
 
 .dock-customer-name-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.45rem;
 }
 
@@ -777,31 +779,35 @@
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.2;
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: 4px;
   background: #ffffff;
   border: 1px solid #d1d5db;
   color: #15803d;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .dock-customer-field {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.35rem;
   font-size: 0.78rem;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .dock-field-label {
   color: #475569;
   font-weight: 600;
-  min-width: 58px;
+  min-width: 54px;
+  flex-shrink: 0;
 }
 
 .dock-field-val {
   color: #0f172a; /* Chữ màu đen */
   font-weight: 600;
-  word-break: break-all;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .dock-field-ref {

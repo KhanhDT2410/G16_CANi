@@ -83,14 +83,8 @@ export const FaqView = () => {
 
   return (
     <div className="faq-view-container">
-      {/* Header */}
+      {/* Action Bar */}
       <div className="faq-header">
-        <div>
-          <h2>Quản Lý Câu Hỏi Thường Gặp & Trợ Giúp</h2>
-          <p className="faq-subtitle">
-            Tạo, xuất bản và quản lý bộ câu hỏi giải đáp thắc mắc người dùng
-          </p>
-        </div>
         <div className="faq-header-actions">
           <button
             type="button"

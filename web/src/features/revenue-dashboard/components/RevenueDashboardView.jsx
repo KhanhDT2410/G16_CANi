@@ -66,13 +66,6 @@ export const RevenueDashboardView = () => {
     <div className="rev-container">
       {/* Top Filter Bar */}
       <div className="rev-top-bar">
-        <div>
-          <h2 className="rev-page-title">Báo Cáo Doanh Thu & Chỉ Số Tài Chính</h2>
-          <p className="rev-page-subtitle">
-            Giám sát doanh số gói dịch vụ, khối lượng đối soát thanh toán trực tiếp và các giao dịch cổng thanh toán
-          </p>
-        </div>
-
         <div className="rev-date-selector">
           <span className="rev-date-label">Khoảng thời gian:</span>
           <button

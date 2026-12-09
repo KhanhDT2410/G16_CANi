@@ -48,6 +48,7 @@ export const useSystemConfigs = () => {
     return merged;
   }, []);
 
+  // Tải toàn bộ tham số cấu hình hệ thống và ghép với danh mục mặc định
   const fetchConfigs = useCallback(async () => {
     setLoading(true);
     try {
@@ -89,6 +90,7 @@ export const useSystemConfigs = () => {
     showToast('Đã hủy bỏ toàn bộ các thay đổi chưa lưu', 'info');
   };
 
+  // Lưu giá trị một tham số cấu hình đơn lẻ theo key
   const handleSaveSingle = async (key) => {
     const original = configs.find((c) => c.key === key);
     if (!original) return;
@@ -126,6 +128,7 @@ export const useSystemConfigs = () => {
     }
   };
 
+  // Lưu hàng loạt các tham số cấu hình đã thay đổi
   const handleSaveBulk = async () => {
     const dirtyKeys = Object.keys(dirtyValues);
     if (dirtyKeys.length === 0) return;

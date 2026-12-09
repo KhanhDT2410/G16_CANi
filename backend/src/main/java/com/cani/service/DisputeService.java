@@ -314,6 +314,7 @@ public class DisputeService {
 
     @Transactional
     public DisputeDetailResponseDto assignDispute(UUID actorId, UUID disputeId, UUID targetCcUserId) {
+        // Kiểm tra quyền phân công (chỉ CC hoặc Admin) và trạng thái tranh chấp còn mở
         Dispute dispute = getDisputeOrThrow(disputeId);
         User actor = currentUserOrThrow(actorId);
         if (actor.getRole() != UserRole.CUSTOMER_CARE && actor.getRole() != UserRole.ADMIN) {
@@ -325,7 +326,7 @@ public class DisputeService {
                     "Tranh chấp đã ở trạng thái " + dispute.getStatus() + ", không thể phân công lại");
         }
 
-        // targetCcUserId = null → CC tự nhận đơn; khác null → chuyển đơn cho CC khác
+        // Xác định người nhận xử lý (tự nhận nếu targetCcUserId = null, hoặc chuyển cho CC/Admin khác)
         UUID assigneeId = targetCcUserId != null ? targetCcUserId : actorId;
         if (targetCcUserId != null) {
             User target = currentUserOrThrow(assigneeId);
@@ -334,6 +335,7 @@ public class DisputeService {
             }
         }
 
+        // Gán người phụ trách và chuyển trạng thái OPEN -> INVESTIGATING
         DisputeStatus oldStatus = dispute.getStatus();
         dispute.setAssignedTo(assigneeId);
         if (oldStatus == DisputeStatus.OPEN) {
@@ -341,6 +343,7 @@ public class DisputeService {
         }
         dispute = disputeRepository.save(dispute);
 
+        // Gửi thông báo hạn xử lý SLA cho người được phân công và ghi AuditLog
         // BR-53: thông báo thời hạn phản hồi cho bên được gán
         User assignee = userRepository.findById(assigneeId).orElse(null);
         if (assignee != null) {
@@ -447,6 +450,7 @@ public class DisputeService {
 
     @Transactional
     public DisputeDetailResponseDto issueDecision(UUID actorId, UUID disputeId, IssueDecisionRequestDto request) {
+        // Kiểm tra phân tầng quyền ra quyết định: CC xử lý đơn INVESTIGATING; Admin ra quyết định cuối đơn ESCALATED
         Dispute dispute = getDisputeOrThrow(disputeId);
         User actor = currentUserOrThrow(actorId);
 
@@ -459,11 +463,13 @@ public class DisputeService {
                     dispute.getStatus(), actor.getRole()));
         }
 
+        // Xác định trạng thái đích sau phán quyết (FINAL_RESOLVED / RESOLVED / UNVERIFIED)
         DisputeStatus oldStatus = dispute.getStatus();
         DisputeStatus newStatus = isAdminFinal ? DisputeStatus.FINAL_RESOLVED
                 : (request.getOutcome() == DisputeOutcome.UNVERIFIED ? DisputeStatus.UNVERIFIED
                         : DisputeStatus.RESOLVED);
 
+        // Áp dụng chế tài theo kết quả phân xử (trừ điểm RS Worker nếu WORKER_FAULT, ghi Strike EO nếu EO_FAULT)
         // BR-55: tự động trừ −10 RS nếu kết quả tìm thấy lỗi thuộc về Worker (trừ khi được miễn)
         boolean penaltyWaived = request.getPenaltyWaiverReason() != null
                 && !request.getPenaltyWaiverReason().isBlank();
@@ -476,6 +482,7 @@ public class DisputeService {
             recordEoStrikeIfAbsent(dispute, request.getRationale());
         }
 
+        // Lưu kết quả phán quyết và thông tin người/thời điểm giải quyết
         dispute.setStatus(newStatus);
         dispute.setOutcome(request.getOutcome());
         dispute.setDecisionRationale(request.getRationale());
@@ -492,6 +499,7 @@ public class DisputeService {
         }
         dispute = disputeRepository.save(dispute);
 
+        // Đồng bộ kết quả phân xử về Payment, thông báo cho hai bên liên quan và ghi AuditLog
         // SRS FE-09 ↔ FE-11 (UC-87 / UC-100 / UC-102): Đồng bộ kết quả phân xử về bản ghi Payment
         syncPaymentAfterDisputeDecision(dispute.getAssignmentId(), request.getOutcome());
 

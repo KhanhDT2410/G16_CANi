@@ -125,6 +125,7 @@ public class DirectPaymentService {
      */
     @Transactional
     public PaymentResponseDto declarePayment(UUID eoId, DeclarePaymentRequestDto dto) {
+        // Tìm hoặc khởi tạo bản ghi Payment cho phân công công việc
         ShiftAssignment assignment = assignmentRepository.findById(dto.getAssignmentId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Không tìm thấy phân công công việc: " + dto.getAssignmentId()
@@ -140,6 +141,7 @@ public class DirectPaymentService {
                     }
                 });
 
+        // Kiểm tra quyền sở hữu của EO và điều kiện đã duyệt công trước khi khai báo trả lương
         if (payment == null || payment.getEventOrganizer() == null) {
             throw new com.cani.exception.BadRequestException(
                     "Không đủ thông tin sự kiện/ca làm hoặc nhân sự để khởi tạo thanh toán."
@@ -161,6 +163,7 @@ public class DirectPaymentService {
             );
         }
 
+        // Cập nhật thông tin khai báo thanh toán và chuyển trạng thái chờ Worker xác nhận
         payment.setDeclaredAmount(dto.getDeclaredAmount());
         payment.setPaymentMethod(dto.getPaymentMethod());
         payment.setExternalRef(dto.getExternalRef());
@@ -176,6 +179,7 @@ public class DirectPaymentService {
         Shift shift = assignment.getShift();
         Event event = shift != null ? shift.getEvent() : null;
 
+        // Gửi thông báo In-App/FCM và email đối soát cho Worker sau khi commit
         if (notificationService != null && payment.getWorker() != null
                 && payment.getWorker().getUser() != null && payment.getWorker().getUser().getUserId() != null) {
             String shiftLabel = describeShift(shift, event);
@@ -327,6 +331,7 @@ public class DirectPaymentService {
             UUID assignmentId,
             ConfirmPaymentRequestDto dto
     ) {
+        // Kiểm tra quyền sở hữu và điều kiện hợp lệ để Worker xác nhận nhận tiền
         Payment payment = paymentRepository.findByAssignmentId(assignmentId)
                 .orElseThrow(() -> new com.cani.exception.ResourceNotFoundException(
                         "Không tìm thấy thông tin thanh toán cho ca làm này."
@@ -360,6 +365,7 @@ public class DirectPaymentService {
             }
         }
 
+        // Chuẩn hóa và cập nhật trạng thái xác nhận nhận tiền từ phía Worker
         String rawStatus = dto.getConfirmStatus() != null ? dto.getConfirmStatus().trim().toUpperCase() : "";
         String normalizedConfirmStatus;
         if ("RECEIVED_FULL".equals(rawStatus) || "CONFIRMED_FULL".equals(rawStatus)) {
@@ -382,6 +388,7 @@ public class DirectPaymentService {
         Payment saved = paymentRepository.save(payment);
         updateEventTotalPaid(saved.getEventId());
 
+        // Tự động mở hồ sơ tranh chấp (Dispute) nếu Worker báo chưa nhận được thù lao
         if ("NOT_RECEIVED".equals(normalizedConfirmStatus) && disputeService != null) {
             UUID workerUserId = (payment.getWorker() != null && payment.getWorker().getUser() != null)
                     ? payment.getWorker().getUser().getUserId()
@@ -415,6 +422,7 @@ public class DirectPaymentService {
                 assignmentId
         );
 
+        // Gửi thông báo và email phản hồi kết quả nhận tiền về cho Ban tổ chức (EO)
         Shift loadedShift = loadedAssignment != null ? loadedAssignment.getShift() : null;
         Event loadedEvent = loadedShift != null ? loadedShift.getEvent() : null;
         if (loadedEvent != null
@@ -551,6 +559,7 @@ public class DirectPaymentService {
 
     @Transactional(readOnly = true)
     public PaymentResponseDto getPaymentByAssignment(UUID assignmentId, UUID callerId, boolean isAdmin) {
+        // Kiểm tra quyền sở hữu và điều kiện hợp lệ để Worker xác nhận nhận tiền
         Payment payment = paymentRepository.findByAssignmentId(assignmentId)
                 .orElseThrow(() -> new AppException(
                         "Không tìm thấy thông tin thanh toán của ca làm việc",

@@ -16,6 +16,7 @@ export const useFaqs = (mode = 'admin', initialTargetRole = null) => {
   const [selectedFaq, setSelectedFaq] = useState(null);
 
   // Tải danh sách FAQ quản trị (Admin / CC)
+  // Tải danh sách FAQ quản trị kèm bộ lọc
   const loadFaqs = useCallback(async (filters = {}) => {
     setLoading(true);
     setError(null);
@@ -55,6 +56,7 @@ export const useFaqs = (mode = 'admin', initialTargetRole = null) => {
   }, []);
 
   // Tải thống kê phân tích (UC-110c)
+  // Tải thống kê lượt xem và tỷ lệ giảm tải ticket của FAQ
   const loadAnalytics = useCallback(async () => {
     setAnalyticsLoading(true);
     try {
@@ -69,6 +71,7 @@ export const useFaqs = (mode = 'admin', initialTargetRole = null) => {
   }, []);
 
   // Tạo mới FAQ
+  // Tạo mới câu hỏi thường gặp (trạng thái DRAFT)
   const createFaq = async (payload) => {
     setLoading(true);
     try {
@@ -105,6 +108,7 @@ export const useFaqs = (mode = 'admin', initialTargetRole = null) => {
   };
 
   // Xuất bản FAQ
+  // Xuất bản FAQ lên Help Center (PUBLISHED)
   const publishFaq = async (id) => {
     setLoading(true);
     try {
@@ -123,6 +127,7 @@ export const useFaqs = (mode = 'admin', initialTargetRole = null) => {
   };
 
   // Lưu trữ FAQ
+  // Lưu trữ FAQ, ngừng hiển thị trên Help Center (ARCHIVED)
   const archiveFaq = async (id) => {
     setLoading(true);
     try {

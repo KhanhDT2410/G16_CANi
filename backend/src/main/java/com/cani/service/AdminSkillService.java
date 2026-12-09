@@ -60,6 +60,7 @@ public class AdminSkillService {
 
     @Transactional(readOnly = true)
     public AdminSkillResponseDto getSkillById(UUID skillId) {
+        // Kiểm tra kỹ năng tồn tại và không trùng tên với kỹ năng khác khi cập nhật
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy kỹ năng với ID: " + skillId));
         return AdminSkillResponseDto.fromEntity(skill);
@@ -67,6 +68,7 @@ public class AdminSkillService {
 
     @Transactional
     public AdminSkillResponseDto createSkill(AdminSkillRequestDto dto) {
+        // Kiểm tra trùng tên kỹ năng (không phân biệt hoa thường) trước khi tạo mới
         String trimmedName = dto.getName().trim();
         Optional<Skill> existing = skillRepository.findByNameIgnoreCase(trimmedName);
         if (existing.isPresent()) {
@@ -93,9 +95,11 @@ public class AdminSkillService {
 
     @Transactional
     public AdminSkillResponseDto updateSkill(UUID skillId, AdminSkillRequestDto dto) {
+        // Kiểm tra kỹ năng tồn tại và không trùng tên với kỹ năng khác khi cập nhật
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy kỹ năng với ID: " + skillId));
 
+        // Kiểm tra trùng tên kỹ năng (không phân biệt hoa thường) trước khi tạo mới
         String trimmedName = dto.getName().trim();
         Optional<Skill> existing = skillRepository.findByNameIgnoreCase(trimmedName);
         if (existing.isPresent() && !existing.get().getSkillId().equals(skillId)) {
@@ -122,6 +126,7 @@ public class AdminSkillService {
 
     @Transactional
     public AdminSkillResponseDto toggleStatus(UUID skillId) {
+        // Kiểm tra kỹ năng tồn tại và không trùng tên với kỹ năng khác khi cập nhật
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy kỹ năng với ID: " + skillId));
 

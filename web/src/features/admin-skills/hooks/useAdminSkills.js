@@ -25,6 +25,7 @@ export const useAdminSkills = () => {
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
 
+  // Tải danh sách các danh mục kỹ năng hiện có
   const fetchCategories = useCallback(async () => {
     try {
       const data = await adminSkillApi.getCategories();
@@ -36,6 +37,7 @@ export const useAdminSkills = () => {
     }
   }, []);
 
+  // Tải danh sách kỹ năng theo từ khóa, danh mục, trạng thái và phân trang
   const fetchSkills = useCallback(
     async (currentPage = page, currentFilters = filters) => {
       setLoading(true);
@@ -92,6 +94,7 @@ export const useAdminSkills = () => {
     setModalState({ isOpen: false, mode: 'create', initialData: null });
   };
 
+  // Lưu thông tin kỹ năng (tạo mới hoặc cập nhật) và tải lại danh sách
   const handleSaveSkill = async (formData) => {
     setSubmitting(true);
     try {

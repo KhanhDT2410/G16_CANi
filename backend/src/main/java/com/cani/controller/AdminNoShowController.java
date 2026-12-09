@@ -30,6 +30,7 @@ public class AdminNoShowController {
     @GetMapping
     public ResponseEntity<ApiResponse<Page<NoShowResponseDto>>> getNoShows(
             @ModelAttribute NoShowFilterRequestDto filter) {
+        // Truy vấn danh sách vi phạm No-show có phân trang theo bộ lọc
         Page<NoShowResponseDto> result = noShowService.getNoShows(filter);
 
         return ResponseEntity.ok(
@@ -45,6 +46,7 @@ public class AdminNoShowController {
      */
     @GetMapping("/stats")
     public ResponseEntity<ApiResponse<NoShowStatsDto>> getNoShowStats() {
+        // Lấy số liệu thống kê tổng hợp No-show
         NoShowStatsDto stats = noShowService.getNoShowStats();
 
         return ResponseEntity.ok(
@@ -61,6 +63,7 @@ public class AdminNoShowController {
     @GetMapping("/candidates")
     public ResponseEntity<ApiResponse<java.util.List<NoShowCandidateDto>>> getCandidates(
             @RequestParam(value = "keyword", required = false) String keyword) {
+        // Lấy danh sách phân công đang CONFIRMED chưa điểm danh để chọn đánh dấu No-show
         java.util.List<NoShowCandidateDto> list = noShowService.getCandidateAssignments(keyword);
 
         return ResponseEntity.ok(
@@ -76,6 +79,7 @@ public class AdminNoShowController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<NoShowResponseDto>> getNoShowDetail(@PathVariable UUID id) {
+        // Lấy chi tiết một bản ghi vi phạm No-show theo ID
         NoShowResponseDto detail = noShowService.getNoShowDetail(id);
 
         return ResponseEntity.ok(
@@ -94,6 +98,7 @@ public class AdminNoShowController {
             @PathVariable UUID id,
             @Valid @RequestBody UpdateNoShowRequestDto request,
             Authentication authentication) {
+        // Cập nhật ghi chú hồ sơ No-show hoặc kích hoạt điều phối thay thế
         UUID actorUserId = SecurityUtils.getCurrentUserId(authentication);
         NoShowResponseDto updated = noShowService.updateNoShowRecord(id, request, actorUserId);
 
@@ -114,6 +119,7 @@ public class AdminNoShowController {
             @Valid @RequestBody(required = false) ManualMarkNoShowRequestDto request,
             Authentication authentication) {
 
+        // Xác định vai trò người đánh dấu (ADMIN hoặc CUSTOMER_CARE) và ghi nhận No-show thủ công
         UUID actorUserId = SecurityUtils.getCurrentUserId(authentication);
         NoShowDetectedBy detectedBy = SecurityUtils.isAdmin(authentication)
                 ? NoShowDetectedBy.ADMIN
@@ -136,6 +142,7 @@ public class AdminNoShowController {
      */
     @PostMapping("/scan")
     public ResponseEntity<ApiResponse<NoShowScanResultDto>> triggerScan() {
+        // Kích hoạt quét No-show tự động trên toàn hệ thống
         NoShowScanResultDto scanResult = noShowService.scanAndProcessNoShows();
 
         return ResponseEntity.ok(

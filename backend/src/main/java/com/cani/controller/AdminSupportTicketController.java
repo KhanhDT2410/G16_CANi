@@ -33,6 +33,7 @@ public class AdminSupportTicketController {
      */
     @GetMapping("/queue")
     public ResponseEntity<ApiResponse<List<SupportTicketQueueItemDto>>> getQueue() {
+        // Lấy danh sách hàng đợi phiếu hỗ trợ (ưu tiên theo SLA risk)
         List<SupportTicketQueueItemDto> queue = supportTicketService.getQueue();
 
         return ResponseEntity.ok(
@@ -51,6 +52,7 @@ public class AdminSupportTicketController {
     public ResponseEntity<ApiResponse<List<SupportTicketQueueItemDto>>> getMyQueue(
             Authentication authentication
     ) {
+        // Lấy danh sách phiếu hỗ trợ đang được giao riêng cho CC hiện tại
         UUID actorId = currentUserId(authentication);
         List<SupportTicketQueueItemDto> queue = supportTicketService.getQueueForCc(actorId);
 
@@ -68,6 +70,7 @@ public class AdminSupportTicketController {
      */
     @GetMapping("/customer-care-staff")
     public ResponseEntity<ApiResponse<List<CustomerCareStaffDto>>> getCustomerCareStaff() {
+        // Lấy danh sách nhân sự Chăm sóc khách hàng để phân công/chuyển phiếu
         List<CustomerCareStaffDto> staff = supportTicketService.getCustomerCareStaff();
 
         return ResponseEntity.ok(
@@ -88,6 +91,7 @@ public class AdminSupportTicketController {
             @RequestBody(required = false) AssignTicketRequestDto request,
             Authentication authentication
     ) {
+        // Xác định nhân sự thao tác và phân công/tiếp nhận phiếu hỗ trợ
         UUID actorId = currentUserId(authentication);
         SupportTicketResponseDto response = supportTicketService.assignTicket(id, actorId, request);
 
@@ -109,6 +113,7 @@ public class AdminSupportTicketController {
             @Valid @RequestBody ReplyTicketRequestDto request,
             Authentication authentication
     ) {
+        // Xác định nhân sự thao tác và gửi phản hồi hoặc ghi chú nội bộ cho phiếu
         UUID actorId = currentUserId(authentication);
         SupportTicketResponseDto response = supportTicketService.reply(id, actorId, request);
 
@@ -130,6 +135,7 @@ public class AdminSupportTicketController {
             @Valid @RequestBody CloseTicketRequestDto request,
             Authentication authentication
     ) {
+        // Xác định nhân sự thao tác và đóng phiếu hỗ trợ kèm lý do
         UUID actorId = currentUserId(authentication);
         SupportTicketResponseDto response = supportTicketService.closeTicket(id, actorId, request);
 

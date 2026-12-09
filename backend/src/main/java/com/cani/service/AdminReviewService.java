@@ -101,6 +101,7 @@ public class AdminReviewService {
      */
     @Transactional
     public AdminReviewResponseDto hideReview(UUID adminUserId, UUID reviewId, AdminModerateReviewRequestDto request) {
+        // Kiểm tra đánh giá tồn tại và chưa bị ẩn trước đó
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đánh giá với ID: " + reviewId));
 
@@ -108,6 +109,7 @@ public class AdminReviewService {
             throw new BadRequestException("Đánh giá này đã được ẩn trước đó.");
         }
 
+        // Cập nhật trạng thái ẩn đánh giá kèm lý do và thông tin Admin thực hiện
         String reason = (request != null && request.getReason() != null && !request.getReason().isBlank())
                 ? request.getReason().trim()
                 : "Đánh giá bị ẩn bởi Quản trị viên";

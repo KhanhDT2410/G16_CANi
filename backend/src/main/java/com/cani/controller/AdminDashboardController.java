@@ -36,6 +36,7 @@ public class AdminDashboardController {
      */
     @GetMapping("/metrics")
     public ResponseEntity<ApiResponse<AdminDashboardMetricsResponseDto>> getDashboardMetrics() {
+        // Tổng hợp các chỉ số vận hành nền tảng cho màn hình Dashboard
         AdminDashboardMetricsResponseDto metrics = adminDashboardService.getDashboardMetrics();
 
         return ResponseEntity.ok(
@@ -53,6 +54,7 @@ public class AdminDashboardController {
      */
     @GetMapping("/recent-activities")
     public ResponseEntity<ApiResponse<List<AdminRecentActivityResponseDto>>> getRecentActivities() {
+        // Lấy 10 hoạt động quản trị gần nhất từ AuditLog
         List<AdminRecentActivityResponseDto> activities =
                 adminDashboardService.getRecentActivities();
 

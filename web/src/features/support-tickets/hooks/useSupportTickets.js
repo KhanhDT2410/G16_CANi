@@ -12,6 +12,7 @@ export const useSupportTickets = (initialMode = 'queue') => {
   const [detailLoading, setDetailLoading] = useState(false);
 
   // Tải hàng đợi ticket cho Customer Care & Admin (SCR-25)
+  // Tải hàng đợi phiếu hỗ trợ cho CSKH/Admin
   const loadQueue = useCallback(async () => {
     setLoading(true);
     try {
@@ -27,6 +28,7 @@ export const useSupportTickets = (initialMode = 'queue') => {
   }, []);
 
   // Tải hàng đợi riêng: chỉ những phiếu được giao cho CC hiện tại (SCR-25)
+  // Tải hàng đợi phiếu hỗ trợ được giao riêng cho CSKH hiện tại
   const loadMyQueue = useCallback(async () => {
     setLoading(true);
     try {
@@ -122,6 +124,7 @@ export const useSupportTickets = (initialMode = 'queue') => {
   };
 
   // SCR-25 / SCR-26: Phân công hoặc nhận xử lý ticket
+  // Phân công hoặc tự nhận xử lý phiếu hỗ trợ
   const assignTicket = async (id, targetCcUserId = null) => {
     try {
       const updated = await supportTicketApi.assignTicket(id, targetCcUserId);
@@ -140,6 +143,7 @@ export const useSupportTickets = (initialMode = 'queue') => {
   };
 
   // SCR-26: CC/Admin đóng ticket kèm lý do
+  // Đóng phiếu hỗ trợ kèm lý do (dành cho CSKH/Admin)
   const closeTicket = async (id, rationale) => {
     try {
       const updated = await supportTicketApi.closeTicket(id, rationale);

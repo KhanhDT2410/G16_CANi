@@ -46,6 +46,7 @@ public class AdminReviewController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
+        // Truy vấn danh sách đánh giá có phân trang và bộ lọc
         Page<AdminReviewResponseDto> page = adminReviewService.getReviews(filter, pageable);
 
         return ResponseEntity.ok(
@@ -61,6 +62,7 @@ public class AdminReviewController {
     public ResponseEntity<ApiResponse<AdminReviewResponseDto>> getReviewDetail(
             @PathVariable("id") UUID id
     ) {
+        // Lấy chi tiết một đánh giá theo ID
         AdminReviewResponseDto dto = adminReviewService.getReviewDetail(id);
 
         return ResponseEntity.ok(
@@ -78,6 +80,7 @@ public class AdminReviewController {
             @RequestBody(required = false) AdminModerateReviewRequestDto request,
             Authentication authentication
     ) {
+        // Lấy ID Admin/CC và ẩn đánh giá sai lệch kèm tính lại điểm uy tín
         Authentication auth = resolveAuthentication(authentication);
         UUID adminUserId = SecurityUtils.getCurrentUserId(auth);
 
@@ -97,6 +100,7 @@ public class AdminReviewController {
             @PathVariable("id") UUID id,
             Authentication authentication
     ) {
+        // Lấy ID Admin/CC và khôi phục hiển thị đánh giá đã ẩn
         Authentication auth = resolveAuthentication(authentication);
         UUID adminUserId = SecurityUtils.getCurrentUserId(auth);
 
@@ -117,6 +121,7 @@ public class AdminReviewController {
             @RequestBody(required = false) AdminModerateReviewRequestDto request,
             Authentication authentication
     ) {
+        // Lấy ID Admin/CC và gắn cờ cảnh báo đánh giá vi phạm/spam
         Authentication auth = resolveAuthentication(authentication);
         UUID adminUserId = SecurityUtils.getCurrentUserId(auth);
 
@@ -136,6 +141,7 @@ public class AdminReviewController {
             @PathVariable("id") UUID id,
             Authentication authentication
     ) {
+        // Lấy ID Admin/CC và gỡ cờ cảnh báo của đánh giá
         Authentication auth = resolveAuthentication(authentication);
         UUID adminUserId = SecurityUtils.getCurrentUserId(auth);
 

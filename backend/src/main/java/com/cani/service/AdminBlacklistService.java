@@ -68,6 +68,7 @@ public class AdminBlacklistService {
      */
     @Transactional
     public BlacklistResponseDto addToBlacklist(UUID adminId, CreateBlacklistRequestDto request) {
+        // Kiểm tra trùng định danh trong Blacklist trước khi thêm mới
         boolean exists = blacklistRepository.existsByIdentifierAndIdentifierType(
                 request.getIdentifier().trim(),
                 request.getIdentifierType()
@@ -76,6 +77,7 @@ public class AdminBlacklistService {
             throw new BadRequestException("Định danh này đã nằm trong danh sách đen");
         }
 
+        // Tạo và lưu bản ghi Blacklist mới
         User adminUser = adminId != null ? userRepository.findById(adminId).orElse(null) : null;
 
         Blacklist blacklist = Blacklist.builder()
@@ -92,6 +94,7 @@ public class AdminBlacklistService {
         log.info("Admin {} thêm định danh {} (loại {}) vào Blacklist (permanent={})",
                 adminId, saved.getIdentifier(), saved.getIdentifierType(), saved.getPermanent());
 
+        // Ghi nhận AuditLog thao tác thêm Blacklist
         try {
             AuditLog auditLog = AuditLog.builder()
                     .userId(adminId)
@@ -118,6 +121,7 @@ public class AdminBlacklistService {
      */
     @Transactional
     public void removeFromBlacklist(UUID adminId, UUID blacklistId) {
+        // Kiểm tra bản ghi tồn tại và không phải bản ghi vĩnh viễn (permanent=true)
         Blacklist blacklist = blacklistRepository.findById(blacklistId)
                 .orElseThrow(() -> new ResourceNotFoundException("Danh sách đen", "id", blacklistId));
 
@@ -125,6 +129,7 @@ public class AdminBlacklistService {
             throw new BadRequestException("Không thể xóa bản ghi danh sách đen vĩnh viễn (permanent=true)");
         }
 
+        // Xóa khỏi Blacklist và ghi nhận AuditLog
         blacklistRepository.delete(blacklist);
         log.info(
                 "Admin {} xóa bản ghi Blacklist {} (identifier={})",

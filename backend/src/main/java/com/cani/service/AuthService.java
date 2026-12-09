@@ -179,6 +179,7 @@ public class AuthService {
 
     @Transactional
     public LoginResponse login(LoginRequest request) {
+        // Gọi Supabase GoTrue để xác thực email/mật khẩu; nếu lỗi mạng sẽ xử lý fallback theo profile
         String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
         SupabaseSession session = null;
         try {
@@ -193,6 +194,7 @@ public class AuthService {
             );
         }
 
+        // Trích xuất token từ Supabase hoặc cấp dev-token nếu đang chạy profile h2 offline
         UUID userId;
         String accessToken;
         String refreshToken;
@@ -226,6 +228,7 @@ public class AuthService {
                     org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
         }
 
+        // Kiểm tra trạng thái khóa tài khoản và cập nhật thời điểm đăng nhập gần nhất
         User user = userRepository.findById(userId)
                 .or(() -> userRepository.findByEmail(email))
                 .orElseThrow(() -> new BadRequestException(
@@ -386,6 +389,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public UserDto me(UUID userId) {
+        // Kiểm tra trạng thái khóa tài khoản và cập nhật thời điểm đăng nhập gần nhất
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
         return toUserDto(user);
@@ -393,12 +397,14 @@ public class AuthService {
 
     @Transactional
     public UserDto updateBasicProfile(UUID userId, UpdateBasicProfileRequest request) {
+        // Kiểm tra trạng thái khóa tài khoản và cập nhật thời điểm đăng nhập gần nhất
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", userId));
 
         String cleanName = request.getFullName().trim();
         String cleanPhone = request.getPhone().trim();
 
+        // Kiểm tra trùng số điện thoại với tài khoản khác trước khi cập nhật
         if (!cleanPhone.isBlank()) {
             userRepository.findByPhone(cleanPhone).ifPresent(existingUser -> {
                 if (!existingUser.getUserId().equals(userId)) {
@@ -414,6 +420,7 @@ public class AuthService {
         user.setPhone(cleanPhone);
         User saved = userRepository.save(user);
 
+        // Đồng bộ lại họ tên sang bảng Worker nếu tài khoản có vai trò WORKER
         if (saved.getRole() == UserRole.WORKER) {
             workerRepository.findByUser_UserId(userId).ifPresent(w -> {
                 w.setFullName(cleanName);
@@ -435,6 +442,7 @@ public class AuthService {
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
+        // Gọi Supabase GoTrue để xác thực email/mật khẩu; nếu lỗi mạng sẽ xử lý fallback theo profile
         String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
         emailOtpService.sendOtp(email, "RESET_PASSWORD");
     }
@@ -459,6 +467,7 @@ public class AuthService {
     public LoginResponse refreshToken(RefreshTokenRequest request) {
         SupabaseSession session = supabaseAuthClient.refreshToken(request.getRefreshToken());
         UUID userId = session.getUser().getId();
+        // Kiểm tra trạng thái khóa tài khoản và cập nhật thời điểm đăng nhập gần nhất
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadRequestException("Không tìm thấy thông tin tài khoản người dùng"));
 

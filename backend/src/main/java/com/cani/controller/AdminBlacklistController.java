@@ -38,6 +38,7 @@ public class AdminBlacklistController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
+        // Truy vấn danh sách đen có phân trang và lọc theo từ khóa/loại định danh
         PageResponse<BlacklistResponseDto> response =
                 adminBlacklistService.getBlacklist(search, type, pageable);
 
@@ -55,6 +56,7 @@ public class AdminBlacklistController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và thêm định danh vào danh sách đen
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         BlacklistResponseDto response = adminBlacklistService.addToBlacklist(adminId, request);
 
@@ -72,6 +74,7 @@ public class AdminBlacklistController {
             @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
+        // Xác định ID Admin và xóa định danh khỏi danh sách đen
         UUID adminId = resolveAdminId(authentication, explicitAdminId);
         adminBlacklistService.removeFromBlacklist(adminId, id);
 

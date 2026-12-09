@@ -45,6 +45,7 @@ public class AdminShiftController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "10") int size
     ) {
+        // Khởi tạo phân trang và truy vấn danh sách ca làm việc toàn hệ thống
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
         Page<AdminShiftSummaryDto> pageResult = adminShiftService.getShifts(query, status, pageable);
         PageResponse<AdminShiftSummaryDto> response = PageResponse.from(pageResult);
@@ -65,6 +66,7 @@ public class AdminShiftController {
     public ResponseEntity<ApiResponse<AdminShiftDetailDto>> getShiftDetail(
             @PathVariable("id") UUID id
     ) {
+        // Lấy chi tiết ca làm việc kèm danh sách Worker tham gia
         AdminShiftDetailDto dto = adminShiftService.getShiftDetail(id);
 
         return ResponseEntity.ok(
@@ -86,6 +88,7 @@ public class AdminShiftController {
             @Valid @RequestBody AdminShiftActionRequestDto request,
             Authentication authentication
     ) {
+        // Xác định ID Admin và thực hiện hủy ca cưỡng chế
         UUID adminUserId = resolveAdminUserId(authentication);
         AdminShiftDetailDto dto = adminShiftService.cancelShift(adminUserId, id, request.getReason());
 
@@ -108,6 +111,7 @@ public class AdminShiftController {
             @Valid @RequestBody AdminShiftActionRequestDto request,
             Authentication authentication
     ) {
+        // Xác định ID Admin và tạm đình chỉ ca làm việc
         UUID adminUserId = resolveAdminUserId(authentication);
         AdminShiftDetailDto dto = adminShiftService.suspendShift(adminUserId, id, request.getReason());
 
@@ -130,6 +134,7 @@ public class AdminShiftController {
             @Valid @RequestBody AdminShiftActionRequestDto request,
             Authentication authentication
     ) {
+        // Xác định ID Admin/CC và gửi cảnh báo tới Nhà tổ chức sự kiện
         UUID adminUserId = resolveAdminUserId(authentication);
         AdminShiftDetailDto dto = adminShiftService.warnEo(adminUserId, id, request.getReason());
 

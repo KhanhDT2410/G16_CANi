@@ -48,6 +48,7 @@ public class AdminFaqController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
+        // Lấy danh sách FAQ quản trị kèm bộ lọc và phân trang
         Page<FaqResponseDto> page =
                 faqService.getAllFaqs(status, category, targetRole, pageable);
 
@@ -67,6 +68,7 @@ public class AdminFaqController {
     public ResponseEntity<ApiResponse<FaqResponseDto>> getFaqById(
             @PathVariable("id") UUID id
     ) {
+        // Lấy chi tiết một câu hỏi thường gặp theo ID
         FaqResponseDto dto = faqService.getFaqById(id);
 
         return ResponseEntity.ok(
@@ -86,6 +88,7 @@ public class AdminFaqController {
             @Valid @RequestBody CreateFaqRequestDto req,
             Authentication authentication
     ) {
+        // Xác định người tạo và lưu câu hỏi thường gặp mới (trạng thái DRAFT)
         UUID actorId = currentUserId(authentication);
         FaqResponseDto dto = faqService.createFaq(actorId, req);
 
@@ -107,6 +110,7 @@ public class AdminFaqController {
             @Valid @RequestBody UpdateFaqRequestDto req,
             Authentication authentication
     ) {
+        // Xác định người sửa và cập nhật nội dung FAQ
         UUID actorId = currentUserId(authentication);
         FaqResponseDto dto = faqService.updateFaq(actorId, id, req);
 
@@ -127,6 +131,7 @@ public class AdminFaqController {
             @PathVariable("id") UUID id,
             Authentication authentication
     ) {
+        // Xuất bản FAQ lên Help Center (PUBLISHED)
         UUID actorId = currentUserId(authentication);
         FaqResponseDto dto = faqService.publishFaq(actorId, id);
 
@@ -147,6 +152,7 @@ public class AdminFaqController {
             @PathVariable("id") UUID id,
             Authentication authentication
     ) {
+        // Lưu trữ FAQ, ngừng hiển thị trên Help Center (ARCHIVED)
         UUID actorId = currentUserId(authentication);
         FaqResponseDto dto = faqService.archiveFaq(actorId, id);
 
@@ -169,6 +175,7 @@ public class AdminFaqController {
     public ResponseEntity<ApiResponse<java.util.Map<String, String>>> uploadFaqImage(
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file
     ) {
+        // Lưu ảnh minh họa FAQ từ thiết bị lên máy chủ
         String url = faqService.uploadFaqImage(file);
 
         return ResponseEntity.ok(
@@ -185,6 +192,7 @@ public class AdminFaqController {
      */
     @GetMapping("/analytics")
     public ResponseEntity<ApiResponse<FaqAnalyticsDto>> getAnalytics() {
+        // Lấy số liệu thống kê lượt xem và tỷ lệ giảm tải ticket
         FaqAnalyticsDto dto = faqService.getAnalytics();
 
         return ResponseEntity.ok(

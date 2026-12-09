@@ -44,6 +44,7 @@ public class AdminRevenueController {
             @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to
     ) {
+        // Tổng hợp báo cáo doanh thu tổng quan trong khoảng thời gian
         RevenueSummaryResponseDto summary = revenueService.getRevenueSummary(from, to);
 
         return ResponseEntity.ok(
@@ -72,6 +73,7 @@ public class AdminRevenueController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
+        // Truy vấn bảng chi tiết giao dịch doanh thu theo bộ lọc và phân trang
         Page<RevenueTransactionDto> page =
                 revenueService.getRevenueTransactions(from, to, status, packageType, pageable);
 
@@ -91,6 +93,7 @@ public class AdminRevenueController {
     public ResponseEntity<ApiResponse<RevenueTransactionDto>> getTransactionDetail(
             @PathVariable("id") java.util.UUID id
     ) {
+        // Lấy thông tin chi tiết một giao dịch doanh thu theo ID
         RevenueTransactionDto detail = revenueService.getTransactionDetail(id);
 
         return ResponseEntity.ok(
@@ -113,6 +116,7 @@ public class AdminRevenueController {
             @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to
     ) {
+        // Phân tích xu hướng biến động doanh thu theo chu kỳ (ngày/tuần/tháng)
         RevenueAnalyticsResponseDto analytics =
                 revenueService.getRevenueAnalytics(period, from, to);
 

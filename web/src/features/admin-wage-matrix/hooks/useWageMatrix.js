@@ -26,6 +26,7 @@ export const useWageMatrix = () => {
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
 
+  // Tải danh sách 4 vùng lương pháp lý
   const fetchRegions = useCallback(async () => {
     try {
       const data = await wageMatrixApi.getWageRegions();
@@ -37,6 +38,7 @@ export const useWageMatrix = () => {
     }
   }, []);
 
+  // Tải bảng ma trận thù lao Region x JobTier theo bộ lọc và phân trang
   const fetchData = useCallback(
     async (currentPage = page, currentFilters = filters) => {
       setLoading(true);
@@ -120,6 +122,7 @@ export const useWageMatrix = () => {
     });
   };
 
+  // Lưu cấu hình ma trận lương (tạo mới hoặc cập nhật)
   const handleSubmitModal = async (formData) => {
     setSubmitting(true);
     try {
@@ -141,6 +144,7 @@ export const useWageMatrix = () => {
     }
   };
 
+  // Cập nhật sàn lương hoặc hệ số thị trường cho một vùng lương
   const handleUpdateRegion = async (regionCode, payload) => {
     setSubmitting(true);
     try {

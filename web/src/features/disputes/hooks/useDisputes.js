@@ -14,6 +14,7 @@ export const useDisputes = (initialTab = 'queue') => {
   const [detailLoading, setDetailLoading] = useState(false);
 
   // Tải hàng đợi tranh chấp (Customer Care & Admin)
+  // Tải hàng đợi tranh chấp chưa xử lý (dành cho Admin/CSKH)
   const loadQueue = useCallback(async () => {
     setLoading(true);
     try {
@@ -29,6 +30,7 @@ export const useDisputes = (initialTab = 'queue') => {
   }, []);
 
   // Tải hàng đợi riêng: chỉ những đơn đang được giao cho CC hiện tại (UC-109)
+  // Tải hàng đợi tranh chấp được giao riêng cho CSKH hiện tại
   const loadMyQueue = useCallback(async () => {
     setLoading(true);
     try {
@@ -44,6 +46,7 @@ export const useDisputes = (initialTab = 'queue') => {
   }, []);
 
   // Tải danh sách tranh chấp đã giải quyết / hoàn tất
+  // Tải danh sách tranh chấp đã giải quyết xong
   const loadResolvedQueue = useCallback(async () => {
     try {
       const data = await disputeApi.getResolvedDisputes();
@@ -134,6 +137,7 @@ export const useDisputes = (initialTab = 'queue') => {
   };
 
   // UC-99: Phân công hoặc tự nhận xử lý (targetCcUserId = null → tự nhận)
+  // Phân công hoặc tự nhận xử lý tranh chấp
   const assignDispute = async (disputeId, targetCcUserId = null) => {
     try {
       const updated = await disputeApi.assignDispute(disputeId, targetCcUserId);
@@ -155,6 +159,7 @@ export const useDisputes = (initialTab = 'queue') => {
   };
 
   // UC-100 (CC) / UC-102 (Admin): Ban hành phán quyết
+  // Ra quyết định xử lý tranh chấp (CC cấp 1 hoặc Admin quyết định cuối)
   const issueDecision = async (disputeId, payload) => {
     try {
       const updated = await disputeApi.issueDecision(disputeId, payload);

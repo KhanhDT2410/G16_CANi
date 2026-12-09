@@ -107,12 +107,14 @@ public class AdminShiftService {
      * Xem chi tiết ca làm việc kèm danh sách Worker tham gia.
      */
     public AdminShiftDetailDto getShiftDetail(UUID shiftId) {
+        // Lấy thông tin ca làm việc và danh sách nhân sự được phân công
         Shift shift = shiftRepository.findWithEventDetailsByShiftId(shiftId)
                 .or(() -> shiftRepository.findById(shiftId))
                 .orElseThrow(() -> new ResourceNotFoundException("Ca làm việc", "id", shiftId));
 
         List<ShiftAssignment> assignments = shiftAssignmentRepository.findByShift_ShiftId(shiftId);
 
+        // Nạp hàng loạt (batch) nhật ký điểm danh theo assignmentIds để tránh lỗi N+1 query
         List<UUID> assignmentIds = assignments.stream()
                 .map(ShiftAssignment::getAssignmentId)
                 .filter(Objects::nonNull)
@@ -134,6 +136,7 @@ public class AdminShiftService {
         }
         final boolean useBatchAtt = hasBatchAtt;
 
+        // Chuyển đổi từng phân công sang DTO kèm trạng thái điểm danh tương ứng
         List<AdminShiftWorkerDto> workers = assignments.stream()
                 .map(sa -> {
                     Worker w = sa.getWorker();

@@ -46,6 +46,7 @@ public class AdminAppealController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
+        // Truy vấn danh sách kháng cáo điểm uy tín theo bộ lọc và phân trang
         Page<RsAppealResponseDto> page = rsAppealService.getAdminAppeals(status, pageable);
 
         return ResponseEntity.ok(
@@ -64,6 +65,7 @@ public class AdminAppealController {
     public ResponseEntity<ApiResponse<RsAppealResponseDto>> getAppealById(
             @PathVariable("id") UUID id
     ) {
+        // Lấy chi tiết đơn kháng cáo theo ID
         RsAppealResponseDto dto = rsAppealService.getAppealById(id);
 
         return ResponseEntity.ok(
@@ -85,6 +87,7 @@ public class AdminAppealController {
             @Valid @RequestBody ReviewRsAppealRequestDto request,
             Authentication authentication
     ) {
+        // Lấy ID người thẩm định (CC/Admin) và ra quyết định duyệt hoặc từ chối kháng cáo
         UUID reviewerUserId = SecurityUtils.getCurrentUserId(authentication);
         RsAppealResponseDto response = rsAppealService.reviewAppeal(reviewerUserId, id, request);
 

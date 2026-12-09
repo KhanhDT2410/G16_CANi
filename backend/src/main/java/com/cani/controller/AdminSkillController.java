@@ -42,6 +42,7 @@ public class AdminSkillController {
                     direction = Sort.Direction.ASC
             ) Pageable pageable
     ) {
+        // Truy vấn danh sách kỹ năng theo từ khóa, danh mục, trạng thái và phân trang
         Page<AdminSkillResponseDto> page =
                 adminSkillService.getSkills(keyword, category, isActive, pageable);
 
@@ -58,6 +59,7 @@ public class AdminSkillController {
      */
     @GetMapping("/categories")
     public ResponseEntity<ApiResponse<List<String>>> getCategories() {
+        // Lấy danh sách các danh mục kỹ năng hiện có
         List<String> categories = adminSkillService.getCategories();
 
         return ResponseEntity.ok(
@@ -75,6 +77,7 @@ public class AdminSkillController {
     public ResponseEntity<ApiResponse<AdminSkillResponseDto>> getSkillById(
             @PathVariable("id") UUID id
     ) {
+        // Lấy chi tiết một kỹ năng theo ID
         AdminSkillResponseDto dto = adminSkillService.getSkillById(id);
 
         return ResponseEntity.ok(
@@ -92,6 +95,7 @@ public class AdminSkillController {
     public ResponseEntity<ApiResponse<AdminSkillResponseDto>> createSkill(
             @Valid @RequestBody AdminSkillRequestDto request
     ) {
+        // Tạo mới kỹ năng vào danh mục chuẩn
         AdminSkillResponseDto created = adminSkillService.createSkill(request);
 
         return ResponseEntity.ok(
@@ -110,6 +114,7 @@ public class AdminSkillController {
             @PathVariable("id") UUID id,
             @Valid @RequestBody AdminSkillRequestDto request
     ) {
+        // Cập nhật thông tin kỹ năng theo ID
         AdminSkillResponseDto updated = adminSkillService.updateSkill(id, request);
 
         return ResponseEntity.ok(
@@ -127,6 +132,7 @@ public class AdminSkillController {
     public ResponseEntity<ApiResponse<AdminSkillResponseDto>> toggleStatus(
             @PathVariable("id") UUID id
     ) {
+        // Bật/tắt trạng thái hoạt động của kỹ năng
         AdminSkillResponseDto updated = adminSkillService.toggleStatus(id);
 
         return ResponseEntity.ok(

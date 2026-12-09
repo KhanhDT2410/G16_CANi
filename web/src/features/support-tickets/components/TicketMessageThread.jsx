@@ -1,4 +1,6 @@
-import { resolveAssetUrl, isImageUrl, getFileExtension, getFileName } from '../utils/resolveAssetUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import SignedMediaLink from '../../../components/common/SignedMediaLink';
+import { isImageUrl, getFileExtension, getFileName } from '../utils/resolveAssetUrl';
 
 export const TicketMessageThread = ({ messages, ticketUserId, formatDateTime }) => {
   return (
@@ -17,7 +19,6 @@ export const TicketMessageThread = ({ messages, ticketUserId, formatDateTime }) 
             const isImg = hasAttachment && isImageUrl(msg.attachmentUrl);
             const fileName = hasAttachment ? getFileName(msg.attachmentUrl) : '';
             const ext = hasAttachment ? getFileExtension(msg.attachmentUrl) : '';
-            const fullHref = hasAttachment ? resolveAssetUrl(msg.attachmentUrl) : '';
 
             return (
               <div
@@ -40,33 +41,33 @@ export const TicketMessageThread = ({ messages, ticketUserId, formatDateTime }) 
                 {hasAttachment && (
                   <div className="ticket-message-attachment-box">
                     {isImg ? (
-                      <a
-                        href={fullHref}
+                      <SignedMediaLink
+                        href={msg.attachmentUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Bấm để xem ảnh gốc"
                       >
-                        <img
-                          src={fullHref}
+                        <PrivateMediaImage
+                          src={msg.attachmentUrl}
                           alt={fileName}
                           className="ticket-message-attachment-thumb"
                           loading="lazy"
                         />
-                      </a>
+                      </SignedMediaLink>
                     ) : (
                       <div className="ticket-message-doc-row">
                         <span className="ticket-attachment-doc-badge">{ext}</span>
                         <span className="ticket-message-doc-name" title={fileName}>
                           {fileName}
                         </span>
-                        <a
-                          href={fullHref}
+                        <SignedMediaLink
+                          href={msg.attachmentUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="ticket-attachment-view-link"
                         >
                           Tải về / Xem tệp
-                        </a>
+                        </SignedMediaLink>
                       </div>
                     )}
                   </div>

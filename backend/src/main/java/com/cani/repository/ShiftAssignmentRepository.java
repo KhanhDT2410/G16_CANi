@@ -20,6 +20,30 @@ import java.util.UUID;
 
 @Repository
 public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
+    boolean existsByWorker_User_UserIdAndShift_Event_EventOrganizer_User_UserId(UUID workerUserId, UUID eoUserId);
+
+    @Query("""
+            SELECT sa.checklistProgress FROM ShiftAssignment sa
+            WHERE sa.shift.event.eventOrganizer.user.userId = :eoUserId
+              AND sa.checklistProgress IS NOT NULL
+            """)
+    List<String> findNonNullChecklistProgressByEoUserId(@Param("eoUserId") UUID eoUserId);
+
+    default boolean existsEoAssignmentWithChecklistEvidence(String ref, UUID eoUserId) {
+        if (ref == null || ref.isBlank() || eoUserId == null) {
+            return false;
+        }
+        List<String> entries = findNonNullChecklistProgressByEoUserId(eoUserId);
+        if (entries == null || entries.isEmpty()) {
+            return false;
+        }
+        for (String progress : entries) {
+            if (progress != null && progress.contains(ref)) {
+                return true;
+            }
+        }
+        return false;
+    }
     interface ShiftAssignmentCountProjection {
         UUID getShiftId();
         long getTotalCount();

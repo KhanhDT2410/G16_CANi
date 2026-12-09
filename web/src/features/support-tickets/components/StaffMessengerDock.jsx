@@ -2,6 +2,9 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { supportChatApi } from '../api/supportChatApi';
 import { showToast } from '../../../components/common/Toast';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import SignedMediaLink from '../../../components/common/SignedMediaLink';
+import { isImageUrl } from '../utils/resolveAssetUrl';
 import SupportChatFaqModal from './SupportChatFaqModal';
 import EscalateChatModal from './EscalateChatModal';
 
@@ -331,14 +334,14 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
               <div className="dock-bubble-text">{m.text}</div>
               {m.attachmentUrl && (
                 <div className="dock-attachment-wrap">
-                  {/\.(png|jpe?g|webp|gif)$/i.test(m.attachmentUrl) ? (
-                    <a href={m.attachmentUrl} target="_blank" rel="noopener noreferrer">
-                      <img src={m.attachmentUrl} alt="Đính kèm" className="dock-attachment-thumb" />
-                    </a>
+                  {isImageUrl(m.attachmentUrl) ? (
+                    <SignedMediaLink href={m.attachmentUrl} target="_blank" rel="noopener noreferrer">
+                      <PrivateMediaImage src={m.attachmentUrl} alt="Đính kèm" className="dock-attachment-thumb" />
+                    </SignedMediaLink>
                   ) : (
-                    <a href={m.attachmentUrl} target="_blank" rel="noopener noreferrer" className="dock-attachment-doc">
+                    <SignedMediaLink href={m.attachmentUrl} target="_blank" rel="noopener noreferrer" className="dock-attachment-doc">
                       Xem tệp đính kèm ↗
-                    </a>
+                    </SignedMediaLink>
                   )}
                 </div>
               )}

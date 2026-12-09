@@ -55,3 +55,5 @@ cani:
     demo-enabled: true
   sla-scan:
     enabled: false
+  cloudinary:
+    enabled: false

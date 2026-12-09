@@ -30,6 +30,35 @@ public class DirectPaymentController {
     private final WorkerRepository workerRepository;
 
     /**
+     * EO tải lên ảnh chứng từ thanh toán (Private Bucket)
+     * POST /api/v1/payments/eo/upload-proof
+     */
+    @PreAuthorize("hasAnyRole('EVENT_ORGANIZER', 'ADMIN')")
+    @PostMapping(value = "/eo/upload-proof", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> uploadPaymentProof(
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            Authentication authentication) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        String url = directPaymentService.uploadPaymentProof(userId, file);
+        return ResponseEntity.ok(ApiResponse.ok(java.util.Map.of("url", url), "Tải chứng từ thanh toán thành công"));
+    }
+
+    @GetMapping("/proofs/{filename:.+}")
+    public ResponseEntity<org.springframework.core.io.Resource> getPaymentProofLocal(
+            @PathVariable("filename") String filename) {
+        org.springframework.core.io.Resource resource = directPaymentService.loadPaymentProof(filename);
+        String lower = filename.toLowerCase();
+        org.springframework.http.MediaType mediaType = org.springframework.http.MediaType.IMAGE_JPEG;
+        if (lower.endsWith(".png")) mediaType = org.springframework.http.MediaType.IMAGE_PNG;
+        else if (lower.endsWith(".webp")) mediaType = org.springframework.http.MediaType.parseMediaType("image/webp");
+        else if (lower.endsWith(".gif")) mediaType = org.springframework.http.MediaType.IMAGE_GIF;
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
+    }
+
+    /**
      * EO khai báo thanh toán trực tiếp cho Worker (Mục 11 SRS)
      */
     @PreAuthorize("hasAnyRole('EVENT_ORGANIZER', 'ADMIN')")

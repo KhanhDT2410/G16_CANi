@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { supportTicketApi } from '../api/supportTicketApi';
-import { resolveAssetUrl, isImageUrl, getFileExtension, getFileName } from '../utils/resolveAssetUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import { isImageUrl, getFileExtension, getFileName } from '../utils/resolveAssetUrl';
 import { showToast } from '../../../components/common/Toast';
 
 export const TicketAttachmentUpload = ({ attachments = [], onChange, disabled = false, maxFiles = 5 }) => {
@@ -35,26 +36,11 @@ export const TicketAttachmentUpload = ({ attachments = [], onChange, disabled = 
             name: res.name || file.name,
             size: res.size || file.size,
           });
-          continue;
+        } else {
+          showToast(`Không nhận được đường dẫn cho tệp "${file.name}"`, 'error');
         }
-      } catch {
-        // Fallback đọc dạng Base64 Data URI khi endpoint máy chủ không khả dụng
-      }
-
-      try {
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        newItems.push({
-          url: dataUrl,
-          name: file.name,
-          size: file.size,
-        });
-      } catch {
-        showToast(`Không thể đọc tệp "${file.name}"`, 'error');
+      } catch (err) {
+        showToast(err.response?.data?.message || `Không thể tải lên "${file.name}"`, 'error');
       }
     }
 
@@ -149,8 +135,8 @@ export const TicketAttachmentUpload = ({ attachments = [], onChange, disabled = 
             return (
               <div key={idx} className="ticket-attachment-preview-card">
                 {isImg ? (
-                  <img
-                    src={resolveAssetUrl(fileUrl)}
+                  <PrivateMediaImage
+                    src={fileUrl}
                     alt={fileName}
                     className="ticket-attachment-thumb"
                   />

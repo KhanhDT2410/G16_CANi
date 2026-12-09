@@ -62,6 +62,9 @@ public class SupportTicketService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.cani.repository.SupportMessageRepository supportMessageRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SupabaseStorageService supabaseStorageService;
+
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneOffset.UTC);
 
     // ------------------------------------------------------------------
@@ -812,6 +815,10 @@ public class SupportTicketService {
      * Hỗ trợ cả hình ảnh và các tệp tài liệu văn bản (PDF, DOCX, TXT, XLS...).
      */
     public String uploadAttachment(MultipartFile file) {
+        return uploadAttachment(file, null);
+    }
+
+    public String uploadAttachment(MultipartFile file, UUID uploaderUserId) {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Tệp tải lên không được để trống");
         }
@@ -831,16 +838,12 @@ public class SupportTicketService {
         }
 
         try {
-            Path uploadPath = Paths.get(TICKET_UPLOAD_DIR);
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
-            }
-
             String savedFilename = "tkt_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
-            Path targetPath = uploadPath.resolve(savedFilename);
-            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-
-            return "/api/v1/support/tickets/attachments/" + savedFilename;
+            return supabaseStorageService != null
+                    ? supabaseStorageService.uploadEvidenceWithLocalFallback(
+                            "support", uploaderUserId, TICKET_UPLOAD_DIR, "/api/v1/support/tickets/attachments/", savedFilename, file)
+                    : SupabaseStorageService.saveLocally(
+                            TICKET_UPLOAD_DIR, "/api/v1/support/tickets/attachments/", savedFilename, file);
         } catch (IOException e) {
             log.error("Lỗi khi lưu tệp đính kèm ticket: {}", e.getMessage(), e);
             throw new BadRequestException("Không thể lưu tệp đính kèm. Vui lòng thử lại.");

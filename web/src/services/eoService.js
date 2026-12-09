@@ -379,11 +379,6 @@ export const eoService = {
       typeof optionsOrRadius === 'object' && optionsOrRadius !== null
         ? {
             radiusKm: optionsOrRadius.radiusKm != null ? Number(optionsOrRadius.radiusKm) : 25,
-            skillRelaxation: optionsOrRadius.skillRelaxation || 'NONE',
-            minReliabilityScore:
-              optionsOrRadius.minReliabilityScore != null && optionsOrRadius.minReliabilityScore !== ''
-                ? Number(optionsOrRadius.minReliabilityScore)
-                : null,
             emergencyBonus:
               optionsOrRadius.emergencyBonus != null && Number(optionsOrRadius.emergencyBonus) > 0
                 ? Number(optionsOrRadius.emergencyBonus)
@@ -396,15 +391,10 @@ export const eoService = {
     return response.data?.data;
   },
 
-  // Cập nhật tham số (bán kính, nới lỏng kỹ năng, phụ cấp) và quét lại điều phối khẩn cấp
+  // Cập nhật tham số (bán kính, phụ cấp) và quét lại điều phối khẩn cấp
   redispatchEmergencyDispatch: async (shiftId, options = {}) => {
     const payload = {
       radiusKm: options.radiusKm != null ? Number(options.radiusKm) : undefined,
-      skillRelaxation: options.skillRelaxation || undefined,
-      minReliabilityScore:
-        options.minReliabilityScore != null && options.minReliabilityScore !== ''
-          ? Number(options.minReliabilityScore)
-          : undefined,
       emergencyBonus:
         options.emergencyBonus != null && Number(options.emergencyBonus) >= 0
           ? Number(options.emergencyBonus)
@@ -430,6 +420,44 @@ export const eoService = {
       },
     });
     return response.data?.data?.url;
+  },
+
+  // Tải chứng từ thanh toán trực tiếp lên kho riêng tư (Private Bucket)
+  uploadPaymentProof: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/v1/payments/eo/upload-proof', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data?.data?.url;
+  },
+
+  // Tải bằng chứng tranh chấp lên kho riêng tư (Private Bucket)
+  uploadDisputeEvidence: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/v1/disputes/upload-evidence', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data?.data?.url;
+  },
+
+  // Tải ảnh đại diện EO lên Cloudinary CDN
+  uploadEoAvatar: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/v1/eo/profile/avatar', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data?.data?.avatarUrl;
+  },
+
+  // Gỡ ảnh đại diện EO
+  removeEoAvatar: async () => {
+    const response = await apiClient.delete('/v1/eo/profile/avatar');
+    return response.data;
   },
 
   // Lấy danh sách toàn bộ nhân sự tham gia trong sự kiện kèm điểm uy tín, tuổi, trạng thái

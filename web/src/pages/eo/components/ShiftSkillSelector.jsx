@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { eoService } from '../../../services/eoService';
 import {
   VERIFICATION_TIER_OPTIONS,
@@ -95,35 +95,16 @@ const ShiftSkillSelector = ({
     }
   };
 
-  // Gợi ý kỹ năng theo jobType
+  // Gợi ý kỹ năng theo jobType (hiển thị gợi ý chủ động, KHÔNG tự động ép chọn)
   const jobSuggestedSkills = useMemo(
     () => suggestSkillsForQuery(jobType, activeTaxonomy),
     [jobType, activeTaxonomy]
   );
 
-  // Tự động gợi ý kỹ năng thực hiện chính khi tạo hoặc đổi jobType,
-  // nhưng KHÔNG ghi đè khi người dùng chủ động chọn "Không yêu cầu (Ca phổ thông)"
-  const initializedRef = useRef(false);
-  const prevJobTypeRef = useRef(jobType);
-
-  useEffect(() => {
-    if (!initializedRef.current) {
-      initializedRef.current = true;
-      if (!performedSkillId && typeof onPerformedSkillChange === 'function' && jobSuggestedSkills.length === 1) {
-        onPerformedSkillChange(jobSuggestedSkills[0].skillId);
-      }
-      return;
-    }
-
-    if (jobType && jobType !== prevJobTypeRef.current) {
-      prevJobTypeRef.current = jobType;
-      if (typeof onPerformedSkillChange === 'function' && jobSuggestedSkills.length === 1) {
-        onPerformedSkillChange(jobSuggestedSkills[0].skillId);
-      }
-    }
-  }, [jobType, jobSuggestedSkills, onPerformedSkillChange]);
-
-  const selectedReqIds = new Set(normalizedRequirements.map((r) => r.skillId));
+  const selectedReqIds = useMemo(
+    () => new Set(normalizedRequirements.map((r) => r.skillId)),
+    [normalizedRequirements]
+  );
 
   const filteredTaxonomy = useMemo(() => {
     const q = searchVal.trim();
@@ -140,7 +121,7 @@ const ShiftSkillSelector = ({
       if (!combined.some((c) => c.skillId === a.skillId)) combined.push(a);
     });
     return combined.filter((sk) => !selectedReqIds.has(sk.skillId));
-  }, [searchVal, activeTaxonomy, normalizedRequirements]);
+  }, [searchVal, activeTaxonomy, selectedReqIds]);
 
   const addRequirement = (skill, requirementType = 'REQUIRED') => {
     if (!skill?.skillId) return;
@@ -158,10 +139,6 @@ const ShiftSkillSelector = ({
       },
     ];
     emitRequirements(nextReqs);
-
-    if (requirementType === 'REQUIRED' && !performedSkillId && typeof onPerformedSkillChange === 'function') {
-      onPerformedSkillChange(skill.skillId);
-    }
     setSearchVal('');
   };
 
@@ -254,6 +231,27 @@ const ShiftSkillSelector = ({
               );
             })}
           </select>
+          {!performedSkillId && jobSuggestedSkills.length === 1 && (
+            <div style={{ marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.74rem', color: '#64748b' }}>Gợi ý theo vị trí:</span>
+              <button
+                type="button"
+                onClick={() => onPerformedSkillChange(jobSuggestedSkills[0].skillId)}
+                style={{
+                  border: '1px dashed #93c5fd',
+                  background: '#eff6ff',
+                  color: '#2857b8',
+                  borderRadius: '999px',
+                  padding: '0.18rem 0.6rem',
+                  fontSize: '0.73rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                + Chọn {jobSuggestedSkills[0].name} (+20 SP)
+              </button>
+            </div>
+          )}
           <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.25rem', fontStyle: 'italic', lineHeight: 1.4 }}>
             * Lưu ý: Kỹ năng chính dùng để tích lũy điểm kinh nghiệm (+20 SP) cho nhân sự sau ca làm, KHÔNG BẮT BUỘC nhân sự phải có kỹ năng này mới được nhận ca trừ khi bạn chọn ở danh mục &quot;Bắt buộc&quot; bên dưới.
           </div>

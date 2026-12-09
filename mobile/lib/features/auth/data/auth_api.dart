@@ -144,4 +144,20 @@ class AuthApi {
     final data = (response.data?['data'] as Map<String, Object?>?) ?? <String, Object?>{};
     return AccountAppealModel.fromJson(data);
   }
+
+  Future<String> uploadWorkerAvatar(List<int> bytes, String fileName) async {
+    final formData = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: fileName),
+    });
+    final response = await _dio.post<Map<String, Object?>>(
+      '/v1/workers/me/avatar',
+      data: formData,
+    );
+    final data = (response.data?['data'] as Map<String, Object?>?) ?? <String, Object?>{};
+    return data['avatarUrl']?.toString() ?? '';
+  }
+
+  Future<void> removeWorkerAvatar() async {
+    await _dio.delete<void>('/v1/workers/me/avatar');
+  }
 }

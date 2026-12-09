@@ -25,4 +25,6 @@ public interface AccountAppealRepository extends JpaRepository<AccountAppeal, UU
     long countByStatus(AccountAppealStatus status);
 
     long countByStatusIn(Collection<AccountAppealStatus> statuses);
+
+    boolean existsByUser_UserIdAndAttachmentUrlsContaining(UUID userId, String ref);
 }

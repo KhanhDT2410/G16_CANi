@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -336,36 +338,33 @@ public class WorkerShiftEligibilityService {
             }
         }
 
+        boolean isEmergencyChannel = channel == MatchingChannel.EMERGENCY_DISPATCH
+                || channel == MatchingChannel.EMERGENCY_APPLY
+                || channel == MatchingChannel.GROUP_EMERGENCY_DISPATCH;
+
         // 5. Điều kiện riêng cho kênh Matching tự động (Online, MinWage, Availability)
         if (isAutomaticMatching) {
             if (!Boolean.TRUE.equals(worker.getIsOnline())) {
                 return EligibilityResult.fail("WORKER_OFFLINE", "Nhân sự hiện đang ngoại tuyến.");
             }
             if (worker.getMinWage() != null && worker.getMinWage().compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal effectiveHourlyOrTotal = shift.getHourlyWage();
+                BigDecimal effectiveHourlyOrTotal = resolveEffectiveHourlyWage(shift, isEmergencyChannel);
                 if (effectiveHourlyOrTotal == null || effectiveHourlyOrTotal.compareTo(worker.getMinWage()) < 0) {
                     return EligibilityResult.fail("MIN_WAGE_NOT_MET",
                             "Mức lương của ca thấp hơn mức mong muốn tối thiểu của nhân sự.");
                 }
             }
-            // Ở chế độ Emergency Dispatch khi EO bật nới lỏng tiêu chí, Worker đang Online được nhận ca ngoài lịch rảnh tuần cố định
-            boolean relaxWeeklyAvailability = channel == MatchingChannel.EMERGENCY_DISPATCH
-                    && Boolean.TRUE.equals(shift.getEmergency())
-                    && shift.getEmergencySkillRelaxation() != null
-                    && shift.getEmergencySkillRelaxation() != EmergencySkillRelaxation.NONE;
-            if (!relaxWeeklyAvailability) {
-                boolean covered = (context != null && context.availabilitySlots() != null)
-                        ? isShiftCoveredByAvailability(context.availabilitySlots(), shift)
-                        : isShiftCoveredByAvailability(worker, shift);
-                if (!covered) {
-                    return EligibilityResult.fail("AVAILABILITY_MISMATCH",
-                            "Khung giờ ca làm không nằm trong lịch rảnh hàng tuần của nhân sự.");
-                }
+            boolean covered = (context != null && context.availabilitySlots() != null)
+                    ? isShiftCoveredByAvailability(context.availabilitySlots(), shift)
+                    : isShiftCoveredByAvailability(worker, shift);
+            if (!covered) {
+                return EligibilityResult.fail("AVAILABILITY_MISMATCH",
+                        "Khung giờ ca làm không nằm trong lịch rảnh hàng tuần của nhân sự.");
             }
         }
 
         // 6. Điều kiện Kỹ năng Bắt buộc, Mức Xác Minh tối thiểu & Chứng chỉ an toàn còn
-        // hiệu lực
+        // hiệu lực (Emergency KHÔNG nới lỏng kỹ năng)
         List<EffectiveRequirement> allReqs = (context != null && context.skillReqsByShiftId() != null && shift.getShiftId() != null)
                 ? resolveEffectiveRequirements(
                         shift,
@@ -378,16 +377,6 @@ public class WorkerShiftEligibilityService {
 
         boolean hasOverrideReason = inviteOverrideReason != null && !inviteOverrideReason.trim().isBlank();
         boolean usedOverride = false;
-
-        boolean isEmergencyChannel = channel == MatchingChannel.EMERGENCY_DISPATCH
-                || channel == MatchingChannel.EMERGENCY_APPLY
-                || channel == MatchingChannel.GROUP_EMERGENCY_DISPATCH;
-        EmergencySkillRelaxation relaxation = (isEmergencyChannel && Boolean.TRUE.equals(shift.getEmergency())
-                && shift.getEmergencySkillRelaxation() != null)
-                        ? shift.getEmergencySkillRelaxation()
-                        : EmergencySkillRelaxation.NONE;
-        boolean allowPreferOnly = relaxation == EmergencySkillRelaxation.PREFER_ONLY
-                && isPreferOnlyRelaxationAllowed(shift);
 
         if (!requiredReqs.isEmpty()) {
             List<WorkerSkill> workerSkills;
@@ -415,22 +404,13 @@ public class WorkerShiftEligibilityService {
                 String displaySkillName = resolveDisplaySkillName(req);
 
                 if (req.requiresValidCertificate()) {
-                    // Chứng chỉ bắt buộc / an toàn: KHÔNG BAO GIỜ cho phép bypass kể cả Invite Mode hay Emergency
                     if (!hasValidCertificate(ws, now) || !meetsVerificationTier(ws, req.minVerificationTier(), now)) {
                         return EligibilityResult.fail("CERTIFICATE_REQUIRED_OR_EXPIRED",
                                 "Ca làm việc yêu cầu chứng chỉ còn hiệu lực cho kỹ năng \"" + displaySkillName + "\".");
                     }
                 }
 
-                // Với ca phổ thông (TIER_1..TIER_3) bật PREFER_ONLY, kỹ năng không gắn chứng chỉ được chuyển sang ưu tiên điểm
-                if (!req.requiresValidCertificate() && allowPreferOnly) {
-                    continue;
-                }
-
-                VerificationTier effectiveMinTier = (!req.requiresValidCertificate()
-                        && relaxation == EmergencySkillRelaxation.LOWER_TIER)
-                                ? stepDownVerificationTier(req.minVerificationTier())
-                                : req.minVerificationTier();
+                VerificationTier effectiveMinTier = req.minVerificationTier();
 
                 boolean hasSkill = isWorkerSkillActiveAndUsable(ws, now);
                 boolean meetsTier = hasSkill && meetsVerificationTier(ws, effectiveMinTier, now);
@@ -455,14 +435,10 @@ public class WorkerShiftEligibilityService {
             }
         }
 
-        // 7. Điểm uy tín (RS) & Kinh nghiệm tối thiểu
-        int baseMinRs = (shift.getMinReliabilityScore() != null && shift.getMinReliabilityScore() > 0)
+        // 7. Điểm uy tín (RS) & Kinh nghiệm tối thiểu (Emergency giữ nguyên sàn RS của ca)
+        int minRs = (shift.getMinReliabilityScore() != null && shift.getMinReliabilityScore() > 0)
                 ? shift.getMinReliabilityScore()
                 : DEFAULT_MIN_RELIABILITY;
-        int minRs = (isEmergencyChannel && Boolean.TRUE.equals(shift.getEmergency())
-                && shift.getEmergencyMinRs() != null)
-                        ? Math.max(50, Math.min(baseMinRs, shift.getEmergencyMinRs()))
-                        : baseMinRs;
         if (worker.getReliabilityScore() == null || worker.getReliabilityScore() < minRs) {
             if (channel == MatchingChannel.INVITE_MODE && hasOverrideReason) {
                 usedOverride = true;
@@ -565,9 +541,10 @@ public class WorkerShiftEligibilityService {
             }
         }
 
+        BigDecimal effectiveGroupHourlyWage = resolveEffectiveHourlyWage(shift, emergency);
         if (worker.getMinWage() != null && worker.getMinWage().compareTo(BigDecimal.ZERO) > 0
-                && shift.getHourlyWage() != null
-                && shift.getHourlyWage().compareTo(worker.getMinWage()) < 0) {
+                && effectiveGroupHourlyWage != null
+                && effectiveGroupHourlyWage.compareTo(worker.getMinWage()) < 0) {
             warningCodes.add("MIN_WAGE_WARNING");
             warningMessages.add("Mức lương ca thấp hơn mức lương mong muốn tối thiểu của thành viên.");
         }
@@ -870,6 +847,29 @@ public class WorkerShiftEligibilityService {
             }
         }
         return false;
+    }
+
+    private BigDecimal resolveEffectiveHourlyWage(Shift shift, boolean isEmergencyChannel) {
+        if (shift == null || shift.getHourlyWage() == null) {
+            return null;
+        }
+        BigDecimal base = shift.getHourlyWage();
+        if (!isEmergencyChannel
+                || !Boolean.TRUE.equals(shift.getEmergency())
+                || shift.getEmergencyBonus() == null
+                || shift.getEmergencyBonus().compareTo(BigDecimal.ZERO) <= 0) {
+            return base;
+        }
+        double shiftHours = 4.0;
+        if (shift.getStartTime() != null && shift.getEndTime() != null) {
+            long minutes = Duration.between(shift.getStartTime(), shift.getEndTime()).toMinutes();
+            if (minutes > 0) {
+                shiftHours = Math.max(1.0, minutes / 60.0);
+            }
+        }
+        BigDecimal bonusPerHour = shift.getEmergencyBonus()
+                .divide(BigDecimal.valueOf(shiftHours), 0, RoundingMode.HALF_UP);
+        return base.add(bonusPerHour);
     }
 
     private Map<UUID, WorkerSkill> indexWorkerSkillsBySkillId(List<WorkerSkill> workerSkills) {

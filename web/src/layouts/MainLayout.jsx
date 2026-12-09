@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { X } from 'lucide-react';
 import { useAuth } from '../features/auth';
 import { ToastContainer } from '../components/common/Toast';
 import CaniLogo from '../components/common/CaniLogo';
@@ -17,13 +18,7 @@ const MainLayout = () => {
   const isCustomerCare = location.pathname.startsWith('/customer-care') || user?.role === 'CUSTOMER_CARE';
   const isStaff = isAdmin || isCustomerCare;
 
-  const [userAvatar, setUserAvatar] = useState(() => {
-    try {
-      return localStorage.getItem('cani_eo_avatar') || user?.avatarUrl || null;
-    } catch {
-      return user?.avatarUrl || null;
-    }
-  });
+  const [userAvatar, setUserAvatar] = useState(() => user?.avatarUrl || null);
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
@@ -75,21 +70,12 @@ const MainLayout = () => {
   };
 
   useEffect(() => {
-    try {
-      setUserAvatar(localStorage.getItem('cani_eo_avatar') || user?.avatarUrl || null);
-    } catch {
-      setUserAvatar(user?.avatarUrl || null);
-    }
+    setUserAvatar(user?.avatarUrl || null);
   }, [user?.userId, user?.avatarUrl]);
 
   useEffect(() => {
     const handleAvatarUpdate = (e) => {
-      try {
-        const newAvatar = e.detail?.avatarUrl ?? localStorage.getItem('cani_eo_avatar') ?? null;
-        setUserAvatar(newAvatar);
-      } catch {
-        setUserAvatar(e.detail?.avatarUrl ?? null);
-      }
+      setUserAvatar(e.detail?.avatarUrl ?? null);
     };
     window.addEventListener('cani_avatar_updated', handleAvatarUpdate);
     return () => window.removeEventListener('cani_avatar_updated', handleAvatarUpdate);
@@ -157,18 +143,9 @@ const MainLayout = () => {
                   onClick={handleClearSearch}
                   className="header-search-clear-btn"
                   title="Xóa tìm kiếm"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    fontSize: '1rem',
-                    color: '#94a3b8',
-                    cursor: 'pointer',
-                    padding: '0 4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
+                  aria-label="Xóa tìm kiếm"
                 >
-                  ×
+                  <X size={15} />
                 </button>
               )}
             </div>
@@ -219,8 +196,9 @@ const MainLayout = () => {
                 onClick={handleClearSearch}
                 className="header-search-clear-btn"
                 title="Xóa tìm kiếm"
+                aria-label="Xóa tìm kiếm"
               >
-                ×
+                <X size={15} />
               </button>
             )}
           </div>

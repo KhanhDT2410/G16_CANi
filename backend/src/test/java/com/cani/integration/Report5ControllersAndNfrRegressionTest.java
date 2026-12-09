@@ -583,6 +583,9 @@ class Report5ControllersAndNfrRegressionTest {
         String attUrl = objectMapper.readTree(upRes.getResponse().getContentAsString())
                 .path("data").path("url").asText();
         mockMvc.perform(get(attUrl))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(attUrl)
+                        .header("Authorization", "Bearer " + workerToken))
                 .andExpect(status().isOk());
 
         MockMultipartFile exeFile = new MockMultipartFile(

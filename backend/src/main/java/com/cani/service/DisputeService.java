@@ -259,6 +259,10 @@ public class DisputeService {
             throw new BadRequestException("Chỉ bên liên quan mới được nạp bằng chứng cho tranh chấp này");
         }
 
+        if (com.cani.service.media.MediaValidationHelper.isBase64DataUri(request.getFileUrl())) {
+            throw new BadRequestException("Không hỗ trợ lưu bằng chứng dạng Base64. Vui lòng tải tệp lên máy chủ.");
+        }
+
         DisputeEvidence evidence = DisputeEvidence.builder()
                 .disputeId(dispute.getDisputeId())
                 .party(partyId)

@@ -39,4 +39,17 @@ class SupabaseStorageServiceTest {
         assertThat(url).isEqualTo("/api/v1/workers/proof/proof_abc.png");
         assertThat(Files.readString(tempDir.resolve("proof_abc.png"))).isEqualTo("png-bytes");
     }
+
+    @Test
+    void uploadEvidenceWithLocalFallback_savesLocallyWhenDisabled(@TempDir Path tempDir) throws Exception {
+        AuthProperties props = new AuthProperties();
+        SupabaseStorageService service = new SupabaseStorageService(props);
+
+        MockMultipartFile file = new MockMultipartFile("file", "pay.png", "image/png", "pay-bytes".getBytes());
+        String url = service.uploadEvidenceWithLocalFallback(
+                "payments", java.util.UUID.randomUUID(), tempDir.toString(), "/api/v1/payments/proofs/", "pay_abc.png", file);
+
+        assertThat(url).isEqualTo("/api/v1/payments/proofs/pay_abc.png");
+        assertThat(Files.readString(tempDir.resolve("pay_abc.png"))).isEqualTo("pay-bytes");
+    }
 }

@@ -681,6 +681,7 @@ public class EventOrganizerEkycService {
                 .fullName(u != null ? u.getFullName() : null)
                 .phone(u != null ? u.getPhone() : null)
                 .email(u != null ? u.getEmail() : null)
+                .avatarUrl(u != null ? u.getAvatarUrl() : null)
                 .verificationStatus(eo.getVerificationStatus() != null ? eo.getVerificationStatus().name() : "PENDING")
                 .verifiedAt(eo.getVerifiedAt())
                 .ratingAvg(actualRatingAvg)

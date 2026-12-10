@@ -37,7 +37,7 @@ export const ShiftDetailModal = ({
   const templateChecklist = shift ? parseTemplateChecklist(shift.checklist) : [];
   const statusCfg = shift ? resolveShiftStatus(shift) : null;
   const paymentCfg = shift?.paymentStatus ? (PAYMENT_STATUS_CONFIG[shift.paymentStatus] || {
-    label: shift.paymentStatus, bg: '#f1f5f9', color: '#475569',
+    label: shift.paymentStatus, bg: '#ffffff', border: '#d1d5db', color: '#475569',
   }) : null;
 
   const isFinished = statusCfg?.label === 'Hoàn Thành' || shift?.status === 'COMPLETED';
@@ -105,7 +105,7 @@ export const ShiftDetailModal = ({
                           <span className="chip-index">{idx + 1}.</span>
                           <span className="chip-title">{task.title}</span>
                           {task.isRequiredEvidence && (
-                            <span style={{ fontSize: '0.7rem', color: '#b45309', background: '#fef3c7', padding: '1px 5px', borderRadius: 3, fontWeight: 600 }}>
+                            <span style={{ fontSize: '0.7rem', color: '#b45309', background: '#ffffff', border: '1px solid #d1d5db', padding: '1px 5px', borderRadius: 3, fontWeight: 600 }}>
                               Cần ảnh
                             </span>
                           )}

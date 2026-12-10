@@ -39,8 +39,8 @@
 }
 
 .wage-stat-pill.success {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #166534;
 }
 
@@ -49,8 +49,8 @@
 }
 
 .wage-stat-pill.warning {
-  background: #fffbeb;
-  border-color: #fde68a;
+  background: #ffffff;
+  border-color: #d1d5db;
   color: #92400e;
 }
 
@@ -281,15 +281,15 @@
 }
 
 .wage-status-pill.active {
-  background: #f0fdf4;
+  background: #ffffff;
   color: #15803d;
-  border-color: #bbf7d0;
+  border-color: #d1d5db;
 }
 
 .wage-status-pill.inactive {
-  background: #f8fafc;
+  background: #ffffff;
   color: #475569;
-  border-color: #e2e8f0;
+  border-color: #d1d5db;
 }
 
 .wage-status-pill .status-dot {

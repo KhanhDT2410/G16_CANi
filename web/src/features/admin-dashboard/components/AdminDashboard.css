@@ -132,9 +132,9 @@
   font-weight: 500;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #f8fafc;
+  background: #ffffff;
   color: #475569;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
   line-height: 1.25;
   white-space: nowrap;
   box-sizing: border-box;
@@ -394,27 +394,27 @@
 }
 
 .activity-badge.badge-danger {
-  background: #fef2f2;
+  background: #ffffff;
   color: #b91c1c;
-  border: 1px solid #fecaca;
+  border: 1px solid #d1d5db;
 }
 
 .activity-badge.badge-success {
-  background: #f0fdf4;
+  background: #ffffff;
   color: #15803d;
-  border: 1px solid #bbf7d0;
+  border: 1px solid #d1d5db;
 }
 
 .activity-badge.badge-info {
-  background: #eff6ff;
+  background: #ffffff;
   color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #d1d5db;
 }
 
 .activity-badge.badge-neutral {
-  background: #f8fafc;
+  background: #ffffff;
   color: #475569;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
 }
 
 .activity-target-desc {
@@ -433,10 +433,10 @@
 .activity-target-name-badge {
   font-weight: 500;
   color: #0f172a;
-  background: #f8fafc;
+  background: #ffffff;
   padding: 2px 8px;
   border-radius: 4px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -455,8 +455,8 @@
   font-size: 0.78rem;
   font-weight: 500;
   color: #6366f1;
-  background: #eef2ff;
-  border: 1px solid #e0e7ff;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   display: inline-flex;

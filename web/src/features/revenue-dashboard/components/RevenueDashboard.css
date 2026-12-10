@@ -155,20 +155,20 @@
 }
 
 .rev-growth-tag.positive {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #15803d;
 }
 
 .rev-growth-tag.negative {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b91c1c;
 }
 
 .rev-growth-tag.neutral {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #475569;
 }
 
@@ -294,8 +294,8 @@
   line-height: 1.25;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #1d4ed8;
   box-sizing: border-box;
 }
@@ -387,8 +387,8 @@
   line-height: 1.25;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b91c1c;
   box-sizing: border-box;
 }
@@ -479,14 +479,14 @@
 }
 
 .rev-type-tag.package {
-  background: #faf5ff;
-  border: 1px solid #e9d5ff;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #7e22ce;
 }
 
 .rev-type-tag.payment {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #1d4ed8;
 }
 
@@ -504,46 +504,46 @@
 }
 
 .rev-badge.method {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #475569;
 }
 
 .rev-badge.status-disputed {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b91c1c;
 }
 
 .rev-badge.status-active,
 .rev-badge.status-confirmed_full {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #15803d;
 }
 
 .rev-badge.status-confirmed_partial {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #1d4ed8;
 }
 
 .rev-badge.status-declared_pending_worker,
 .rev-badge.status-pending {
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b45309;
 }
 
 .rev-badge.status-unverified {
-  background: #faf5ff;
-  border: 1px solid #e9d5ff;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #7e22ce;
 }
 
 .rev-badge.status-cancelled {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b91c1c;
 }
 

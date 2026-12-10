@@ -37,7 +37,7 @@ export const ShiftWorkerTable = ({ workers = [], templateChecklist = [] }) => {
           <tbody>
             {workers.map((w) => {
               const wStatus = WORKER_ASSIGNMENT_STATUS_CONFIG[w.status] || {
-                label: w.status, color: '#475569', bg: '#f1f5f9',
+                label: w.status, color: '#475569', bg: '#ffffff', border: '#d1d5db',
               };
               const { total, done, percent, items } = parseWorkerChecklistProgress(templateChecklist, w.checklistProgress);
               const isExpanded = selectedWorkerId === w.assignmentId;

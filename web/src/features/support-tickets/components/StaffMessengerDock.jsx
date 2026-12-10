@@ -210,9 +210,9 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
           <div className="dock-customer-name-row">
             <span className="dock-customer-name">{activeChat.userName || 'Khách hàng'}</span>
             {convStatus === 'CLOSED' ? (
-              <span className="dock-online-badge" style={{ background: '#f1f5f9', color: '#475569' }}>Đã đóng</span>
+              <span className="dock-online-badge" style={{ background: '#ffffff', borderColor: '#d1d5db', color: '#475569' }}>Đã đóng</span>
             ) : convStatus === 'ESCALATED' ? (
-              <span className="dock-online-badge" style={{ background: '#fef3c7', color: '#b45309' }}>Đã chuyển cấp</span>
+              <span className="dock-online-badge" style={{ background: '#ffffff', borderColor: '#d1d5db', color: '#b45309' }}>Đã chuyển cấp</span>
             ) : (
               <span className="dock-online-badge">Trực tuyến</span>
             )}

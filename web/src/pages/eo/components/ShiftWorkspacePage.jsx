@@ -11,7 +11,7 @@ import ReportNoShowModal from './ReportNoShowModal';
 import ShiftEmergencyBanner from './ShiftEmergencyBanner';
 import EmergencyTriggerButton from './EmergencyTriggerButton';
 import ShiftChromeTabs from './ShiftChromeTabs';
-import { resolveAssetUrl } from '../utils/resolveAssetUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import WorkerDetailDrawer from './shift-workspace/WorkerDetailDrawer';
 import QuickEvidenceReviewModal from './shift-workspace/QuickEvidenceReviewModal';
 import ShiftEndSummaryModal from './ShiftEndSummaryModal';
@@ -1417,12 +1417,13 @@ export default function ShiftWorkspacePage({
           onClick={() => setPreviewImage(null)}
         >
           <div style={{ color: '#ffffff', fontWeight: 700, marginBottom: '1rem', fontSize: '1.05rem', textAlign: 'center' }}>{previewImage.title}</div>
-          <img
-            src={resolveAssetUrl(previewImage.url)}
-            alt={previewImage.title}
-            style={{ maxWidth: '90vw', maxHeight: '78vh', borderRadius: '12px', backgroundColor: '#ffffff', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)' }}
-            onClick={(e) => e.stopPropagation()}
-          />
+          <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', justifyContent: 'center' }}>
+            <PrivateMediaImage
+              src={previewImage.url}
+              alt={previewImage.title}
+              style={{ maxWidth: '90vw', maxHeight: '78vh', borderRadius: '12px', backgroundColor: '#ffffff', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)' }}
+            />
+          </div>
           <button
             type="button"
             onClick={() => setPreviewImage(null)}

@@ -91,3 +91,7 @@ cd mobile
 - Nhấn `R`: Hot Restart (khởi động lại toàn bộ app và reset state).
 - Nhấn `d`: Detach (ngắt kết nối terminal để giải phóng máy tính nhưng ứng dụng vẫn tiếp tục chạy trên điện thoại).
 - Nhấn `q`: Thoát ứng dụng.
+
+### Test
+cd Code/backend                       
+>> .\mvnw.cmd test -Dtest=AuthServiceTest

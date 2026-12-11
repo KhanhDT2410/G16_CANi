@@ -61,7 +61,6 @@ export default function EventDetailOverviewCard({
           ) : (
             <div className="ed-cover-placeholder" aria-hidden="true">
               <span className="ed-cover-monogram">{getEventMonogram(event?.name)}</span>
-              <span className="ed-cover-tag">CANi Event</span>
             </div>
           )}
         </div>
@@ -80,7 +79,7 @@ export default function EventDetailOverviewCard({
                   ● {dynStatus.label}
                 </span>
                 {event?.createdAt && (
-                  <span className="ed-created-date">Ngày tạo: {formatDate(event.createdAt)}</span>
+                  <span className="ed-created-date">{formatDate(event.createdAt)}</span>
                 )}
               </div>
             </div>
@@ -98,7 +97,7 @@ export default function EventDetailOverviewCard({
                 <Calendar size={15} aria-hidden="true" />
               </span>
               <div className="ed-meta-text">
-                <span className="ed-meta-label">Thời gian sự kiện</span>
+                <span className="ed-meta-label">Thời gian</span>
                 <span className="ed-meta-value">{formatDateTimeRange(event?.startTime, event?.endTime)}</span>
               </div>
             </div>
@@ -108,9 +107,9 @@ export default function EventDetailOverviewCard({
                 <MapPin size={15} aria-hidden="true" />
               </span>
               <div className="ed-meta-text">
-                <span className="ed-meta-label">Địa điểm tổ chức</span>
+                <span className="ed-meta-label">Địa điểm</span>
                 <span className="ed-meta-value" title={event?.venueAddress}>
-                  {event?.venueAddress || 'Chưa cập nhật địa chỉ cụ thể'}
+                  {event?.venueAddress || 'Chưa cập nhật'}
                 </span>
               </div>
             </div>
@@ -120,10 +119,10 @@ export default function EventDetailOverviewCard({
                 <Users size={15} aria-hidden="true" />
               </span>
               <div className="ed-meta-text">
-                <span className="ed-meta-label">Chế độ tuyển dụng</span>
+                <span className="ed-meta-label">Hình thức</span>
                 <span className="ed-meta-value">
                   <span className="mode-badge-pill">
-                    {isInvite ? 'Mời trực tiếp (Liên kết / QR)' : 'Điều phối tự động'}
+                    {isInvite ? 'Mời trực tiếp' : 'Điều phối tự động'}
                   </span>
                 </span>
               </div>
@@ -155,7 +154,7 @@ export default function EventDetailOverviewCard({
                 onClick={() => setShowTechMeta((prev) => !prev)}
                 aria-expanded={showTechMeta}
               >
-                <span>Thông tin định danh sự kiện</span>
+                <span>Mã sự kiện</span>
                 {showTechMeta ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
               </button>
 

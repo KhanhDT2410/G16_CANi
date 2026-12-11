@@ -116,6 +116,7 @@ public class InviteService {
         if (!shift.getEvent().getEventOrganizer().getEoId().equals(eo.getEoId())) {
             throw new AppException("Bạn không có quyền quản lý ca làm việc này", HttpStatus.FORBIDDEN);
         }
+        ensureShiftOpenForInvite(shift);
 
         InviteTargetType targetType = (request != null && request.getTargetType() != null)
                 ? request.getTargetType()
@@ -228,6 +229,7 @@ public class InviteService {
         if (!shift.getEvent().getEventOrganizer().getEoId().equals(eo.getEoId())) {
             throw new AppException("Bạn không có quyền quản lý ca làm việc này", HttpStatus.FORBIDDEN);
         }
+        ensureShiftOpenForInvite(shift);
 
         Invite invite = inviteRepository
                 .findFirstByShift_ShiftIdAndIsActiveTrueOrderByCreatedAtDesc(shiftId)
@@ -236,6 +238,28 @@ public class InviteService {
                 ));
 
         return mapToDto(invite);
+    }
+
+    private void ensureShiftOpenForInvite(Shift shift) {
+        Event event = shift.getEvent();
+        if (event != null) {
+            if (event.getStatus() == com.cani.entity.enums.EventStatus.DRAFT) {
+                throw new BadRequestException("Không thể tạo hoặc lấy mã mời khi sự kiện đang ở trạng thái Bản nháp");
+            }
+            if (event.getStatus() == com.cani.entity.enums.EventStatus.CANCELLED
+                    || event.getStatus() == com.cani.entity.enums.EventStatus.COMPLETED
+                    || (event.getEndTime() != null && Instant.now().isAfter(event.getEndTime()))) {
+                throw new BadRequestException("Không thể tạo hoặc lấy mã mời vì sự kiện đã kết thúc hoặc đã bị hủy");
+            }
+        }
+        if (shift.getStatus() == ShiftStatus.DRAFT) {
+            throw new BadRequestException("Không thể tạo hoặc lấy mã mời khi ca làm việc đang ở trạng thái Bản nháp");
+        }
+        if (shift.getStatus() == ShiftStatus.CANCELLED
+                || shift.getStatus() == ShiftStatus.COMPLETED
+                || (shift.getEndTime() != null && Instant.now().isAfter(shift.getEndTime()))) {
+            throw new BadRequestException("Không thể tạo hoặc lấy mã mời vì ca làm việc đã kết thúc hoặc đã bị hủy");
+        }
     }
 
     /**

@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { ROLES } from '../../../pages/eo/hooks/useShifts';
 import { isGibberishOrSpam, validateJobType } from '../../../pages/eo/utils/shiftValidation';
-import { toDateTimeLocalInput, validateShiftArrivalTime, validateShiftTimeRange } from '../../../pages/eo/utils/eventHelpers';
+import {
+  toDateTimeLocalInput,
+  validateShiftArrivalTime,
+  validateShiftTimeRange,
+} from '../../../pages/eo/utils/eventHelpers';
 import ShiftArrivalTimeField from '../../../pages/eo/components/ShiftArrivalTimeField';
+import ShiftChecklistEditor from '../../../pages/eo/components/ShiftChecklistEditor';
 import WageBenchmarkBox from '../../../pages/eo/components/WageBenchmarkBox';
 import ShiftAdvancedPanel from './ShiftAdvancedPanel';
 
 /**
- * ShiftFormPanel - Biểu mẫu cấu hình Ca làm việc dùng chung cho:
- * 1) EventCreationWizardModal (Bước 2)
- * 2) ShiftCreateModal (Thêm ca lẻ)
- * 3) EditShiftModal (Sửa ca)
+ * ShiftFormPanel - Biểu mẫu cấu hình Ca làm việc rõ ràng theo 5 nhóm thông tin,
+ * dùng chung cho EventCreationWizardModal (Bước 2), ShiftCreateModal và EditShiftModal.
  */
 export default function ShiftFormPanel({
   shiftData,
@@ -60,118 +63,144 @@ export default function ShiftFormPanel({
 
   return (
     <div className="ecw-shift-form-fields">
-      {/* 1. VỊ TRÍ & MÔ TẢ */}
-      <div className="eo-form-group ecw-no-mb">
-        <label>Vị Trí / Vai Trò Cần Tuyển *</label>
-        <input
-          type="text"
-          list={datalistId}
-          className={`eo-form-input ${errors.jobType ? 'has-error' : ''}`}
-          placeholder="Chọn gợi ý hoặc tự nhập chức danh (VD: MC song ngữ, Barista, Kỹ thuật LED...)"
-          value={shiftData.jobType || ''}
-          onChange={(e) => onRoleChange(e.target.value)}
-          onBlur={() => setErrors?.((prev) => ({ ...prev, jobType: validateJobType(shiftData.jobType) }))}
-          required
-        />
-        <datalist id={datalistId}>
-          {roles.map((role) => (
-            <option key={role} value={role} />
-          ))}
-        </datalist>
-        {errors.jobType && <div className="ecw-field-error">{errors.jobType}</div>}
+      {/* 1. VỊ TRÍ & NHIỆM VỤ */}
+      <section className="ecw-flat-section" aria-label="Vị trí và mô tả ca làm việc">
+        <div className="ecw-flat-section-head">
+          <h5 className="ecw-flat-section-title">1. Vị trí &amp; Nhiệm vụ</h5>
+        </div>
 
-        <div className="ecw-role-chips" aria-label="Chọn nhanh vị trí chuẩn">
-          {(showAllRoles ? roles : roles.slice(0, 6)).map((role) => (
-            <button
-              key={role}
-              type="button"
-              className={`ecw-role-chip ${shiftData.jobType === role ? 'is-active' : ''}`}
-              onClick={() => onRoleChange(role)}
-            >
-              {role}
-            </button>
-          ))}
-          {!showAllRoles && shiftData.jobType && roles.indexOf(shiftData.jobType) >= 6 && (
-            <button type="button" className="ecw-role-chip is-active" onClick={() => onRoleChange(shiftData.jobType)}>
-              {shiftData.jobType}
-            </button>
+        <div className="ecw-shift-section-body">
+          <div className="eo-form-group ecw-no-mb">
+            <label>Vị Trí / Vai Trò *</label>
+            <input
+              type="text"
+              list={datalistId}
+              className={`eo-form-input ${errors.jobType ? 'has-error' : ''}`}
+              placeholder="Chọn gợi ý hoặc tự nhập chức danh (VD: MC song ngữ, Barista, Kỹ thuật LED...)"
+              value={shiftData.jobType || ''}
+              onChange={(e) => onRoleChange(e.target.value)}
+              onBlur={() => setErrors?.((prev) => ({ ...prev, jobType: validateJobType(shiftData.jobType) }))}
+              required
+            />
+            <datalist id={datalistId}>
+              {roles.map((role) => (
+                <option key={role} value={role} />
+              ))}
+            </datalist>
+            {errors.jobType && <div className="ecw-field-error">{errors.jobType}</div>}
+
+            <div className="ecw-role-chips" aria-label="Chọn nhanh vị trí chuẩn">
+              {(showAllRoles ? roles : roles.slice(0, 6)).map((role) => (
+                <button
+                  key={role}
+                  type="button"
+                  className={`ecw-role-chip ${shiftData.jobType === role ? 'is-active' : ''}`}
+                  onClick={() => onRoleChange(role)}
+                >
+                  {role}
+                </button>
+              ))}
+              {!showAllRoles && shiftData.jobType && roles.indexOf(shiftData.jobType) >= 6 && (
+                <button
+                  type="button"
+                  className="ecw-role-chip is-active"
+                  onClick={() => onRoleChange(shiftData.jobType)}
+                >
+                  {shiftData.jobType}
+                </button>
+              )}
+              {roles.length > 6 && (
+                <button
+                  type="button"
+                  className="ecw-role-more-btn"
+                  onClick={() => setShowAllRoles((prev) => !prev)}
+                >
+                  {showAllRoles ? 'Thu gọn' : `+ Xem thêm (${roles.length - 6})`}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="eo-form-group ecw-no-mb">
+            <label>Mô Tả Công Việc *</label>
+            <textarea
+              rows="2"
+              required
+              className={`eo-form-textarea ${errors.description ? 'has-error' : ''}`}
+              placeholder="VD: Hỗ trợ đón tiếp khách, hướng dẫn vị trí, điều phối micro..."
+              value={shiftData.description || ''}
+              onChange={(e) => {
+                setShiftData((prev) => ({ ...prev, description: e.target.value }));
+                if (errors.description) setErrors?.((prev) => ({ ...prev, description: null }));
+              }}
+              onBlur={() => {
+                const desc = shiftData.description?.trim() || '';
+                let err = null;
+                if (!desc) err = 'Vui lòng nhập mô tả nhiệm vụ công việc cho ca làm.';
+                else if (desc.length < 6) err = 'Mô tả công việc quá ngắn (tối thiểu 6 ký tự).';
+                else if (isGibberishOrSpam(desc)) {
+                  err = 'Mô tả công việc không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa.';
+                }
+                setErrors?.((prev) => ({ ...prev, description: err }));
+              }}
+            />
+            {errors.description && <div className="ecw-field-error">{errors.description}</div>}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. THỜI GIAN CA LÀM VIỆC */}
+      <section className="ecw-flat-section" aria-label="Thời gian ca làm việc">
+        <div className="ecw-flat-section-head">
+          <h5 className="ecw-flat-section-title">2. Thời gian ca làm</h5>
+        </div>
+
+        <div className="ecw-shift-section-body">
+          <div className="eo-form-row ecw-no-mb">
+            <div className="eo-form-group ecw-no-mb">
+              <label>Thời Gian Bắt Đầu *</label>
+              <input
+                type="datetime-local"
+                min={allowPastStart ? undefined : toDateTimeLocalInput(new Date())}
+                disabled={lockTimeAndMoney}
+                required
+                className={`eo-form-input ${liveTimeError || errors.time ? 'has-error' : ''}`}
+                value={shiftData.startTime || ''}
+                onChange={(e) => onShiftTimeChange('startTime', e.target.value)}
+              />
+            </div>
+            <div className="eo-form-group ecw-no-mb">
+              <label>Thời Gian Kết Thúc *</label>
+              <input
+                type="datetime-local"
+                min={allowPastStart ? undefined : shiftData.startTime || toDateTimeLocalInput(new Date())}
+                disabled={lockTimeAndMoney}
+                required
+                className={`eo-form-input ${liveTimeError || errors.time ? 'has-error' : ''}`}
+                value={shiftData.endTime || ''}
+                onChange={(e) => onShiftTimeChange('endTime', e.target.value)}
+              />
+            </div>
+          </div>
+          {(liveTimeError || errors.time) && (
+            <div className="ecw-inline-alert-error">{liveTimeError || errors.time}</div>
           )}
-          {roles.length > 6 && (
-            <button type="button" className="ecw-role-more-btn" onClick={() => setShowAllRoles((prev) => !prev)}>
-              {showAllRoles ? 'Thu gọn' : `+ Xem thêm (${roles.length - 6})`}
-            </button>
+
+          {!lockTimeAndMoney && (
+            <ShiftArrivalTimeField
+              startTime={shiftData.startTime}
+              arrivalTime={shiftData.arrivalTime}
+              onChange={(val) => setShiftData((prev) => ({ ...prev, arrivalTime: val }))}
+              error={liveArrivalError}
+            />
           )}
         </div>
-      </div>
-
-      <div className="eo-form-group ecw-no-mb">
-        <label>Mô Tả Nhiệm Vụ Công Việc Trong Ca *</label>
-        <textarea
-          rows="2"
-          required
-          className={`eo-form-textarea ${errors.description ? 'has-error' : ''}`}
-          placeholder="VD: Hỗ trợ đón tiếp khách, hướng dẫn vị trí, điều phối micro..."
-          value={shiftData.description || ''}
-          onChange={(e) => {
-            setShiftData((prev) => ({ ...prev, description: e.target.value }));
-            if (errors.description) setErrors?.((prev) => ({ ...prev, description: null }));
-          }}
-          onBlur={() => {
-            const desc = shiftData.description?.trim() || '';
-            let err = null;
-            if (!desc) err = 'Vui lòng nhập mô tả nhiệm vụ công việc cho ca làm.';
-            else if (desc.length < 6) err = 'Mô tả công việc quá ngắn (tối thiểu 6 ký tự).';
-            else if (isGibberishOrSpam(desc)) err = 'Mô tả công việc không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa.';
-            setErrors?.((prev) => ({ ...prev, description: err }));
-          }}
-        />
-        {errors.description && <div className="ecw-field-error">{errors.description}</div>}
-      </div>
-
-      {/* 2. THỜI GIAN CA */}
-      <div className="eo-form-row ecw-no-mb">
-        <div className="eo-form-group ecw-no-mb">
-          <label>Thời Gian Bắt Đầu *</label>
-          <input
-            type="datetime-local"
-            min={allowPastStart ? undefined : toDateTimeLocalInput(new Date())}
-            disabled={lockTimeAndMoney}
-            required
-            className={`eo-form-input ${liveTimeError || errors.time ? 'has-error' : ''}`}
-            value={shiftData.startTime || ''}
-            onChange={(e) => onShiftTimeChange('startTime', e.target.value)}
-          />
-        </div>
-        <div className="eo-form-group ecw-no-mb">
-          <label>Thời Gian Kết Thúc *</label>
-          <input
-            type="datetime-local"
-            min={allowPastStart ? undefined : shiftData.startTime || toDateTimeLocalInput(new Date())}
-            disabled={lockTimeAndMoney}
-            required
-            className={`eo-form-input ${liveTimeError || errors.time ? 'has-error' : ''}`}
-            value={shiftData.endTime || ''}
-            onChange={(e) => onShiftTimeChange('endTime', e.target.value)}
-          />
-        </div>
-      </div>
-      {(liveTimeError || errors.time) && (
-        <div className="ecw-inline-alert-error">{liveTimeError || errors.time}</div>
-      )}
-
-      {!lockTimeAndMoney && (
-        <ShiftArrivalTimeField
-          startTime={shiftData.startTime}
-          arrivalTime={shiftData.arrivalTime}
-          onChange={(val) => setShiftData((prev) => ({ ...prev, arrivalTime: val }))}
-          error={liveArrivalError}
-        />
-      )}
+      </section>
 
       {/* 3. NHÂN SỰ & THÙ LAO */}
-      <div className="eo-form-group ecw-no-mb">
-        <div className="ecw-wage-header">
-          <label className="ecw-no-mb">Hình Thức Tính Thù Lao *</label>
+      <section className="ecw-flat-section" aria-label="Số lượng nhân sự và thù lao">
+        <div className="ecw-flat-section-head">
+          <h5 className="ecw-flat-section-title">3. Nhân sự &amp; Thù lao</h5>
           <div className="ecw-segmented-toggle">
             <button
               type="button"
@@ -179,7 +208,7 @@ export default function ShiftFormPanel({
               onClick={() => onSwitchWageMode('HOURLY')}
               className={`ecw-segmented-btn ${wageMode === 'HOURLY' ? 'is-active' : ''}`}
             >
-              Tính theo giờ (VNĐ/giờ)
+              Theo giờ (VNĐ/h)
             </button>
             <button
               type="button"
@@ -187,162 +216,184 @@ export default function ShiftFormPanel({
               onClick={() => onSwitchWageMode('PER_SHIFT')}
               className={`ecw-segmented-btn ${wageMode === 'PER_SHIFT' ? 'is-active' : ''}`}
             >
-              Tính theo ca (Trọn gói/ca)
+              Trọn gói/ca
             </button>
           </div>
         </div>
 
-        <div className="ecw-form-row-3">
-          <div className="eo-form-group ecw-no-mb">
-            <label>Số Nhân Sự Cần Tuyển *</label>
-            <input
-              type="number"
-              min={minRequiredWorkers}
-              required
-              className={`eo-form-input ${errors.workers ? 'has-error' : ''}`}
-              value={shiftData.requiredWorkers ?? ''}
-              onFocus={(e) => e.target.select()}
-              onKeyDown={handleNumericKeyDown}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/^0+(?=\d)/, '');
-                if (raw === '') {
-                  setShiftData((prev) => ({ ...prev, requiredWorkers: '' }));
-                  return;
-                }
-                const parsed = parseInt(raw, 10);
-                setShiftData((prev) => ({ ...prev, requiredWorkers: isNaN(parsed) ? '' : Math.max(0, parsed) }));
-              }}
-              onBlur={() => {
-                if (!shiftData.requiredWorkers || Number(shiftData.requiredWorkers) < minRequiredWorkers) {
-                  setShiftData((prev) => ({ ...prev, requiredWorkers: minRequiredWorkers }));
-                }
-              }}
-            />
-            {errors.workers && <div className="ecw-field-error">{errors.workers}</div>}
-            {confirmedWorkers > 0 && (
-              <div className="ecw-field-hint">Đã nhận ca: {confirmedWorkers} người</div>
-            )}
-          </div>
-
-          <div className="eo-form-group ecw-no-mb">
-            <label>
-              {wageMode === 'HOURLY' ? 'Thù Lao Theo Giờ (đ/giờ) *' : 'Thù Lao Trọn Gói (đ/ca) *'}
-            </label>
-            <input
-              type="number"
-              min="1"
-              step="any"
-              required
-              disabled={lockTimeAndMoney}
-              className={`eo-form-input ${errors.hourlyWage ? 'has-error' : ''}`}
-              value={wageMode === 'HOURLY' ? shiftData.hourlyWage ?? '' : shiftPackageWage ?? ''}
-              onFocus={(e) => e.target.select()}
-              onKeyDown={handleNumericKeyDown}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/^0+(?=\d)/, '');
-                if (wageMode === 'HOURLY') {
-                  const val = raw === '' ? '' : Math.max(0, parseFloat(raw));
-                  setShiftData((prev) => ({ ...prev, hourlyWage: val }));
-                  onPackageWageChange?.(Math.round((Number(val) || 0) * durationHours), true);
-                } else {
-                  onPackageWageChange?.(raw, false);
-                }
-                if (errors.hourlyWage) setErrors?.((prev) => ({ ...prev, hourlyWage: null }));
-              }}
-            />
-            {errors.hourlyWage ? (
-              <div className="ecw-field-error">{errors.hourlyWage}</div>
-            ) : (
-              <div className="ecw-wage-equiv">
-                {wageMode === 'HOURLY'
-                  ? `= ${Math.round(Number(shiftData.hourlyWage || 0) * durationHours).toLocaleString('vi-VN')}đ / ca (${durationHours}h)`
-                  : `~ ${Number(shiftData.hourlyWage || 0).toLocaleString('vi-VN')}đ/giờ (${durationHours}h/ca)`}
-              </div>
-            )}
-          </div>
-
-          <div className="eo-form-group ecw-no-mb">
-            <label>Phụ Cấp Thêm (VNĐ)</label>
-            <input
-              type="number"
-              min="0"
-              step="10000"
-              disabled={lockTimeAndMoney}
-              className={`eo-form-input ${errors.allowance ? 'has-error' : ''}`}
-              value={shiftData.allowance ?? ''}
-              onFocus={(e) => e.target.select()}
-              onKeyDown={handleNumericKeyDown}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/^0+(?=\d)/, '');
-                const val = raw === '' ? '' : Math.max(0, parseFloat(raw));
-                setShiftData((prev) => ({ ...prev, allowance: val }));
-              }}
-              onBlur={() => {
-                if (shiftData.allowance === '' || isNaN(shiftData.allowance)) {
-                  setShiftData((prev) => ({ ...prev, allowance: 0 }));
-                }
-              }}
-            />
-            {errors.allowance && <div className="ecw-field-error">{errors.allowance}</div>}
-          </div>
-        </div>
-      </div>
-
-      <WageBenchmarkBox
-        jobType={shiftData.jobType}
-        jobTypeError={errors.jobType}
-        hourlyWage={shiftData.hourlyWage}
-        startTime={shiftData.startTime}
-        endTime={shiftData.endTime}
-        venueAddress={venueAddress}
-        venueLat={venueLat}
-        venueLng={venueLng}
-        onSelectWage={(chosenWage) => {
-          if (lockTimeAndMoney) return;
-          setShiftData((prev) => ({ ...prev, hourlyWage: chosenWage }));
-          onPackageWageChange?.(Math.round(chosenWage * durationHours), true);
-          if (errors.hourlyWage) setErrors?.((prev) => ({ ...prev, hourlyWage: null }));
-        }}
-        onBenchmarkLoaded={onBenchmarkLoaded}
-      />
-
-      {riskAnalysis && (
-        <div
-          className={`ecw-risk-bar ${
-            riskAnalysis.level === 'HIGH' ? 'is-high' : riskAnalysis.level === 'MEDIUM' ? 'is-medium' : ''
-          }`}
-        >
-          <div className="ecw-risk-bar-top">
-            <span className="ecw-risk-label">{riskAnalysis.label}</span>
-            {!lockTimeAndMoney && riskAnalysis.level !== 'LOW' && (
-              <button
-                type="button"
-                className="ecw-risk-fix-btn"
-                onClick={() => {
-                  const nextWage = Math.max(Number(shiftData.hourlyWage || 0), riskAnalysis.recommendation.defaultWage);
+        <div className="ecw-shift-section-body">
+          <div className="ecw-form-row-3">
+            <div className="eo-form-group ecw-no-mb">
+              <label>Số Nhân Sự Cần Tuyển *</label>
+              <input
+                type="number"
+                min={minRequiredWorkers}
+                required
+                className={`eo-form-input ${errors.workers ? 'has-error' : ''}`}
+                value={shiftData.requiredWorkers ?? ''}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={handleNumericKeyDown}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/^0+(?=\d)/, '');
+                  if (raw === '') {
+                    setShiftData((prev) => ({ ...prev, requiredWorkers: '' }));
+                    return;
+                  }
+                  const parsed = parseInt(raw, 10);
                   setShiftData((prev) => ({
                     ...prev,
-                    hourlyWage: nextWage,
-                    maxDistanceKm: Math.max(Number(prev.maxDistanceKm || 15), 15),
+                    requiredWorkers: isNaN(parsed) ? '' : Math.max(0, parsed),
                   }));
-                  onPackageWageChange?.(Math.round(nextWage * durationHours), true);
                 }}
-              >
-                Tối ưu ngay để dễ tìm nhân sự
-              </button>
-            )}
+                onBlur={() => {
+                  if (!shiftData.requiredWorkers || Number(shiftData.requiredWorkers) < minRequiredWorkers) {
+                    setShiftData((prev) => ({ ...prev, requiredWorkers: minRequiredWorkers }));
+                  }
+                }}
+              />
+              {errors.workers && <div className="ecw-field-error">{errors.workers}</div>}
+              {confirmedWorkers > 0 && (
+                <div className="ecw-field-hint">Đã nhận ca: {confirmedWorkers} người</div>
+              )}
+            </div>
+
+            <div className="eo-form-group ecw-no-mb">
+              <label>
+                {wageMode === 'HOURLY' ? 'Thù Lao Theo Giờ (đ/giờ) *' : 'Thù Lao Trọn Gói (đ/ca) *'}
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="any"
+                required
+                disabled={lockTimeAndMoney}
+                className={`eo-form-input ${errors.hourlyWage ? 'has-error' : ''}`}
+                value={wageMode === 'HOURLY' ? shiftData.hourlyWage ?? '' : shiftPackageWage ?? ''}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={handleNumericKeyDown}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/^0+(?=\d)/, '');
+                  if (wageMode === 'HOURLY') {
+                    const val = raw === '' ? '' : Math.max(0, parseFloat(raw));
+                    setShiftData((prev) => ({ ...prev, hourlyWage: val }));
+                    onPackageWageChange?.(Math.round((Number(val) || 0) * durationHours), true);
+                  } else {
+                    onPackageWageChange?.(raw, false);
+                  }
+                  if (errors.hourlyWage) setErrors?.((prev) => ({ ...prev, hourlyWage: null }));
+                }}
+              />
+              {errors.hourlyWage ? (
+                <div className="ecw-field-error">{errors.hourlyWage}</div>
+              ) : (
+                <div className="ecw-wage-equiv">
+                  {wageMode === 'HOURLY'
+                    ? `= ${Math.round(Number(shiftData.hourlyWage || 0) * durationHours).toLocaleString('vi-VN')}đ / ca (${durationHours}h)`
+                    : `~ ${Number(shiftData.hourlyWage || 0).toLocaleString('vi-VN')}đ/giờ (${durationHours}h/ca)`}
+                </div>
+              )}
+            </div>
+
+            <div className="eo-form-group ecw-no-mb">
+              <label>Phụ Cấp Thêm (VNĐ)</label>
+              <input
+                type="number"
+                min="0"
+                step="10000"
+                disabled={lockTimeAndMoney}
+                className={`eo-form-input ${errors.allowance ? 'has-error' : ''}`}
+                value={shiftData.allowance ?? ''}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={handleNumericKeyDown}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/^0+(?=\d)/, '');
+                  const val = raw === '' ? '' : Math.max(0, parseFloat(raw));
+                  setShiftData((prev) => ({ ...prev, allowance: val }));
+                }}
+                onBlur={() => {
+                  if (shiftData.allowance === '' || isNaN(shiftData.allowance)) {
+                    setShiftData((prev) => ({ ...prev, allowance: 0 }));
+                  }
+                }}
+              />
+              {errors.allowance && <div className="ecw-field-error">{errors.allowance}</div>}
+            </div>
           </div>
-          {riskAnalysis.reasons?.length > 0 && riskAnalysis.level !== 'LOW' && (
-            <ul className="ecw-risk-reasons">
-              {riskAnalysis.reasons.map((reason, rIdx) => (
-                <li key={rIdx}>{reason}</li>
-              ))}
-            </ul>
+
+          <WageBenchmarkBox
+            jobType={shiftData.jobType}
+            jobTypeError={errors.jobType}
+            hourlyWage={shiftData.hourlyWage}
+            startTime={shiftData.startTime}
+            endTime={shiftData.endTime}
+            venueAddress={venueAddress}
+            venueLat={venueLat}
+            venueLng={venueLng}
+            onSelectWage={(chosenWage) => {
+              if (lockTimeAndMoney) return;
+              setShiftData((prev) => ({ ...prev, hourlyWage: chosenWage }));
+              onPackageWageChange?.(Math.round(chosenWage * durationHours), true);
+              if (errors.hourlyWage) setErrors?.((prev) => ({ ...prev, hourlyWage: null }));
+            }}
+            onBenchmarkLoaded={onBenchmarkLoaded}
+          />
+
+          {riskAnalysis && (
+            <div
+              className={`ecw-risk-bar ${
+                riskAnalysis.level === 'HIGH' ? 'is-high' : riskAnalysis.level === 'MEDIUM' ? 'is-medium' : ''
+              }`}
+            >
+              <div className="ecw-risk-bar-top">
+                <span className="ecw-risk-label">{riskAnalysis.label}</span>
+                {!lockTimeAndMoney && riskAnalysis.level !== 'LOW' && (
+                  <button
+                    type="button"
+                    className="ecw-risk-fix-btn"
+                    onClick={() => {
+                      const nextWage = Math.max(
+                        Number(shiftData.hourlyWage || 0),
+                        riskAnalysis.recommendation.defaultWage
+                      );
+                      setShiftData((prev) => ({
+                        ...prev,
+                        hourlyWage: nextWage,
+                        maxDistanceKm: Math.max(Number(prev.maxDistanceKm || 15), 15),
+                      }));
+                      onPackageWageChange?.(Math.round(nextWage * durationHours), true);
+                    }}
+                  >
+                    Tối ưu ngay để dễ tìm nhân sự
+                  </button>
+                )}
+              </div>
+              {riskAnalysis.reasons?.length > 0 && riskAnalysis.level !== 'LOW' && (
+                <ul className="ecw-risk-reasons">
+                  {riskAnalysis.reasons.map((reason, rIdx) => (
+                    <li key={rIdx}>{reason}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </section>
 
-      {/* 4. TÙY CHỌN BỔ SUNG */}
+      {/* 4. ĐẦU VIỆC & MINH CHỨNG (Đưa trực tiếp ra ngoài để EO dễ tạo/chọn ngay) */}
+      <section className="ecw-flat-section" aria-label="Đầu việc và minh chứng trong ca">
+        <div className="ecw-flat-section-head">
+          <h5 className="ecw-flat-section-title">4. Đầu việc &amp; Minh chứng</h5>
+        </div>
+
+        <ShiftChecklistEditor
+          embedded
+          items={shiftData.checklistItems}
+          onChange={(updatedItems) => setShiftData((prev) => ({ ...prev, checklistItems: updatedItems }))}
+          jobType={shiftData.jobType}
+        />
+      </section>
+
+      {/* 5. TÙY CHỌN BỔ SUNG (Kỹ năng yêu cầu, Trang phục, Bán kính & Ảnh ca) */}
       <ShiftAdvancedPanel
         shiftData={shiftData}
         setShiftData={setShiftData}
@@ -353,18 +404,15 @@ export default function ShiftFormPanel({
         lockTimeAndMoney={lockTimeAndMoney}
       />
 
-      {/* 5. DỰ TOÁN CA */}
+      {/* DỰ TOÁN CA */}
       <div className="ecw-cost-preview">
         <div className="ecw-cost-preview-top">
           <span className="ecw-cost-preview-label">
-            Dự toán thù lao ca này: <strong>{durationHours}h × {shiftData.requiredWorkers || 1} người</strong>
+            Dự toán ca: <strong>{durationHours}h × {shiftData.requiredWorkers || 1} người</strong>
           </span>
           <span className="ecw-cost-preview-amount">
             {Math.round(shiftTotalCost || 0).toLocaleString('vi-VN')} đ
           </span>
-        </div>
-        <div className="ecw-cost-preview-note">
-          * Tiền thù lao ca do Nhà tổ chức thanh toán trực tiếp cho nhân sự sau khi hoàn thành ca làm việc.
         </div>
       </div>
     </div>

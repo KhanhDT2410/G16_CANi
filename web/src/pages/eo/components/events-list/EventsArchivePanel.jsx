@@ -93,7 +93,7 @@ export default function EventsArchivePanel({
                           <button
                             type="button"
                             className="ev-row-btn is-danger"
-                            onClick={() => onDeleteEvent(evt.eventId)}
+                            onClick={() => onDeleteEvent(evt)}
                             title="Xóa khỏi lịch sử"
                           >
                             <Trash2 size={14} />

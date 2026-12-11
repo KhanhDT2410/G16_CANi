@@ -23,7 +23,6 @@ export default function ShiftEndSummaryModal({
   shift,
   event,
   attendanceList = [],
-  onOpenVoucher,
   onOpenWorkerDetail,
   onOpenPaymentQueue,
 }) {
@@ -178,11 +177,6 @@ export default function ShiftEndSummaryModal({
           {summary.unpaidEligibleAssignments.length > 0 && onOpenPaymentQueue && (
             <button type="button" className="eo-btn-secondary" style={{ color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => onOpenPaymentQueue(summary.unpaidEligibleAssignments)}>
               Thanh toán nối tiếp ({summary.unpaidEligibleAssignments.length})
-            </button>
-          )}
-          {onOpenVoucher && (
-            <button type="button" className="eo-btn-primary" onClick={onOpenVoucher}>
-              Xuất phiếu chi tổng hợp
             </button>
           )}
         </div>

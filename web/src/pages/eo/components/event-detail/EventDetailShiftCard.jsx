@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, Clock, Pencil, QrCode, Shirt, Sparkles, Trash2, UserPlus } from 'lucide-react';
 import EmergencyTriggerButton from '../EmergencyTriggerButton';
-import { getDynamicShiftStatus, getShiftStaffingSummary } from '../../utils/eventHelpers';
+import { getDynamicEventStatus, getDynamicShiftStatus, getShiftStaffingSummary } from '../../utils/eventHelpers';
 
 /**
  * EventDetailShiftCard - Thẻ hiển thị 1 ca làm việc với phân cấp hành động rõ ràng:
@@ -28,7 +28,17 @@ export default function EventDetailShiftCard({
   const shiftRequired = shift.requiredWorkers || 1;
   const shiftRate = Math.round((shiftConfirmed / shiftRequired) * 100);
   const shDynStatus = getDynamicShiftStatus(shift, event?.status);
+  const evtDynStatus = getDynamicEventStatus(event);
   const isDraft = event?.status === 'DRAFT' || shift?.status === 'DRAFT';
+  const isShiftEndedOrCancelled =
+    shDynStatus.code === 'COMPLETED' ||
+    shDynStatus.code === 'CANCELLED' ||
+    evtDynStatus.code === 'COMPLETED' ||
+    evtDynStatus.code === 'CANCELLED' ||
+    event?.status === 'COMPLETED' ||
+    event?.status === 'CANCELLED' ||
+    shift?.status === 'COMPLETED' ||
+    shift?.status === 'CANCELLED';
 
   const hasCustomArrival =
     shift.arrivalTime &&
@@ -62,7 +72,7 @@ export default function EventDetailShiftCard({
             </span>
             {hasCustomArrival && (
               <span className="ed-shift-arrival">
-                (Có mặt từ {formatTime(shift.arrivalTime, '')})
+                (Có mặt {formatTime(shift.arrivalTime, '')})
               </span>
             )}
           </span>
@@ -95,23 +105,23 @@ export default function EventDetailShiftCard({
             className={`ed-skill-pill ${hasRequiredSkills ? 'is-required' : 'is-preferred'}`}
             title={
               hasRequiredSkills
-                ? 'Có yêu cầu kỹ năng bắt buộc đối với nhân sự'
-                : 'Kỹ năng chính tích lũy kinh nghiệm (+20 SP), không bắt buộc nhân sự phải có'
+                ? 'Yêu cầu kỹ năng bắt buộc'
+                : 'Kỹ năng ưu tiên'
             }
           >
             <Sparkles size={12} aria-hidden="true" />
-            <span>Kỹ năng: {skillSummaryText}</span>
+            <span>{skillSummaryText}</span>
           </span>
         ) : (
           <span className="ed-skill-pill is-general">
-            Ca phổ thông (Không yêu cầu kỹ năng)
+            Ca phổ thông
           </span>
         )}
 
         {shift.dressCode && (
           <span className="ed-dresscode-pill">
             <Shirt size={12} aria-hidden="true" />
-            <span>Đồng phục: {shift.dressCode}</span>
+            <span>{shift.dressCode}</span>
           </span>
         )}
       </div>
@@ -134,7 +144,7 @@ export default function EventDetailShiftCard({
         <div className="shift-worker-progress">
           <div className="progress-labels">
             <span className="progress-title">
-              Nhân sự nhận ca: <strong>{shiftConfirmed} / {shiftRequired}</strong> người
+              Đã chốt: <strong>{shiftConfirmed} / {shiftRequired}</strong>
             </span>
             <span className={`progress-percent ${progressToneClass}`}>{shiftRate}%</span>
           </div>
@@ -149,15 +159,17 @@ export default function EventDetailShiftCard({
         {/* Phân cấp nút thao tác rõ ràng */}
         <div className="ed-shift-actions-bar">
           <div className="ed-shift-actions-left">
-            {isEmergencyActive ? (
-              <span className="ed-emergency-active-pill">
-                {hasCandidates ? 'Đang điều phối khẩn cấp' : 'Đã bật điều phối · Chưa tìm được ứng viên'}
-              </span>
-            ) : (
-              <EmergencyTriggerButton shift={shift} event={event} compact />
+            {!isShiftEndedOrCancelled && (
+              isEmergencyActive ? (
+                <span className="ed-emergency-active-pill">
+                  {hasCandidates ? 'Đang điều phối khẩn cấp' : 'Đã bật điều phối · Chưa tìm được ứng viên'}
+                </span>
+              ) : (
+                <EmergencyTriggerButton shift={shift} event={event} compact />
+              )
             )}
 
-            {onCancelShift && shift.status !== 'CANCELLED' && (
+            {!isShiftEndedOrCancelled && onCancelShift && shift.status !== 'CANCELLED' && (
               <button
                 type="button"
                 className="btn-shift-action is-danger-ghost"
@@ -170,7 +182,7 @@ export default function EventDetailShiftCard({
           </div>
 
           <div className="ed-shift-actions-right">
-            {onEditShift && (
+            {!isShiftEndedOrCancelled && onEditShift && (
               <button
                 type="button"
                 className="btn-shift-action is-secondary"
@@ -181,7 +193,7 @@ export default function EventDetailShiftCard({
               </button>
             )}
 
-            {!isDraft && onOpenInvite && (
+            {!isDraft && !isShiftEndedOrCancelled && onOpenInvite && (
               <button
                 type="button"
                 className="btn-shift-action is-secondary"
@@ -189,24 +201,22 @@ export default function EventDetailShiftCard({
                   if (!asPage) onCloseModal?.();
                   onOpenInvite(shift, event);
                 }}
-                title="Lấy link & mã mời trực tiếp cho nhân sự"
               >
                 <UserPlus size={13} aria-hidden="true" />
-                <span>Mã Mời Nhân Sự</span>
+                <span>Mã mời</span>
               </button>
             )}
 
-            {!isDraft && (onOpenShiftQr || onOpenShiftWorkspace) && (
+            {!isDraft && !isShiftEndedOrCancelled && (onOpenShiftQr || onOpenShiftWorkspace) && (
               <button
                 type="button"
                 className="btn-shift-action is-qr"
                 onClick={() =>
                   onOpenShiftQr ? onOpenShiftQr(shift, event) : onOpenShiftWorkspace?.(shift)
                 }
-                title="Mở mã QR điểm danh cho ca làm việc này"
               >
                 <QrCode size={13} aria-hidden="true" />
-                <span>Điểm Danh &amp; Mã QR</span>
+                <span>Điểm danh &amp; QR</span>
               </button>
             )}
 
@@ -215,9 +225,8 @@ export default function EventDetailShiftCard({
                 type="button"
                 className="btn-shift-action is-primary"
                 onClick={() => onOpenShiftWorkspace?.(shift)}
-                title="Mở trang quản lý chi tiết riêng cho ca làm việc này"
               >
-                <span>Quản Lý Ca &amp; Nhân Sự</span>
+                <span>Chi tiết ca</span>
                 <ArrowRight size={13} aria-hidden="true" />
               </button>
             )}

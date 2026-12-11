@@ -251,7 +251,7 @@ public class SubscriptionService {
         List<Subscription> activeSubs = subscriptionRepository.findActiveSubscriptions(eo.getEoId(), SubscriptionStatus.ACTIVE, now);
 
         if (activeSubs.isEmpty()) {
-            throw new BadRequestException("Bạn chưa kích hoạt Gói dịch vụ Hệ thống ghép ca tự động. Vui lòng đăng ký gói dịch vụ tại mục Gói Dịch Vụ để sử dụng tính năng ghép ca tự động, hoặc xuất bản sự kiện ở chế độ Mời Trực Tiếp (Miễn phí).");
+            throw new BadRequestException("Bạn chưa kích hoạt Gói dịch vụ Hệ thống ghép ca tự động. Vui lòng đăng ký gói dịch vụ tại mục Gói Dịch Vụ để sử dụng tính năng ghép ca tự động, hoặc đăng tuyển sự kiện ở chế độ Mời Trực Tiếp (Miễn phí).");
         }
 
         // Tìm gói đầu tiên còn quota để khấu trừ (ưu tiên gói có hạn dùng gần nhất trước theo FIFO)

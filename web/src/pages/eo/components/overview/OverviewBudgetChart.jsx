@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, Info } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { formatCompactCurrency, formatCurrencyVnd } from './overviewHelpers';
 
 export default function OverviewBudgetChart({
   eventsFinancialData = [],
-  totalPaidAmount = 0,
   onSelectEvent,
 }) {
   const [hoveredId, setHoveredId] = useState(null);
@@ -39,10 +38,7 @@ export default function OverviewBudgetChart({
     <div className="eod-panel-card">
       <div className="eod-panel-head">
         <div>
-          <h3 className="eod-panel-title">Ngân sách &amp; Chi trả theo sự kiện</h3>
-          <p className="eod-panel-sub">
-            Đối chiếu quỹ lương dự toán với khoản đã xác nhận thanh toán
-          </p>
+          <h3 className="eod-panel-title">Ngân sách &amp; Chi trả</h3>
         </div>
 
         <div className="eod-chart-legend">
@@ -52,7 +48,7 @@ export default function OverviewBudgetChart({
           </span>
           <span className="eod-legend-item">
             <span className="eod-legend-dot is-paid" />
-            <span>Đã xác nhận trả</span>
+            <span>Đã trả</span>
           </span>
         </div>
       </div>
@@ -60,21 +56,10 @@ export default function OverviewBudgetChart({
       {chartMax === 0 ? (
         <div className="eod-panel-empty">
           <BarChart3 size={24} aria-hidden="true" />
-          <strong>Chưa có dữ liệu ngân sách hoặc thanh toán</strong>
-          <span>
-            Khi sự kiện có ca làm việc và dự toán thù lao, biểu đồ so sánh sẽ hiển thị tại đây.
-          </span>
+          <strong>Chưa có dữ liệu ngân sách</strong>
         </div>
       ) : (
         <>
-          {totalPaidAmount === 0 && (
-            <div className="eod-chart-notice">
-              <Info size={14} aria-hidden="true" />
-              <span>
-                Chưa có khoản quyết toán nào được xác nhận — biểu đồ đang hiển thị dự toán theo từng sự kiện.
-              </span>
-            </div>
-          )}
 
           <div className="eod-chart-canvas">
             <div className="eod-chart-gridlines" aria-hidden="true">

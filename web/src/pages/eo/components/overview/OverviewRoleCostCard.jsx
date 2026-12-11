@@ -6,10 +6,7 @@ export default function OverviewRoleCostCard({ roleCostBreakdown = [] }) {
     <div className="eod-panel-card">
       <div className="eod-panel-head">
         <div>
-          <h3 className="eod-panel-title">Cơ cấu chi phí theo vị trí</h3>
-          <p className="eod-panel-sub">
-            Phân bổ quỹ thù lao theo nhóm công việc trong các ca làm
-          </p>
+          <h3 className="eod-panel-title">Chi phí theo vị trí</h3>
         </div>
         <span className="eod-role-count-pill">{roleCostBreakdown.length} vị trí</span>
       </div>
@@ -17,10 +14,7 @@ export default function OverviewRoleCostCard({ roleCostBreakdown = [] }) {
       {roleCostBreakdown.length === 0 ? (
         <div className="eod-panel-empty">
           <Layers size={24} aria-hidden="true" />
-          <strong>Chưa có dữ liệu phân bổ vị trí</strong>
-          <span>
-            Thêm ca làm việc kèm vị trí chuyên môn để xem tỷ trọng ngân sách.
-          </span>
+          <strong>Chưa có dữ liệu vị trí</strong>
         </div>
       ) : (
         <div className="eod-role-list">

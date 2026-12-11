@@ -52,8 +52,8 @@ const PublishEventModal = ({
       <div className="eo-modal-box publish-modal-box animate-fade-in-up" style={{ maxWidth: '620px' }}>
         <div className="publish-modal-header">
           <div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.25rem' }}>
-              Xác Nhận Xuất Bản Sự Kiện
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.25rem' }}>
+              Xác Nhận Đăng Tuyển Sự Kiện
             </h3>
             <p style={{ margin: 0, fontSize: '0.875rem', color: '#64748b' }}>
               Hệ thống CANi sẽ tự động kết nối và đề xuất nhân sự phù hợp theo bán kính
@@ -169,7 +169,7 @@ const PublishEventModal = ({
                 </span>
               </div>
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#374151', lineHeight: 1.5 }}>
-                Sự kiện này được xuất bản ở chế độ <strong>Mời trực tiếp</strong>. Bạn có thể tự do tìm kiếm ứng viên và gửi lời mời mà <strong>hoàn toàn không mất phí và không trừ hạn mức gói</strong>.
+                Sự kiện này được mở đăng tuyển ở chế độ <strong>Mời trực tiếp</strong>. Bạn có thể tự do tìm kiếm ứng viên và gửi lời mời mà <strong>hoàn toàn không mất phí và không trừ hạn mức gói</strong>.
               </p>
               <div style={{ marginTop: '0.5rem', fontSize: '0.775rem', color: '#16a34a', fontWeight: 600 }}>
                 Miễn phí tìm kiếm và mời nhân sự không giới hạn.
@@ -226,7 +226,7 @@ const PublishEventModal = ({
                 </span>
               </div>
               <p style={{ margin: '0.25rem 0 0.5rem', fontSize: '0.85rem', color: '#92400e', lineHeight: 1.5 }}>
-                Bạn đã sử dụng hết số lượt tạo sự kiện của gói dịch vụ ({currentSub?.eventsUsed || 0}/{currentSub?.maxEvents || 0} sự kiện). Vui lòng nâng cấp gói tại mục <strong>Gói Dịch Vụ</strong> để tiếp tục xuất bản sự kiện có Hệ thống ghép ca tự động.
+                Bạn đã sử dụng hết số lượt tạo sự kiện của gói dịch vụ ({currentSub?.eventsUsed || 0}/{currentSub?.maxEvents || 0} sự kiện). Vui lòng nâng cấp gói tại mục <strong>Gói Dịch Vụ</strong> để tiếp tục đăng tuyển sự kiện với Hệ thống ghép ca tự động.
               </p>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #fcd34d' }}>
                 <span style={{ fontSize: '0.8rem', color: '#78350f' }}>
@@ -283,11 +283,11 @@ const PublishEventModal = ({
               type="button"
               className="eo-btn-primary"
               style={{
-                background: '#2563eb',
+                background: '#5B86E5',
                 color: '#ffffff',
-                padding: '0.6rem 1.5rem',
-                borderRadius: '8px',
-                fontWeight: 700,
+                padding: '0.6rem 1.4rem',
+                borderRadius: '10px',
+                fontWeight: 600,
                 cursor: 'pointer',
                 border: 'none',
                 display: 'flex',
@@ -306,20 +306,20 @@ const PublishEventModal = ({
               type="button"
               className="eo-btn-primary"
               style={{
-                background: '#10b981',
+                background: '#15803d',
+                borderColor: '#166534',
                 color: '#ffffff',
-                padding: '0.6rem 1.5rem',
-                borderRadius: '8px',
-                fontWeight: 700,
+                padding: '0.6rem 1.4rem',
+                borderRadius: '10px',
+                fontWeight: 600,
                 cursor: 'pointer',
-                border: 'none',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.5rem',
               }}
               onClick={onExecutePublish}
             >
-              <span>{isInviteMode ? 'Xuất Bản Sự Kiện (Miễn Phí)' : 'Xuất Bản & Trừ 1 Lượt Gói'}</span>
+              <span>{isInviteMode ? 'Đăng Tuyển Sự Kiện (Miễn Phí)' : 'Đăng Tuyển & Trừ 1 Lượt Gói'}</span>
             </button>
           )}
         </div>

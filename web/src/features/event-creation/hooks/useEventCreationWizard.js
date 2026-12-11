@@ -506,7 +506,7 @@ export function useEventCreationWizard({
     const name = data.name?.trim() || '';
     if (!name) errs.name = 'Vui lòng nhập tên sự kiện.';
     else if (name.length < 6) errs.name = 'Tên sự kiện quá ngắn (tối thiểu 6 ký tự).';
-    else if (name.length > 255) errs.name = 'Tên sự kiện không được vượt quá 255 ký tự.';
+    else if (name.length > 200) errs.name = 'Tên sự kiện không được vượt quá 200 ký tự.';
     else if (isGibberishOrSpam(name)) {
       errs.name = 'Tên sự kiện không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa (vui lòng nhập tên có nghĩa).';
     }
@@ -541,7 +541,7 @@ export function useEventCreationWizard({
       showToast(
         hadEvent
           ? 'Đã cập nhật thông tin sự kiện.'
-          : 'Tạo sự kiện thành công! Hãy phân chia các ca làm việc trong sự kiện.',
+          : 'Đã lưu thông tin sự kiện! Tiếp tục thiết lập các ca làm việc.',
         'success'
       );
 
@@ -804,17 +804,23 @@ export function useEventCreationWizard({
 
   const handleActivateMatching = async () => {
     if (!createdEvent?.eventId) return;
+    const isInviteMode = String(createdEvent?.mode || newEvent?.mode || '').toUpperCase() === 'INVITE';
     submitLockRef.current = true;
     setSubmitting(true);
     try {
       await eoService.publishEvent(createdEvent.eventId);
       const finalEvent = buildFinalEventObject('ACTIVE');
-      showToast('Đã đăng tuyển và tự động tìm kiếm nhân sự thành công! Chuyển sang trang chi tiết sự kiện.', 'success');
+      showToast(
+        isInviteMode
+          ? 'Đăng tuyển sự kiện thành công! Bạn có thể bắt đầu gửi mã mời trực tiếp cho nhân sự.'
+          : 'Đăng tuyển sự kiện thành công! Hệ thống đang tự động tìm kiếm và đề xuất nhân sự phù hợp.',
+        'success'
+      );
       const refreshed = await onSuccess?.();
       handleClose();
       onEventCreated?.(finalEvent, refreshed);
     } catch (err) {
-      showToast(err.response?.data?.message || err.message || 'Lỗi khi kích hoạt tìm kiếm', 'error');
+      showToast(err.response?.data?.message || err.message || 'Không thể mở đăng tuyển sự kiện', 'error');
     } finally {
       submitLockRef.current = false;
       setSubmitting(false);
@@ -823,7 +829,7 @@ export function useEventCreationWizard({
 
   const handleSaveAsDraft = async () => {
     const finalEvent = buildFinalEventObject('DRAFT');
-    showToast('Đã lưu sự kiện ở chế độ Bản nháp! Chuyển sang trang chi tiết sự kiện.', 'success');
+    showToast('Đã lưu bản nháp sự kiện thành công!', 'success');
     const refreshed = await onSuccess?.();
     handleClose();
     onEventCreated?.(finalEvent, refreshed);

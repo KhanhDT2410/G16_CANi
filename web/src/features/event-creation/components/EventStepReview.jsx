@@ -7,6 +7,7 @@ import { computeShiftCost, formatDateTimeDisplay } from '../utils/shiftFormHelpe
  */
 export default function EventStepReview({
   eventName,
+  eventMode = 'MATCHING',
   posterUrl,
   startTime,
   endTime,
@@ -22,14 +23,13 @@ export default function EventStepReview({
   onSaveAsDraft,
   onActivateMatching,
 }) {
+  const isInviteMode = String(eventMode || '').toUpperCase() === 'INVITE';
+
   return (
     <div className="animate-fade-in-up">
       <div className="ecw-step-intro">
         <div>
-          <h3>Bước 3: Xác Nhận Thông Tin &amp; Kích Hoạt Tìm Kiếm Nhân Sự</h3>
-          <p>
-            Kiểm tra lại toàn bộ thông tin sự kiện, địa chỉ và từng ca làm việc trước khi lưu bản nháp hoặc đăng tuyển ngay.
-          </p>
+          <h3>Xác Nhận &amp; Đăng Tuyển</h3>
         </div>
       </div>
 
@@ -119,12 +119,13 @@ export default function EventStepReview({
 
       <div className="ecw-policy-banner">
         <div className="ecw-policy-title">
-          <ShieldCheck size={16} aria-hidden="true" />
-          <span>Chính Sách Gói Dịch Vụ &amp; Hạn Mức Sự Kiện</span>
+          <ShieldCheck size={15} aria-hidden="true" />
+          <span>
+            {isInviteMode
+              ? 'Chế độ Mời trực tiếp không trừ lượt gói dịch vụ.'
+              : 'Đăng tuyển trừ 1 lượt gói dịch vụ (Lưu bản nháp không trừ lượt).'}
+          </span>
         </div>
-        <p className="ecw-policy-desc">
-          Khi bấm <strong>Đăng Tuyển &amp; Tìm Người Ngay</strong>, hệ thống sẽ trừ <strong>1 sự kiện</strong> trong gói dịch vụ của bạn. Nếu bấm <strong>Lưu Bản Nháp</strong>, sự kiện sẽ được lưu lại mà chưa trừ lượt gói cước.
-        </p>
       </div>
 
       <div className="ecw-footer-bar ecw-sticky-footer">
@@ -141,7 +142,13 @@ export default function EventStepReview({
 
           <button type="button" className="ecw-btn-primary" disabled={submitting} onClick={onActivateMatching}>
             <Rocket size={15} aria-hidden="true" />
-            <span>{submitting ? 'Đang đăng tuyển...' : 'Đăng Tuyển & Tìm Người Ngay'}</span>
+            <span>
+              {submitting
+                ? 'Đang mở đăng tuyển...'
+                : isInviteMode
+                  ? 'Đăng Tuyển & Mở Mời Nhân Sự'
+                  : 'Đăng Tuyển Sự Kiện Ngay'}
+            </span>
           </button>
         </div>
       </div>

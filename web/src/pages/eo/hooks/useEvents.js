@@ -195,9 +195,19 @@ export function useEvents() {
     }
   };
 
-  const handleDeleteEvent = async (event) => {
+  const resolveEventTarget = (eventOrId) =>
+    typeof eventOrId === 'string'
+      ? events.find((e) => e.eventId === eventOrId) || null
+      : eventOrId || null;
+
+  const handleDeleteEvent = async (eventOrId) => {
+    const event = resolveEventTarget(eventOrId);
+    if (!event) {
+      showToast('Không tìm thấy thông tin sự kiện để xóa.', 'error');
+      return;
+    }
     if (event.status !== 'DRAFT') {
-      showToast('Chỉ được phép xóa bản nháp sự kiện. Sự kiện đã tạo hoặc đang hoạt động chỉ có thể Hủy kèm lý do.', 'error');
+      showToast('Chỉ được phép xóa bản nháp sự kiện. Sự kiện đã đăng tuyển hoặc đang hoạt động chỉ có thể Hủy kèm lý do.', 'error');
       return;
     }
     const confirmed = await showConfirm({
@@ -236,7 +246,12 @@ export function useEvents() {
     }
   };
 
-  const handleCancelEvent = (event) => {
+  const handleCancelEvent = (eventOrId) => {
+    const event = resolveEventTarget(eventOrId);
+    if (!event) {
+      showToast('Không tìm thấy thông tin sự kiện để hủy.', 'error');
+      return;
+    }
     setCancelModal({ isOpen: true, event, loading: false });
   };
 
@@ -265,14 +280,21 @@ export function useEvents() {
   };
 
   const handleExecutePublish = async () => {
-    const eventId = confirmPublish.event?.eventId;
+    const targetEvent = confirmPublish.event;
+    const eventId = targetEvent?.eventId;
+    const isInviteMode = String(targetEvent?.mode || '').toUpperCase() === 'INVITE';
     setConfirmPublish({ isOpen: false, event: null });
     if (!eventId) return;
 
     try {
       await eoService.publishEvent(eventId);
       loadEvents();
-      showToast('Xuất bản thành công! Đã kích hoạt Hệ thống ghép ca tự động tìm ứng viên.', 'success');
+      showToast(
+        isInviteMode
+          ? 'Đăng tuyển sự kiện thành công! Bạn có thể bắt đầu gửi mã mời trực tiếp cho nhân sự.'
+          : 'Đăng tuyển sự kiện thành công! Hệ thống đang tự động kết nối và đề xuất ứng viên phù hợp.',
+        'success'
+      );
     } catch (err) {
       showToast('Lỗi: ' + (err.response?.data?.message || err.message), 'error');
     }

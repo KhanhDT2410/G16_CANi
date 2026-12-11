@@ -2,9 +2,9 @@ import React from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 
 const STEP_ITEMS = [
-  { num: 1, title: 'Sự kiện & Địa điểm', sub: 'Tên, thời gian, bản đồ' },
-  { num: 2, title: 'Danh sách ca làm', sub: 'Vị trí, thù lao, đầu việc' },
-  { num: 3, title: 'Xác nhận & Đăng tuyển', sub: 'Dự toán & kích hoạt' },
+  { num: 1, title: 'Sự kiện & Địa điểm' },
+  { num: 2, title: 'Danh sách ca làm' },
+  { num: 3, title: 'Xác nhận & Đăng tuyển' },
 ];
 
 /**
@@ -13,7 +13,6 @@ const STEP_ITEMS = [
 export default function WizardStepperHeader({
   title,
   currentStep,
-  hasDraft,
   canJumpToStep,
   onJumpToStep,
   onCancel,
@@ -24,20 +23,12 @@ export default function WizardStepperHeader({
         <div className="ecw-header-left">
           <button type="button" className="ecw-back-btn" onClick={onCancel}>
             <ArrowLeft size={15} strokeWidth={2.2} aria-hidden="true" />
-            <span>Quay lại danh sách sự kiện</span>
+            <span>Quay lại</span>
           </button>
           <div className="ecw-header-titles">
-            <span className="ecw-eyebrow">Quy trình thiết lập 3 bước</span>
-            <h1>{title || 'Tạo Sự Kiện & Ca Làm Việc Mới'}</h1>
+            <h1>{title || 'Tạo Sự Kiện Mới'}</h1>
           </div>
         </div>
-
-        {hasDraft && (
-          <span className="ecw-draft-pill">
-            <span className="ecw-draft-dot" aria-hidden="true" />
-            <span>Đã lưu bản nháp sự kiện</span>
-          </span>
-        )}
       </div>
 
       <div className="ecw-stepper">
@@ -60,7 +51,6 @@ export default function WizardStepperHeader({
                 <span className="ecw-step-title">
                   {st.num}. {st.title}
                 </span>
-                <span className="ecw-step-sub">{st.sub}</span>
               </span>
             </button>
           );

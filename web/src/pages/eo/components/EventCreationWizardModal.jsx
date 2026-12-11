@@ -121,6 +121,7 @@ const EventCreationWizardModal = ({
       {wizard.currentStep === 3 && (
         <EventStepReview
           eventName={activeName}
+          eventMode={wizard.createdEvent?.mode || newEvent.mode}
           posterUrl={activePoster}
           startTime={activeStart}
           endTime={activeEnd}

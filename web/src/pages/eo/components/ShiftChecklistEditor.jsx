@@ -19,6 +19,7 @@ const ShiftChecklistEditor = ({
   onChange,
   titlePrefix = 'Danh Sách Đầu Việc Cho Ca Này',
   jobType = '',
+  embedded = false,
 }) => {
   const normalizedList = normalizeChecklistItems(items);
   const [newTitle, setNewTitle] = useState('');
@@ -199,40 +200,42 @@ const ShiftChecklistEditor = ({
 
   return (
     <div
-      className="eo-form-group"
-      style={{
-        backgroundColor: '#ffffff',
-        padding: '1rem',
-        borderRadius: '0.625rem',
-        border: '1px solid #cbd5e1',
-      }}
+      className={embedded ? '' : 'eo-form-group'}
+      style={
+        embedded
+          ? { display: 'flex', flexDirection: 'column', gap: '0.5rem' }
+          : {
+              backgroundColor: '#ffffff',
+              padding: '1rem',
+              borderRadius: '12px',
+              border: '1px solid #e2e8f0',
+            }
+      }
     >
-      <label
-        style={{
-          fontWeight: 700,
-          color: '#1e293b',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.5rem',
-          marginBottom: '0.25rem',
-        }}
-      >
-        <span>
-          {titlePrefix} ({normalizedList.length})
-        </span>
-        <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>
-          Nhấp đúp hoặc bấm Sửa để chỉnh sửa đầu việc • Kéo thả để đảo thứ tự
-        </span>
-      </label>
+      {!embedded && (
+        <label
+          style={{
+            fontWeight: 600,
+            fontSize: '0.82rem',
+            color: '#334155',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '0.25rem',
+          }}
+        >
+          <span>
+            {titlePrefix} ({normalizedList.length})
+          </span>
+        </label>
+      )}
 
       {/* Thanh nhập đầu việc mới + Nút bật Yêu cầu minh chứng */}
-      <div style={{ display: 'flex', gap: '0.5rem', margin: '0.6rem 0', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', margin: embedded ? '0.2rem 0 0.4rem' : '0.6rem 0', flexWrap: 'wrap' }}>
         <input
           type="text"
           className="eo-form-input"
-          style={{ flex: 1, minWidth: '200px' }}
+          style={{ flex: '1 1 220px', minWidth: '200px' }}
           placeholder="Nhập tên đầu việc cần làm trong ca..."
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
@@ -247,18 +250,19 @@ const ShiftChecklistEditor = ({
           type="button"
           onClick={() => setNewRequireEvidence((prev) => !prev)}
           style={{
-            padding: '0.45rem 0.75rem',
-            borderRadius: '0.4rem',
-            border: newRequireEvidence ? '1.5px solid #2563eb' : '1px solid #cbd5e1',
-            backgroundColor: newRequireEvidence ? '#eff6ff' : '#f8fafc',
-            color: newRequireEvidence ? '#1d4ed8' : '#475569',
-            fontSize: '0.78rem',
+            padding: '0.45rem 0.78rem',
+            borderRadius: '10px',
+            border: newRequireEvidence ? '1.5px solid #5B86E5' : '1px solid #cbd5e1',
+            backgroundColor: newRequireEvidence ? '#eff6ff' : '#ffffff',
+            color: newRequireEvidence ? '#2563eb' : '#475569',
+            fontSize: '0.79rem',
             fontWeight: 600,
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.35rem',
             whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}
           title="Bật nếu đầu việc này bắt buộc nhân sự chụp ảnh minh chứng trên app"
         >
@@ -266,18 +270,21 @@ const ShiftChecklistEditor = ({
         </button>
         <button
           type="button"
-          className="eo-btn-secondary"
           style={{
-            padding: '0.45rem 0.9rem',
-            fontWeight: 700,
-            backgroundColor: '#2563eb',
+            padding: '0.45rem 0.95rem',
+            borderRadius: '8px',
+            border: '1px solid #5B86E5',
+            backgroundColor: '#5B86E5',
             color: '#ffffff',
-            border: 'none',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            cursor: 'pointer',
             whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}
           onClick={handleAddItem}
         >
-          Thêm đầu việc
+          + Thêm đầu việc
         </button>
       </div>
 
@@ -316,18 +323,6 @@ const ShiftChecklistEditor = ({
               {isSuggestionsOpen ? '▾' : '▸'}
             </span>
             <span>Chọn từ mẫu gợi ý</span>
-            <span
-              style={{
-                fontSize: '0.68rem',
-                padding: '0.08rem 0.42rem',
-                borderRadius: '999px',
-                backgroundColor: '#e0f2fe',
-                color: '#0369a1',
-                fontWeight: 600,
-              }}
-            >
-              Gợi ý: {matchedCategoryObj.label}
-            </span>
           </button>
 
           {matchedUnaddedCount > 0 ? (
@@ -335,13 +330,13 @@ const ShiftChecklistEditor = ({
               type="button"
               onClick={() => handleAddAllInCategory(matchedCategoryObj.id)}
               style={{
-                fontSize: '0.71rem',
-                padding: '0.2rem 0.55rem',
+                fontSize: '0.73rem',
+                padding: '0.22rem 0.6rem',
                 borderRadius: '6px',
-                border: '1px solid #bfdbfe',
-                backgroundColor: '#eff6ff',
-                color: '#1d4ed8',
-                fontWeight: 700,
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#334155',
+                fontWeight: 600,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
               }}
@@ -350,7 +345,7 @@ const ShiftChecklistEditor = ({
               + Thêm {matchedUnaddedCount} việc {matchedCategoryObj.label}
             </button>
           ) : (
-            <span style={{ fontSize: '0.7rem', color: '#059669', fontWeight: 600 }}>
+            <span style={{ fontSize: '0.73rem', color: '#64748b', fontWeight: 500 }}>
               Đã thêm đủ mẫu {matchedCategoryObj.label}
             </span>
           )}
@@ -420,20 +415,6 @@ const ShiftChecklistEditor = ({
                         {isExpanded ? '▾' : '▸'}
                       </span>
                       <span>{cat.label}</span>
-                      {isRecommended && (
-                        <span
-                          style={{
-                            fontSize: '0.64rem',
-                            padding: '0.04rem 0.35rem',
-                            borderRadius: '999px',
-                            backgroundColor: '#dbeafe',
-                            color: '#1d4ed8',
-                            fontWeight: 700,
-                          }}
-                        >
-                          Phù hợp ca
-                        </span>
-                      )}
                       <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 500 }}>
                         ({catUnaddedCount}/{suggestions.length})
                       </span>
@@ -583,7 +564,9 @@ const ShiftChecklistEditor = ({
                       ⋮⋮
                     </span>
                   )}
-                  <strong style={{ color: '#2563eb', flexShrink: 0 }}>#{idx + 1}</strong>
+                  <span style={{ color: '#64748b', fontWeight: 600, fontSize: '0.78rem', flexShrink: 0 }}>
+                    #{idx + 1}
+                  </span>
 
                   {isEditing ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flex: 1 }}>
@@ -619,13 +602,13 @@ const ShiftChecklistEditor = ({
                           handleSaveEdit(idx);
                         }}
                         style={{
-                          background: '#16a34a',
+                          background: '#5B86E5',
                           color: '#ffffff',
                           border: 'none',
-                          borderRadius: '4px',
-                          padding: '0.25rem 0.5rem',
+                          borderRadius: '6px',
+                          padding: '0.25rem 0.55rem',
                           fontSize: '0.75rem',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
                         }}
                         title="Lưu thay đổi (Enter)"
@@ -681,12 +664,12 @@ const ShiftChecklistEditor = ({
                     onClick={() => handleToggleEvidence(idx)}
                     style={{
                       fontSize: '0.73rem',
-                      padding: '0.22rem 0.55rem',
-                      borderRadius: '999px',
-                      border: item.isRequiredEvidence ? '1px solid #16a34a' : '1px solid #cbd5e1',
-                      backgroundColor: item.isRequiredEvidence ? '#dcfce7' : '#ffffff',
-                      color: item.isRequiredEvidence ? '#15803d' : '#64748b',
-                      fontWeight: item.isRequiredEvidence ? 700 : 500,
+                      padding: '0.2rem 0.55rem',
+                      borderRadius: '6px',
+                      border: item.isRequiredEvidence ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                      backgroundColor: item.isRequiredEvidence ? '#eff6ff' : '#ffffff',
+                      color: item.isRequiredEvidence ? '#1d4ed8' : '#64748b',
+                      fontWeight: item.isRequiredEvidence ? 600 : 500,
                       cursor: 'pointer',
                       whiteSpace: 'nowrap',
                     }}
@@ -723,9 +706,9 @@ const ShiftChecklistEditor = ({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#ef4444',
+                      color: '#64748b',
                       cursor: 'pointer',
-                      fontWeight: 700,
+                      fontWeight: 500,
                       padding: '0.15rem 0.4rem',
                       fontSize: '0.73rem',
                     }}
@@ -751,7 +734,7 @@ const ShiftChecklistEditor = ({
             border: '1px dashed #cbd5e1',
           }}
         >
-          Chưa có đầu việc nào cho ca này. Hãy chọn từ danh mục gợi ý ở trên hoặc nhập tên và bấm &ldquo;Thêm đầu việc&rdquo;.
+          Chưa có đầu việc.
         </div>
       )}
     </div>

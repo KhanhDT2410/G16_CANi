@@ -6,7 +6,6 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  MapPin,
   Search,
   X,
 } from 'lucide-react';
@@ -85,10 +84,9 @@ export default function OverviewEventsTable({
     <div className="eod-panel-card">
       <div className="eod-panel-head eod-table-head-wrap">
         <div>
-          <h3 className="eod-panel-title">Hiệu suất &amp; Ngân sách từng sự kiện</h3>
-          <p className="eod-panel-sub">
-            Theo dõi số ca, tiến độ chốt nhân sự và đối soát thù lao ({filteredAndSorted.length} sự kiện)
-          </p>
+          <h3 className="eod-panel-title">
+            Hiệu suất sự kiện <span className="eod-role-count-pill">{filteredAndSorted.length}</span>
+          </h3>
         </div>
 
         <div className="eod-table-controls">
@@ -210,12 +208,6 @@ export default function OverviewEventsTable({
                             <Calendar size={11} aria-hidden="true" />
                             <span>{dateLabel}</span>
                           </span>
-                          {item.venueAddress && (
-                            <span className="eod-evt-meta-item is-loc" title={item.venueAddress}>
-                              <MapPin size={11} aria-hidden="true" />
-                              <span>{item.venueAddress}</span>
-                            </span>
-                          )}
                         </div>
                       </div>
                     </td>

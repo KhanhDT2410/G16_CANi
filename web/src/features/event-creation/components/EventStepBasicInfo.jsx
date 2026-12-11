@@ -1,9 +1,8 @@
 import React, { useRef } from 'react';
-import { ArrowRight, Clock, MapPin, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
+import { ArrowRight, MapPin, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
 import VenueLocationPicker from '../../../pages/eo/components/VenueLocationPicker';
 import { isGibberishOrSpam } from '../../../pages/eo/utils/shiftValidation';
 import { toDateTimeLocalInput, validateEventTimeRange } from '../../../pages/eo/utils/eventHelpers';
-import { getDurationHours } from '../utils/shiftFormHelpers';
 
 /**
  * EventStepBasicInfo - Bước 1 tạo sự kiện:
@@ -23,10 +22,6 @@ export default function EventStepBasicInfo({
   onSubmit,
 }) {
   const fileInputRef = useRef(null);
-  const durationHours =
-    newEvent.startTime && newEvent.endTime
-      ? getDurationHours(newEvent.startTime, newEvent.endTime)
-      : null;
 
   const handleTimeChange = (field, value) => {
     const nextData = { ...newEvent, [field]: value };
@@ -42,30 +37,12 @@ export default function EventStepBasicInfo({
 
   return (
     <form onSubmit={onSubmit} className="animate-fade-in-up">
-      <div className="ecw-step-intro">
-        <div>
-          <h3>Bước 1: Khởi Tạo Sự Kiện &amp; Địa Điểm</h3>
-          <p>
-            Nhập tên, khung giờ tổ chức và ghim vị trí chính xác để CANi đối chiếu sàn lương vùng và bán kính tuyển dụng.
-          </p>
-        </div>
-      </div>
-
       <div className="ecw-step1-split-grid">
         {/* CỘT TRÁI: THÔNG TIN CƠ BẢN + THỜI GIAN + POSTER */}
         <div className="ecw-step1-col">
-          <section className="ecw-section-block" aria-label="Thông tin cơ bản sự kiện">
+          <section className="ecw-section-block is-flat" aria-label="Thông tin cơ bản sự kiện">
             <div className="ecw-section-head">
-              <h4 className="ecw-section-title">
-                <span className="ecw-section-accent" aria-hidden="true" />
-                <span>1. Thông tin cơ bản &amp; Thời gian</span>
-              </h4>
-              {durationHours !== null && newEvent.startTime && newEvent.endTime && !step1Errors.time && (
-                <span className="ecw-duration-pill">
-                  <Clock size={13} aria-hidden="true" />
-                  <span>{durationHours} giờ</span>
-                </span>
-              )}
+              <h4 className="ecw-section-title">Thông tin cơ bản &amp; Thời gian</h4>
             </div>
 
             <div className="ecw-step1-fields">
@@ -153,7 +130,6 @@ export default function EventStepBasicInfo({
               <div className="ecw-step1-poster-col">
                 <div className="ecw-field-label-row">
                   <span>Ảnh Poster (Tùy chọn)</span>
-                  <span className="ecw-field-hint">Max 5MB • JPG, PNG, WEBP</span>
                 </div>
                 <input
                   type="file"
@@ -212,12 +188,9 @@ export default function EventStepBasicInfo({
 
         {/* CỘT PHẢI: ĐỊA ĐIỂM BẢN ĐỒ + THẺ VÙNG LƯƠNG */}
         <div className="ecw-step1-col">
-          <section className="ecw-section-block" aria-label="Địa điểm tổ chức">
+          <section className="ecw-section-block is-flat" aria-label="Địa điểm tổ chức">
             <div className="ecw-section-head">
-              <h4 className="ecw-section-title">
-                <span className="ecw-section-accent is-cyan" aria-hidden="true" />
-                <span>2. Địa điểm tổ chức &amp; Vùng lương</span>
-              </h4>
+              <h4 className="ecw-section-title">Địa điểm tổ chức &amp; Vùng lương</h4>
             </div>
 
             <VenueLocationPicker
@@ -243,18 +216,13 @@ export default function EventStepBasicInfo({
             {step1Errors.venueAddress && <div className="ecw-field-error">{step1Errors.venueAddress}</div>}
 
             <div className={`ecw-region-callout ${regionInfo.isResolved ? 'is-resolved' : ''}`}>
-              {regionInfo.isResolved ? <ShieldCheck size={16} aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}
+              {regionInfo.isResolved ? <ShieldCheck size={15} aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}
               <div className="ecw-region-callout-body">
                 <strong>
                   {regionInfo.isResolved
-                    ? `${regionInfo.regionLabel} • Sàn pháp lý ${regionInfo.wage.toLocaleString('vi-VN')} đ/giờ`
-                    : 'Chưa xác định vùng lương'}
+                    ? `${regionInfo.regionLabel} · Sàn ${regionInfo.wage.toLocaleString('vi-VN')} đ/giờ`
+                    : 'Chọn địa điểm trên bản đồ để xác định vùng lương'}
                 </strong>
-                <span>
-                  {regionInfo.isResolved
-                    ? 'CANi sẽ tự động đối chiếu mức sàn này khi bạn thiết lập thù lao ở Bước 2.'
-                    : 'Nhập địa chỉ hoặc kéo ghim trên bản đồ để áp dụng sàn lương chính xác.'}
-                </span>
               </div>
             </div>
           </section>

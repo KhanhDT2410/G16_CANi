@@ -11,7 +11,7 @@ import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl'
 import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import ShiftChromeTabs from './ShiftChromeTabs';
-import { formatVndWhole } from '../utils/eventHelpers';
+import { formatVndWhole, getDynamicEventStatus, getDynamicShiftStatus } from '../utils/eventHelpers';
 
 /**
  * ShiftQrAndAttendancePanel
@@ -124,9 +124,25 @@ export default function ShiftQrAndAttendancePanel({
     return true;
   };
 
+  const shDynStatus = shift ? getDynamicShiftStatus(shift, event?.status) : null;
+  const evtDynStatus = event ? getDynamicEventStatus(event) : null;
+  const isQrBlocked = Boolean(
+    !shift ||
+      event?.status === 'DRAFT' ||
+      shift?.status === 'DRAFT' ||
+      shDynStatus?.code === 'COMPLETED' ||
+      shDynStatus?.code === 'CANCELLED' ||
+      evtDynStatus?.code === 'COMPLETED' ||
+      evtDynStatus?.code === 'CANCELLED' ||
+      event?.status === 'COMPLETED' ||
+      event?.status === 'CANCELLED' ||
+      shift?.status === 'COMPLETED' ||
+      shift?.status === 'CANCELLED'
+  );
+
   // Lấy mã QR động ký chữ ký HMAC-SHA256 chính thức từ backend
   const fetchLiveQr = useCallback(async () => {
-    if (!shift?.shiftId) return;
+    if (!shift?.shiftId || isQrBlocked) return;
     try {
       const data = await eoService.getShiftQr(shift.shiftId);
       if (data) {
@@ -135,13 +151,13 @@ export default function ShiftQrAndAttendancePanel({
     } catch (err) {
       console.warn('Không thể lấy mã QR trực tiếp từ server, sử dụng fallback client:', err);
     }
-  }, [shift?.shiftId]);
+  }, [shift?.shiftId, isQrBlocked]);
 
   useEffect(() => {
-    if (shift?.shiftId) {
+    if (shift?.shiftId && !isQrBlocked) {
       fetchLiveQr();
     }
-  }, [shift?.shiftId, refreshNonce, fetchLiveQr]);
+  }, [shift?.shiftId, refreshNonce, fetchLiveQr, isQrBlocked]);
 
   // Tự động cuộn mượt xuống khu vực Điểm danh & Mã QR khi mở
   useEffect(() => {
@@ -154,7 +170,7 @@ export default function ShiftQrAndAttendancePanel({
 
   // Xoay vòng mã QR động mỗi 20 giây
   useEffect(() => {
-    if (!shift?.shiftId) return;
+    if (!shift?.shiftId || isQrBlocked) return;
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
@@ -165,7 +181,7 @@ export default function ShiftQrAndAttendancePanel({
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [shift?.shiftId]);
+  }, [shift?.shiftId, isQrBlocked]);
 
   const loadAttendance = useCallback(async () => {
     if (!shift?.shiftId) return;
@@ -355,6 +371,30 @@ export default function ShiftQrAndAttendancePanel({
         }}
       >
         {/* CỘT 1: MÃ QR ĐIỂM DANH ĐỘNG */}
+        {isQrBlocked ? (
+          <div
+            style={{
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '0.85rem',
+              padding: '1.5rem 1.25rem',
+              textAlign: 'center',
+              maxWidth: 420,
+              width: '100%',
+              justifySelf: 'center',
+              color: '#475569',
+            }}
+          >
+            <strong style={{ display: 'block', color: '#0f172a', marginBottom: '0.35rem', fontSize: '0.92rem' }}>
+              Không thể mở mã QR điểm danh
+            </strong>
+            <span style={{ fontSize: '0.82rem', lineHeight: 1.45 }}>
+              {event?.status === 'DRAFT' || shift?.status === 'DRAFT'
+                ? 'Sự kiện đang ở trạng thái bản nháp.'
+                : 'Sự kiện hoặc ca làm việc đã kết thúc / đã hủy.'}
+            </span>
+          </div>
+        ) : (
         <div
           style={{
             background: '#f8fafc',
@@ -504,6 +544,7 @@ export default function ShiftQrAndAttendancePanel({
             <strong>Bảo mật chống giả mạo:</strong> Mã QR xoay vòng 20 giây và được ký số bảo mật <strong>HMAC-SHA256</strong> từ máy chủ. Ngăn chặn tuyệt đối việc Nhân sự tự sinh mã QR hoặc gian lận điểm danh từ xa.
           </div>
         </div>
+        )}
 
         {/* CỘT 2: BẢNG ĐIỂM DANH & DUYỆT CÔNG TRỰC TIẾP */}
         <div style={{ minWidth: 0 }}>

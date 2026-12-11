@@ -629,13 +629,12 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
           <div className="profile-card">
             <div className="profile-card-header">
               <div className="profile-card-header-left">
-                <h3>Hồ Sơ Nhà Tổ Chức Sự Kiện</h3>
-                <p>Thông tin thương hiệu chính thức xuất hiện trên trang tuyển dụng và bảng phân công nhân sự.</p>
+                <h3>Hồ Sơ Nhà Tổ Chức</h3>
               </div>
 
               <div className="profile-completeness-compact">
                 <div className="profile-completeness-head">
-                  <span>Hoàn thiện hồ sơ</span>
+                  <span>Hoàn thiện</span>
                   <span className="profile-completeness-pct">{pct}%</span>
                 </div>
                 <div className="profile-progress-track">
@@ -644,19 +643,11 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
               </div>
             </div>
 
-            <div className="profile-completeness-tags">
-              {checks.map((item, idx) => (
-                <span key={idx} className={`profile-status-tag ${item.done ? 'is-done' : ''}`}>
-                  <span>{item.label}</span>
-                </span>
-              ))}
-            </div>
-
-            <form onSubmit={handleSaveProfile}>
+            <form onSubmit={handleSaveProfile} style={{ marginTop: '1rem' }}>
               <div className="profile-form-grid-2">
                 <div className="profile-form-group">
                   <label className="profile-field-label-row">
-                    <span>Tên Đơn Vị / Ban Tổ Chức Sự Kiện *</span>
+                    <span>Tên Đơn Vị / Ban Tổ Chức *</span>
                     {profile.companyName?.trim() && <GreenTick />}
                   </label>
                   <input
@@ -665,13 +656,13 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                     className="profile-input"
                     value={profile.companyName}
                     onChange={(e) => handleProfileFieldChange('companyName', e.target.value)}
-                    placeholder="VD: Ban Tổ Chức Festival hoặc Tên Đơn Vị"
+                    placeholder="VD: Ban Tổ Chức Festival"
                   />
                 </div>
 
                 <div className="profile-form-group">
                   <label className="profile-field-label-row">
-                    <span>Họ &amp; Tên Trưởng Ban / Người Đại Diện *</span>
+                    <span>Người Đại Diện *</span>
                     {profile.fullName?.trim() && <GreenTick />}
                   </label>
                   <input
@@ -686,7 +677,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
 
                 <div className="profile-form-group">
                   <label className="profile-field-label-row">
-                    <span>Số Điện Thoại Hotline / Zalo Điều Phối *</span>
+                    <span>Số Điện Thoại *</span>
                     {profile.phone?.trim() && <GreenTick />}
                   </label>
                   <input
@@ -701,7 +692,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
 
                 <div className="profile-form-group">
                   <label className="profile-field-label-row">
-                    <span>Email Tài Khoản &amp; Nhận Thông Báo</span>
+                    <span>Email</span>
                     {profile.email?.trim() && <GreenTick />}
                   </label>
                   <input
@@ -710,13 +701,12 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                     className="profile-input"
                     style={{ backgroundColor: '#f8fafc', color: '#475569' }}
                     value={profile.email}
-                    title="Email gắn với tài khoản đăng nhập và nhận mã OTP bảo mật"
                   />
                 </div>
 
                 <div className="profile-form-group span-2">
                   <label className="profile-field-label-row">
-                    <span>Địa Chỉ Liên Hệ / Văn Phòng *</span>
+                    <span>Địa Chỉ *</span>
                     {profile.address?.trim() && <GreenTick />}
                   </label>
                   <input
@@ -749,8 +739,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
         <div className="profile-card">
           <div className="profile-card-header">
             <div className="profile-card-header-left">
-              <h3>Xác Thực Danh Tính Ban Tổ Chức (CCCD &amp; khuôn mặt)</h3>
-              <p>Tuân thủ Nghị định 13/2023/NĐ-CP và Luật Căn cước. Nâng cao độ uy tín tuyển dụng và mở khóa tính năng tạo sự kiện.</p>
+              <h3>Xác Thực Danh Tính (eKYC)</h3>
             </div>
 
             <div>
@@ -780,25 +769,22 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
           </div>
 
           {ekycStatus === 'APPROVED' ? (
-            <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '0.875rem', padding: '1.25rem', marginBottom: '1.5rem' }}>
-              <div style={{ fontWeight: 700, color: '#166534', marginBottom: '0.4rem' }}>
-                Ban tổ chức đã hoàn tất xác thực danh tính điện tử.
-              </div>
-              <div style={{ fontSize: '0.875rem', color: '#15803d' }}>
-                Hồ sơ của bạn được đóng dấu Huy hiệu Nhà Tổ Chức Uy Tín, mở khóa toàn quyền tạo sự kiện và tuyển dụng nhân sự trên CANi.
+            <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '0.875rem', padding: '1rem 1.25rem', marginBottom: '1.25rem' }}>
+              <div style={{ fontWeight: 700, color: '#166534', marginBottom: '0.25rem' }}>
+                Đã hoàn tất xác thực danh tính điện tử
               </div>
 
               <div className="info-grid">
                 <div className="info-item">
-                  <span className="info-label">Họ và tên trên CCCD</span>
+                  <span className="info-label">Họ và tên</span>
                   <span className="info-val">{ekycData.representativeName || '—'}</span>
                 </div>
                 <div className="info-item">
-                  <span className="info-label">Số CCCD (Bảo mật NĐ 13)</span>
+                  <span className="info-label">Số CCCD</span>
                   <span className="info-val">{ekycData.cccdNumberMasked || '—'}</span>
                 </div>
                 <div className="info-item">
-                  <span className="info-label">Độ tuổi quy định</span>
+                  <span className="info-label">Độ tuổi</span>
                   <span className="info-val">
                     {ekycData.meetsMinimumAge === true
                       ? 'Đạt độ tuổi quy định'

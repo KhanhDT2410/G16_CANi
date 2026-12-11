@@ -50,7 +50,10 @@ export default function EventsTableRow({
 
   const isInviteMode = String(evt.mode || '').toUpperCase() === 'INVITE';
   const isDraft = evt.status === 'DRAFT';
-  const isCancellable = evt.status !== 'CANCELLED' && evt.status !== 'COMPLETED';
+  const isEnded = dynStatus.code === 'COMPLETED' || evt.status === 'COMPLETED';
+  const isCancelled = dynStatus.code === 'CANCELLED' || evt.status === 'CANCELLED';
+  const isEventMutable = !isEnded && !isCancelled;
+  const isCancellable = isEventMutable;
 
   let barTone = 'is-primary';
   if (required > 0 && confirmed >= required) {
@@ -219,31 +222,35 @@ export default function EventsTableRow({
                   <span>Xem chi tiết & ca làm</span>
                 </button>
 
-                <button
-                  type="button"
-                  className="ev-kebab-item"
-                  role="menuitem"
-                  onClick={() => {
-                    onCloseMenu();
-                    onOpenAddShift(evt.eventId);
-                  }}
-                >
-                  <PlusCircle size={14} />
-                  <span>Thêm ca làm việc</span>
-                </button>
+                {isEventMutable && (
+                  <button
+                    type="button"
+                    className="ev-kebab-item"
+                    role="menuitem"
+                    onClick={() => {
+                      onCloseMenu();
+                      onOpenAddShift(evt.eventId);
+                    }}
+                  >
+                    <PlusCircle size={14} />
+                    <span>Thêm ca làm việc</span>
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  className="ev-kebab-item"
-                  role="menuitem"
-                  onClick={() => {
-                    onCloseMenu();
-                    onOpenEditEvent(evt);
-                  }}
-                >
-                  <Pencil size={14} />
-                  <span>Chỉnh sửa sự kiện</span>
-                </button>
+                {isEventMutable && (
+                  <button
+                    type="button"
+                    className="ev-kebab-item"
+                    role="menuitem"
+                    onClick={() => {
+                      onCloseMenu();
+                      onOpenEditEvent(evt);
+                    }}
+                  >
+                    <Pencil size={14} />
+                    <span>Chỉnh sửa sự kiện</span>
+                  </button>
+                )}
 
                 {isDraft && !dynStatus.isExpiredDraft && (
                   <button
@@ -268,9 +275,9 @@ export default function EventsTableRow({
                     onClick={() => {
                       onCloseMenu();
                       if (isDraft) {
-                        onDeleteEvent(evt.eventId);
+                        onDeleteEvent(evt);
                       } else {
-                        onCancelEvent(evt.eventId);
+                        onCancelEvent(evt);
                       }
                     }}
                   >

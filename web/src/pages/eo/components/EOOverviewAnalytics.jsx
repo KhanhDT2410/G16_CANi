@@ -50,10 +50,8 @@ export default function EOOverviewAnalytics({
         <div className="eod-empty-icon">
           <CalendarPlus size={24} aria-hidden="true" />
         </div>
-        <h3>Chưa có dữ liệu vận hành &amp; ngân sách</h3>
-        <p>
-          Khi bạn tạo và đăng tuyển sự kiện, hệ thống sẽ tổng hợp tiến độ nhân sự, cảnh báo vận hành và cơ cấu chi phí tại đây.
-        </p>
+        <h3>Chưa có dữ liệu sự kiện</h3>
+        <p>Tạo sự kiện đầu tiên để theo dõi nhân sự và ngân sách.</p>
         {onCreateEvent && (
           <button type="button" className="eod-hero-primary" onClick={onCreateEvent}>
             <span>Tạo sự kiện đầu tiên</span>
@@ -75,7 +73,7 @@ export default function EOOverviewAnalytics({
         <div className="eod-section-header">
           <h2 id="eo-budget-title" className="eod-section-title">
             <span className="eod-section-accent" aria-hidden="true" />
-            <span>Tình hình ngân sách &amp; đối soát thù lao</span>
+            <span>Ngân sách &amp; Đối soát</span>
           </h2>
         </div>
 

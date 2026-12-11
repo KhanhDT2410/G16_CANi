@@ -14,33 +14,33 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
   const items = [
     {
       key: 'estimated',
-      label: 'Dự toán ngân sách nhân sự',
+      label: 'Dự toán nhân sự',
       value: formatCurrencyVnd(totalEstimatedBudget),
-      sub: `Tổng thù lao dự kiến của ${eventsCount} sự kiện`,
+      sub: `${eventsCount} sự kiện`,
       icon: Wallet,
       tone: 'primary',
     },
     {
       key: 'paid',
-      label: 'Đã xác nhận đã chi trả',
+      label: 'Đã xác nhận trả',
       value: formatCurrencyVnd(totalPaidAmount),
-      sub: 'Khoản đã khai báo và xác nhận thanh toán',
+      sub: '',
       icon: CheckCircle2,
       tone: 'success',
     },
     {
       key: 'outstanding',
-      label: 'Chờ khai báo / đối soát',
+      label: 'Chờ đối soát',
       value: formatCurrencyVnd(totalRemainingAmount),
-      sub: 'Phần dự toán chưa hoàn tất quyết toán',
+      sub: '',
       icon: Clock,
       tone: totalRemainingAmount > 0 ? 'warning' : 'neutral',
     },
     {
       key: 'fill',
-      label: 'Tỷ lệ lấp đầy trung bình',
+      label: 'Tỷ lệ lấp đầy',
       value: `${overallFillRate}%`,
-      sub: `${totalConfirmed}/${totalRequired} vị trí đã xác nhận`,
+      sub: `${totalConfirmed}/${totalRequired} vị trí`,
       icon: TrendingUp,
       tone: 'cyan',
     },
@@ -60,7 +60,7 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
                 </span>
               </div>
               <div className={`eod-finance-value is-${item.tone}`}>{item.value}</div>
-              <div className="eod-finance-sub">{item.sub}</div>
+              {item.sub && <div className="eod-finance-sub">{item.sub}</div>}
             </div>
           );
         })}
@@ -68,9 +68,7 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
 
       <p className="eod-payment-disclaimer">
         <Info size={14} aria-hidden="true" />
-        <span>
-          CANi ghi nhận khai báo thanh toán và trạng thái đối soát giữa Ban Tổ Chức với nhân sự; nền tảng không trực tiếp chuyển hộ tiền lương.
-        </span>
+        <span>CANi chỉ ghi nhận đối soát thanh toán, không trực tiếp chuyển lương.</span>
       </p>
     </div>
   );

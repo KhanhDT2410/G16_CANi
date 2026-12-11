@@ -37,20 +37,18 @@ export default function EOMetricsGrid({ metrics, onOpenActiveEventDetail }) {
           </div>
         </div>
 
-        <div className="eod-metric-footer">
-          {activeEventsCount > 0 && onOpenActiveEventDetail ? (
+        {activeEventsCount > 0 && onOpenActiveEventDetail && (
+          <div className="eod-metric-footer">
             <button
               type="button"
               className="eod-metric-link"
               onClick={onOpenActiveEventDetail}
             >
-              <span>Xem sự kiện đang hoạt động</span>
+              <span>Xem sự kiện đang mở</span>
               <ArrowRight size={14} aria-hidden="true" />
             </button>
-          ) : (
-            <span>Sự kiện không bao gồm bản đã hủy</span>
-          )}
-        </div>
+          </div>
+        )}
       </article>
 
       {/* 2. Required Workforce */}
@@ -74,10 +72,6 @@ export default function EOMetricsGrid({ metrics, onOpenActiveEventDetail }) {
             )}
           </div>
         </div>
-
-        <div className="eod-metric-footer">
-          <span>Tổng vị trí cần tuyển trên các ca</span>
-        </div>
       </article>
 
       {/* 3. Confirmed Workers (fraction of required positions) */}
@@ -95,7 +89,7 @@ export default function EOMetricsGrid({ metrics, onOpenActiveEventDetail }) {
               {totalConfirmedWorkers}
               <span className="eod-metric-denom">/{totalRequiredWorkers}</span>
             </span>
-            <span className="eod-metric-pill is-blue">{clampedFill}% lấp đầy</span>
+            <span className="eod-metric-pill is-blue">{clampedFill}%</span>
           </div>
 
           <div className="eod-metric-progress-track" aria-hidden="true">
@@ -104,10 +98,6 @@ export default function EOMetricsGrid({ metrics, onOpenActiveEventDetail }) {
               style={{ width: `${clampedFill}%` }}
             />
           </div>
-        </div>
-
-        <div className="eod-metric-footer">
-          <span>Vị trí đã xác nhận tham gia</span>
         </div>
       </article>
 
@@ -126,10 +116,6 @@ export default function EOMetricsGrid({ metrics, onOpenActiveEventDetail }) {
               {formatVndWhole(totalEstimatedCost, '0 đ')}
             </span>
           </div>
-        </div>
-
-        <div className="eod-metric-footer">
-          <span>Tổng thù lao dự kiến toàn bộ ca</span>
         </div>
       </article>
     </section>

@@ -291,4 +291,17 @@ class InviteServiceTest {
         InviteResponseDto fallbackDto = inviteService.generateShiftInvite(eoUserId, inviteShift.getShiftId(), new CreateInviteRequestDto());
         assertEquals("http://localhost:5173/join?code=" + fallbackDto.getCode(), fallbackDto.getShareLink());
     }
+
+    @Test
+    @DisplayName("Chặn tạo hoặc lấy mã mời khi sự kiện hoặc ca đã kết thúc / đã hủy")
+    void shiftInvite_ThrowsBadRequest_WhenEventOrShiftEnded() {
+        inviteEvent.setStatus(EventStatus.COMPLETED);
+        when(eventOrganizerRepository.findByUser_UserId(eoUserId)).thenReturn(Optional.of(eo));
+        when(shiftRepository.findById(inviteShift.getShiftId())).thenReturn(Optional.of(inviteShift));
+
+        assertThrows(BadRequestException.class,
+                () -> inviteService.generateShiftInvite(eoUserId, inviteShift.getShiftId(), new CreateInviteRequestDto()));
+        assertThrows(BadRequestException.class,
+                () -> inviteService.getShiftInvite(eoUserId, inviteShift.getShiftId()));
+    }
 }

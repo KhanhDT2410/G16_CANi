@@ -22,17 +22,17 @@ export default function EOOverviewHero({
   const confirmed = metrics?.totalConfirmedWorkers ?? 0;
   const required = metrics?.totalRequiredWorkers ?? 0;
 
-  let summaryText = 'Theo dõi tiến độ nhân sự, ngân sách dự toán và lịch điều hành theo thời gian thực.';
-  if ((events || []).filter((e) => e?.status !== 'CANCELLED').length > 0) {
-    summaryText = `${activeCount} sự kiện đang vận hành · Đã chốt ${confirmed}/${required} vị trí nhân sự${
-      urgentCount > 0 ? ` · ${urgentCount} sự kiện cần bổ sung gấp` : ''
-    }.`;
+  let summaryText = `${activeCount} đang mở · Đã chốt ${confirmed}/${required} nhân sự`;
+  if ((events || []).filter((e) => e?.status !== 'CANCELLED').length === 0) {
+    summaryText = 'Chưa có sự kiện nào.';
+  } else if (urgentCount > 0) {
+    summaryText += ` · ${urgentCount} thiếu gấp`;
   }
 
   return (
     <section className="eod-hero" aria-labelledby="eo-overview-title">
       <div className="eod-hero-copy">
-        <span className="eod-hero-greeting">Xin chào, {displayName}</span>
+        <span className="eod-hero-greeting">{displayName}</span>
         <h1 id="eo-overview-title" className="eod-hero-title">
           Tổng quan điều hành
         </h1>

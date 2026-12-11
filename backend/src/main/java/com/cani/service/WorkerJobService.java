@@ -1350,15 +1350,19 @@ public class WorkerJobService {
 
         if (!cleanUrl.isEmpty()) {
             Shift shift = assignment.getShift();
-            String evName = (shift != null && shift.getEvent() != null) ? shift.getEvent().getName() : "Sự kiện";
-            sendEoShiftNotification(
-                    shift,
-                    "Nhân sự đã nộp ảnh nghiệm thu ca làm",
-                    worker.getFullName() + " đã gửi ảnh nghiệm thu ca \""
-                            + (shift != null ? shift.getJobType() : "") + "\" (" + evName + "). Vui lòng kiểm tra và Duyệt công!",
-                    com.cani.entity.enums.NotificationType.ASSIGNMENT,
-                    assignmentId
-            );
+            List<ShiftChecklistItemDto> templateItems = parseChecklistTemplate(shift != null ? shift.getChecklist() : null);
+            // Nếu ca có checklist đầu việc, chỉ gửi 1 thông báo tổng hợp khi worker hoàn thành toàn bộ ở updateShiftChecklist
+            if (templateItems.isEmpty()) {
+                String evName = (shift != null && shift.getEvent() != null) ? shift.getEvent().getName() : "Sự kiện";
+                sendEoShiftNotification(
+                        shift,
+                        "Nhân sự đã nộp ảnh nghiệm thu ca làm",
+                        worker.getFullName() + " đã gửi ảnh nghiệm thu ca \""
+                                + (shift != null ? shift.getJobType() : "") + "\" (" + evName + "). Vui lòng kiểm tra và Duyệt công!",
+                        com.cani.entity.enums.NotificationType.ASSIGNMENT,
+                        assignmentId
+                );
+            }
         }
     }
 
@@ -1379,11 +1383,6 @@ public class WorkerJobService {
                 .collect(Collectors.toSet());
 
         Map<String, ChecklistProgressDto> progressMap = parseChecklistProgress(assignment.getChecklistProgress());
-
-        Set<String> previouslyCompletedIds = progressMap.entrySet().stream()
-                .filter(e -> e.getValue() != null && Boolean.TRUE.equals(e.getValue().getIsCompleted()))
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toSet());
 
         if (request != null && request.getItems() != null) {
             Instant now = Instant.now();
@@ -1423,9 +1422,6 @@ public class WorkerJobService {
             throw new BadRequestException("Không thể lưu tiến độ công việc. Vui lòng thử lại.");
         }
 
-        List<String> newlyCompletedLabels = new ArrayList<>();
-        int completedCount = 0;
-
         // Trả về danh sách template đã merge với tiến độ mới nhất của chính worker này
         for (ShiftChecklistItemDto item : templateItems) {
             ChecklistProgressDto prog = progressMap.get(item.getId());
@@ -1434,11 +1430,6 @@ public class WorkerJobService {
                 item.setCompletedAt(prog.getCompletedAt());
                 item.setEvidenceImageUrl(prog.getEvidenceImageUrl());
                 item.setEvidenceSubmittedAt(prog.getEvidenceSubmittedAt());
-                completedCount++;
-                if (!previouslyCompletedIds.contains(item.getId())) {
-                    String titleLabel = item.getTitle() != null ? item.getTitle() : item.getId();
-                    newlyCompletedLabels.add(titleLabel);
-                }
             } else {
                 item.setIsCompleted(false);
                 item.setCompletedAt(null);

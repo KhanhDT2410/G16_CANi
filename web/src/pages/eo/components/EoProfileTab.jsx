@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Check } from 'lucide-react';
 import { eoService } from '../../../services/eoService';
 import { useAuth } from '../../../features/auth';
 import { authApi } from '../../../features/auth/api/authApi';
@@ -620,8 +621,8 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
         const pct = Math.round((doneCount / checks.length) * 100);
 
         const GreenTick = () => (
-          <span className="profile-field-check" title="Đã hoàn thiện" style={{ fontSize: '0.7rem', fontWeight: 700 }}>
-            Đủ
+          <span className="profile-field-check" title="Đã hoàn thiện" aria-label="Đã hoàn thiện">
+            <Check size={11} strokeWidth={3} aria-hidden="true" />
           </span>
         );
 

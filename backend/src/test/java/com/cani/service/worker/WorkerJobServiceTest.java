@@ -2430,6 +2430,35 @@ class WorkerJobServiceTest {
     }
 
     @Test
+    @DisplayName("submitProof() - Không gửi thông báo trùng cho EO khi ca có checklist đầu việc")
+    void submitProof_SkipsDuplicateNotification_WhenShiftHasChecklist() {
+        NotificationService mockNotificationService = mock(NotificationService.class);
+        ReflectionTestUtils.setField(workerJobService, "notificationService", mockNotificationService);
+
+        activeShift.setChecklist("[{\"id\":\"t1\",\"title\":\"Chụp ảnh\",\"isRequiredEvidence\":true}]");
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(assignmentId)
+                .shift(activeShift)
+                .worker(worker)
+                .status(AssignmentStatus.CHECKED_IN)
+                .build();
+        AttendanceLog attLog = AttendanceLog.builder()
+                .attendanceId(UUID.randomUUID())
+                .shiftAssignment(sa)
+                .build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(sa));
+        when(attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)).thenReturn(Optional.of(attLog));
+        when(attendanceLogRepository.save(any(AttendanceLog.class))).thenAnswer(i -> i.getArgument(0));
+
+        workerJobService.submitAssignmentProof(userId, assignmentId, "https://cdn.example.com/proof.jpg");
+
+        verify(mockNotificationService, never()).createAndSend(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
     @DisplayName("UC-85 - checkoutAssignment() - Cập nhật Payment.agreedAmount theo giờ thực tế khi Payment ở trạng thái NOT_DECLARED")
     void checkoutAssignment_Uc85_UpdatesPaymentAgreedAmountWhenNotDeclared() {
         UUID assignmentId = UUID.randomUUID();

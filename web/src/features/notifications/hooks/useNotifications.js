@@ -19,6 +19,7 @@ export const useNotifications = () => {
   const seenNotificationIdsRef = useRef(null);
   const isOpenRef = useRef(false);
   const lastFocusDispatchAtRef = useRef(0);
+  const isFetchingUnreadRef = useRef(false);
 
   useEffect(() => {
     isOpenRef.current = isOpen;
@@ -91,6 +92,8 @@ export const useNotifications = () => {
 
   // 1. Tải unread count + top 15 thông báo gần nhất để phát hiện mọi thay đổi kể cả khi unreadCount không đổi
   const fetchUnreadCount = useCallback(async () => {
+    if (isFetchingUnreadRef.current) return;
+    isFetchingUnreadRef.current = true;
     try {
       const [countRes, latestRes] = await Promise.allSettled([
         notificationApi.getUnreadCount(),
@@ -107,6 +110,8 @@ export const useNotifications = () => {
       }
     } catch (err) {
       console.warn('[useNotifications] Không thể đồng bộ thông báo:', err?.message);
+    } finally {
+      isFetchingUnreadRef.current = false;
     }
   }, [syncDomainFromLatestNotifications]);
 

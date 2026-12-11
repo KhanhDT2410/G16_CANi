@@ -16,7 +16,7 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
       key: 'estimated',
       label: 'Dự toán nhân sự',
       value: formatCurrencyVnd(totalEstimatedBudget),
-      sub: `${eventsCount} sự kiện`,
+      sub: `${eventsCount} sự kiện đang hoạt động`,
       icon: Wallet,
       tone: 'primary',
     },
@@ -30,7 +30,7 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
     },
     {
       key: 'outstanding',
-      label: 'Chờ đối soát',
+      label: 'Chờ thanh toán',
       value: formatCurrencyVnd(totalRemainingAmount),
       sub: '',
       icon: Clock,
@@ -68,7 +68,7 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
 
       <p className="eod-payment-disclaimer">
         <Info size={14} aria-hidden="true" />
-        <span>CANi chỉ ghi nhận đối soát thanh toán, không trực tiếp chuyển lương.</span>
+        <span>CANi chỉ ghi nhận xác nhận thanh toán giữa hai bên, không trực tiếp chuyển lương.</span>
       </p>
     </div>
   );

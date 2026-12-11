@@ -225,7 +225,7 @@ public class EoEventService {
         EventOrganizer eo = getEoOrThrow(userId);
         Event event = getOwnedEventOrThrow(eventId, eo.getEoId());
 
-        if (event.getStatus() == EventStatus.CANCELLED || event.getStatus() == EventStatus.COMPLETED) {
+        if (isEventEndedOrCancelledForOperationalChanges(event)) {
             throw new BadRequestException("Không thể chỉnh sửa sự kiện đã hoàn thành hoặc đã bị hủy.");
         }
 
@@ -332,6 +332,7 @@ public class EoEventService {
     public ShiftResponseDto addShiftToEvent(UUID userId, UUID eventId, CreateShiftRequestDto dto) {
         EventOrganizer eo = getEoOrThrow(userId);
         Event event = getOwnedEventForUpdateOrThrow(eventId, eo.getEoId());
+        ensureEventAndShiftMutable(event, null, "Không thể thêm ca cho sự kiện đã kết thúc hoặc đã bị hủy.");
         validateFutureStartTime(dto.getStartTime(), "Thời gian bắt đầu ca làm việc không được nằm trong quá khứ.");
         validateShiftWithinEvent(event, dto.getStartTime(), dto.getEndTime());
         validateShiftArrivalTime(dto.getStartTime(), dto.getArrivalTime());
@@ -516,6 +517,7 @@ public class EoEventService {
         if (shift.getEvent() != null && shift.getEvent().getEventId() != null) {
             eventRepository.findByEventIdAndEventOrganizer_EoIdForUpdate(shift.getEvent().getEventId(), eo.getEoId());
         }
+        ensureEventAndShiftMutable(shift.getEvent(), shift, "Không thể chỉnh sửa ca làm việc đã kết thúc hoặc đã bị hủy.");
 
         int workers = dto.getRequiredWorkers();
         BigDecimal allowance = dto.getAllowance() != null ? dto.getAllowance() : BigDecimal.ZERO;
@@ -647,6 +649,7 @@ public class EoEventService {
     public ShiftResponseDto cancelShift(UUID userId, UUID shiftId, String reason) {
         EventOrganizer eo = getEoOrThrow(userId);
         Shift shift = getOwnedShiftOrThrow(shiftId, eo.getEoId());
+        ensureEventAndShiftMutable(shift.getEvent(), shift, "Không thể hủy ca làm việc đã kết thúc hoặc đã bị hủy.");
 
         shift.setStatus(ShiftStatus.CANCELLED);
         shift = shiftRepository.save(shift);
@@ -666,6 +669,10 @@ public class EoEventService {
         EventOrganizer eo = getEoOrThrow(userId);
         Shift shift = getOwnedShiftOrThrow(shiftId, eo.getEoId());
         Event event = shift.getEvent();
+        ensureEventAndShiftMutable(event, shift, "Không thể mở mã QR điểm danh cho ca làm việc đã kết thúc hoặc đã bị hủy.");
+        if ((event != null && event.getStatus() == EventStatus.DRAFT) || shift.getStatus() == ShiftStatus.DRAFT) {
+            throw new BadRequestException("Không thể mở mã QR điểm danh khi sự kiện hoặc ca làm việc đang ở trạng thái Bản nháp.");
+        }
 
         long epoch = Instant.now().getEpochSecond();
         String checkinData = QR_CHECKIN_PREFIX + shift.getShiftId() + ":" + epoch;
@@ -686,6 +693,34 @@ public class EoEventService {
                 .checkinQrContent(checkinData + ":" + checkinSig)
                 .checkoutQrContent(checkoutData + ":" + checkoutSig)
                 .build();
+    }
+
+    private boolean isEventEndedOrCancelledForOperationalChanges(Event event) {
+        if (event == null) {
+            return false;
+        }
+        if (event.getStatus() == EventStatus.CANCELLED || event.getStatus() == EventStatus.COMPLETED) {
+            return true;
+        }
+        return event.getStatus() != EventStatus.DRAFT
+                && event.getEndTime() != null
+                && Instant.now().isAfter(event.getEndTime());
+    }
+
+    private void ensureEventAndShiftMutable(Event event, Shift shift, String errorMessage) {
+        if (isEventEndedOrCancelledForOperationalChanges(event)) {
+            throw new BadRequestException(errorMessage);
+        }
+        if (shift != null) {
+            if (shift.getStatus() == ShiftStatus.CANCELLED || shift.getStatus() == ShiftStatus.COMPLETED) {
+                throw new BadRequestException(errorMessage);
+            }
+            if ((event == null || event.getStatus() != EventStatus.DRAFT)
+                    && shift.getEndTime() != null
+                    && Instant.now().isAfter(shift.getEndTime())) {
+                throw new BadRequestException(errorMessage);
+            }
+        }
     }
 
     /**
@@ -1207,7 +1242,7 @@ public class EoEventService {
         Event event = getOwnedEventOrThrow(eventId, eo.getEoId());
         if (event.getStatus() != EventStatus.DRAFT) {
             throw new BadRequestException(
-                    "Chỉ được phép xóa sự kiện ở trạng thái Bản nháp (DRAFT). Sự kiện đã xuất bản hoặc đã tạo không thể xóa mà phải thực hiện Hủy kèm lý do.");
+                    "Chỉ được phép xóa sự kiện ở trạng thái Bản nháp (DRAFT). Sự kiện đã đăng tuyển hoặc đang hoạt động không thể xóa mà phải thực hiện Hủy kèm lý do.");
         }
         event.setDeletedAt(Instant.now());
         eventRepository.save(event);

@@ -9,6 +9,7 @@ import ShiftEmergencyBanner from './ShiftEmergencyBanner';
 import ShiftChromeTabs from './ShiftChromeTabs';
 import {
   getActiveEmergencyAlerts,
+  getDynamicEventStatus,
   getShiftStaffingAlerts,
   resolveEventEstimatedCost,
 } from '../utils/eventHelpers';
@@ -303,6 +304,12 @@ export default function EventDetailModal({
     safeWorkerPage * workerPageSize
   );
   const selectedDetailShift = shifts.find((s) => s.shiftId === activeDetailShiftId) || shifts[0] || null;
+  const eventDynStatus = getDynamicEventStatus(event);
+  const isEventEndedOrCancelled =
+    eventDynStatus.code === 'COMPLETED' ||
+    eventDynStatus.code === 'CANCELLED' ||
+    event?.status === 'COMPLETED' ||
+    event?.status === 'CANCELLED';
 
   const showEventChromeTabs = asPage && selectableEventsCount > 0;
 
@@ -370,21 +377,21 @@ export default function EventDetailModal({
               className={`event-detail-tab-btn ${activeTab === 'SHIFTS' ? 'active' : ''}`}
               onClick={() => setActiveTab('SHIFTS')}
             >
-              Chi Tiết Ca Làm Việc ({shifts.length})
+              Ca làm việc ({shifts.length})
             </button>
             <button
               type="button"
               className={`event-detail-tab-btn ${activeTab === 'WORKERS' ? 'active' : ''}`}
               onClick={() => setActiveTab('WORKERS')}
             >
-              Tổng Hợp Nhân Sự Sự Kiện ({eventWorkers.length || totalConfirmed})
+              Nhân sự ({eventWorkers.length || totalConfirmed})
             </button>
           </div>
 
           {activeTab === 'SHIFTS' && (
             <div className="event-detail-shifts-section">
               <div className="shifts-section-header">
-                <h4 className="shifts-title">Phân Chia Ca &amp; Lịch Trình Chi Tiết</h4>
+                <h4 className="shifts-title">Danh sách ca</h4>
                 <div className="ed-shifts-toolbar">
                   {shifts.length > 1 && (
                     <div className="shifts-view-toggle" role="group" aria-label="Kiểu hiển thị ca làm việc">
@@ -404,17 +411,19 @@ export default function EventDetailModal({
                       </button>
                     </div>
                   )}
-                  <button
-                    type="button"
-                    className="btn-add-shift-pill"
-                    onClick={() => {
-                      if (!asPage) onClose();
-                      onOpenAddShift(event.eventId);
-                    }}
-                  >
-                    <Plus size={14} aria-hidden="true" />
-                    <span>Thêm ca làm việc</span>
-                  </button>
+                  {!isEventEndedOrCancelled && (
+                    <button
+                      type="button"
+                      className="btn-add-shift-pill"
+                      onClick={() => {
+                        if (!asPage) onClose();
+                        onOpenAddShift(event.eventId);
+                      }}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      <span>Thêm ca làm việc</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -437,17 +446,19 @@ export default function EventDetailModal({
 
               {shifts.length === 0 ? (
                 <div className="detail-empty-shifts">
-                  <p>Sự kiện này hiện chưa có ca làm việc nào.</p>
-                  <button
-                    type="button"
-                    className="btn-add-shift-primary"
-                    onClick={() => {
-                      if (!asPage) onClose();
-                      onOpenAddShift(event.eventId);
-                    }}
-                  >
-                    + Thiết lập ca làm việc đầu tiên
-                  </button>
+                  <p>Chưa có ca làm việc.</p>
+                  {!isEventEndedOrCancelled && (
+                    <button
+                      type="button"
+                      className="btn-add-shift-primary"
+                      onClick={() => {
+                        if (!asPage) onClose();
+                        onOpenAddShift(event.eventId);
+                      }}
+                    >
+                      + Thêm ca làm việc
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div>

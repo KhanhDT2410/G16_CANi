@@ -13,7 +13,6 @@ import {
  * 3. Gợi ý chuẩn hóa/alias khi nhập tự do, không tự ý tạo skill active tràn lan vào taxonomy chính.
  */
 const ShiftSkillSelector = ({
-  jobType = '',
   selectedSkillIds = [],
   onChange,
   performedSkillId = null,
@@ -94,12 +93,6 @@ const ShiftSkillSelector = ({
       onChange(requiredOnlyIds);
     }
   };
-
-  // Gợi ý kỹ năng theo jobType (hiển thị gợi ý chủ động, KHÔNG tự động ép chọn)
-  const jobSuggestedSkills = useMemo(
-    () => suggestSkillsForQuery(jobType, activeTaxonomy),
-    [jobType, activeTaxonomy]
-  );
 
   const selectedReqIds = useMemo(
     () => new Set(normalizedRequirements.map((r) => r.skillId)),
@@ -189,31 +182,13 @@ const ShiftSkillSelector = ({
     }
   };
 
-  const requiredCount = normalizedRequirements.filter((r) => r.requirementType === 'REQUIRED').length;
-  const preferredCount = normalizedRequirements.filter((r) => r.requirementType === 'PREFERRED').length;
-  const certCount = normalizedRequirements.filter((r) => r.requiresValidCertificate).length;
-  const performedSkillObj = performedSkillId ? skillMap.get(performedSkillId) : null;
-
   return (
-    <div
-      className="eo-form-group"
-      style={{
-        marginBottom: '1.25rem',
-        padding: '0.9rem 1rem',
-        background: '#f8fafc',
-        border: '1px solid #e2e8f0',
-        borderRadius: '0.75rem',
-      }}
-    >
-      <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0f172a', marginBottom: '0.75rem' }}>
-        Yêu Cầu Kỹ Năng &amp; Nghiệp Vụ Cho Ca Làm
-      </div>
-
+    <div className="eo-form-group ecw-no-mb">
       {/* 1. KỸ NĂNG THỰC HIỆN CHÍNH */}
       {typeof onPerformedSkillChange === 'function' && (
-        <div style={{ marginBottom: '0.9rem' }}>
+        <div style={{ marginBottom: '0.85rem' }}>
           <label style={{ display: 'block', fontWeight: 600, fontSize: '0.82rem', color: '#1e293b', marginBottom: '0.3rem' }}>
-            Kỹ năng thực hiện chính (cộng +20 Điểm kỹ năng kinh nghiệm khi hoàn thành)
+            Kỹ năng thực hiện chính
           </label>
           <select
             className="eo-form-input"
@@ -221,45 +196,18 @@ const ShiftSkillSelector = ({
             onChange={(e) => onPerformedSkillChange(e.target.value || null)}
             style={{ backgroundColor: '#ffffff', fontSize: '0.83rem' }}
           >
-            <option value="">Không yêu cầu (Ca phổ thông - không tính điểm kỹ năng chuyên môn)</option>
-            {activeTaxonomy.map((sk) => {
-              const isSuggested = jobSuggestedSkills.some((js) => js.skillId === sk.skillId);
-              return (
-                <option key={sk.skillId} value={sk.skillId}>
-                  {sk.name}{isSuggested ? ' (Gợi ý theo vị trí)' : ''}
-                </option>
-              );
-            })}
+            <option value="">Không yêu cầu</option>
+            {activeTaxonomy.map((sk) => (
+              <option key={sk.skillId} value={sk.skillId}>
+                {sk.name}
+              </option>
+            ))}
           </select>
-          {!performedSkillId && jobSuggestedSkills.length === 1 && (
-            <div style={{ marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.74rem', color: '#64748b' }}>Gợi ý theo vị trí:</span>
-              <button
-                type="button"
-                onClick={() => onPerformedSkillChange(jobSuggestedSkills[0].skillId)}
-                style={{
-                  border: '1px dashed #93c5fd',
-                  background: '#eff6ff',
-                  color: '#2857b8',
-                  borderRadius: '999px',
-                  padding: '0.18rem 0.6rem',
-                  fontSize: '0.73rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                + Chọn {jobSuggestedSkills[0].name} (+20 SP)
-              </button>
-            </div>
-          )}
-          <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.25rem', fontStyle: 'italic', lineHeight: 1.4 }}>
-            * Lưu ý: Kỹ năng chính dùng để tích lũy điểm kinh nghiệm (+20 SP) cho nhân sự sau ca làm, KHÔNG BẮT BUỘC nhân sự phải có kỹ năng này mới được nhận ca trừ khi bạn chọn ở danh mục &quot;Bắt buộc&quot; bên dưới.
-          </div>
         </div>
       )}
 
       {/* 2. DANH SÁCH YÊU CẦU ĐÃ CHỌN */}
-      {normalizedRequirements.length > 0 ? (
+      {normalizedRequirements.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.85rem' }}>
           {normalizedRequirements.map((req) => {
             const sk = skillMap.get(req.skillId);
@@ -270,9 +218,9 @@ const ShiftSkillSelector = ({
                 key={req.skillId}
                 style={{
                   background: '#ffffff',
-                  border: `1.2px solid ${isRequired ? '#93c5fd' : '#bbf7d0'}`,
-                  borderRadius: '0.6rem',
-                  padding: '0.55rem 0.75rem',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  padding: '0.6rem 0.75rem',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '0.45rem',
@@ -280,7 +228,7 @@ const ShiftSkillSelector = ({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0f172a' }}>{name}</span>
+                    <span style={{ fontWeight: 600, fontSize: '0.84rem', color: '#0f172a' }}>{name}</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -289,31 +237,31 @@ const ShiftSkillSelector = ({
                         })
                       }
                       style={{
-                        border: 'none',
-                        borderRadius: '999px',
+                        border: isRequired ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                        borderRadius: '6px',
                         padding: '2px 8px',
                         fontSize: '0.72rem',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         cursor: 'pointer',
-                        backgroundColor: isRequired ? '#dbeafe' : '#dcfce7',
-                        color: isRequired ? '#1d4ed8' : '#15803d',
+                        backgroundColor: isRequired ? '#eff6ff' : '#f8fafc',
+                        color: isRequired ? '#1d4ed8' : '#475569',
                       }}
                       title="Nhấn để chuyển đổi giữa Bắt buộc và Ưu tiên thêm"
                     >
-                      {isRequired ? 'Bắt buộc' : 'Ưu tiên thêm'}
+                      {isRequired ? 'Bắt buộc' : 'Ưu tiên'}
                     </button>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeRequirement(req.skillId)}
                     style={{
-                      border: 'none',
-                      background: '#fee2e2',
-                      color: '#b91c1c',
-                      borderRadius: '0.35rem',
-                      padding: '2px 7px',
+                      border: '1px solid #e2e8f0',
+                      background: '#ffffff',
+                      color: '#64748b',
+                      borderRadius: '6px',
+                      padding: '2px 8px',
                       fontSize: '0.72rem',
-                      fontWeight: 700,
+                      fontWeight: 500,
                       cursor: 'pointer',
                     }}
                   >
@@ -362,10 +310,6 @@ const ShiftSkillSelector = ({
               </div>
             );
           })}
-        </div>
-      ) : (
-        <div style={{ fontSize: '0.78rem', color: '#64748b', fontStyle: 'italic', marginBottom: '0.65rem' }}>
-          Chưa chọn yêu cầu kỹ năng cụ thể (ca phổ thông).
         </div>
       )}
 
@@ -424,7 +368,7 @@ const ShiftSkillSelector = ({
       {filteredTaxonomy.length > 0 && (
         <div style={{ marginTop: '0.35rem' }}>
           <div style={{ fontSize: '0.74rem', color: '#64748b', marginBottom: '0.3rem', fontWeight: 500 }}>
-            Chọn từ danh mục chuẩn (Bắt buộc | Ưu tiên):
+            Danh mục kỹ năng:
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
             {filteredTaxonomy.map((sk) => (
@@ -445,13 +389,13 @@ const ShiftSkillSelector = ({
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    padding: '0.24rem 0.5rem',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    color: '#1e293b',
+                    padding: '0.28rem 0.55rem',
+                    fontSize: '0.76rem',
+                    fontWeight: 500,
+                    color: '#0f172a',
                     cursor: 'pointer',
                   }}
-                  title="Thêm làm kỹ năng BẮT BUỘC"
+                  title="Thêm làm kỹ năng bắt buộc"
                 >
                   {sk.name}
                 </button>
@@ -461,16 +405,16 @@ const ShiftSkillSelector = ({
                   style={{
                     border: 'none',
                     borderLeft: '1px solid #e2e8f0',
-                    background: '#f0fdf4',
-                    padding: '0.24rem 0.42rem',
+                    background: '#f8fafc',
+                    padding: '0.28rem 0.48rem',
                     fontSize: '0.72rem',
-                    fontWeight: 700,
-                    color: '#15803d',
+                    fontWeight: 500,
+                    color: '#64748b',
                     cursor: 'pointer',
                   }}
-                  title="Thêm làm kỹ năng ƯU TIÊN THÊM"
+                  title="Thêm làm kỹ năng ưu tiên"
                 >
-                  Ưu tiên
+                  + Ưu tiên
                 </button>
               </div>
             ))}
@@ -481,8 +425,8 @@ const ShiftSkillSelector = ({
       {/* GHI CHÚ KỸ NĂNG NGOÀI DANH MỤC (KHÔNG LÀM LỆCH MATCHING TAXONOMY) */}
       {typeof onCustomSkillNotesChange === 'function' && (
         <div style={{ marginTop: '0.7rem' }}>
-          <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 4 }}>
-            Ghi chú yêu cầu bổ sung (nếu kỹ năng chưa có trong danh mục chuẩn)
+          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginBottom: 4 }}>
+            Ghi chú kỹ năng bổ sung
           </label>
           <input
             type="text"
@@ -490,29 +434,10 @@ const ShiftSkillSelector = ({
             value={customSkillNotes || ''}
             onChange={(e) => onCustomSkillNotesChange(e.target.value)}
             placeholder="VD: Biết pha Latte Art cơ bản hoặc giao tiếp tiếng Nhật..."
-            style={{ backgroundColor: '#ffffff', fontSize: '0.78rem', padding: '0.4rem 0.65rem' }}
+            style={{ backgroundColor: '#ffffff', fontSize: '0.8rem', padding: '0.45rem 0.65rem' }}
           />
         </div>
       )}
-
-      {/* 4. TÓM TẮT YÊU CẦU TRƯỚC KHI LƯU */}
-      <div
-        style={{
-          marginTop: '0.75rem',
-          padding: '0.55rem 0.75rem',
-          background: '#eff6ff',
-          border: '1px solid #bfdbfe',
-          borderRadius: '0.5rem',
-          fontSize: '0.75rem',
-          color: '#1e3a8a',
-          lineHeight: 1.45,
-        }}
-      >
-        <strong>Tóm tắt yêu cầu:</strong>{' '}
-        Kỹ năng chính: <strong>{performedSkillObj ? performedSkillObj.name : 'Không yêu cầu (Ca phổ thông)'}</strong> •{' '}
-        <strong>{requiredCount}</strong> bắt buộc • <strong>{preferredCount}</strong> ưu tiên thêm
-        {certCount > 0 ? ` • ${certCount} yêu cầu chứng chỉ còn hiệu lực` : ''}
-      </div>
     </div>
   );
 };

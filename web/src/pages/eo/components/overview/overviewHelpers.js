@@ -192,8 +192,8 @@ export function buildOperationalAlerts({ events = [], payments = [] }) {
       id: 'understaffed-urgent',
       severity: 'high',
       title: `${understaffedEvents.length} sự kiện thiếu nhân sự sát giờ`,
-      detail: `Có ${totalUrgentShifts} ca sắp diễn ra chưa đủ người (ví dụ: "${firstEvt.name}").`,
-      actionLabel: 'Điều phối ngay',
+      detail: `${totalUrgentShifts} ca sắp diễn ra chưa đủ người (${firstEvt.name}).`,
+      actionLabel: 'Điều phối',
       actionType: 'event',
       targetEvent: firstEvt,
     });
@@ -204,9 +204,9 @@ export function buildOperationalAlerts({ events = [], payments = [] }) {
     alerts.push({
       id: 'starting-soon',
       severity: 'medium',
-      title: `${startingSoonEvents.length} sự kiện bắt đầu trong 48 giờ tới`,
-      detail: `"${nextEvt.name}" sắp vào ca — kiểm tra nhân sự xác nhận và mã QR điểm danh.`,
-      actionLabel: 'Xem lịch chuẩn bị',
+      title: `${startingSoonEvents.length} sự kiện bắt đầu trong 48h`,
+      detail: nextEvt.name,
+      actionLabel: 'Chi tiết',
       actionType: 'event',
       targetEvent: nextEvt,
     });
@@ -217,9 +217,9 @@ export function buildOperationalAlerts({ events = [], payments = [] }) {
     alerts.push({
       id: 'low-fill-rate',
       severity: 'medium',
-      title: `${lowRecruitmentEvents.length} sự kiện tuyển dưới 50% chỉ tiêu`,
-      detail: `"${lowEvt.name}" mới chốt ${lowEvt.totalConfirmedWorkers || 0}/${lowEvt.totalRequiredWorkers || 0} vị trí.`,
-      actionLabel: 'Mở chi tiết tuyển',
+      title: `${lowRecruitmentEvents.length} sự kiện đạt dưới 50% chỉ tiêu`,
+      detail: `${lowEvt.name}: ${lowEvt.totalConfirmedWorkers || 0}/${lowEvt.totalRequiredWorkers || 0} vị trí`,
+      actionLabel: 'Xem tuyển',
       actionType: 'event',
       targetEvent: lowEvt,
     });
@@ -229,9 +229,9 @@ export function buildOperationalAlerts({ events = [], payments = [] }) {
     alerts.push({
       id: 'outstanding-payments',
       severity: 'high',
-      title: `${pendingPayments.length} khoản thanh toán cần khai báo / đối soát`,
-      detail: 'Có khoản thù lao chưa hoàn tất xác nhận thanh toán với nhân sự.',
-      actionLabel: 'Xử lý thanh toán',
+      title: `${pendingPayments.length} khoản chờ đối soát thanh toán`,
+      detail: '',
+      actionLabel: 'Thanh toán',
       actionType: 'payments',
     });
   }

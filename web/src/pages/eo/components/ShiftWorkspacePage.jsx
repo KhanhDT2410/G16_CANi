@@ -5,7 +5,7 @@ import { eoService } from '../../../services/eoService';
 import { blockListService } from '../../../services/blockListService';
 import { showToast } from '../../../components/common/Toast';
 import { showConfirm, showPrompt } from '../../../components/common/PromptModal';
-import { getDynamicShiftStatus, getShiftStaffingSummary, formatVndWhole, roundVndAmount } from '../utils/eventHelpers';
+import { getDynamicEventStatus, getDynamicShiftStatus, getShiftStaffingSummary, formatVndWhole, roundVndAmount } from '../utils/eventHelpers';
 import ConfirmVerifySkillModal, { resolvePreassignedPerformedSkillId } from './ConfirmVerifySkillModal';
 import ReportNoShowModal from './ReportNoShowModal';
 import ShiftEmergencyBanner from './ShiftEmergencyBanner';
@@ -15,6 +15,7 @@ import { resolveAssetUrl } from '../utils/resolveAssetUrl';
 import WorkerDetailDrawer from './shift-workspace/WorkerDetailDrawer';
 import QuickEvidenceReviewModal from './shift-workspace/QuickEvidenceReviewModal';
 import ShiftEndSummaryModal from './ShiftEndSummaryModal';
+import EventFlowStepper from './event-detail/EventFlowStepper';
 import { isShiftReadyForEndSummary } from '../utils/wageCalculationHelpers';
 import {
   canEoConfirmWorker,
@@ -39,13 +40,13 @@ export default function ShiftWorkspacePage({
   shift,
   event,
   onSelectShift,
+  onBackToList,
   onBackToEvent,
   onEditShift,
   onOpenInvite,
   onReloadEvents,
   onOpenPaymentDeclaration,
   onOpenPaymentQueue,
-  onOpenVoucher,
   skillTaxonomy = [],
   targetAssignmentId = null,
 }) {
@@ -291,6 +292,16 @@ export default function ShiftWorkspacePage({
   if (!shift || !event) return null;
 
   const dynStatus = getDynamicShiftStatus(shift, event.status);
+  const eventDynStatus = getDynamicEventStatus(event);
+  const isShiftClosed =
+    dynStatus.code === 'COMPLETED' ||
+    dynStatus.code === 'CANCELLED' ||
+    eventDynStatus.code === 'COMPLETED' ||
+    eventDynStatus.code === 'CANCELLED' ||
+    event.status === 'COMPLETED' ||
+    event.status === 'CANCELLED' ||
+    shift.status === 'COMPLETED' ||
+    shift.status === 'CANCELLED';
   const staffingSummary = getShiftStaffingSummary(shift, event);
   const shiftConfirmed = staffingSummary.confirmed;
   const shiftRequired = staffingSummary.required;
@@ -564,51 +575,51 @@ export default function ShiftWorkspacePage({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={onBackToEvent}
-            className="eo-btn-secondary"
-            style={{ padding: '0.45rem 0.9rem', fontSize: '0.84rem' }}
-          >
-            ← Quay lại "{event.name}"
-          </button>
-          <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
-            {allShifts.length} ca làm việc
-          </span>
+          <EventFlowStepper
+            currentStep={3}
+            eventName={event.name}
+            shiftName={shift.jobType}
+            onGoToList={onBackToList || onBackToEvent}
+            onGoToEvent={onBackToEvent}
+          />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="eo-btn-primary"
-            style={{ padding: '0.48rem 1rem', fontSize: '0.84rem' }}
-            onClick={() => {
-              setQrMode('CHECKIN');
-              setShowQrModal(true);
-            }}
-          >
-            Mở QR Vào ca
-          </button>
+          {!isShiftClosed && (
+            <>
+              <button
+                type="button"
+                className="eo-btn-primary"
+                style={{ padding: '0.48rem 1rem', fontSize: '0.84rem' }}
+                onClick={() => {
+                  setQrMode('CHECKIN');
+                  setShowQrModal(true);
+                }}
+              >
+                Mở QR Vào ca
+              </button>
 
-          <button
-            type="button"
-            className="eo-btn-secondary"
-            style={{ padding: '0.48rem 0.95rem', fontSize: '0.84rem', color: '#1d4ed8', borderColor: '#bfdbfe' }}
-            onClick={() => {
-              setQrMode('CHECKOUT');
-              setShowQrModal(true);
-            }}
-          >
-            Mở QR Kết ca
-          </button>
+              <button
+                type="button"
+                className="eo-btn-secondary"
+                style={{ padding: '0.48rem 0.95rem', fontSize: '0.84rem', color: '#1d4ed8', borderColor: '#bfdbfe' }}
+                onClick={() => {
+                  setQrMode('CHECKOUT');
+                  setShowQrModal(true);
+                }}
+              >
+                Mở QR Kết ca
+              </button>
 
-          {shift.emergency && staffingSummary.missing > 0 ? (
-            <span className="table-status-pill red">
-              <span className="status-dot-solid" />
-              {staffingSummary.hasCandidates ? 'Đang điều phối khẩn cấp' : 'Đã bật điều phối'}
-            </span>
-          ) : (
-            <EmergencyTriggerButton shift={shift} event={event} />
+              {shift.emergency && staffingSummary.missing > 0 ? (
+                <span className="table-status-pill red">
+                  <span className="status-dot-solid" />
+                  {staffingSummary.hasCandidates ? 'Đang điều phối khẩn cấp' : 'Đã bật điều phối'}
+                </span>
+              ) : (
+                <EmergencyTriggerButton shift={shift} event={event} />
+              )}
+            </>
           )}
 
           {attendanceList.length > 0 && (
@@ -622,7 +633,7 @@ export default function ShiftWorkspacePage({
             </button>
           )}
 
-          {onOpenInvite && (
+          {!isShiftClosed && onOpenInvite && (
             <button
               type="button"
               className="eo-btn-secondary"
@@ -633,7 +644,7 @@ export default function ShiftWorkspacePage({
             </button>
           )}
 
-          {onEditShift && (
+          {!isShiftClosed && onEditShift && (
             <button
               type="button"
               className="eo-btn-secondary"
@@ -755,7 +766,7 @@ export default function ShiftWorkspacePage({
                 : 'Tất cả nhân sự vào ca đã hoàn thành điểm danh kết ca'}
             </strong>
             <div style={{ fontSize: '0.78rem', color: '#166534', marginTop: '0.15rem' }}>
-              Kiểm tra tổng giờ thực tế, thù lao theo giờ, đánh giá nhân sự và xuất phiếu chi tổng hợp.
+              Kiểm tra tổng giờ thực tế, thù lao và đánh giá nhân sự.
             </div>
           </div>
           <button
@@ -942,7 +953,7 @@ export default function ShiftWorkspacePage({
                   Xem tất cả nhân sự
                 </button>
               ) : (
-                onOpenInvite && (
+                !isShiftClosed && onOpenInvite && (
                   <button type="button" className="eo-btn-primary" onClick={() => onOpenInvite(shift, event)}>
                     Lấy Liên Kết / Mã Mời
                   </button>
@@ -1471,14 +1482,6 @@ export default function ShiftWorkspacePage({
         shift={shift}
         event={event}
         attendanceList={attendanceList}
-        onOpenVoucher={
-          onOpenVoucher
-            ? () => {
-                setShowEndSummaryModal(false);
-                onOpenVoucher();
-              }
-            : undefined
-        }
         onOpenWorkerDetail={(item) => {
           setShowEndSummaryModal(false);
           setDrawerWorkerId(item.assignmentId);

@@ -65,7 +65,7 @@ export default function EkycRequiredModal({ isOpen, onClose, onNavigateToEkyc, e
 
         <h3 className="ekyc-required-title">Yêu Cầu Xác Thực Danh Tính</h3>
         <p className="ekyc-required-desc">
-          Để tạo sự kiện, điều phối ca làm và xuất bản tin tuyển dụng nhân sự trên CANi, bạn cần hoàn tất xác thực danh tính (CCCD &amp; khuôn mặt).
+          Để tạo sự kiện, điều phối ca làm và đăng tuyển nhân sự trên CANi, bạn cần hoàn tất xác thực danh tính (CCCD &amp; khuôn mặt).
         </p>
 
         <div className="ekyc-status-pill-box">

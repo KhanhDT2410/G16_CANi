@@ -1,9 +1,10 @@
 import React from 'react';
-import { ArrowLeft, Pencil, QrCode, Rocket, Save } from 'lucide-react';
+import { Pencil, Rocket, Save } from 'lucide-react';
 import { getDynamicEventStatus } from '../../utils/eventHelpers';
+import EventFlowStepper from './EventFlowStepper';
 
 /**
- * EventDetailTopBar - Thanh điều hướng và tác vụ nhanh cấp sự kiện.
+ * EventDetailTopBar - Thanh điều hướng 3 bước và tác vụ nhanh cấp sự kiện.
  */
 export default function EventDetailTopBar({
   event,
@@ -12,33 +13,42 @@ export default function EventDetailTopBar({
   onBack,
   onSaveDraftToast,
   onOpenConfirmPublish,
-  onOpenShiftQr,
   onOpenShiftWorkspace,
   onOpenEditEvent,
 }) {
   const isDraft = event?.status === 'DRAFT';
   const dynEvt = getDynamicEventStatus(event);
+  const isEndedOrCancelled =
+    dynEvt.code === 'COMPLETED' ||
+    dynEvt.code === 'CANCELLED' ||
+    event?.status === 'COMPLETED' ||
+    event?.status === 'CANCELLED';
+  const canOpenShift = Boolean(!isDraft && selectedShift && onOpenShiftWorkspace);
 
   return (
     <div className="ed-topbar">
       <div className="ed-topbar-left">
-        <button type="button" className="ed-back-btn" onClick={onBack}>
-          <ArrowLeft size={15} aria-hidden="true" />
-          <span>Quay lại danh sách sự kiện</span>
-        </button>
+        <EventFlowStepper
+          currentStep={2}
+          eventName={event?.name || 'Chi tiết sự kiện'}
+          shiftName={selectedShift?.jobType || 'Chi tiết ca'}
+          canOpenShift={canOpenShift}
+          onGoToList={onBack}
+          onGoToShift={() => canOpenShift && onOpenShiftWorkspace(selectedShift)}
+        />
       </div>
 
       <div className="ed-topbar-actions">
         {isDraft &&
           (dynEvt.isExpiredDraft ? (
             <span className="ed-expired-draft-pill">
-              Bản nháp đã qua giờ — hãy sửa lại thời gian
+              Bản nháp quá giờ
             </span>
           ) : (
             <>
               <button type="button" className="ed-btn-secondary" onClick={onSaveDraftToast}>
                 <Save size={14} aria-hidden="true" />
-                <span>Lưu Bản Nháp</span>
+                <span>Lưu nháp</span>
               </button>
               {onOpenConfirmPublish && activeShiftCount > 0 && (
                 <button
@@ -47,29 +57,16 @@ export default function EventDetailTopBar({
                   onClick={() => onOpenConfirmPublish(event)}
                 >
                   <Rocket size={14} aria-hidden="true" />
-                  <span>Đăng Tuyển Ngay</span>
+                  <span>Đăng tuyển</span>
                 </button>
               )}
             </>
           ))}
 
-        {!isDraft && selectedShift && (onOpenShiftQr || onOpenShiftWorkspace) && (
-          <button
-            type="button"
-            className="ed-btn-qr"
-            onClick={() =>
-              onOpenShiftQr ? onOpenShiftQr(selectedShift, event) : onOpenShiftWorkspace?.(selectedShift)
-            }
-          >
-            <QrCode size={14} aria-hidden="true" />
-            <span>Điểm Danh &amp; Mã QR</span>
-          </button>
-        )}
-
-        {onOpenEditEvent && (
+        {!isEndedOrCancelled && onOpenEditEvent && (
           <button type="button" className="ed-btn-secondary" onClick={() => onOpenEditEvent(event)}>
             <Pencil size={14} aria-hidden="true" />
-            <span>Chỉnh sửa sự kiện</span>
+            <span>Chỉnh sửa</span>
           </button>
         )}
       </div>

@@ -44,11 +44,8 @@ export default function EOOperationalAlerts({
               <div className="eod-alert-copy">
                 <div className="eod-alert-title-row">
                   <span className="eod-alert-row-title">{alert.title}</span>
-                  <span className={`eod-severity-tag is-${alert.severity}`}>
-                    {alert.severity === 'high' ? 'Ưu tiên cao' : 'Cần theo dõi'}
-                  </span>
                 </div>
-                <p className="eod-alert-detail">{alert.detail}</p>
+                {alert.detail && <p className="eod-alert-detail">{alert.detail}</p>}
               </div>
             </div>
 

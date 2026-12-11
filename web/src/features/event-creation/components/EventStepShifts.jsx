@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, Plus, Scissors } from 'lucide-react';
 import { ROLES } from '../../../pages/eo/hooks/useShifts';
-import { formatDateTimeDisplay, getDurationHours } from '../utils/shiftFormHelpers';
+import { formatDateTimeDisplay } from '../utils/shiftFormHelpers';
 import ShiftTimelineBar from './ShiftTimelineBar';
 import ShiftListCard from './ShiftListCard';
 import ShiftFormPanel from './ShiftFormPanel';
@@ -54,10 +54,7 @@ export default function EventStepShifts({
     <div className="animate-fade-in-up">
       <div className="ecw-step-intro">
         <div>
-          <h3>Bước 2: Thiết Lập Danh Sách Ca Làm Việc</h3>
-          <p>
-            Sự kiện: <strong>{eventName}</strong>. Các ca làm việc phải nằm trong khung giờ sự kiện.
-          </p>
+          <h3>{eventName ? `Danh Sách Ca Làm — ${eventName}` : 'Danh Sách Ca Làm Việc'}</h3>
         </div>
 
         {!isAddingShift && (
@@ -78,10 +75,9 @@ export default function EventStepShifts({
 
       <div className="ecw-context-banner">
         <div>
-          <div className="ecw-context-label">Khung giờ sự kiện ({floorInfo.regionLabel}):</div>
+          <div className="ecw-context-label">Khung giờ ({floorInfo.regionLabel}):</div>
           <div className="ecw-context-value">
-            {formatDateTimeDisplay(eventStart)} đến {formatDateTimeDisplay(eventEnd)}
-            <span className="ecw-context-duration">({getDurationHours(eventStart, eventEnd)} giờ)</span>
+            {formatDateTimeDisplay(eventStart)} – {formatDateTimeDisplay(eventEnd)}
           </div>
         </div>
 

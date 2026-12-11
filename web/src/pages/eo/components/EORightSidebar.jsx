@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Calendar, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import './EORightSidebar.css';
 
 const toDateKey = (dateInput) => {
@@ -20,6 +20,18 @@ const formatDisplayDate = (key) => {
   if (!key) return '';
   const parts = key.split('-');
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : key;
+};
+
+const formatEventTimeOnly = (evt) => {
+  const s = evt?.startTime ? new Date(evt.startTime) : null;
+  const e = evt?.endTime ? new Date(evt.endTime) : null;
+  if (!s || Number.isNaN(s.getTime())) return '';
+  const startStr = s.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  if (e && !Number.isNaN(e.getTime())) {
+    const endStr = e.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return `${startStr} – ${endStr}`;
+  }
+  return startStr;
 };
 
 const WEEK_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -200,10 +212,10 @@ export default function EORightSidebar({
           <div>
             <h3 className="eo-cal-title">
               <Calendar size={15} className="eo-cal-title-icon" aria-hidden="true" />
-              <span>Tháng {month + 1}/{year}</span>
+              <span>{month + 1}/{year}</span>
             </h3>
             <span className="eo-cal-sub">
-              {monthEventCount} sự kiện trong tháng
+              {monthEventCount} sự kiện
             </span>
           </div>
 
@@ -281,47 +293,45 @@ export default function EORightSidebar({
           <div className="eo-cal-agenda-head">
             <span className="eo-cal-agenda-title">
               {selectedDayEvents.length > 0
-                ? `Ngày ${formatDisplayDate(selectedDateKey)}`
+                ? formatDisplayDate(selectedDateKey)
                 : 'Sự kiện sắp tới'}
             </span>
             <span className="eo-cal-agenda-count">
               {selectedDayEvents.length > 0
-                ? `${selectedDayEvents.length} sự kiện`
-                : `${upcomingEvents.length} lịch`}
+                ? selectedDayEvents.length
+                : upcomingEvents.length}
             </span>
           </div>
 
           {selectedDayEvents.length > 0 ? (
             <div className="eo-cal-list">
-              {selectedDayEvents.map((evt) => (
-                <button
-                  key={evt.eventId}
-                  type="button"
-                  className="eo-cal-item is-selected-day"
-                  onClick={() => handleOpenEvent(evt)}
-                >
-                  <div className="eo-cal-item-copy">
-                    <span className="eo-cal-item-name">{evt.name || 'Sự kiện'}</span>
-                    <span className="eo-cal-item-loc">
-                      <MapPin size={11} aria-hidden="true" />
-                      <span>{evt.venueAddress || 'Chưa cập nhật địa điểm'}</span>
-                    </span>
-                  </div>
-                  <ArrowRight size={14} className="eo-cal-item-arrow" aria-hidden="true" />
-                </button>
-              ))}
+              {selectedDayEvents.map((evt) => {
+                const timeRange = formatEventTimeOnly(evt);
+                return (
+                  <button
+                    key={evt.eventId}
+                    type="button"
+                    className="eo-cal-item is-selected-day"
+                    onClick={() => handleOpenEvent(evt)}
+                  >
+                    <div className="eo-cal-item-copy">
+                      <span className="eo-cal-item-name">{evt.name || 'Sự kiện'}</span>
+                      {timeRange && <span className="eo-cal-item-loc">{timeRange}</span>}
+                    </div>
+                    <ArrowRight size={14} className="eo-cal-item-arrow" aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
           ) : upcomingEvents.length > 0 ? (
             <div className="eo-cal-list">
-              <p className="eo-cal-empty-hint">
-                Ngày {formatDisplayDate(selectedDateKey)} chưa có lịch. Gợi ý gần nhất:
-              </p>
               {upcomingEvents.map((evt) => {
                 const rawDate = evt.startTime || evt.eventDate;
                 const d = rawDate ? new Date(rawDate) : null;
                 const valid = d && !Number.isNaN(d.getTime());
                 const dayStr = valid ? String(d.getDate()).padStart(2, '0') : '--';
                 const monthStr = valid ? `Thg ${d.getMonth() + 1}` : '---';
+                const timeRange = formatEventTimeOnly(evt);
 
                 return (
                   <button
@@ -336,9 +346,7 @@ export default function EORightSidebar({
                     </div>
                     <div className="eo-cal-item-copy">
                       <span className="eo-cal-item-name">{evt.name || 'Sự kiện'}</span>
-                      <span className="eo-cal-item-loc">
-                        {evt.venueAddress || 'Chưa cập nhật địa điểm'}
-                      </span>
+                      {timeRange && <span className="eo-cal-item-loc">{timeRange}</span>}
                     </div>
                     <ArrowRight size={14} className="eo-cal-item-arrow" aria-hidden="true" />
                   </button>
@@ -346,7 +354,7 @@ export default function EORightSidebar({
               })}
             </div>
           ) : (
-            <div className="eo-cal-none">Chưa có lịch sự kiện sắp tới.</div>
+            <div className="eo-cal-none">Chưa có sự kiện sắp tới.</div>
           )}
         </div>
       </div>

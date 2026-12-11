@@ -30,7 +30,6 @@ const EOMyTeamTab = lazy(() => import('./components/EOMyTeamTab'));
 const EventCreationWizardModal = lazy(() => import('./components/EventCreationWizardModal'));
 const EventDetailModal = lazy(() => import('./components/EventDetailModal'));
 const ShiftWorkspacePage = lazy(() => import('./components/ShiftWorkspacePage'));
-const SettlementVoucherModal = lazy(() => import('./components/SettlementVoucherModal'));
 const EOSupportTab = lazy(() => import('./components/EOSupportTab'));
 const DisputeCenterView = lazy(() =>
   import('../../features/disputes').then((m) => ({ default: m.DisputeCenterView }))
@@ -356,7 +355,6 @@ export default function EOPage() {
     assignment: null,
   });
 
-  const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
   const [detailEvent, setDetailEvent] = useState(null);
   const [detailInitialTab, setDetailInitialTab] = useState('SHIFTS');
   const [workspaceShiftId, setWorkspaceShiftId] = useState(null);
@@ -549,11 +547,11 @@ export default function EOPage() {
                 <div className="eo-ekyc-warning-banner">
                   <div className="warning-banner-left">
                     <div>
-                      <strong>Tài khoản chưa hoàn tất xác thực danh tính</strong>
+                      <strong>Chưa hoàn tất xác thực eKYC</strong>
                       <p>
                         {ekycStatus === 'PENDING_REVIEW'
-                          ? 'Hồ sơ cũ của bạn chưa được xác thực tự động. Vui lòng thực hiện xác thực danh tính (CCCD & khuôn mặt) để mở khóa tạo sự kiện.'
-                          : 'Bạn cần hoàn tất xác thực danh tính (CCCD & khuôn mặt) để được phép tạo sự kiện và tuyển dụng nhân sự trên CANi.'}
+                          ? 'Vui lòng xác thực lại CCCD & khuôn mặt để mở khóa tạo sự kiện.'
+                          : 'Hoàn tất eKYC (CCCD & khuôn mặt) để tạo sự kiện.'}
                       </p>
                     </div>
                   </div>
@@ -562,7 +560,7 @@ export default function EOPage() {
                     className="btn-verify-ekyc-now"
                     onClick={() => switchTab('profile')}
                   >
-                    {ekycStatus === 'PENDING_REVIEW' ? 'Xác Thực Lại Danh Tính →' : 'Xác Thực Danh Tính Ngay →'}
+                    {ekycStatus === 'PENDING_REVIEW' ? 'Xác thực lại →' : 'Xác thực ngay →'}
                   </button>
                 </div>
               )}
@@ -652,6 +650,11 @@ export default function EOPage() {
                     syncUrlRoute({ tab: 'events', eventId: resolvedEvent.eventId, shiftId: nextShift.shiftId });
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
+                  onBackToList={() => {
+                    setWorkspaceShiftId(null);
+                    setDetailEvent(null);
+                    handleEventSubTabChange('list');
+                  }}
                   onBackToEvent={() => {
                     setWorkspaceShiftId(null);
                     syncUrlRoute({ tab: 'events', eventId: resolvedEvent.eventId });
@@ -663,7 +666,6 @@ export default function EOPage() {
                   onReloadEvents={(opts) => events.loadEvents({ silent: true, ...(opts || {}) })}
                   onOpenPaymentDeclaration={payments.handleOpenPaymentDeclarationFromAttendance}
                   onOpenPaymentQueue={payments.openPaymentQueue}
-                  onOpenVoucher={() => setIsVoucherModalOpen(true)}
                   skillTaxonomy={shifts.skillTaxonomy}
                 />
               );
@@ -791,7 +793,6 @@ export default function EOPage() {
                 onRefresh={payments.loadEoPayments}
                 onOpenPaymentModal={payments.handleOpenPaymentDeclarationFromAttendance}
                 onOpenDisputeModal={(p) => setDisputeModal({ isOpen: true, assignment: p })}
-                onOpenVoucherModal={() => setIsVoucherModalOpen(true)}
                 onNavigateToDisputes={() => handleNavClick('disputes')}
               />
             </Suspense>
@@ -904,23 +905,6 @@ export default function EOPage() {
         setDisputeModal={setDisputeModal}
       />
 
-      {/* Modal Xuất Phiếu Chi Thù Lao & Quyết Toán Kế Toán (Mẫu 02-TT / NĐ 52/2024/NĐ-CP) */}
-      {isVoucherModalOpen && (
-        <Suspense fallback={null}>
-          <SettlementVoucherModal
-            isOpen={isVoucherModalOpen}
-            onClose={() => setIsVoucherModalOpen(false)}
-            events={events.events}
-            payments={payments.payments}
-            companyInfo={{
-              companyName: user?.companyName || user?.fullName || 'Đơn vị tổ chức sự kiện',
-              taxCode: user?.taxCode || 'Chưa cập nhật',
-              address: user?.address || 'Chưa cập nhật địa chỉ',
-              organizerName: user?.fullName || user?.username || 'Đại diện Ban Tổ Chức',
-            }}
-          />
-        </Suspense>
-      )}
       {/* Modal Cảnh Báo Yêu Cầu eKYC Trước Khi Tạo Sự Kiện */}
       <EkycRequiredModal
         isOpen={showEkycModal}

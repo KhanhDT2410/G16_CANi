@@ -43,7 +43,7 @@ public class EoEventController {
                 ApiResponse.ok(
                         created,
                         "Tạo sự kiện thành công (Trạng thái: DRAFT). "
-                                + "Hãy thêm các ca làm việc và xuất bản sự kiện để mở tìm nhân sự."
+                                + "Hãy thêm các ca làm việc và mở đăng tuyển sự kiện để bắt đầu tìm nhân sự."
                 )
         );
     }
@@ -420,8 +420,8 @@ public class EoEventController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         published,
-                        "Xuất bản sự kiện thành công! "
-                                + "Hệ thống đang tự động điều phối Matching tìm Worker phù hợp."
+                        "Đăng tuyển sự kiện thành công! "
+                                + "Hệ thống đang tự động kết nối và đề xuất nhân sự phù hợp."
                 )
         );
     }

@@ -18,24 +18,22 @@ export default function EventDetailKpiGrid({
     <section className="event-detail-kpi-row" aria-label="Thống kê tổng quan sự kiện">
       <div className="detail-kpi-card">
         <div className="ed-kpi-head">
-          <span className="kpi-label">Tổng ca làm việc</span>
+          <span className="kpi-label">Số ca làm</span>
           <span className="ed-kpi-icon">
             <Layers size={15} aria-hidden="true" />
           </span>
         </div>
         <span className="kpi-value">{totalShifts}</span>
-        <span className="kpi-sub">ca trực</span>
       </div>
 
       <div className="detail-kpi-card">
         <div className="ed-kpi-head">
-          <span className="kpi-label">Nhân sự cần tuyển</span>
+          <span className="kpi-label">Cần tuyển</span>
           <span className="ed-kpi-icon">
             <Users size={15} aria-hidden="true" />
           </span>
         </div>
         <span className="kpi-value">{totalRequired}</span>
-        <span className="kpi-sub">vị trí</span>
       </div>
 
       <div
@@ -44,9 +42,7 @@ export default function EventDetailKpiGrid({
         }`}
       >
         <div className="ed-kpi-head">
-          <span className="kpi-label">
-            {hasStaffingShortage ? 'Nhân sự chốt ca (Thiếu)' : 'Nhân sự đã chốt ca'}
-          </span>
+          <span className="kpi-label">Đã chốt ca</span>
           <span className={`ed-kpi-icon ${hasStaffingShortage ? 'is-alert' : 'is-success'}`}>
             {hasStaffingShortage ? (
               <AlertTriangle size={15} aria-hidden="true" />
@@ -58,14 +54,14 @@ export default function EventDetailKpiGrid({
         <span className={`kpi-value ${hasStaffingShortage ? 'text-alert' : ''}`}>
           {totalConfirmed} / {totalRequired}
         </span>
-        <span className={`kpi-sub ${hasStaffingShortage ? 'text-alert-sub' : ''}`}>
-          {hasStaffingShortage ? `Thiếu ${missingCount} người (${fillRate}%)` : `Đạt ${fillRate}%`}
-        </span>
+        {hasStaffingShortage && (
+          <span className="kpi-sub text-alert-sub">Thiếu {missingCount}</span>
+        )}
       </div>
 
       <div className="detail-kpi-card">
         <div className="ed-kpi-head">
-          <span className="kpi-label">Dự toán chi phí</span>
+          <span className="kpi-label">Dự toán thù lao</span>
           <span className="ed-kpi-icon is-emerald">
             <Wallet size={15} aria-hidden="true" />
           </span>
@@ -73,7 +69,6 @@ export default function EventDetailKpiGrid({
         <span className="kpi-value text-emerald">
           {new Intl.NumberFormat('vi-VN').format(totalCost)} <small>đ</small>
         </span>
-        <span className="kpi-sub">thù lao nhân sự</span>
       </div>
     </section>
   );

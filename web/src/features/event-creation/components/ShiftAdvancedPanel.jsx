@@ -3,10 +3,10 @@ import { ChevronDown, ChevronRight, Trash2, UploadCloud } from 'lucide-react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import ShiftSkillSelector from '../../../pages/eo/components/ShiftSkillSelector';
-import ShiftChecklistEditor from '../../../pages/eo/components/ShiftChecklistEditor';
 
 /**
- * ShiftAdvancedPanel - Khối tùy chọn bổ sung dạng Accordion + Tabs (Kỹ năng, Đầu việc, Trang phục/Ảnh).
+ * ShiftAdvancedPanel - Khối tùy chọn bổ sung (Kỹ năng yêu cầu, Trang phục, Bán kính & Ảnh ca).
+ * Phần Đầu việc & Minh chứng đã được đưa trực tiếp ra ngoài biểu mẫu chính để dễ thao tác.
  */
 export default function ShiftAdvancedPanel({
   shiftData,
@@ -28,11 +28,6 @@ export default function ShiftAdvancedPanel({
       : Array.isArray(shiftData.requiredSkills)
         ? shiftData.requiredSkills.length
         : 0;
-  const checklistCount = Array.isArray(shiftData.checklistItems) ? shiftData.checklistItems.length : 0;
-  const extrasCount =
-    (shiftData.dressCode?.trim() ? 1 : 0) +
-    (shiftData.imageUrl ? 1 : 0) +
-    (Number(shiftData.maxDistanceKm || 15) !== 15 ? 1 : 0);
 
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -69,22 +64,13 @@ export default function ShiftAdvancedPanel({
       >
         <span className="ecw-advanced-title">
           {isOpen ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-          <span>Tùy chọn bổ sung: Kỹ năng, Đầu việc, Trang phục &amp; Ảnh ca</span>
-        </span>
-        <span className="ecw-advanced-badges">
-          <span className={`ecw-pill-tag ${selectedSkillsCount > 0 ? 'is-primary' : 'is-neutral'}`}>
-            {selectedSkillsCount} kỹ năng
-          </span>
-          <span className={`ecw-pill-tag ${checklistCount > 0 ? 'is-success' : 'is-neutral'}`}>
-            {checklistCount} đầu việc
-          </span>
-          {extrasCount > 0 && <span className="ecw-pill-tag is-primary">{extrasCount} bổ sung</span>}
+          <span>Tùy chọn bổ sung: Kỹ năng, Trang phục &amp; Ảnh ca</span>
         </span>
       </button>
 
       {isOpen && (
         <div className="ecw-advanced-body">
-          <div className="ecw-adv-tabs" role="tablist" aria-label="Các mục tùy chọn ca làm việc">
+          <div className="ecw-adv-tabs" role="tablist" aria-label="Các mục tùy chọn nâng cao">
             <button
               type="button"
               role="tab"
@@ -93,15 +79,6 @@ export default function ShiftAdvancedPanel({
               onClick={() => setActiveTab('SKILLS')}
             >
               Kỹ năng yêu cầu ({selectedSkillsCount})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'CHECKLIST'}
-              className={`ecw-adv-tab-btn ${activeTab === 'CHECKLIST' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('CHECKLIST')}
-            >
-              Đầu việc &amp; Minh chứng ({checklistCount})
             </button>
             <button
               type="button"
@@ -126,14 +103,6 @@ export default function ShiftAdvancedPanel({
               customSkillNotes={shiftData.customSkillNotes}
               onCustomSkillNotesChange={(nextNotes) => setShiftData((prev) => ({ ...prev, customSkillNotes: nextNotes }))}
               taxonomy={skillTaxonomy}
-            />
-          )}
-
-          {activeTab === 'CHECKLIST' && (
-            <ShiftChecklistEditor
-              items={shiftData.checklistItems}
-              onChange={(updatedItems) => setShiftData((prev) => ({ ...prev, checklistItems: updatedItems }))}
-              jobType={shiftData.jobType}
             />
           )}
 

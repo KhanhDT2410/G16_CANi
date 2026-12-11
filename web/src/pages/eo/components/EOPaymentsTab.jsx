@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, FileText, QrCode, RefreshCw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, QrCode, RefreshCw, X } from 'lucide-react';
 import DisputeResolutionDetailModal from './DisputeResolutionDetailModal';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
 import { resolveMediaUrlAsync } from '../../../services/mediaService';
@@ -17,7 +17,6 @@ export default function EOPaymentsTab({
   onRefresh,
   onOpenPaymentModal,
   onOpenDisputeModal,
-  onOpenVoucherModal,
   onNavigateToDisputes,
 }) {
   const [selectedDisputePayment, setSelectedDisputePayment] = useState(null);
@@ -212,16 +211,6 @@ export default function EOPaymentsTab({
               <span>{loading ? 'Đang tải...' : 'Làm mới'}</span>
             </button>
           )}
-          <button
-            type="button"
-            className="eo-btn-primary"
-            onClick={onOpenVoucherModal}
-            disabled={filteredPayments.length === 0}
-            title={filteredPayments.length === 0 ? 'Cần có ít nhất 1 khoản thanh toán để xuất phiếu chi' : 'Xuất Phiếu Chi Thù Lao (PDF / In)'}
-          >
-            <FileText size={15} />
-            <span>Xuất Phiếu Chi Thù Lao</span>
-          </button>
         </div>
       </div>
 

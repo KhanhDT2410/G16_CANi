@@ -1279,12 +1279,15 @@ class EoEventServiceTest {
     // =========================================================================
 
     @Test
-    @DisplayName("UTC034 - generateShiftQr() - Normal: User authenticated as EO; Shift exists")
+    @DisplayName("UTC034 - generateShiftQr() - Normal: User authenticated as EO; Active Shift exists")
     void generateShiftQr_Success_ReturnsValidPrefixFormat() {
         UUID shiftId = UUID.randomUUID();
         Event mockEvent = Event.builder()
-                .eventId(UUID.randomUUID()).name("Sự kiện QR").venueAddress("Hà Nội").eventOrganizer(mockEo).build();
-        Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).jobType("Lễ tân").build();
+                .eventId(UUID.randomUUID()).name("Sự kiện QR").venueAddress("Hà Nội")
+                .status(EventStatus.ACTIVE).eventOrganizer(mockEo).build();
+        Shift mockShift = Shift.builder()
+                .shiftId(shiftId).event(mockEvent).jobType("Lễ tân")
+                .status(ShiftStatus.ACTIVE).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
         when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(mockShift));
@@ -2804,6 +2807,46 @@ class EoEventServiceTest {
         assertEquals(0, BigDecimal.valueOf(240000).compareTo(dto.getPlannedWage()));
         // agreedWage ưu tiên lấy từ Payment.agreedAmount = 140,000
         assertEquals(0, BigDecimal.valueOf(140000).compareTo(dto.getAgreedWage()));
+    }
+
+    @Test
+    @DisplayName("Ended Event/Shift - Chặn updateShift, cancelShift, generateShiftQr khi sự kiện/ca đã kết thúc")
+    void endedEventAndShift_BlocksUpdateCancelAndQr() {
+        UUID shiftId = UUID.randomUUID();
+        Instant pastStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant pastEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Event endedEvent = Event.builder()
+                .eventId(UUID.randomUUID())
+                .eventOrganizer(mockEo)
+                .status(EventStatus.ACTIVE)
+                .startTime(pastStart)
+                .endTime(pastEnd)
+                .build();
+        Shift endedShift = Shift.builder()
+                .shiftId(shiftId)
+                .event(endedEvent)
+                .status(ShiftStatus.ACTIVE)
+                .startTime(pastStart)
+                .endTime(pastEnd)
+                .requiredWorkers(2)
+                .hourlyWage(BigDecimal.valueOf(50000))
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(endedShift));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(endedShift));
+
+        UpdateShiftRequestDto updateDto = UpdateShiftRequestDto.builder()
+                .jobType("Lễ tân")
+                .startTime(pastStart)
+                .endTime(pastEnd)
+                .requiredWorkers(3)
+                .hourlyWage(BigDecimal.valueOf(50000))
+                .build();
+
+        assertThrows(BadRequestException.class, () -> eoEventService.updateShift(userId, shiftId, updateDto));
+        assertThrows(BadRequestException.class, () -> eoEventService.cancelShift(userId, shiftId, "Hủy ca"));
+        assertThrows(BadRequestException.class, () -> eoEventService.generateShiftQr(userId, shiftId));
     }
 
 }

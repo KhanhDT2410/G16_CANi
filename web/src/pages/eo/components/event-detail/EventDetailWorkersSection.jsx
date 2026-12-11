@@ -41,7 +41,7 @@ export default function EventDetailWorkersSection({
     <div className="event-detail-workers-section">
       <div className="ed-workers-toolbar">
         <h4 className="ed-workers-heading">
-          Danh Sách Nhân Sự Tham Gia Sự Kiện ({filteredWorkers.length}/{eventWorkers.length})
+          Nhân sự tham gia ({filteredWorkers.length}/{eventWorkers.length})
         </h4>
 
         <div className="ed-workers-filters">
@@ -100,11 +100,8 @@ export default function EventDetailWorkersSection({
         </div>
       ) : filteredWorkers.length === 0 ? (
         <div className="ed-workers-empty-box">
-          <Users size={28} color="#94a3b8" aria-hidden="true" />
-          <p className="ed-empty-title">Chưa có nhân sự nào nhận ca làm việc trong sự kiện này.</p>
-          <p className="ed-empty-sub">
-            Hãy xuất bản sự kiện hoặc gửi mã mời trực tiếp để thu hút các ứng viên tham gia.
-          </p>
+          <Users size={26} color="#94a3b8" aria-hidden="true" />
+          <p className="ed-empty-title">Chưa có nhân sự tham gia.</p>
         </div>
       ) : (
         <>

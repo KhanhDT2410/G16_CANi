@@ -23,9 +23,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 700;
   color: #0f172a;
+  white-space: nowrap;
 }
 
 .eo-cal-title-icon {
@@ -48,13 +49,15 @@
 
 .eo-cal-today-btn {
   height: 26px;
-  padding: 0 0.5rem;
+  padding: 0 0.55rem;
   border-radius: 7px;
   border: 1px solid rgba(91, 134, 229, 0.3);
   background: rgba(91, 134, 229, 0.09);
   color: #3f67c4;
-  font-size: 0.7rem;
+  font-size: 0.71rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 

@@ -204,7 +204,7 @@ export default function WageBenchmarkBox({
               transition: 'all 0.15s ease',
             }}
           >
-            Tối thiểu gợi ý: {benchmark.minWage.toLocaleString('vi-VN')}đ
+            Tối thiểu: {benchmark.minWage.toLocaleString('vi-VN')}đ
           </button>
           <button
             type="button"
@@ -240,7 +240,7 @@ export default function WageBenchmarkBox({
               transition: 'all 0.15s ease',
             }}
           >
-            Thu hút nhanh: {benchmark.maxWage.toLocaleString('vi-VN')}đ
+            Thu hút: {benchmark.maxWage.toLocaleString('vi-VN')}đ
           </button>
         </div>
       </div>
@@ -254,7 +254,7 @@ export default function WageBenchmarkBox({
             marginTop: '0.25rem',
           }}
         >
-          Nhắc nhở nhẹ: Mức thù lao đang thấp hơn mức gợi ý tham khảo ({benchmark.minWage.toLocaleString('vi-VN')} VNĐ/giờ) — giá ca vẫn do Ban tổ chức quyết định.{' '}
+          Thấp hơn mức tham khảo ({benchmark.minWage.toLocaleString('vi-VN')}đ/h).{' '}
           <button
             type="button"
             onClick={() => onSelectWage?.(benchmark.minWage)}
@@ -269,7 +269,7 @@ export default function WageBenchmarkBox({
               fontSize: '0.76rem',
             }}
           >
-            Áp dụng mức gợi ý
+            Áp dụng
           </button>
         </div>
       )}

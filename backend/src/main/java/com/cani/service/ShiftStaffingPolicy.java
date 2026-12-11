@@ -429,7 +429,7 @@ public class ShiftStaffingPolicy {
         } else if (effectiveStatus == ShiftStatus.CANCELLED) {
             blockReason = "Ca làm việc đã bị hủy, không thể kích hoạt điều phối khẩn cấp.";
         } else if (effectiveStatus == ShiftStatus.DRAFT) {
-            blockReason = "Ca làm việc đang ở trạng thái bản nháp, vui lòng xuất bản trước khi điều phối.";
+            blockReason = "Ca làm việc đang ở trạng thái bản nháp, vui lòng mở đăng tuyển trước khi điều phối.";
         } else if (effectiveStatus == ShiftStatus.SUSPENDED) {
             blockReason = "Ca làm việc đang bị tạm đình chỉ.";
         } else if (effectiveStatus == ShiftStatus.COMPLETED

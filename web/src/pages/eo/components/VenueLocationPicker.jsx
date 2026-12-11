@@ -46,12 +46,9 @@ export const VenueLocationPicker = ({
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [resolvingAddress, setResolvingAddress] = useState(false);
-  const [resolveFailedHint, setResolveFailedHint] = useState(false);
   const [mapType, setMapType] = useState('roadmap');
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
-  const [locationHint, setLocationHint] = useState('');
 
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -84,7 +81,6 @@ export const VenueLocationPicker = ({
   useEffect(() => {
     setInputValue(address);
     lastGeocodedTextRef.current = coordinatesConfirmed ? address.trim() : '';
-    if (address) setResolveFailedHint(false);
   }, [address, coordinatesConfirmed]);
 
   const startLocationSelection = () => {
@@ -94,22 +90,17 @@ export const VenueLocationPicker = ({
     clearTimeout(blurTimerRef.current);
     setLocating(false);
     setLocationError('');
-    setLocationHint('');
     setSearching(false);
-    setResolvingAddress(false);
-    setResolveFailedHint(false);
     return ++selectionVersionRef.current;
   };
 
-  const handlePinMoved = async (newLat, newLng, initialHint = '') => {
+  const handlePinMoved = async (newLat, newLng) => {
     const version = startLocationSelection();
-    if (initialHint) setLocationHint(initialHint);
     const coordinateLabel = `Vị trí GPS (${newLat.toFixed(5)}, ${newLng.toFixed(5)})`;
     lastGeocodedTextRef.current = coordinateLabel;
     setInputValue(coordinateLabel);
     setShowSuggestions(false);
     setSuggestions([]);
-    setResolvingAddress(true);
 
     // Cập nhật tọa độ ngay lập tức để Sidebar hiển thị đúng Vùng lương & GPS
     onLocationChangeRef.current?.({
@@ -122,7 +113,6 @@ export const VenueLocationPicker = ({
 
     const resolvedAddress = await getAddressFromCoordinates(newLat, newLng);
     if (version !== selectionVersionRef.current) return;
-    setResolvingAddress(false);
 
     if (resolvedAddress) {
       lastGeocodedTextRef.current = resolvedAddress;
@@ -134,8 +124,6 @@ export const VenueLocationPicker = ({
         locationPicked: true,
         venueCoordinatesConfirmed: true,
       });
-    } else {
-      setResolveFailedHint(true);
     }
   };
 
@@ -377,11 +365,8 @@ export const VenueLocationPicker = ({
     const newLat = Number(coords.latitude.toFixed(6));
     const newLng = Number(coords.longitude.toFixed(6));
     const isApproximate = Number.isFinite(coords.accuracy) && coords.accuracy > MAX_VENUE_ACCURACY_METERS;
-    const approximateHint = isApproximate
-      ? `Đã đưa ghim về gần vị trí hiện tại (sai số khoảng ${Math.ceil(coords.accuracy).toLocaleString('vi-VN')} m). Hãy kéo ghim hoặc tìm địa chỉ để chốt đúng địa điểm.`
-      : '';
     movePinToCoords(newLat, newLng, isApproximate ? 15 : 16);
-    handlePinMoved(newLat, newLng, approximateHint);
+    handlePinMoved(newLat, newLng);
   };
 
   return (
@@ -504,24 +489,7 @@ export const VenueLocationPicker = ({
         </div>
       </div>
 
-      <div className="venue-map-statusbar">
-        <span className="venue-map-hint" role="status">
-          {locationError || (resolvingAddress
-            ? 'Đang tự động dò tên đường từ vị trí ghim...'
-            : locationHint
-            ? locationHint
-            : resolveFailedHint
-            ? 'Đã ghim tọa độ mới — chưa dò được tên đường tự động, vui lòng gõ địa chỉ cụ thể ở trên.'
-            : 'Click hoặc kéo thả ghim trên bản đồ (hoặc nhấn Enter khi gõ) để định vị đúng địa điểm')}
-        </span>
-        <span className="venue-gps-badge" title={inputValue || 'Địa chỉ tổ chức cụ thể'}>
-          {inputValue
-            ? `Địa chỉ: ${inputValue.slice(0, 38)}${inputValue.length > 38 ? '...' : ''}`
-            : lat && lng
-            ? `Ghim: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`
-            : 'Chưa nhập địa chỉ cụ thể'}
-        </span>
-      </div>
+      {locationError && <div className="ecw-field-error">{locationError}</div>}
     </div>
   );
 };

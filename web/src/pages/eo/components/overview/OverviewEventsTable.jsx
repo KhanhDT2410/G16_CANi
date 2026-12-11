@@ -146,7 +146,7 @@ export default function OverviewEventsTable({
               <option value="NEWEST">Mới nhất</option>
               <option value="UPCOMING">Sắp diễn ra</option>
               <option value="BUDGET_DESC">Dự toán cao nhất</option>
-              <option value="OUTSTANDING_DESC">Chờ đối soát nhiều</option>
+              <option value="OUTSTANDING_DESC">Chờ thanh toán nhiều</option>
               <option value="FILL_ASC">Thiếu nhân sự trước</option>
             </select>
           </div>
@@ -168,7 +168,7 @@ export default function OverviewEventsTable({
                 <th>Nhân sự</th>
                 <th className="is-right">Dự toán</th>
                 <th className="is-right">Đã trả</th>
-                <th className="is-right">Chờ đối soát</th>
+                <th className="is-right">Chờ thanh toán</th>
                 <th className="is-center">Thao tác</th>
               </tr>
             </thead>

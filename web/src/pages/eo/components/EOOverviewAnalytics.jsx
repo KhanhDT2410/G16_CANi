@@ -10,6 +10,7 @@ import {
   buildOperationalAlerts,
   buildRoleCostBreakdown,
   computeFinancialTotals,
+  isActiveOverviewEvent,
 } from './overview';
 import './EODashboard.css';
 
@@ -29,13 +30,18 @@ export default function EOOverviewAnalytics({
     [events]
   );
 
-  const totalSummary = useMemo(
-    () => computeFinancialTotals(eventsFinancialData),
+  const activeFinancialData = useMemo(
+    () => eventsFinancialData.filter(isActiveOverviewEvent),
     [eventsFinancialData]
   );
 
+  const totalSummary = useMemo(
+    () => computeFinancialTotals(activeFinancialData),
+    [activeFinancialData]
+  );
+
   const roleCostBreakdown = useMemo(
-    () => buildRoleCostBreakdown(events),
+    () => buildRoleCostBreakdown(events.filter(isActiveOverviewEvent)),
     [events]
   );
 
@@ -73,13 +79,13 @@ export default function EOOverviewAnalytics({
         <div className="eod-section-header">
           <h2 id="eo-budget-title" className="eod-section-title">
             <span className="eod-section-accent" aria-hidden="true" />
-            <span>Ngân sách &amp; Đối soát</span>
+            <span>Ngân sách &amp; Thanh toán</span>
           </h2>
         </div>
 
         <OverviewBudgetSummary
           summary={totalSummary}
-          eventsCount={eventsFinancialData.length}
+          eventsCount={activeFinancialData.length}
         />
       </section>
 

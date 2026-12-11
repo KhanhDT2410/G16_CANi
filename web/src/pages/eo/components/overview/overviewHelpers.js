@@ -34,6 +34,21 @@ export function formatCompactCurrency(val) {
   return `${Math.round(val)} đ`;
 }
 
+export const INACTIVE_OVERVIEW_STATUSES = new Set([
+  'CANCELLED',
+  'DRAFT',
+  'DRAFT_EXPIRED',
+  'COMPLETED',
+]);
+
+export function isActiveOverviewEvent(itemOrEvent) {
+  if (!itemOrEvent) return false;
+  if (itemOrEvent.status === 'CANCELLED') return false;
+  const code =
+    itemOrEvent.dynamicStatus?.code || getDynamicEventStatus(itemOrEvent).code;
+  return !INACTIVE_OVERVIEW_STATUSES.has(code);
+}
+
 export function buildEventsFinancialData(events = []) {
   return (events || [])
     .filter((e) => e && e.status !== 'CANCELLED')

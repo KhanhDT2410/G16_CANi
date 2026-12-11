@@ -116,7 +116,7 @@ export default function OverviewBudgetChart({
                           </strong>
                         </div>
                         <div className="eod-tooltip-row">
-                          <span>Chờ đối soát:</span>
+                          <span>Chờ thanh toán:</span>
                           <strong className="is-warn">
                             {formatCurrencyVnd(item.remainingAmount)}
                           </strong>

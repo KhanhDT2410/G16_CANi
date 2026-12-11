@@ -222,8 +222,26 @@ public class NotificationService {
     ) {
         try {
             List<User> targetUsers = userRepository.findByRoleAndStatus(role, UserStatus.ACTIVE);
-            for (User u : targetUsers) {
-                sendNotification(u, title, body, type, refType, refId);
+            if (targetUsers == null || targetUsers.isEmpty()) {
+                return;
+            }
+            List<Notification> batch = targetUsers.stream()
+                    .filter(u -> u != null && (type != NotificationType.PROPOSAL || !isWorkerJobReceivingDisabled(u.getUserId())))
+                    .map(u -> Notification.builder()
+                            .user(u)
+                            .title(title)
+                            .body(body)
+                            .type(type)
+                            .referenceType(refType)
+                            .referenceId(refId)
+                            .isRead(false)
+                            .build())
+                    .toList();
+            if (!batch.isEmpty()) {
+                notificationRepository.saveAll(batch);
+                for (Notification n : batch) {
+                    dispatchPushAfterCommit(n.getUser().getUserId(), title, body, null);
+                }
             }
         } catch (Exception e) {
             log.error("Lỗi khi gửi thông báo đến nhóm role {}: {}", role, e.getMessage(), e);
@@ -237,13 +255,14 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<NotificationResponseDto> getMyNotifications(UUID userId, Integer limit) {
-        boolean hideProposals = isWorkerJobReceivingDisabled(userId);
         List<Notification> rows = (limit != null && limit > 0)
                 ? notificationRepository.findByUser_UserIdOrderByCreatedAtDesc(
                         userId,
                         org.springframework.data.domain.PageRequest.of(0, Math.min(limit, 200))
                 ).getContent()
                 : notificationRepository.findByUser_UserIdOrderByCreatedAtDesc(userId);
+        boolean hasProposal = rows.stream().anyMatch(n -> n.getType() == NotificationType.PROPOSAL);
+        boolean hideProposals = hasProposal && isWorkerJobReceivingDisabled(userId);
         return rows.stream()
                 .filter(n -> !hideProposals || n.getType() != NotificationType.PROPOSAL)
                 .map(this::toDto)
@@ -252,11 +271,7 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public long getUnreadCount(UUID userId) {
-        if (isWorkerJobReceivingDisabled(userId)) {
-            return notificationRepository.countByUser_UserIdAndIsReadFalseAndTypeNot(
-                    userId, NotificationType.PROPOSAL);
-        }
-        return notificationRepository.countByUser_UserIdAndIsReadFalse(userId);
+        return notificationRepository.countVisibleUnreadByUserId(userId);
     }
 
     @Transactional

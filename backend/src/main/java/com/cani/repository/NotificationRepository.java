@@ -24,6 +24,20 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     long countByUser_UserIdAndIsReadFalseAndTypeNot(UUID userId, NotificationType excludedType);
 
+    @Query("""
+            SELECT COUNT(n) FROM Notification n
+            WHERE n.user.userId = :userId
+              AND n.isRead = false
+              AND (
+                n.type <> com.cani.entity.enums.NotificationType.PROPOSAL
+                OR NOT EXISTS (
+                  SELECT 1 FROM Worker w
+                  WHERE w.user.userId = :userId AND (w.isOnline = false OR w.isOnline IS NULL)
+                )
+              )
+            """)
+    long countVisibleUnreadByUserId(@Param("userId") UUID userId);
+
     @Modifying
     @Query("UPDATE Notification n SET n.isRead = true WHERE n.user.userId = :userId")
     void markAllAsRead(@Param("userId") UUID userId);

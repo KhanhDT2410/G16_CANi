@@ -14,6 +14,7 @@ export default function ShiftListCard({
   onEdit,
   onDuplicate,
   onDelete,
+  disableDelete,
 }) {
   const sHours = getDurationHours(shift.startTime, shift.endTime);
   const parsedTasks = normalizeChecklistItems(shift.checklistItems || shift.checklist);
@@ -108,7 +109,7 @@ export default function ShiftListCard({
             <Pencil size={13} aria-hidden="true" />
             <span>{isEditing ? 'Đang sửa' : 'Sửa ca'}</span>
           </button>
-          <button type="button" onClick={onDelete} className="ecw-shift-btn-delete">
+          <button type="button" onClick={onDelete} disabled={disableDelete} className="ecw-shift-btn-delete">
             <Trash2 size={13} aria-hidden="true" />
             <span>Xóa</span>
           </button>

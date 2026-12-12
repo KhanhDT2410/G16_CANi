@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { eoService } from '../../../services/eoService';
@@ -76,6 +76,13 @@ export default function ShiftWorkspacePage({
   const ROTATE_INTERVAL = 20;
   const [countdown, setCountdown] = useState(ROTATE_INTERVAL);
   const [refreshNonce, setRefreshNonce] = useState(Date.now());
+  const [shiftClock, setShiftClock] = useState(Date.now);
+  const workforceHeadingRef = useRef(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setShiftClock(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [serverQrData, setServerQrData] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
 
@@ -302,6 +309,21 @@ export default function ShiftWorkspacePage({
     event.status === 'CANCELLED' ||
     shift.status === 'COMPLETED' ||
     shift.status === 'CANCELLED';
+  const shiftHasStarted = shiftClock >= new Date(shift.startTime).getTime();
+  const minutesToShiftEnd = (new Date(shift.endTime).getTime() - shiftClock) / 60_000;
+  const isNearShiftEnd = shiftHasStarted && minutesToShiftEnd <= 30;
+  const recommendedQrMode = isNearShiftEnd ? 'CHECKOUT' : 'CHECKIN';
+  const cancelledShift = dynStatus.code === 'CANCELLED' || eventDynStatus.code === 'CANCELLED';
+  const shiftPhase = cancelledShift ? 'Đã hủy'
+    : isShiftClosed ? 'Sau ca'
+      : isNearShiftEnd ? 'Cuối ca'
+        : shiftHasStarted ? 'Trong ca' : 'Trước ca';
+  const openWorkerFilter = (filter) => {
+    setSearchWorker('');
+    setWorkerFilter(filter);
+    workforceHeadingRef.current?.focus({ preventScroll: true });
+    workforceHeadingRef.current?.scrollIntoView({ block: 'start' });
+  };
   const staffingSummary = getShiftStaffingSummary(shift, event);
   const shiftConfirmed = staffingSummary.confirmed;
   const shiftRequired = staffingSummary.required;
@@ -585,31 +607,19 @@ export default function ShiftWorkspacePage({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span className="ev-shift-phase">{shiftPhase}</span>
           {!isShiftClosed && (
             <>
-              <button
-                type="button"
-                className="eo-btn-primary"
-                style={{ padding: '0.48rem 1rem', fontSize: '0.84rem' }}
-                onClick={() => {
-                  setQrMode('CHECKIN');
-                  setShowQrModal(true);
-                }}
-              >
-                Mở QR Vào ca
-              </button>
-
-              <button
-                type="button"
-                className="eo-btn-secondary"
-                style={{ padding: '0.48rem 0.95rem', fontSize: '0.84rem', color: '#1d4ed8', borderColor: '#bfdbfe' }}
-                onClick={() => {
-                  setQrMode('CHECKOUT');
-                  setShowQrModal(true);
-                }}
-              >
-                Mở QR Kết ca
-              </button>
+              {[recommendedQrMode, isNearShiftEnd ? 'CHECKIN' : 'CHECKOUT'].map((mode) => (
+                <button key={mode} type="button"
+                  className={mode === recommendedQrMode ? 'eo-btn-primary' : 'eo-btn-secondary'}
+                  onClick={() => {
+                    setQrMode(mode);
+                    setShowQrModal(true);
+                  }}>
+                  {mode === 'CHECKIN' ? 'Mở QR vào ca' : 'Mở QR kết ca'}
+                </button>
+              ))}
 
               {shift.emergency && staffingSummary.missing > 0 ? (
                 <span className="table-status-pill red">
@@ -620,6 +630,17 @@ export default function ShiftWorkspacePage({
                 <EmergencyTriggerButton shift={shift} event={event} />
               )}
             </>
+          )}
+
+          {isShiftClosed && !cancelledShift && workerFilterCounts.NEED_VERIFY > 0 && (
+            <button type="button" className="eo-btn-primary" onClick={() => openWorkerFilter('NEED_VERIFY')}>
+              Duyệt công ({workerFilterCounts.NEED_VERIFY})
+            </button>
+          )}
+          {isShiftClosed && !cancelledShift && workerFilterCounts.NEED_VERIFY === 0 && workerFilterCounts.NEED_PAYMENT > 0 && (
+            <button type="button" className="eo-btn-primary" onClick={() => openWorkerFilter('NEED_PAYMENT')}>
+              Xem thanh toán ({workerFilterCounts.NEED_PAYMENT})
+            </button>
           )}
 
           {attendanceList.length > 0 && (
@@ -735,8 +756,12 @@ export default function ShiftWorkspacePage({
             <span style={{ color: workerFilterCounts.NEED_ATTENTION > 0 ? '#b45309' : '#64748b' }}>
               Cần chú ý đầu ca: <strong>{workerFilterCounts.NEED_ATTENTION}</strong>
             </span>
-            <span>Chờ duyệt công: <strong>{workerFilterCounts.NEED_VERIFY}</strong></span>
-            <span>Chờ thanh toán: <strong>{workerFilterCounts.NEED_PAYMENT}</strong> ({pendingPayCount} chờ xác nhận)</span>
+            <button type="button" className="ev-workforce-filter-link" onClick={() => openWorkerFilter('NEED_VERIFY')}>
+              Chờ duyệt công <strong>{workerFilterCounts.NEED_VERIFY}</strong>
+            </button>
+            <button type="button" className="ev-workforce-filter-link" onClick={() => openWorkerFilter('NEED_PAYMENT')}>
+              Chờ thanh toán <strong>{workerFilterCounts.NEED_PAYMENT}</strong> ({pendingPayCount} chờ xác nhận)
+            </button>
             <span style={{ color: '#059669', fontWeight: 600 }}>Đã trả đủ: <strong>{paidCount}</strong></span>
           </div>
         )}
@@ -784,7 +809,9 @@ export default function ShiftWorkspacePage({
       <section className="eo-events-section-card">
         <div className="table-card-header-bar">
           <div className="table-header-title-group">
-            <h3 className="table-card-heading">Danh sách nhân sự ca ({filteredWorkers.length})</h3>
+            <h3 ref={workforceHeadingRef} tabIndex={-1} className="table-card-heading">
+              Danh sách nhân sự ca ({filteredWorkers.length})
+            </h3>
             <span className="ev-result-count">Tổng {attendanceList.length} người</span>
           </div>
 

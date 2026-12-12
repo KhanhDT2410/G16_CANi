@@ -881,6 +881,44 @@
   white-space: nowrap;
 }
 
+button.ev-understaffed-pill {
+  cursor: pointer;
+  min-height: 28px;
+}
+
+button.ev-understaffed-pill:hover {
+  background: #fee2e2;
+}
+
+.ed-shortage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ed-shortage-actions .ev-understaffed-pill {
+  white-space: normal;
+  text-align: left;
+}
+
+.ev-shift-phase {
+  color: #475569;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.ev-workforce-filter-link {
+  border: 0;
+  padding: 0.25rem 0;
+  background: transparent;
+  color: #1d4ed8;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
 /* Budget cell */
 .ev-budget-cell {
   display: flex;

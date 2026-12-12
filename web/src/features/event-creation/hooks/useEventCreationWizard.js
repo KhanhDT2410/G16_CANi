@@ -89,6 +89,15 @@ export function useEventCreationWizard({
   const [currentShift, setCurrentShift] = useState(() =>
     createDefaultWizardShift(newEvent.startTime || '', newEvent.endTime || '')
   );
+  const originalShiftRef = useRef(currentShift);
+  const [shiftNavigation, setShiftNavigation] = useState(null);
+  const hasUnsavedShift = isAddingShift &&
+    JSON.stringify(currentShift) !== JSON.stringify(originalShiftRef.current);
+
+  const loadShiftForm = (shift) => {
+    originalShiftRef.current = shift;
+    setCurrentShift(shift);
+  };
 
   const skillNameMap = useMemo(() => {
     const map = {};
@@ -185,11 +194,8 @@ export function useEventCreationWizard({
         if (activeShifts.length === 0 && evtStartStr && evtEndStr) {
           const eStartMs = new Date(evt.startTime).getTime();
           const eEndMs = new Date(evt.endTime).getTime();
-          setCurrentShift((prev) => ({
-            ...prev,
-            startTime: evtStartStr,
-            endTime: toDateTimeInputVal(new Date(Math.min(eStartMs + 4 * 3600 * 1000, eEndMs))) || evtEndStr,
-          }));
+          const defaultEnd = toDateTimeInputVal(new Date(Math.min(eStartMs + 4 * 3600 * 1000, eEndMs))) || evtEndStr;
+          loadShiftForm(createDefaultWizardShift(evtStartStr, defaultEnd));
         }
       })
       .catch(() => {
@@ -268,7 +274,7 @@ export function useEventCreationWizard({
     setShiftErrors({});
     setWageMode('HOURLY');
     setShiftPackageWage(Math.round(hWage * dur));
-    setCurrentShift({
+    loadShiftForm({
       jobType: shift.jobType || '',
       description: shift.description || '',
       startTime: sTime,
@@ -302,7 +308,7 @@ export function useEventCreationWizard({
     setShiftErrors({});
     setWageMode('HOURLY');
     setShiftPackageWage(Math.round(hWage * dur));
-    setCurrentShift({
+    loadShiftForm({
       ...createDefaultWizardShift(sTime, eTime, copyName, hWage),
       description: shift.description || '',
       arrivalTime: '',
@@ -317,6 +323,7 @@ export function useEventCreationWizard({
       customSkillNotes: shift.customSkillNotes || '',
       checklistItems: normalizeChecklistItems(shift.checklistItems || shift.checklist),
     });
+    originalShiftRef.current = null;
     setIsAddingShift(true);
     showToast('Đã nạp thông tin ca mẫu vào biểu mẫu — hãy điều chỉnh vị trí/giờ và bấm Lưu.', 'info');
   };
@@ -550,7 +557,7 @@ export function useEventCreationWizard({
         const defaultEnd = toDateTimeInputVal(
           new Date(Math.min(evtStart.getTime() + 4 * 3600 * 1000, evtEnd.getTime()))
         );
-        setCurrentShift((prev) => ({ ...prev, startTime: defaultStart, endTime: defaultEnd, arrivalTime: '' }));
+        loadShiftForm(createDefaultWizardShift(defaultStart, defaultEnd));
       }
       setCurrentStep(2, evt.eventId);
       setIsAddingShift(shiftsList.length === 0);
@@ -563,7 +570,7 @@ export function useEventCreationWizard({
     }
   };
 
-  const handleSaveShift = async (e) => {
+  const handleSaveShift = async (e, leavingForm = false) => {
     e?.preventDefault();
     if (submitting || submitLockRef.current) return;
 
@@ -673,30 +680,30 @@ export function useEventCreationWizard({
         setShiftsList(nextShiftsList);
 
         const nextIdx = editingShiftIndex + 1;
-        if (nextIdx < nextShiftsList.length && nextShiftsList[nextIdx].isQuickSplitDraft) {
+        if (!leavingForm && nextIdx < nextShiftsList.length && nextShiftsList[nextIdx].isQuickSplitDraft) {
           handleStartEditShift(nextShiftsList[nextIdx], nextIdx);
           showToast(
             `Đã cập nhật Ca #${editingShiftIndex + 1}! Mời bạn nhập tiếp thông tin cho Ca #${nextIdx + 1}.`,
             'success'
           );
         } else {
-          setEditingShiftIndex(null);
-          setIsAddingShift(false);
+          closeShiftForm();
           showToast(`Đã cập nhật Ca #${editingShiftIndex + 1} (${updatedShift.jobType}) thành công!`, 'success');
         }
-        return;
+        return nextShiftsList;
       }
 
       const addedShift = await eoService.addShiftToEvent(targetEventId, payload);
-      setShiftsList((prev) => [
-        ...prev,
+      const nextShiftsList = [
+        ...shiftsList,
         {
           ...addedShift,
           totalCost: Number(addedShift?.totalCost) || currentShiftTotal,
           checklist: checklistJson,
           checklistItems: normalizedChecklist,
         },
-      ]);
+      ];
+      setShiftsList(nextShiftsList);
 
       const nextRole = ROLES[(shiftsList.length + 1) % ROLES.length];
       const nextRec = WAGE_RECOMMENDATIONS_MAP[nextRole];
@@ -711,11 +718,12 @@ export function useEventCreationWizard({
       setShiftPackageWage(Math.round(nextWage * getDurationHours(nextStart, nextEnd)));
       setEditingShiftIndex(null);
       setShiftErrors({});
-      setCurrentShift(
+      loadShiftForm(
         createDefaultWizardShift(toDateTimeInputVal(nextStart), toDateTimeInputVal(nextEnd), nextRole, nextWage)
       );
       setIsAddingShift(false);
       showToast(`Đã thêm ca "${addedShift.jobType}" thành công!`, 'success');
+      return nextShiftsList;
     } catch (err) {
       showToast(err.response?.data?.message || err.message || 'Lỗi khi lưu ca làm', 'error');
     } finally {
@@ -725,31 +733,40 @@ export function useEventCreationWizard({
   };
 
   const handleDeleteShift = async (shiftId, index) => {
-    const confirmed = await showConfirm({
-      title: 'Xóa ca làm việc',
-      description: 'Bạn có chắc chắn muốn xóa ca làm việc này khỏi sự kiện?',
-      type: 'danger',
-      confirmText: 'Xóa ca',
-    });
-    if (!confirmed) return;
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+    setSubmitting(true);
     try {
+      const confirmed = await showConfirm({
+        title: 'Xóa ca làm việc',
+        description: 'Bạn có chắc chắn muốn xóa ca làm việc này khỏi sự kiện?',
+        type: 'danger',
+        confirmText: 'Xóa ca',
+      });
+      if (!confirmed) return;
       if (shiftId) {
         await eoService.cancelShift(shiftId, 'Ban tổ chức xóa ca');
       }
       setShiftsList((prev) => prev.filter((_, idx) => idx !== index));
-      if (editingShiftIndex === index) setEditingShiftIndex(null);
+      if (editingShiftIndex === index) closeShiftForm();
+      else if (editingShiftIndex !== null && editingShiftIndex > index) {
+        setEditingShiftIndex(editingShiftIndex - 1);
+      }
       showToast('Đã xóa ca làm việc thành công!', 'info');
     } catch (err) {
       showToast('Lỗi khi xóa ca: ' + (err.response?.data?.message || err.message), 'error');
+    } finally {
+      submitLockRef.current = false;
+      setSubmitting(false);
     }
   };
 
-  const handleProceedToStep3 = () => {
-    if (shiftsList.length === 0) {
+  const handleProceedToStep3 = (savedShifts = shiftsList) => {
+    if (savedShifts.length === 0) {
       showToast('Vui lòng thêm ít nhất một ca làm việc trước khi tiếp tục!', 'warning');
       return;
     }
-    const invalidShift = shiftsList.find(
+    const invalidShift = savedShifts.find(
       (s) =>
         !validateShiftWageAgainstFloor({
           hourlyWage: s.hourlyWage,
@@ -774,6 +791,44 @@ export function useEventCreationWizard({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const closeShiftForm = () => {
+    const start = toDateTimeInputVal(createdEvent?.startTime || newEvent.startTime);
+    const end = toDateTimeInputVal(createdEvent?.endTime || newEvent.endTime);
+    const defaultEnd = toDateTimeInputVal(
+      new Date(Math.min(new Date(start).getTime() + 4 * 3600 * 1000, new Date(end).getTime()))
+    );
+    loadShiftForm(createDefaultWizardShift(start, defaultEnd || end));
+    setEditingShiftIndex(null);
+    setShiftErrors({});
+    setWageMode('HOURLY');
+    setIsAddingShift(false);
+  };
+
+  const requestShiftNavigation = (continueTo) => {
+    if (submitLockRef.current) return;
+    if (hasUnsavedShift) setShiftNavigation(() => continueTo);
+    else continueTo();
+  };
+
+  const resolveShiftNavigation = async (save) => {
+    if (submitLockRef.current || !shiftNavigation) return;
+    const savedShifts = save ? await handleSaveShift(null, true) : shiftsList;
+    if (!savedShifts) return;
+    if (!save) closeShiftForm();
+    setShiftNavigation(null);
+    shiftNavigation(savedShifts);
+  };
+
+  const handleStepNavigation = (step) => {
+    if (step === currentStep || submitLockRef.current) return;
+    const next = step === 3 ? handleProceedToStep3 : () => setCurrentStep(step);
+    if (currentStep === 2) {
+      if (!hasUnsavedShift && editingShiftIndex !== null) closeShiftForm();
+      requestShiftNavigation(next);
+    }
+    else next();
+  };
+
   const buildFinalEventObject = (statusOverride) => ({
     ...newEvent,
     ...createdEvent,
@@ -796,6 +851,7 @@ export function useEventCreationWizard({
     setCreatedEvent(null);
     setShiftsList([]);
     setIsAddingShift(true);
+    setShiftNavigation(null);
     setEditingShiftIndex(null);
     setStep1Errors({});
     setShiftErrors({});
@@ -835,8 +891,8 @@ export function useEventCreationWizard({
     onEventCreated?.(finalEvent, refreshed);
   };
 
-  const handleRequestCancelWizard = async () => {
-    if (createdEvent?.eventId && shiftsList.length === 0) {
+  const handleRequestCancelWizard = async (savedShifts = shiftsList) => {
+    if (createdEvent?.eventId && savedShifts.length === 0) {
       const discardEmpty = await showConfirm({
         title: 'Sự kiện chưa có ca làm việc',
         description: `Sự kiện "${createdEvent.name}" vừa lưu nháp ở Bước 1 nhưng chưa có ca làm việc nào. Bạn muốn xóa bản nháp trống này hay giữ lại trong danh sách?`,
@@ -862,7 +918,8 @@ export function useEventCreationWizard({
   const canJumpToStep = (targetStep) => {
     if (targetStep === 1) return true;
     if (targetStep === 2) return Boolean(createdEvent?.eventId);
-    if (targetStep === 3) return Boolean(createdEvent?.eventId) && shiftsList.length > 0;
+    if (targetStep === 3) return Boolean(createdEvent?.eventId) &&
+      (shiftsList.length > 0 || (currentStep === 2 && hasUnsavedShift));
     return false;
   };
 
@@ -879,9 +936,20 @@ export function useEventCreationWizard({
     uploadingEventImg,
     shiftsList,
     isAddingShift,
-    setIsAddingShift,
+    openShiftForm: () => {
+      if (submitLockRef.current) return;
+      setEditingShiftIndex(null);
+      setShiftErrors({});
+      setIsAddingShift(true);
+    },
     editingShiftIndex,
-    setEditingShiftIndex,
+    hasUnsavedShift,
+    shiftNavigationPending: Boolean(shiftNavigation),
+    keepEditingShift: () => setShiftNavigation(null),
+    resolveShiftNavigation,
+    handleStepNavigation,
+    requestShiftNavigation,
+    closeShiftForm,
     wageMode,
     shiftPackageWage,
     setShiftPackageWage,
@@ -913,10 +981,9 @@ export function useEventCreationWizard({
     handleStep1Submit,
     handleSaveShift,
     handleDeleteShift,
-    handleProceedToStep3,
     handleActivateMatching,
     handleSaveAsDraft,
-    handleRequestCancelWizard,
-    handleClose,
+    handleRequestCancelWizard: () => requestShiftNavigation(handleRequestCancelWizard),
+    handleClose: () => requestShiftNavigation(handleClose),
   };
 }

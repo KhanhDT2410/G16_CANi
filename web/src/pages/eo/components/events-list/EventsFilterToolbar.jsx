@@ -28,14 +28,14 @@ export default function EventsFilterToolbar({
   modeFilter,
   onModeFilterChange,
   understaffedOnly,
+  understaffedCount,
   onUnderstaffedOnlyChange,
   onResetFilters,
   resultCount,
 }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const activeAdvancedCount =
-    (modeFilter !== 'ALL' ? 1 : 0) + (understaffedOnly ? 1 : 0);
+  const activeAdvancedCount = modeFilter !== 'ALL' ? 1 : 0;
 
   const hasAnyFilter =
     Boolean(searchQuery) ||
@@ -72,6 +72,12 @@ export default function EventsFilterToolbar({
               </button>
             )}
           </div>
+
+          <button type="button" className={`ev-adv-toggle-btn ${understaffedOnly ? 'is-active' : ''}`}
+            aria-pressed={understaffedOnly} onClick={() => onUnderstaffedOnlyChange(!understaffedOnly)}>
+            <AlertTriangle size={15} aria-hidden="true" />
+            <span>Thiếu người sát giờ ({understaffedCount})</span>
+          </button>
 
           <button
             type="button"
@@ -127,16 +133,6 @@ export default function EventsFilterToolbar({
               ))}
             </div>
           </div>
-
-          <label className="ev-adv-checkbox-pill">
-            <input
-              type="checkbox"
-              checked={understaffedOnly}
-              onChange={(e) => onUnderstaffedOnlyChange(e.target.checked)}
-            />
-            <AlertTriangle size={14} />
-            <span>Chỉ hiện sự kiện thiếu nhân sự sát giờ</span>
-          </label>
 
           {hasAnyFilter && (
             <button

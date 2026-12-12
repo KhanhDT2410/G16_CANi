@@ -40,6 +40,7 @@ export default function EOEventsTab({
   activeSubTab = 'list',
   onSubTabChange,
   onOpenEventDetail,
+  onOpenShiftWorkspace,
   onDeleteEvent,
   onOpenCreateEvent,
   onOpenAddShift,
@@ -60,6 +61,10 @@ export default function EOEventsTab({
   const hasEventData = allEvents.length > 0;
 
   const hasAdvancedFilter = modeFilter !== 'ALL' || understaffedOnly;
+  const understaffedCount = filteredEvents.filter((evt) =>
+    (modeFilter === 'ALL' || String(evt.mode || 'MATCHING').toUpperCase() === modeFilter) &&
+    getEventUnderstaffedSummary(evt).count > 0
+  ).length;
 
   const effectiveFilteredEvents = useMemo(() => {
     if (!hasAdvancedFilter) return filteredEvents;
@@ -221,6 +226,7 @@ export default function EOEventsTab({
               setCurrentPage(1);
             }}
             understaffedOnly={understaffedOnly}
+            understaffedCount={understaffedCount}
             onUnderstaffedOnlyChange={(checked) => {
               setUnderstaffedOnly(checked);
               setCurrentPage(1);
@@ -301,6 +307,7 @@ export default function EOEventsTab({
                       }
                       onCloseMenu={() => setOpenMenuId(null)}
                       onOpenEventDetail={onOpenEventDetail}
+                      onOpenShiftWorkspace={onOpenShiftWorkspace}
                       onOpenAddShift={onOpenAddShift}
                       onOpenEditEvent={onOpenEditEvent}
                       onOpenConfirmPublish={onOpenConfirmPublish}

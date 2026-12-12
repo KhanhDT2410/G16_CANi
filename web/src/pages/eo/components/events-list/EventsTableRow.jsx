@@ -28,6 +28,7 @@ export default function EventsTableRow({
   onToggleMenu,
   onCloseMenu,
   onOpenEventDetail,
+  onOpenShiftWorkspace,
   onOpenAddShift,
   onOpenEditEvent,
   onOpenConfirmPublish,
@@ -39,6 +40,7 @@ export default function EventsTableRow({
   const dynStatus = getDynamicEventStatus(evt);
   const statusTone = mapEventStatusTone(dynStatus);
   const understaffed = getEventUnderstaffedSummary(evt);
+  const singleShortShift = understaffed.count === 1 ? understaffed.alerts[0].shift : null;
 
   const required = Number(evt.totalRequiredWorkers || 0);
   const confirmed = Number(evt.totalConfirmedWorkers || 0);
@@ -125,13 +127,18 @@ export default function EventsTableRow({
           <div className="ev-workforce-bottom">
             <span className="ev-shift-count">{totalShiftsCount} ca làm</span>
             {understaffed.count > 0 && (
-              <span
+              <button
+                type="button"
                 className="ev-understaffed-pill"
-                title="Sự kiện sắp bắt đầu nhưng vẫn còn ca thiếu nhân sự"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (singleShortShift?.shiftId && onOpenShiftWorkspace) onOpenShiftWorkspace(singleShortShift, evt);
+                  else onOpenEventDetail(evt);
+                }}
               >
                 <AlertTriangle size={11} aria-hidden="true" />
                 <span>Thiếu sát giờ ({understaffed.count} ca)</span>
-              </span>
+              </button>
             )}
           </div>
         </div>

@@ -84,9 +84,13 @@ const EventCreationWizardModal = ({
           totalWorkers={wizard.totalWorkers}
           totalEstimatedCost={wizard.totalEstimatedCost}
           isAddingShift={wizard.isAddingShift}
-          setIsAddingShift={wizard.setIsAddingShift}
+          onOpenShiftForm={wizard.openShiftForm}
           editingShiftIndex={wizard.editingShiftIndex}
-          setEditingShiftIndex={wizard.setEditingShiftIndex}
+          hasUnsavedShift={wizard.hasUnsavedShift}
+          shiftNavigationPending={wizard.shiftNavigationPending}
+          onKeepEditing={wizard.keepEditingShift}
+          onResolveNavigation={wizard.resolveShiftNavigation}
+          onCloseShiftForm={() => wizard.requestShiftNavigation(wizard.closeShiftForm)}
           shiftErrors={wizard.shiftErrors}
           setShiftErrors={wizard.setShiftErrors}
           currentShift={wizard.currentShift}
@@ -106,15 +110,19 @@ const EventCreationWizardModal = ({
           activeLng={wizard.activeLng}
           submitting={wizard.submitting}
           onQuickSplit={wizard.handleQuickSplit}
-          onStartEditShift={wizard.handleStartEditShift}
-          onDuplicateShift={wizard.handleDuplicateShift}
+          onStartEditShift={(shift, index) => {
+            if (wizard.editingShiftIndex !== index) {
+              wizard.requestShiftNavigation(() => wizard.handleStartEditShift(shift, index));
+            }
+          }}
+          onDuplicateShift={(shift) => wizard.requestShiftNavigation(() => wizard.handleDuplicateShift(shift))}
           onDeleteShift={wizard.handleDeleteShift}
           onRoleChange={wizard.handleRoleChange}
           onShiftTimeChange={wizard.handleShiftTimeChange}
           onBenchmarkLoaded={wizard.setCurrentShiftBenchmark}
           onSaveShift={wizard.handleSaveShift}
-          onBackToStep1={() => wizard.setCurrentStep(1)}
-          onProceedToStep3={wizard.handleProceedToStep3}
+          onBackToStep1={() => wizard.handleStepNavigation(1)}
+          onProceedToStep3={() => wizard.handleStepNavigation(3)}
         />
       )}
 
@@ -152,7 +160,7 @@ const EventCreationWizardModal = ({
           currentStep={wizard.currentStep}
           hasDraft={Boolean(wizard.createdEvent?.eventId)}
           canJumpToStep={wizard.canJumpToStep}
-          onJumpToStep={wizard.setCurrentStep}
+          onJumpToStep={wizard.handleStepNavigation}
           onCancel={wizard.handleRequestCancelWizard}
         />
 

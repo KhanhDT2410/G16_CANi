@@ -81,7 +81,7 @@ export const CreateTicketModal = ({ isOpen, onClose, onSubmit, loading, prefillD
               <input
                 type="text"
                 className="ticket-form-input"
-                placeholder="VD: Không thể hoàn tất đối soát ca làm việc ngày 30/10"
+                placeholder="VD: Không xác nhận được tiền công cho ca ngày 30/10"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 maxLength={200}

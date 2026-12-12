@@ -153,7 +153,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="hero-subtitle">
-            Giải pháp công nghệ toàn diện cho doanh nghiệp, đơn vị tổ chức và ban tổ chức sự kiện. Kết nối đội ngũ Điều phối viên và Nhân sự sự kiện chuyên nghiệp chỉ trong tích tắc.
+            Tìm điều phối viên và nhân sự cho sự kiện của bạn.
           </p>
 
           <div className="hero-cta-group">
@@ -177,7 +177,7 @@ export default function LandingPage() {
               <span>Điểm danh mã QR động kết hợp Định vị GPS tại điểm tổ chức (bán kính 200m)</span>
             </li>
             <li className="hero-feature-item">
-              <span>Quyết toán thù lao trực tiếp minh bạch, đánh giá 2 chiều chuẩn xác</span>
+              <span>Trả tiền công trực tiếp và đánh giá hai chiều</span>
             </li>
           </ul>
         </div>
@@ -289,7 +289,7 @@ export default function LandingPage() {
             </div>
 
             <p className="product-description">
-              Thiết kế dành riêng cho nhân sự sự kiện và cộng tác viên tự do trên điện thoại thông minh. Nhận việc linh hoạt, điểm danh chuẩn xác và quyết toán thù lao trực tiếp không giữ cọc.
+              Dùng ứng dụng để tìm ca phù hợp, điểm danh và nhận tiền công trực tiếp từ ban tổ chức. CANi không giữ cọc tiền công.
             </p>
 
             <ul className="product-specs-list">
@@ -350,7 +350,7 @@ export default function LandingPage() {
             <ul className="product-specs-list">
               <li>
                 <div>
-                  <strong>Khởi tạo sự kiện đa ca:</strong> Lập lịch ca làm việc chi tiết, cấu hình thù lao, vai trò và vị trí định vị GPS.
+                  <strong>Tạo sự kiện có nhiều ca:</strong> Chọn giờ làm, mức tiền công, vị trí cần tuyển và địa điểm.
                 </div>
               </li>
               <li>
@@ -365,7 +365,7 @@ export default function LandingPage() {
               </li>
               <li>
                 <div>
-                  <strong>Gói sự kiện PayOS VietQR:</strong> Mua gói lượt sự kiện thanh toán tự động qua mã VietQR Napas247, xuất phiếu chi đối soát chuẩn xác.
+                  <strong>Gói sự kiện PayOS VietQR:</strong> Thanh toán gói đăng tuyển bằng mã VietQR và xuất phiếu chi.
                 </div>
               </li>
             </ul>
@@ -420,9 +420,9 @@ export default function LandingPage() {
           </div>
 
           <div className="feature-card">
-            <h3 className="feature-card-title">Quyết toán minh bạch</h3>
+            <h3 className="feature-card-title">Trả tiền công trực tiếp</h3>
             <p className="feature-card-desc">
-              Không giữ cọc lương, xuất phiếu chi đối soát tự động và hệ thống đánh giá 2 chiều xây dựng uy tín lâu dài.
+              Ban tổ chức có thể xuất phiếu chi. Hai bên có thể đánh giá nhau sau ca.
             </p>
           </div>
         </div>
@@ -441,7 +441,7 @@ export default function LandingPage() {
         <div className="workflow-steps-grid">
           <div className="workflow-step-card">
             <div className="step-number-tag">01</div>
-            <h3 className="step-title">Khởi tạo sự kiện & Lên ca</h3>
+            <h3 className="step-title">Tạo sự kiện và xếp ca</h3>
             <p className="step-desc">
               Thiết lập tên sự kiện, vị trí địa lý với Tự động nhận diện địa chỉ từ bản đồ và định cấu hình ca làm việc, mức thù lao, số lượng nhân sự.
             </p>
@@ -459,7 +459,7 @@ export default function LandingPage() {
             <div className="step-number-tag">03</div>
             <h3 className="step-title">Điểm danh QR & Hoàn thành</h3>
             <p className="step-desc">
-              Nhân sự quét mã QR tại điểm sự kiện để điểm danh vào ca/kết ca, ban tổ chức duyệt ca và đối soát thù lao trực tiếp an toàn, minh bạch.
+              Nhân sự quét mã QR khi vào và kết ca. Ban tổ chức kiểm tra giờ làm và trả tiền công trực tiếp.
             </p>
           </div>
         </div>

@@ -15,7 +15,7 @@ const TAB_METADATA = {
   },
   disputes: {
     title: 'Tranh Chấp & Khiếu Nại',
-    subtitle: 'Xử lý khiếu nại ca làm việc, đối soát chứng cứ và phân giải cấp độ 1 giữa các bên',
+    subtitle: 'Kiểm tra bằng chứng và xử lý khiếu nại về ca làm ở bước đầu',
   },
   faqs: {
     title: 'Câu Hỏi Thường Gặp & Trợ Giúp',

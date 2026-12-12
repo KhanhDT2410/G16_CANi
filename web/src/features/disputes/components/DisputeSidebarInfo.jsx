@@ -127,10 +127,10 @@ export const DisputeSidebarInfo = ({ dispute, copiedCode, onCopyId }) => {
         </button>
         {showRules && (
           <ul className="sidebar-rules-list">
-            <li>Mỗi bên có quyền nộp tài liệu giải trình, hóa đơn và hình ảnh đối soát.</li>
-            <li>CSKH giữ vai trò trung gian xác minh chứng cứ và đưa ra phán quyết độc lập.</li>
+            <li>Mỗi bên có thể gửi lời giải thích, hóa đơn và ảnh làm bằng chứng.</li>
+            <li>Bộ phận hỗ trợ kiểm tra bằng chứng từ hai bên và đưa ra quyết định độc lập.</li>
             <li>Trường hợp bên có lỗi là Nhân sự, hệ thống tự động khấu trừ điểm uy tín.</li>
-            <li>Nếu không đồng ý phán quyết, các bên có quyền kháng nghị trong vòng 7 ngày.</li>
+            <li>Nếu không đồng ý với kết quả, mỗi bên có quyền yêu cầu xem lại trong vòng 7 ngày.</li>
           </ul>
         )}
       </div>

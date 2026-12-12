@@ -52,7 +52,7 @@ export default function EOSidebar({
     },
     {
       id: 'finance',
-      title: 'Tài chính & Đối soát',
+      title: 'Thanh toán và gói dịch vụ',
       items: [
         {
           key: 'payments',
@@ -90,7 +90,7 @@ export default function EOSidebar({
       items: [
         {
           key: 'profile',
-          label: 'Hồ sơ & Định danh',
+          label: 'Hồ sơ và xác minh danh tính',
           icon: <User size={18} strokeWidth={2} />,
         },
         {

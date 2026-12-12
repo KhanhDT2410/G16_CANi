@@ -67,7 +67,7 @@ export default function ShiftEndSummaryModal({
     {
       label: 'Đã thanh toán / Đã đánh giá',
       value: `${summary.paidCount}/${summary.eligibleCount} trả · ${summary.reviewedCount}/${summary.eligibleCount} đánh giá`,
-      sub: `Đã khai báo chi: ${formatVndWhole(summary.totalDeclaredPay)}`,
+      sub: `Đã ghi nhận số tiền trả: ${formatVndWhole(summary.totalDeclaredPay)}`,
     },
   ];
 

@@ -23,7 +23,7 @@ export const RevenuePayOSSummary = ({ payosSummary, vnpaySummary }) => {
         <div className="rev-vnpay-stat success">
           <span className="stat-label">Đã xác nhận thành công</span>
           <span className="stat-value">{summary.confirmedCount ?? 0}</span>
-          <span className="stat-hint">Khớp đối soát</span>
+          <span className="stat-hint">Thông tin giao dịch khớp</span>
         </div>
         <div className="rev-vnpay-stat pending">
           <span className="stat-label">Đang chờ xử lý</span>

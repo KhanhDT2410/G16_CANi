@@ -124,7 +124,7 @@ export const DisputeEvidencesModal = ({ isOpen, onClose, dispute }) => {
           </div>
 
           <div className="dispute-field-group">
-            <label>Bằng chứng nộp khiếu nại & đối soát ({evidences.length})</label>
+            <label>Bằng chứng gửi kèm khiếu nại ({evidences.length})</label>
             {evidences.length === 0 ? (
               <div className="evidence-empty-note">Chưa có tệp bằng chứng nào được nộp thêm khi tranh chấp.</div>
             ) : (

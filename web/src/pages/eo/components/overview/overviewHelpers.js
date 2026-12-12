@@ -244,7 +244,7 @@ export function buildOperationalAlerts({ events = [], payments = [] }) {
     alerts.push({
       id: 'outstanding-payments',
       severity: 'high',
-      title: `${pendingPayments.length} khoản chờ đối soát thanh toán`,
+      title: `${pendingPayments.length} khoản chưa hoàn tất thanh toán`,
       detail: '',
       actionLabel: 'Thanh toán',
       actionType: 'payments',

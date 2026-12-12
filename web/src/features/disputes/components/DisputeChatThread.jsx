@@ -126,7 +126,7 @@ export const DisputeChatThread = ({
             type="button"
             className={`thread-side-action-btn btn-evidences-compact ${totalProofCount > 0 ? 'has-items' : ''}`}
             onClick={() => setIsEvidencesOpen(true)}
-            title="Xem mô tả đơn, minh chứng trong ca và bằng chứng đối soát"
+            title="Xem nội dung khiếu nại và bằng chứng"
           >
             Xem bằng chứng ({totalProofCount})
           </button>
@@ -159,7 +159,7 @@ export const DisputeChatThread = ({
             isSending={isSending}
             isArbitrator={true}
             isClosed={isClosed}
-            placeholder="Chỉ đạo hoặc yêu cầu đối soát gửi Ban tổ chức..."
+            placeholder="Nhập yêu cầu gửi ban tổ chức..."
           />
         )}
       </div>

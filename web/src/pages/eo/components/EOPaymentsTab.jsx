@@ -63,8 +63,8 @@ export default function EOPaymentsTab({
   const handleBulkCashDeclare = async () => {
     if (selectedCashItems.length === 0) return;
     const ok = await showConfirm({
-      title: `Khai báo tiền mặt hàng loạt (${selectedCashItems.length} khoản)`,
-      description: `Hệ thống sẽ khai báo chi trả bằng tiền mặt theo đúng thù lao thỏa thuận cho ${selectedCashItems.length} nhân sự đã chọn.`,
+      title: `Ghi nhận đã trả tiền mặt cho nhiều khoản (${selectedCashItems.length} khoản)`,
+      description: `Hệ thống sẽ ghi nhận đã trả tiền mặt theo mức đã thỏa thuận cho ${selectedCashItems.length} nhân sự đã chọn.`,
       confirmText: `Xác nhận ${selectedCashItems.length} khoản`,
     });
     if (!ok) return;
@@ -88,7 +88,7 @@ export default function EOPaymentsTab({
     }
     setBulkPaying(null);
     setSelectedIds([]);
-    showToast(`Đã khai báo tiền mặt ${successCount}/${selectedCashItems.length} khoản.`, successCount > 0 ? 'success' : 'error');
+    showToast(`Đã ghi nhận trả tiền mặt ${successCount}/${selectedCashItems.length} khoản.`, successCount > 0 ? 'success' : 'error');
     onRefresh?.();
   };
 
@@ -110,10 +110,10 @@ export default function EOPaymentsTab({
     }
     if (isDisputeActive) return <span className="payment-status-badge badge-disputed">Đang tranh chấp</span>;
     if (p.status === 'CONFIRMED_FULL') return <span className="payment-status-badge badge-confirmed">Đã hoàn tất</span>;
-    if (p.status === 'DECLARED_PENDING_WORKER') return <span className="payment-status-badge badge-pending">Chờ Nhân sự xác nhận</span>;
+    if (p.status === 'DECLARED_PENDING_WORKER') return <span className="payment-status-badge badge-pending">Chờ nhân sự xác nhận đã nhận tiền</span>;
     if (p.status === 'CONFIRMED_PARTIAL') return <span className="payment-status-badge badge-partial">Xác nhận một phần</span>;
     if (p.status === 'UNVERIFIED') return <span className="payment-status-badge badge-unverified">Chưa xác minh</span>;
-    return <span className="payment-status-badge badge-unpaid">Chưa khai báo</span>;
+    return <span className="payment-status-badge badge-unpaid">Chưa ghi nhận đã trả</span>;
   };
 
   const renderActions = (p, isDisputeActive, isDisputeResolved) => (
@@ -146,7 +146,7 @@ export default function EOPaymentsTab({
         <>
           {p.status !== 'CONFIRMED_FULL' && (
             <button type="button" className="btn-declare-payment" onClick={() => onOpenPaymentModal(p)}>
-              Khai Báo Trả Lương
+              Ghi nhận đã trả
             </button>
           )}
           <button
@@ -166,10 +166,10 @@ export default function EOPaymentsTab({
       <div className="eo-payments-header-card">
         <div>
           <h3 className="eo-payments-title">
-            Khai Báo Lương &amp; Quyết Toán Thù Lao Nhân Sự
+            Thanh toán tiền công
           </h3>
           <p className="eo-payments-subtitle">
-            Đối soát chấm công GPS QR, khai báo thanh toán sau ca và xuất chứng từ chi chuẩn kế toán.
+            Kiểm tra chấm công, ghi nhận tiền công đã trả và xuất phiếu chi.
           </p>
         </div>
         <div className="eo-payments-toolbar">
@@ -193,8 +193,8 @@ export default function EOPaymentsTab({
             aria-label="Lọc theo trạng thái thanh toán"
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="NOT_DECLARED">Chưa khai báo</option>
-            <option value="DECLARED_PENDING_WORKER">Chờ Nhân sự xác nhận</option>
+            <option value="NOT_DECLARED">Chưa ghi nhận đã trả</option>
+            <option value="DECLARED_PENDING_WORKER">Chờ nhân sự xác nhận đã nhận tiền</option>
             <option value="CONFIRMED_FULL">Đã hoàn tất</option>
             <option value="CONFIRMED_PARTIAL">Xác nhận một phần</option>
             <option value="UNVERIFIED">Chưa xác minh (quá 7 ngày)</option>
@@ -218,14 +218,14 @@ export default function EOPaymentsTab({
         <div className="eo-payments-bulk-bar">
           {bulkPaying ? (
             <strong className="eo-payments-bulk-label">
-              Đang khai báo tiền mặt: {bulkPaying.current}/{bulkPaying.total}...
+              Đang ghi nhận tiền mặt đã trả: {bulkPaying.current}/{bulkPaying.total}...
             </strong>
           ) : (
             <>
               <span className="eo-payments-bulk-label">Đã chọn {selectedIds.length} khoản thanh toán</span>
               <div className="eo-payments-actions-cell">
                 <button type="button" className="eo-btn-primary" onClick={handleBulkCashDeclare}>
-                  Khai báo tiền mặt ({selectedCashItems.length})
+                  Ghi nhận đã trả tiền mặt ({selectedCashItems.length})
                 </button>
                 <button type="button" className="eo-btn-secondary" onClick={() => setSelectedIds([])}>
                   Bỏ chọn
@@ -252,19 +252,19 @@ export default function EOPaymentsTab({
                       setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
                     }
                   }}
-                  aria-label="Chọn các khoản có thể khai báo trên trang"
+                  aria-label="Chọn các khoản có thể ghi nhận đã trả trên trang"
                   style={{ width: 15, height: 15, cursor: 'pointer' }}
                 />
               </th>
-              <th>Mã Phân Công</th>
-              <th>Nhân Sự</th>
-              <th>Vị Trí / Ca</th>
-              <th>Thù Lao Thỏa Thuận</th>
-              <th>Đã Khai Báo</th>
-              <th>Phương Thức</th>
-              <th>Mã GD / Biên Lai</th>
-              <th>Trạng Thái</th>
-              <th>Thao Tác</th>
+              <th>Mã phân công</th>
+              <th>Nhân sự</th>
+              <th>Vị trí / ca</th>
+              <th>Tiền công đã thỏa thuận</th>
+              <th>Số tiền đã ghi nhận</th>
+              <th>Cách trả</th>
+              <th>Mã giao dịch / biên lai</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>

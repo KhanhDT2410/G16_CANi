@@ -342,7 +342,7 @@ const LiveAttendanceModal = ({
                                         fontWeight: 600,
                                       }}
                                     >
-                                      Khai báo lương
+                                      Ghi nhận đã trả
                                     </button>
                                   )}
                                 </div>

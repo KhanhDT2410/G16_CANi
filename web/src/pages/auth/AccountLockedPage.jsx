@@ -96,7 +96,7 @@ export default function AccountLockedPage() {
 
           {!email ? (
             <div className="locked-email-prompt">
-              <p>Vui lòng nhập địa chỉ email tài khoản để tra cứu lý do khóa và nộp đơn giải trình:</p>
+              <p>Nhập email tài khoản để xem lý do bị khóa và gửi yêu cầu mở khóa.</p>
               <form onSubmit={handleSearchEmail} className="locked-lookup-form">
                 <input
                   type="email"
@@ -129,7 +129,7 @@ export default function AccountLockedPage() {
               {loading ? (
                 <div style={{ padding: '3rem', textAlign: 'center' }}>
                   <div className="cani-spinner" style={{ margin: '0 auto' }} />
-                  <p style={{ marginTop: '0.75rem', color: '#64748b' }}>Đang tra cứu hồ sơ giải trình...</p>
+                  <p style={{ marginTop: '0.75rem', color: '#64748b' }}>Đang tìm yêu cầu mở khóa...</p>
                 </div>
               ) : accountInfo && accountInfo.found === false ? (
                 <div className="appeal-status-notice-card card-warning">

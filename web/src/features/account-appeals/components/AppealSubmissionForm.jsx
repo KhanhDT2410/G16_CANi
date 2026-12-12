@@ -84,7 +84,7 @@ export default function AppealSubmissionForm({ email, appealToken, onSubmitSucce
 
   return (
     <form className="appeal-form-box" onSubmit={handleSubmit}>
-      <h3 className="appeal-form-heading">Gửi Đơn Giải Trình &amp; Khắc Phục Mở Khóa Tài Khoản</h3>
+      <h3 className="appeal-form-heading">Gửi yêu cầu mở khóa tài khoản</h3>
       <p className="appeal-form-subtitle">
         Vui lòng trình bày rõ nguyên nhân sự cố, các bước khắc phục đã thực hiện và tài liệu đính kèm chứng thực.
       </p>
@@ -115,7 +115,7 @@ export default function AppealSubmissionForm({ email, appealToken, onSubmitSucce
       )}
 
       <div className="appeal-field-group">
-        <label className="appeal-field-label">Nhóm nguyên nhân giải trình *</label>
+        <label className="appeal-field-label">Lý do yêu cầu mở khóa *</label>
         <select
           className="appeal-select"
           value={reasonCategory}

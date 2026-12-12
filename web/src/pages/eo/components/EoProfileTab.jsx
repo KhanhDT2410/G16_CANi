@@ -764,7 +764,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                 </span>
               )}
               {ekycStatus === 'NOT_SUBMITTED' && (
-                <span className="status-pill none">CHƯA ĐỊNH DANH</span>
+                <span className="status-pill none">Chưa xác minh danh tính</span>
               )}
             </div>
           </div>
@@ -863,7 +863,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
 
               <form onSubmit={handleSubmitEkyc}>
                 <p style={{ fontSize: '0.9rem', fontWeight: 600, color: '#334155', margin: '0 0 0.75rem' }}>
-                  Tải lên hồ sơ xác thực định danh (CCCD & Ảnh chân dung đại diện):
+                  Tải ảnh căn cước và ảnh chân dung của người đại diện:
                 </p>
 
                 <div className="ekyc-upload-grid">

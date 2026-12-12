@@ -4,7 +4,7 @@ import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 
 const DISPUTE_TYPES = [
-  { value: 'PAYMENT', label: 'Tranh chấp tiền lương / đối soát thanh toán' },
+  { value: 'PAYMENT', label: 'Tranh chấp về tiền công' },
   { value: 'WORK_QUALITY', label: 'Chất lượng công việc không đạt yêu cầu' },
   { value: 'NO_SHOW', label: 'Nhân sự vắng mặt không lý do' },
   { value: 'HARASSMENT', label: 'Thái độ / Vi phạm quy tắc ứng xử' },

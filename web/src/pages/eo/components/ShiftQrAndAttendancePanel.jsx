@@ -835,7 +835,7 @@ export default function ShiftQrAndAttendancePanel({
                                       </button>
                                     ) : (
                                       <span
-                                        title="Chỉ mở khai báo trả lương sau khi đã duyệt công"
+                                        title="Bạn cần duyệt công trước khi ghi nhận đã trả"
                                         style={{
                                           background: '#fef3c7',
                                           color: '#92400e',

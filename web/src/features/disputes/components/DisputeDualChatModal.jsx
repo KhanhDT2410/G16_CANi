@@ -103,7 +103,7 @@ export const DisputeDualChatModal = ({
               isSending={isSending}
               isArbitrator={isArbitrator}
               isClosed={isClosed}
-              placeholder="Chỉ đạo / yêu cầu đối soát gửi Ban tổ chức..."
+              placeholder="Nhập yêu cầu gửi ban tổ chức..."
             />
           </div>
         </div>

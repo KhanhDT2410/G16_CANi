@@ -73,7 +73,7 @@ export default function EODisputesPanel() {
             Quản Lý Khiếu Nại & Tranh Chấp 3 Bên
           </h3>
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-            Tiếp nhận yêu cầu giải trình từ nhân sự, bổ sung chứng từ đối soát và kháng nghị phán quyết.
+            Xem khiếu nại về ca làm, gửi thêm bằng chứng hoặc yêu cầu xem lại kết quả xử lý.
           </p>
         </div>
 

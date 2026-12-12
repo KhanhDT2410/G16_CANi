@@ -22,11 +22,11 @@ export default function EOOverviewHero({
   const confirmed = metrics?.totalConfirmedWorkers ?? 0;
   const required = metrics?.totalRequiredWorkers ?? 0;
 
-  let summaryText = `${activeCount} đang mở · Đã chốt ${confirmed}/${required} nhân sự`;
+  let summaryText = `${activeCount} sự kiện đang hoạt động · ${confirmed}/${required} vị trí đã có người`;
   if ((events || []).filter((e) => e?.status !== 'CANCELLED').length === 0) {
     summaryText = 'Chưa có sự kiện nào.';
   } else if (urgentCount > 0) {
-    summaryText += ` · ${urgentCount} thiếu gấp`;
+    summaryText += ` · ${urgentCount} sự kiện thiếu người sát giờ`;
   }
 
   return (
@@ -34,7 +34,7 @@ export default function EOOverviewHero({
       <div className="eod-hero-copy">
         <span className="eod-hero-greeting">{displayName}</span>
         <h1 id="eo-overview-title" className="eod-hero-title">
-          Tổng quan điều hành
+          Tổng quan sự kiện
         </h1>
         <p className="eod-hero-summary">{summaryText}</p>
       </div>

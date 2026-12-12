@@ -9,7 +9,7 @@ const DEFAULT_FALLBACK_FAQS = [
     id: 'fb-1',
     category: 'ACCOUNT',
     question: 'Quy trình xác thực danh tính trên ứng dụng CANi diễn ra như thế nào?',
-    answer: 'Nhân sự cần chụp rõ nét hai mặt Căn cước công dân (CCCD) gắn chip và một ảnh chân dung tự chụp khớp khuôn mặt. Hệ thống xác thực danh tính tích hợp của CANi sẽ tự động trích xuất thông tin và đối soát sinh trắc học để kích hoạt tài khoản trong vòng 1-3 phút.',
+    answer: 'Chụp rõ hai mặt căn cước gắn chip và một ảnh chân dung của bạn. CANi đọc thông tin trên thẻ và so sánh khuôn mặt trong ảnh để xác minh danh tính. Quá trình này mất khoảng 1–3 phút.',
     summary: 'Hướng dẫn chụp ảnh CCCD gắn chip và quét khuôn mặt xác thực danh tính.',
   },
   {
@@ -24,7 +24,7 @@ const DEFAULT_FALLBACK_FAQS = [
     category: 'PAYMENT',
     question: 'Phương thức thanh toán thù lao trực tiếp (không giữ cọc) trên CANi vận hành như thế nào?',
     answer: 'Sau khi ca làm việc kết thúc và hoàn tất Điểm danh kết ca, Ban tổ chức có thời hạn 48 giờ để thực hiện chuyển khoản thù lao trực tiếp vào số tài khoản ngân hàng của nhân sự và đính kèm ủy nhiệm chi.',
-    summary: 'Quy định đối soát và chuyển khoản thù lao trong vòng 48 giờ.',
+    summary: 'Quy định về kiểm tra và chuyển tiền công trong vòng 48 giờ.',
   },
   {
     id: 'fb-4',

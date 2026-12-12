@@ -125,7 +125,7 @@ export default function AdminPlansView() {
             className="btn-add-plan"
             onClick={handleOpenCreate}
           >
-            Thêm Gói Cước Mới
+            Thêm gói dịch vụ
           </button>
         </div>
       </div>
@@ -134,12 +134,12 @@ export default function AdminPlansView() {
       {loading ? (
         <div className="plans-loading">
           <div className="plans-spinner" />
-          <span>Đang tải danh mục gói cước từ CSDL...</span>
+          <span>Đang tải các gói dịch vụ...</span>
         </div>
       ) : plans.length === 0 ? (
         <div className="plans-empty-state">
-          <h3>Chưa có gói cước nào trong cơ sở dữ liệu</h3>
-          <p>Nhấn vào nút "Thêm Gói Cước Mới" để thiết lập gói dịch vụ đầu tiên.</p>
+          <h3>Chưa có gói dịch vụ</h3>
+          <p>Nhấn vào nút "Thêm gói dịch vụ" để thiết lập gói dịch vụ đầu tiên.</p>
         </div>
       ) : (
         <div className="admin-plans-grid">

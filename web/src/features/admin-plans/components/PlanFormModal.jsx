@@ -53,7 +53,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.planName.trim()) return setError('Vui lòng nhập tên gói cước');
+    if (!formData.planName.trim()) return setError('Hãy nhập tên gói dịch vụ');
     if (formData.price < 0) return setError('Đơn giá không được âm');
     if (formData.durationDays < 1) return setError('Thời hạn sử dụng tối thiểu 1 ngày');
     if (formData.maxEvents < 1) return setError('Hạn mức sự kiện tối thiểu 1 sự kiện');
@@ -77,7 +77,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
       <div className="plan-modal-box animate-modal-pop" onClick={(e) => e.stopPropagation()}>
         <div className="plan-modal-header">
           <div>
-            <h3 className="modal-title">{isCreating ? 'Tạo Gói Dịch Vụ Mới' : 'Cập Nhật Gói Cước & Đơn Giá'}</h3>
+            <h3 className="modal-title">{isCreating ? 'Tạo Gói Dịch Vụ Mới' : 'Sửa gói dịch vụ và giá'}</h3>
             <p className="modal-subtitle">Thiết lập đơn giá và hạn mức tài nguyên cho Ban tổ chức sự kiện</p>
           </div>
           <button type="button" className="btn-modal-close" onClick={onClose} disabled={saving}>
@@ -90,7 +90,7 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
 
           <div className="form-grid-2">
             <div className="form-group">
-              <label className="form-label">Tên gói cước <span className="req">*</span></label>
+              <label className="form-label">Tên gói dịch vụ <span className="req">*</span></label>
               <input
                 type="text"
                 className="form-input"

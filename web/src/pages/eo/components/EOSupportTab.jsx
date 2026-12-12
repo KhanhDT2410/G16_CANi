@@ -59,7 +59,7 @@ export default function EOSupportTab() {
             onReadFaq={readPublicFaq}
             lockedRole="EVENT_ORGANIZER"
             title="Trung Tâm Trợ Giúp Nhà Tổ Chức Sự Kiện"
-            subtitle="Giải đáp thắc mắc về tạo sự kiện, điều phối nhân sự, đối soát thù lao và quản lý ca làm"
+            subtitle="Hỏi về cách tạo sự kiện, tuyển người, trả tiền công và quản lý ca"
           />
         )}
 

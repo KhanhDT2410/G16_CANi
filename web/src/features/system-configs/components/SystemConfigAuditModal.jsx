@@ -62,7 +62,7 @@ export const SystemConfigAuditModal = ({ isOpen, filterKey, onClose }) => {
               Lịch Sử Kiểm Toán Cấu Hình Hệ Thống
             </h3>
             <p style={{ margin: '3px 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-              Đối soát giá trị cũ, giá trị mới, người thực hiện và thời điểm cập nhật
+              Xem giá trị trước và sau khi thay đổi, người sửa và thời điểm sửa
             </p>
           </div>
           <button

@@ -91,7 +91,7 @@ export default function ReportNoShowModal({ isOpen, onClose, assignment, shift, 
               style={{ width: '100%', boxSizing: 'border-box' }}
             />
             <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block', marginTop: 4 }}>
-              Ghi chú giúp bộ phận Chăm sóc khách hàng đối soát nếu Nhân sự có đơn kháng cáo.
+              Bộ phận hỗ trợ sẽ dùng ghi chú này để kiểm tra nếu nhân sự khiếu nại.
             </span>
           </div>
 

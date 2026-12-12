@@ -45,7 +45,7 @@ export const RevenueDashboardView = () => {
     return (
       <div className="rev-loading-box">
         <div className="rev-spinner" />
-        <p>Đang tổng hợp dữ liệu doanh thu và đối soát từ máy chủ...</p>
+        <p>Đang tải doanh thu và thông tin thanh toán...</p>
       </div>
     );
   }

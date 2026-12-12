@@ -17,7 +17,7 @@ export const TICKET_CATEGORIES = {
 };
 
 export const TICKET_CATEGORY_CONFIG = {
-  ACCOUNT: { label: 'Tài khoản & Định danh', code: 'ACCOUNT' },
+  ACCOUNT: { label: 'Tài khoản và xác minh danh tính', code: 'ACCOUNT' },
   BILLING: { label: 'Thanh toán & Ví thù lao', code: 'BILLING' },
   TECHNICAL: { label: 'Sự cố kỹ thuật hệ thống', code: 'TECHNICAL' },
   GENERAL: { label: 'Hỏi đáp & Hướng dẫn', code: 'GENERAL' },

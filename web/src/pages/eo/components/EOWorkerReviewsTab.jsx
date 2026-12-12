@@ -141,7 +141,7 @@ export default function EOWorkerReviewsTab({ onReloadEvents, embedded = false })
           <span className="ev-kpi-label">Tổng lượt tham gia ca</span>
           <strong className="ev-kpi-val">{stats.total}</strong>
           <span className="ev-kpi-sub">
-            {stats.waitingCount > 0 ? `${stats.waitingCount} lượt chờ kết ca` : 'Tất cả đã đối soát'}
+            {stats.waitingCount > 0 ? `${stats.waitingCount} lượt chờ kết ca` : 'Không có lượt nào chờ kết ca'}
           </span>
         </div>
       </section>

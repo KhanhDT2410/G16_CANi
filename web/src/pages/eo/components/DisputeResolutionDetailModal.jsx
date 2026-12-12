@@ -21,14 +21,14 @@ const OUTCOME_CONFIG = {
     color: '#b45309',
     bg: '#fffbeb',
     border: '#fde68a',
-    instruction: 'Hai bên cùng chịu một phần trách nhiệm. Khoản thanh toán được quyết toán theo tỷ lệ phân bổ của CSKH.',
+    instruction: 'Hai bên cùng chịu một phần trách nhiệm. Tiền công được tính theo tỷ lệ bộ phận hỗ trợ đã quyết định.',
   },
   UNVERIFIED: {
     label: 'Không đủ chứng cứ xác minh',
     color: '#475569',
     bg: '#f8fafc',
     border: '#cbd5e1',
-    instruction: 'Không đủ chứng cứ để kết luận bên vi phạm. Giữ nguyên tình trạng đối soát hiện hành.',
+    instruction: 'Chưa đủ bằng chứng để xác định bên vi phạm. Trạng thái thanh toán giữ nguyên.',
   },
   UPHOLD: {
     label: 'Giữ nguyên phán quyết sơ bộ',
@@ -91,7 +91,7 @@ export default function DisputeResolutionDetailModal({
               {isResolved ? 'Kết Quả Phân Xử Tranh Chấp' : 'Tiến Độ Giải Quyết Tranh Chấp'}
             </h3>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-              Đối soát 3 bên giữa Nhà tổ chức, Nhân sự và Chăm sóc khách hàng CANi
+              Ban tổ chức và nhân sự cung cấp thông tin để CANi xem xét.
             </p>
           </div>
           <button
@@ -142,7 +142,7 @@ export default function DisputeResolutionDetailModal({
                 ĐANG XỬ LÝ
               </span>
               <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#c2410c' }}>
-                Hồ sơ đang điều tra đối soát (Thời hạn xử lý 7 ngày)
+                CANi đang xem xét hồ sơ. Thời hạn xử lý là 7 ngày.
               </span>
             </div>
             <p style={{ margin: 0, fontSize: '0.84rem', color: '#431407', lineHeight: 1.5 }}>
@@ -170,7 +170,7 @@ export default function DisputeResolutionDetailModal({
               style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', borderRadius: 8, padding: '0.55rem 1.15rem', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}
               onClick={() => { onClose(); if (onOpenPaymentDeclaration) onOpenPaymentDeclaration(payment); }}
             >
-              Khai Báo Trả Lương Bổ Sung
+              Ghi nhận khoản trả thêm
             </button>
           )}
 

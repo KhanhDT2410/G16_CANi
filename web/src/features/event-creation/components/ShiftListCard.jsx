@@ -54,7 +54,7 @@ export default function ShiftListCard({
                 </span>
               )}
             <span>
-              Dự toán: <strong className="ecw-text-ink">{computeShiftCost(shift).toLocaleString('vi-VN')} đ</strong>
+              Chi phí dự kiến: <strong className="ecw-text-ink">{computeShiftCost(shift).toLocaleString('vi-VN')} đ</strong>
             </span>
             {shift.allowance > 0 && <span>Phụ cấp: {Number(shift.allowance).toLocaleString('vi-VN')} đ</span>}
           </div>

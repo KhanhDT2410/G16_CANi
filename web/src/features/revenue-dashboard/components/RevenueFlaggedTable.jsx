@@ -5,7 +5,7 @@ export const RevenueFlaggedTable = ({ flaggedTransactions, onSelectTransaction }
     return (
       <div className="rev-panel rev-flagged-empty">
         <h3 className="rev-panel-title">Giao Dịch Cần Theo Dõi (Rủi Ro & Tranh Chấp)</h3>
-        <p className="rev-empty-text">Hiện tại không có giao dịch nào bị tranh chấp hoặc cần can thiệp đối soát.</p>
+        <p className="rev-empty-text">Chưa có giao dịch nào bị khiếu nại hoặc cần kiểm tra.</p>
       </div>
     );
   }
@@ -58,7 +58,7 @@ export const RevenueFlaggedTable = ({ flaggedTransactions, onSelectTransaction }
                     {TRANSACTION_STATUS_LABELS[tx.status] || tx.status}
                   </span>
                 </td>
-                <td className="rev-flag-reason">{tx.flagReason || 'Cần kiểm tra đối soát'}</td>
+                <td className="rev-flag-reason">{tx.flagReason || 'Cần kiểm tra giao dịch'}</td>
                 <td>
                   <button
                     type="button"

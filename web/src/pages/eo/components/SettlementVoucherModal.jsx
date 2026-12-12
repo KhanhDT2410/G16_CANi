@@ -163,7 +163,7 @@ export default function SettlementVoucherModal({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
-              Chọn sự kiện quyết toán:
+              Chọn sự kiện cần xuất phiếu chi:
             </span>
             <select
               className="filter-select"

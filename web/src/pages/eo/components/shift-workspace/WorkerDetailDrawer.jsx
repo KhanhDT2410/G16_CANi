@@ -520,7 +520,7 @@ export default function WorkerDetailDrawer({
               {/* 2. Thanh toán & Chứng từ */}
               <section style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: '1rem', background: '#f8fafc' }}>
                 <h4 style={{ margin: '0 0 0.65rem', fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-                  Thù lao &amp; Quyết toán ({event?.name || 'Sự kiện'})
+                  Thanh toán tiền công ({event?.name || 'Sự kiện'})
                 </h4>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.82rem' }}>
@@ -531,7 +531,7 @@ export default function WorkerDetailDrawer({
 
                   {item.declaredAmount != null && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ color: '#64748b' }}>Đã khai báo:</span>
+                      <span style={{ color: '#64748b' }}>Số tiền đã ghi nhận:</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <strong style={{ color: '#047857' }}>{formatVndWhole(item.declaredAmount)}</strong>
                         {(isTransfer || isCash) && (

@@ -286,7 +286,7 @@ export default function EOEventsTab({
                     <th>Sự kiện</th>
                     <th>Địa điểm</th>
                     <th>Nhân sự & Tiến độ</th>
-                    <th>Dự toán ngân sách</th>
+                    <th>Chi phí dự kiến</th>
                     <th>Trạng thái</th>
                     <th className="is-right">Thao tác</th>
                   </tr>

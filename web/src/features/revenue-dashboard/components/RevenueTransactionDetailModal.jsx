@@ -35,7 +35,7 @@ export const RevenueTransactionDetailModal = ({ transaction, payosSummary, vnpay
       >
         <div style={{ padding: '1.1rem 1.4rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
-            Chi Tiết Đối Soát Giao Dịch
+            Chi tiết kiểm tra giao dịch
           </h3>
           <button
             type="button"
@@ -92,7 +92,7 @@ export const RevenueTransactionDetailModal = ({ transaction, payosSummary, vnpay
 
           {transaction.flagReason && (
             <div style={{ marginTop: '0.4rem', padding: '0.75rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#991b1b' }}>
-              <strong>Cảnh báo đối soát:</strong> {transaction.flagReason}
+              <strong>Cảnh báo về giao dịch:</strong> {transaction.flagReason}
             </div>
           )}
 
@@ -106,7 +106,7 @@ export const RevenueTransactionDetailModal = ({ transaction, payosSummary, vnpay
               )}
               {vnpaySummary && (
                 <div style={{ marginTop: '2px' }}>
-                  • <strong>VNPay / Đối soát:</strong> {vnpaySummary.totalTransactions} giao dịch ({formatCurrency(vnpaySummary.totalAmount)}) — Xác nhận: {vnpaySummary.confirmedCount}, Cảnh báo: {vnpaySummary.flaggedCount}
+                  • <strong>Kiểm tra giao dịch VNPay:</strong> {vnpaySummary.totalTransactions} giao dịch ({formatCurrency(vnpaySummary.totalAmount)}) — Xác nhận: {vnpaySummary.confirmedCount}, Cảnh báo: {vnpaySummary.flaggedCount}
                 </div>
               )}
             </div>

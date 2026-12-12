@@ -130,7 +130,7 @@ export const EscalateChatModal = ({
               }}
               style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
             >
-              <option value="ACCOUNT">Tài khoản và định danh</option>
+              <option value="ACCOUNT">Tài khoản và xác minh danh tính</option>
               <option value="BILLING">Thù lao và thanh toán</option>
               <option value="TECHNICAL">Lỗi kỹ thuật và ứng dụng</option>
               <option value="GENERAL">Thông tin chung</option>

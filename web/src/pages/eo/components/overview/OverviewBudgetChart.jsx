@@ -38,13 +38,13 @@ export default function OverviewBudgetChart({
     <div className="eod-panel-card">
       <div className="eod-panel-head">
         <div>
-          <h3 className="eod-panel-title">Ngân sách &amp; Chi trả</h3>
+          <h3 className="eod-panel-title">Chi phí dự kiến và số tiền đã trả</h3>
         </div>
 
         <div className="eod-chart-legend">
           <span className="eod-legend-item">
             <span className="eod-legend-dot is-budget" />
-            <span>Dự toán</span>
+            <span>Chi phí dự kiến</span>
           </span>
           <span className="eod-legend-item">
             <span className="eod-legend-dot is-paid" />
@@ -56,7 +56,7 @@ export default function OverviewBudgetChart({
       {chartMax === 0 ? (
         <div className="eod-panel-empty">
           <BarChart3 size={24} aria-hidden="true" />
-          <strong>Chưa có dữ liệu ngân sách</strong>
+          <strong>Chưa có dữ liệu chi phí</strong>
         </div>
       ) : (
         <>
@@ -98,7 +98,7 @@ export default function OverviewBudgetChart({
                     onFocus={() => setHoveredId(item.eventId)}
                     onBlur={() => setHoveredId(null)}
                     onClick={() => onSelectEvent?.(item.event)}
-                    aria-label={`${item.name}: Dự toán ${formatCurrencyVnd(
+                    aria-label={`${item.name}: Chi phí dự kiến ${formatCurrencyVnd(
                       item.estimatedBudget
                     )}, Đã trả ${formatCurrencyVnd(item.paidAmount)}`}
                   >
@@ -106,17 +106,17 @@ export default function OverviewBudgetChart({
                       <div className="eod-chart-tooltip" role="tooltip">
                         <div className="eod-tooltip-title">{item.name}</div>
                         <div className="eod-tooltip-row">
-                          <span>Dự toán:</span>
+                          <span>Chi phí dự kiến:</span>
                           <strong>{formatCurrencyVnd(item.estimatedBudget)}</strong>
                         </div>
                         <div className="eod-tooltip-row">
-                          <span>Đã xác nhận trả:</span>
+                          <span>Đã xác nhận thanh toán:</span>
                           <strong className="is-success">
                             {formatCurrencyVnd(item.paidAmount)}
                           </strong>
                         </div>
                         <div className="eod-tooltip-row">
-                          <span>Chờ thanh toán:</span>
+                          <span>Chi phí dự kiến còn lại:</span>
                           <strong className="is-warn">
                             {formatCurrencyVnd(item.remainingAmount)}
                           </strong>

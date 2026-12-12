@@ -47,7 +47,7 @@ export const WorkerProfileModal = ({
               Hồ Sơ Năng Lực Nhân Sự
             </h3>
             <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              Dữ liệu đối soát thời gian thực từ sàn CANi
+              Thông tin cập nhật từ CANi
             </span>
           </div>
           <button

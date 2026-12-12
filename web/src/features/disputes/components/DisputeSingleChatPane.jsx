@@ -82,7 +82,7 @@ export const DisputeSingleChatPane = ({
 
     onSendMessage({
       targetParty: targetParty || partyChat?.party || 'WORKER',
-      messageText: trimmed || (selectedFile ? `Đã gửi tệp: ${selectedFile.name}` : 'Đính kèm tài liệu đối soát'),
+      messageText: trimmed || (selectedFile ? `Đã gửi tệp: ${selectedFile.name}` : 'Đính kèm bằng chứng'),
       attachmentUrl: finalAttachmentUrl,
     });
 
@@ -178,7 +178,7 @@ export const DisputeSingleChatPane = ({
               placeholder={
                 placeholder ||
                 (isArbitrator
-                  ? 'Nhập chỉ đạo hoặc yêu cầu đối soát gửi cho bên này...'
+                  ? 'Nhập yêu cầu gửi cho bên này...'
                   : 'Nhập ý kiến giải trình hoặc phản hồi...')
               }
               value={text}

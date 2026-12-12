@@ -45,7 +45,7 @@ export const RegisterForm = () => {
         <div className={`register-step-line ${step === 2 ? 'done' : ''}`} />
         <div className={`register-step ${step === 2 ? 'active' : ''}`}>
           <span className="register-step-badge">2</span>
-          <span className="register-step-label">Xác thực OTP</span>
+          <span className="register-step-label">Xác minh email</span>
         </div>
       </div>
 
@@ -287,7 +287,7 @@ export const RegisterForm = () => {
               {isSendingOtp ? (
                 <>
                   <span className="spinner" />
-                  Đang gửi mã OTP xác thực...
+                  Đang gửi mã xác minh...
                 </>
               ) : (
                 'Tiếp tục & Gửi mã OTP →'
@@ -310,7 +310,7 @@ export const RegisterForm = () => {
 
           <div className="form-group">
             <label className="form-label" htmlFor="otpCode" style={{ textAlign: 'center' }}>
-              Mã xác thực OTP (6 chữ số) *
+              Mã xác minh (6 chữ số) *
             </label>
             <input
               id="otpCode"

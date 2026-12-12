@@ -25,8 +25,8 @@ export default function EventsKpiGrid({ stats }) {
       value: statusCounts.IN_PROGRESS,
       subText:
         statusCounts.IN_PROGRESS > 0
-          ? 'Đang trong khung giờ tổ chức'
-          : 'Hiện chưa có sự kiện đang chạy',
+          ? 'Sự kiện đang diễn ra'
+          : 'Chưa có sự kiện đang diễn ra',
       icon: Activity,
       tone: 'cyan',
     },
@@ -36,7 +36,7 @@ export default function EventsKpiGrid({ stats }) {
       value: statusCounts.RECRUITING,
       subText:
         understaffedEventsCount > 0
-          ? `${understaffedEventsCount} sự kiện thiếu sát giờ`
+          ? `${understaffedEventsCount} sự kiện thiếu người sát giờ`
           : `${statusCounts.READY} sự kiện đã đủ người`,
       icon: UserPlus,
       tone: understaffedEventsCount > 0 ? 'warning' : 'blue',
@@ -44,9 +44,9 @@ export default function EventsKpiGrid({ stats }) {
     },
     {
       key: 'fill-rate',
-      label: 'Tỷ lệ chốt nhân sự',
+      label: 'Vị trí đã có người',
       value: `${fillRate}%`,
-      subText: `${totalConfirmed}/${totalRequired} vị trí đã xác nhận`,
+      subText: `${totalConfirmed}/${totalRequired} vị trí cần tuyển`,
       icon: CheckCircle2,
       tone: 'success',
     },

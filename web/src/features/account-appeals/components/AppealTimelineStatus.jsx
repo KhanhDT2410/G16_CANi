@@ -46,7 +46,7 @@ export default function AppealTimelineStatus({ appeal, onReappeal }) {
       {!isRejected && !isApproved && (
         <div className="appeal-reappeal-box" style={{ background: '#f8fafc', borderColor: '#e2e8f0' }}>
           <p style={{ color: '#475569' }}>
-            Hệ thống chỉ cho phép duy nhất 1 đơn giải trình đang hoạt động. Bạn có thể mở biểu mẫu bên dưới nếu muốn kiểm tra trạng thái nộp bổ sung.
+            Bạn chỉ có thể gửi một yêu cầu mở khóa đang chờ xử lý. Xem biểu mẫu bên dưới để kiểm tra thông tin đã gửi.
           </p>
           <button type="button" className="btn-reappeal" onClick={onReappeal}>
             Mở Biểu Mẫu Gửi Đơn Mới
@@ -56,9 +56,9 @@ export default function AppealTimelineStatus({ appeal, onReappeal }) {
 
       {isRejected && (
         <div className="appeal-reappeal-box">
-          <p>Nếu bạn đã khắc phục bổ sung thêm chứng từ mới, bạn có thể nộp lại đơn giải trình mới.</p>
+          <p>Nếu có bằng chứng mới, bạn có thể gửi lại yêu cầu mở khóa.</p>
           <button type="button" className="btn-reappeal" onClick={onReappeal}>
-            Nộp Lại Đơn Giải Trình Mới
+            Gửi lại yêu cầu mở khóa
           </button>
         </div>
       )}

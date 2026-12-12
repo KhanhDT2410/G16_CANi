@@ -83,7 +83,7 @@ export default function EventStepReview({
         </div>
 
         <div className="ecw-review-total-bar">
-          <span className="ecw-review-total-label">Tổng dự toán thù lao ca:</span>
+          <span className="ecw-review-total-label">Tổng chi phí nhân sự dự kiến:</span>
           <strong className="ecw-review-total-amount">{totalEstimatedCost.toLocaleString('vi-VN')} đ</strong>
         </div>
       </div>

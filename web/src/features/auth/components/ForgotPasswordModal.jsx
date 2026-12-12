@@ -114,7 +114,7 @@ export default function ForgotPasswordModal({ isOpen, onClose, onResetSuccess })
         onResetSuccess(email.trim().toLowerCase());
       }
     } catch (err) {
-      setErrorMessage(err.message || 'Xác thực OTP thất bại hoặc mật khẩu không hợp lệ.');
+      setErrorMessage(err.message || 'Mã xác minh hoặc mật khẩu không hợp lệ.');
     } finally {
       setIsLoading(false);
     }
@@ -146,13 +146,13 @@ export default function ForgotPasswordModal({ isOpen, onClose, onResetSuccess })
               </div>
               <h3 className="forgot-modal-title">Quên Mật Khẩu?</h3>
               <p className="forgot-modal-subtitle">
-                Nhập địa chỉ email tài khoản của bạn để nhận mã xác thực OTP khôi phục mật khẩu.
+                Nhập email tài khoản để nhận mã đặt lại mật khẩu.
               </p>
             </div>
 
             <div style={{ textAlign: 'center' }}>
               <span className="forgot-step-badge">
-                <span className="dot" /> Bước 1: Nhập Email xác thực
+                <span className="dot" /> Bước 1. Nhập email
               </span>
             </div>
 
@@ -207,7 +207,7 @@ export default function ForgotPasswordModal({ isOpen, onClose, onResetSuccess })
                   </>
                 ) : (
                   <>
-                    <span>Gửi Mã Xác Thực OTP</span>
+                    <span>Gửi mã xác minh</span>
                     <span className="btn-submit-arrow">→</span>
                   </>
                 )}

@@ -128,7 +128,7 @@ export default function EventStepShifts({
           <div className="ecw-shifts-header-row">
             <span>Danh sách ca đã thêm ({shiftsList.length} ca):</span>
             <span className="ecw-shifts-totals">
-              Tổng: {totalWorkers} nhân sự • Dự toán: {totalEstimatedCost.toLocaleString('vi-VN')} đ
+              Tổng: {totalWorkers} nhân sự • Chi phí dự kiến: {totalEstimatedCost.toLocaleString('vi-VN')} đ
             </span>
           </div>
 

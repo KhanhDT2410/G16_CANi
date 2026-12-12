@@ -14,7 +14,7 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
   const items = [
     {
       key: 'estimated',
-      label: 'Dự toán nhân sự',
+      label: 'Chi phí nhân sự dự kiến',
       value: formatCurrencyVnd(totalEstimatedBudget),
       sub: `${eventsCount} sự kiện đang hoạt động`,
       icon: Wallet,
@@ -22,7 +22,7 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
     },
     {
       key: 'paid',
-      label: 'Đã xác nhận trả',
+      label: 'Đã xác nhận thanh toán',
       value: formatCurrencyVnd(totalPaidAmount),
       sub: '',
       icon: CheckCircle2,
@@ -30,17 +30,17 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
     },
     {
       key: 'outstanding',
-      label: 'Chờ thanh toán',
+      label: 'Chi phí dự kiến còn lại',
       value: formatCurrencyVnd(totalRemainingAmount),
-      sub: '',
+      sub: 'Chi phí dự kiến trừ số tiền đã trả',
       icon: Clock,
       tone: totalRemainingAmount > 0 ? 'warning' : 'neutral',
     },
     {
       key: 'fill',
-      label: 'Tỷ lệ lấp đầy',
+      label: 'Vị trí đã có người',
       value: `${overallFillRate}%`,
-      sub: `${totalConfirmed}/${totalRequired} vị trí`,
+      sub: `${totalConfirmed}/${totalRequired} vị trí cần tuyển`,
       icon: TrendingUp,
       tone: 'cyan',
     },
@@ -68,7 +68,7 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
 
       <p className="eod-payment-disclaimer">
         <Info size={14} aria-hidden="true" />
-        <span>CANi chỉ ghi nhận xác nhận thanh toán giữa hai bên, không trực tiếp chuyển lương.</span>
+        <span>Ban tổ chức trả tiền trực tiếp cho nhân sự. CANi ghi nhận xác nhận của hai bên.</span>
       </p>
     </div>
   );

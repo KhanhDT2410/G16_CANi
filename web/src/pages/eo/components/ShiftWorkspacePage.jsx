@@ -378,7 +378,7 @@ export default function ShiftWorkspacePage({
   const handleReportIncomplete = async (item) => {
     const reason = await showPrompt({
       title: 'Báo cáo chưa hoàn thành công việc',
-      description: `Nhân sự: ${item.workerName}. Vui lòng mô tả chi tiết (tối thiểu 20 ký tự) để CSKH đối soát và xử lý.`,
+      description: `Nhân sự: ${item.workerName}. Vui lòng mô tả chi tiết (tối thiểu 20 ký tự) để bộ phận hỗ trợ kiểm tra và xử lý.`,
       type: 'warning',
       confirmText: 'Gửi báo cáo',
       inputLabel: 'Lý do báo cáo',
@@ -530,11 +530,11 @@ export default function ShiftWorkspacePage({
 
   const handleBulkCashPayment = async () => {
     if (bulkCashCandidates.length === 0) {
-      showToast('Không có nhân sự nào đã duyệt công và chưa khai báo lương trong nhóm đã chọn.', 'warning');
+      showToast('Không có nhân sự nào đã duyệt công và chưa được ghi nhận đã trả trong nhóm đã chọn.', 'warning');
       return;
     }
     const ok = await showConfirm({
-      title: `Khai báo trả tiền mặt hàng loạt (${bulkCashCandidates.length} người)`,
+      title: `Ghi nhận đã trả tiền mặt cho nhiều người (${bulkCashCandidates.length} người)`,
       description: `Hệ thống sẽ ghi nhận đã trả tiền mặt đúng mức thù lao thỏa thuận cho ${bulkCashCandidates.length} nhân sự và gửi thông báo xác nhận tới họ.`,
       confirmText: `Xác nhận trả ${bulkCashCandidates.length} người`,
     });
@@ -546,7 +546,7 @@ export default function ShiftWorkspacePage({
     for (let i = 0; i < bulkCashCandidates.length; i += CONCURRENCY) {
       const batch = bulkCashCandidates.slice(i, i + CONCURRENCY);
       setBulkProgress({
-        label: 'Đang khai báo trả tiền mặt',
+        label: 'Đang ghi nhận tiền mặt đã trả',
         current: Math.min(i + batch.length, bulkCashCandidates.length),
         total: bulkCashCandidates.length,
       });
@@ -566,7 +566,7 @@ export default function ShiftWorkspacePage({
     setBulkProgress(null);
     setSelectedIds([]);
     window.dispatchEvent(new CustomEvent('cani_payment_updated', { detail: { bulk: true } }));
-    showToast(`Đã khai báo tiền mặt ${successCount}/${bulkCashCandidates.length} nhân sự.`, successCount > 0 ? 'success' : 'error');
+    showToast(`Đã ghi nhận trả tiền mặt ${successCount}/${bulkCashCandidates.length} nhân sự.`, successCount > 0 ? 'success' : 'error');
     await loadAttendance({ silent: true });
   };
 
@@ -760,7 +760,7 @@ export default function ShiftWorkspacePage({
               Chờ duyệt công <strong>{workerFilterCounts.NEED_VERIFY}</strong>
             </button>
             <button type="button" className="ev-workforce-filter-link" onClick={() => openWorkerFilter('NEED_PAYMENT')}>
-              Chờ thanh toán <strong>{workerFilterCounts.NEED_PAYMENT}</strong> ({pendingPayCount} chờ xác nhận)
+              Chưa hoàn tất thanh toán <strong>{workerFilterCounts.NEED_PAYMENT}</strong> ({pendingPayCount} chờ nhân sự xác nhận)
             </button>
             <span style={{ color: '#059669', fontWeight: 600 }}>Đã trả đủ: <strong>{paidCount}</strong></span>
           </div>
@@ -787,7 +787,7 @@ export default function ShiftWorkspacePage({
           <div>
             <strong style={{ color: '#15803d', fontSize: '0.9rem' }}>
               {endSummaryBanner.isShiftCompleted
-                ? 'Ca làm việc đã kết thúc — sẵn sàng tổng kết & quyết toán thù lao'
+                ? 'Ca đã kết thúc. Bạn có thể xem tổng kết và kiểm tra tiền công.'
                 : 'Tất cả nhân sự vào ca đã hoàn thành điểm danh kết ca'}
             </strong>
             <div style={{ fontSize: '0.78rem', color: '#166534', marginTop: '0.15rem' }}>
@@ -870,8 +870,8 @@ export default function ShiftWorkspacePage({
               { key: 'ALL', label: `Tất cả (${workerFilterCounts.ALL})` },
               { key: 'NEED_ATTENTION', label: `Cần chú ý / Đầu ca (${workerFilterCounts.NEED_ATTENTION})` },
               { key: 'NEED_VERIFY', label: `Chờ duyệt công (${workerFilterCounts.NEED_VERIFY})` },
-              { key: 'NEED_PAYMENT', label: `Chờ thanh toán (${workerFilterCounts.NEED_PAYMENT})` },
-              { key: 'SETTLED', label: `Đã quyết toán (${workerFilterCounts.SETTLED})` },
+              { key: 'NEED_PAYMENT', label: `Chưa hoàn tất thanh toán (${workerFilterCounts.NEED_PAYMENT})` },
+              { key: 'SETTLED', label: `Đã trả đủ (${workerFilterCounts.SETTLED})` },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -929,7 +929,7 @@ export default function ShiftWorkspacePage({
                       style={{ fontSize: '0.78rem', padding: '0.38rem 0.85rem', borderColor: '#bfdbfe', color: '#1d4ed8' }}
                       onClick={handleBulkCashPayment}
                     >
-                      Khai báo tiền mặt ({bulkCashCandidates.length})
+                      Ghi nhận đã trả tiền mặt ({bulkCashCandidates.length})
                     </button>
                   )}
                   {bulkCashCandidates.length > 1 && onOpenPaymentQueue && (
@@ -1031,7 +1031,7 @@ export default function ShiftWorkspacePage({
                     item.workerConfirmStatus === 'RECEIVED_FULL' || item.paymentStatus === 'CONFIRMED_FULL'
                       ? { pill: 'green', text: 'Đã trả đủ' }
                       : flags.hasPaymentIssue
-                        ? { pill: 'red', text: 'Cần đối soát' }
+                        ? { pill: 'red', text: 'Cần kiểm tra thanh toán' }
                         : item.paymentStatus === 'DECLARED_PENDING_WORKER'
                           ? { pill: 'blue', text: 'Chờ xác nhận' }
                           : item.eoConfirmed
@@ -1060,7 +1060,7 @@ export default function ShiftWorkspacePage({
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => toggleSelectOne(item.assignmentId)}
-                              title="Chọn để duyệt công hoặc khai báo tiền mặt hàng loạt"
+                              title="Chọn để duyệt công hoặc ghi nhận đã trả tiền mặt cho nhiều người"
                               aria-label={`Chọn ${item.workerName}`}
                               style={{ width: 15, height: 15, cursor: 'pointer' }}
                             />

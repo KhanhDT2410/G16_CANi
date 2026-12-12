@@ -408,7 +408,7 @@ export default function ShiftFormPanel({
       <div className="ecw-cost-preview">
         <div className="ecw-cost-preview-top">
           <span className="ecw-cost-preview-label">
-            Dự toán ca: <strong>{durationHours}h × {shiftData.requiredWorkers || 1} người</strong>
+            Chi phí dự kiến của ca: <strong>{durationHours}h × {shiftData.requiredWorkers || 1} người</strong>
           </span>
           <span className="ecw-cost-preview-amount">
             {Math.round(shiftTotalCost || 0).toLocaleString('vi-VN')} đ

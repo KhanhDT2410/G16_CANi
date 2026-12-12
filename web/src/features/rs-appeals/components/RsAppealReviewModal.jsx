@@ -39,7 +39,7 @@ export const RsAppealReviewModal = ({ appeal, isOpen, onClose, onSubmit, submitt
         <form onSubmit={handleSubmit}>
           <div className="appeal-modal-header">
             <div>
-              <h3 className="appeal-modal-title">Thẩm Định Kháng Cáo Điểm Uy Tín</h3>
+              <h3 className="appeal-modal-title">Xem xét khiếu nại về điểm uy tín</h3>
               <p className="appeal-modal-sub">
                 Nhân sự: {appeal.workerName} | Mức phạt: -{appeal.penaltyAmount} điểm uy tín
               </p>
@@ -49,7 +49,7 @@ export const RsAppealReviewModal = ({ appeal, isOpen, onClose, onSubmit, submitt
 
           <div className="appeal-modal-body">
             <div className="review-choice-group">
-              <label className="review-choice-label">Quyết định thẩm định:</label>
+              <label className="review-choice-label">Kết quả xem xét:</label>
               <div className="review-choice-btns">
                 <button
                   type="button"

@@ -99,7 +99,7 @@ export function usePayments() {
   const handleDeclarePayment = async (e) => {
     e.preventDefault();
     if (paymentForm.paymentMethod === 'BANK_TRANSFER' && !paymentForm.paymentProofUrl) {
-      showToast('Vui lòng tải lên ảnh chụp biên lai chuyển khoản làm bằng chứng đối soát!', 'warning');
+      showToast('Hãy tải ảnh biên lai để nhân sự kiểm tra khoản chuyển tiền.', 'warning');
       return;
     }
     try {

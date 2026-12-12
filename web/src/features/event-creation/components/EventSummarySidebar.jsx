@@ -64,7 +64,7 @@ export default function EventSummarySidebar({
           <strong>{totalWorkers} người</strong>
         </div>
         <div className="ecw-summary-kpi is-full">
-          <span>Dự toán thù lao toàn sự kiện</span>
+          <span>Chi phí nhân sự dự kiến</span>
           <strong className="is-money">{totalEstimatedCost.toLocaleString('vi-VN')} đ</strong>
         </div>
       </div>

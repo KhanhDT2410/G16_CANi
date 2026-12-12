@@ -178,7 +178,7 @@ const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
           </button>
           <h3 className="dispute-wizard-title">Tạo Đơn Tranh Chấp & Khiếu Nại</h3>
           <p className="dispute-wizard-subtitle">
-            Thực hiện lần lượt 3 bước để hồ sơ có đủ căn cứ đối soát và được CSKH tiếp nhận nhanh nhất trong vòng 14 ngày sau khi kết thúc ca.
+            Điền đủ thông tin và gửi bằng chứng theo 3 bước để bộ phận hỗ trợ xem xét. Bạn có 14 ngày kể từ khi ca kết thúc để gửi khiếu nại.
           </p>
         </div>
       </div>

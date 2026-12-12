@@ -42,7 +42,7 @@ export default function EventDetailKpiGrid({
         }`}
       >
         <div className="ed-kpi-head">
-          <span className="kpi-label">Đã chốt ca</span>
+          <span className="kpi-label">Đã nhận ca</span>
           <span className={`ed-kpi-icon ${hasStaffingShortage ? 'is-alert' : 'is-success'}`}>
             {hasStaffingShortage ? (
               <AlertTriangle size={15} aria-hidden="true" />
@@ -61,7 +61,7 @@ export default function EventDetailKpiGrid({
 
       <div className="detail-kpi-card">
         <div className="ed-kpi-head">
-          <span className="kpi-label">Dự toán thù lao</span>
+          <span className="kpi-label">Chi phí nhân sự dự kiến</span>
           <span className="ed-kpi-icon is-emerald">
             <Wallet size={15} aria-hidden="true" />
           </span>

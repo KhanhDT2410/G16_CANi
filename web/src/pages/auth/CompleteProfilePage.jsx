@@ -171,7 +171,7 @@ export default function CompleteProfilePage() {
             Bổ Sung Thông Tin Tài Khoản
           </h2>
           <p className="auth-subtitle">
-            Bạn vừa đăng nhập qua Google. Vui lòng hoàn thiện các thông tin còn thiếu trước khi vào hệ thống quản trị.
+            Bạn vừa đăng nhập bằng Google. Hãy bổ sung thông tin còn thiếu để vào trang dành cho ban tổ chức.
           </p>
         </div>
 
@@ -191,7 +191,7 @@ export default function CompleteProfilePage() {
         >
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '0.75rem', color: '#15803d', fontWeight: 700 }}>
-              Email Google đã xác thực
+              Email đã được Google xác minh
             </div>
             <div
               style={{

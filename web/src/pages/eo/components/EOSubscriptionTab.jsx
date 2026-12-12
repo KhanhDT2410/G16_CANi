@@ -44,7 +44,7 @@ function getHeroStatusMeta(currentSubscription, isCurrentActive) {
   if (currentSubscription?.subscriptionId && currentSubscription.remainingEvents === 0) {
     return {
       variant: 'status-consumed',
-      label: 'Đã hết hạn mức sự kiện',
+      label: 'Đã hết lượt đăng tuyển',
     };
   }
   if (currentSubscription?.subscriptionId && currentSubscription.isExpired) {
@@ -212,7 +212,7 @@ export default function EOSubscriptionTab() {
           {loading ? (
             <div className="sub-loading-state">
               <div className="sub-loading-spinner" />
-              <span>Đang tải danh mục gói cước từ máy chủ...</span>
+              <span>Đang tải các gói dịch vụ...</span>
             </div>
           ) : plans.length === 0 ? (
             <div className="sub-loading-state">
@@ -367,7 +367,7 @@ export default function EOSubscriptionTab() {
                 <thead>
                   <tr>
                     <th>Mã Giao Dịch</th>
-                    <th>Gói Cước</th>
+                    <th>Gói dịch vụ</th>
                     <th>Số Tiền</th>
                     <th>Cổng Thanh Toán</th>
                     <th>Số Sự Kiện</th>

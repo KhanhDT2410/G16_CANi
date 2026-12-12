@@ -88,7 +88,7 @@ export const RsAppealDetailModal = ({ appeal, isOpen, onClose, onReview }) => {
 
           {appeal.decidedAt && (
             <div className="detail-decision-box">
-              <h4 className="detail-box-title">Kết Luận Thẩm Định:</h4>
+              <h4 className="detail-box-title">Kết quả xem xét:</h4>
               <p><strong>Người duyệt:</strong> {appeal.reviewerName || 'Hệ thống'}</p>
               <p><strong>Thời gian:</strong> {formatDateTime(appeal.decidedAt)}</p>
               <p><strong>Ghi chú giải trình:</strong> {appeal.decisionNote}</p>

@@ -82,7 +82,7 @@ const PaymentDeclarationModal = ({
           position: 'relative',
         }}
       >
-        <h3>Khai Báo Đã Trả Lương Trực Tiếp</h3>
+        <h3>Ghi nhận đã trả tiền công</h3>
         {queueInfo && queueInfo.total > 1 && (
           <div
             style={{
@@ -122,7 +122,7 @@ const PaymentDeclarationModal = ({
           </div>
         )}
         <p style={{ fontSize: '0.875rem', color: '#4b5563', marginBottom: '1.25rem' }}>
-          Sau khi chuyển khoản hoặc chi trả thù lao cho nhân sự, vui lòng khai báo để hệ thống ghi nhận đối soát và gửi thông báo xác nhận đến nhân sự.
+          Sau khi trả tiền, hãy nhập số tiền đã trả. CANi sẽ thông báo để nhân sự xác nhận đã nhận tiền.
         </p>
         <form onSubmit={onSubmit}>
           <div className="eo-form-group">
@@ -168,7 +168,7 @@ const PaymentDeclarationModal = ({
                   <div style={{ fontWeight: 700, marginBottom: 3 }}>Lịch sử các đợt chuyển khoản ({selectedAssignment.transactions.length}):</div>
                   {selectedAssignment.transactions.map((tx) => (
                     <div key={tx.transactionId || tx.sequenceNo} style={{ fontSize: '0.75rem', marginBottom: 2 }}>
-                      Đợt {tx.sequenceNo}: Khai báo <strong>{new Intl.NumberFormat('vi-VN').format(tx.declaredAmount || 0)} đ</strong> ({tx.paymentMethod})
+                      Đợt {tx.sequenceNo}: Đã ghi nhận <strong>{new Intl.NumberFormat('vi-VN').format(tx.declaredAmount || 0)} đ</strong> ({tx.paymentMethod})
                       {tx.workerReceivedAmount != null && ` — Thực nhận ${new Intl.NumberFormat('vi-VN').format(tx.workerReceivedAmount)} đ`}
                     </div>
                   ))}
@@ -436,7 +436,7 @@ const PaymentDeclarationModal = ({
               margin: '0.75rem 0',
             }}
           >
-            <strong>Quy trình đối soát 2 bên:</strong> Sau khi Ban tổ chức bấm <strong>{paymentForm.paymentMethod === 'BANK_TRANSFER' ? '"Xác nhận đã thanh toán"' : '"Xác nhận đã trả tiền mặt"'}</strong>, hệ thống sẽ gửi thông báo đến ứng dụng của Nhân sự để Nhân sự kiểm tra và xác nhận hoàn tất.
+            Sau khi bạn bấm <strong>{paymentForm.paymentMethod === 'BANK_TRANSFER' ? '"Xác nhận đã thanh toán"' : '"Xác nhận đã trả tiền mặt"'}</strong>, CANi sẽ thông báo để nhân sự kiểm tra và xác nhận số tiền đã nhận.
           </div>
 
           <div className="eo-modal-footer">

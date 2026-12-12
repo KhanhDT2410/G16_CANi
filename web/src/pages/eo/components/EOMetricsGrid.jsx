@@ -105,7 +105,7 @@ export default function EOMetricsGrid({ metrics, onOpenActiveEventDetail }) {
       <article className="eod-metric-card">
         <div className="eod-metric-body">
           <div className="eod-metric-head">
-            <span className="eod-metric-label">Dự toán ngân sách</span>
+            <span className="eod-metric-label">Chi phí nhân sự dự kiến</span>
             <span className="eod-metric-icon is-indigo" aria-hidden="true">
               <Wallet size={17} />
             </span>

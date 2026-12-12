@@ -137,7 +137,7 @@ export default function EventsTableRow({
                 }}
               >
                 <AlertTriangle size={11} aria-hidden="true" />
-                <span>Thiếu sát giờ ({understaffed.count} ca)</span>
+                <span>Thiếu người sát giờ ({understaffed.count} ca)</span>
               </button>
             )}
           </div>

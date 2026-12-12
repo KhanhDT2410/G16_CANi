@@ -145,7 +145,7 @@ export default function OverviewEventsTable({
             >
               <option value="NEWEST">Mới nhất</option>
               <option value="UPCOMING">Sắp diễn ra</option>
-              <option value="BUDGET_DESC">Dự toán cao nhất</option>
+              <option value="BUDGET_DESC">Chi phí dự kiến cao nhất</option>
               <option value="OUTSTANDING_DESC">Chờ thanh toán nhiều</option>
               <option value="FILL_ASC">Thiếu nhân sự trước</option>
             </select>
@@ -155,7 +155,7 @@ export default function OverviewEventsTable({
 
       {rows.length === 0 ? (
         <div className="eod-panel-empty">
-          <strong>Không có sự kiện khớp bộ lọc</strong>
+          <strong>Không tìm thấy sự kiện theo bộ lọc đã chọn</strong>
           <span>Thử thay đổi từ khóa hoặc chọn lại trạng thái hiển thị.</span>
         </div>
       ) : (
@@ -166,7 +166,7 @@ export default function OverviewEventsTable({
                 <th>Sự kiện &amp; Địa điểm</th>
                 <th className="is-center">Số ca</th>
                 <th>Nhân sự</th>
-                <th className="is-right">Dự toán</th>
+                <th className="is-right">Chi phí dự kiến</th>
                 <th className="is-right">Đã trả</th>
                 <th className="is-right">Chờ thanh toán</th>
                 <th className="is-center">Thao tác</th>

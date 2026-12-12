@@ -44,7 +44,7 @@ const AdminReviewDetailModal = ({ review, onClose, onOpenModerate, onUnhide, onU
           <div className="admin-review-info-grid">
             <div className="admin-review-info-item">
               <span className="info-label">Ca làm việc:</span>
-              <span className="info-value">{review.shiftTitle || 'Ca không định danh'}</span>
+              <span className="info-value">{review.shiftTitle || 'Ca chưa có tên'}</span>
             </div>
             <div className="admin-review-info-item">
               <span className="info-label">Sự kiện:</span>

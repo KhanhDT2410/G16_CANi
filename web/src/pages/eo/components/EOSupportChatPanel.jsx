@@ -5,7 +5,7 @@ import { showToast } from '../../../components/common/Toast';
 import './EOSupportChatPanel.css';
 
 const EO_QUICK_PROMPTS = [
-  'Cần hỗ trợ đối soát thanh toán lương ca',
+  'Cần hỗ trợ kiểm tra tiền công của ca',
   'Cần điều động nhân sự thay thế khẩn cấp',
   'Lỗi quét mã QR điểm danh tại sự kiện',
   'Yêu cầu gặp trực tiếp chuyên viên CSKH',

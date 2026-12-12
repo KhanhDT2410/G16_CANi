@@ -19,7 +19,7 @@ export const RevenueTransactionsTable = ({
       <div className="rev-filter-bar">
         <div>
           <h3 className="rev-panel-title">Lịch Sử Giao Dịch Nền Tảng</h3>
-          <p className="rev-panel-desc">Toàn bộ các giao dịch mua gói dịch vụ và đối soát thanh toán</p>
+          <p className="rev-panel-desc">Xem giao dịch mua gói dịch vụ và trạng thái kiểm tra thanh toán</p>
         </div>
 
         <div className="rev-controls-group">

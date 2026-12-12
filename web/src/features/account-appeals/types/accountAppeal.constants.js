@@ -40,12 +40,12 @@ export const ACCOUNT_APPEAL_STATUS_CONFIG = {
     desc: 'Đơn giải trình đã gửi thành công và đang chờ Quản trị viên tiếp nhận.',
   },
   UNDER_REVIEW: {
-    label: 'Đang Thẩm Định',
+    label: 'Đang xem xét',
     badgeClass: 'badge-appeal-reviewing',
     color: '#1d4ed8',
     bg: '#eff6ff',
     border: '#bfdbfe',
-    desc: 'Ban Quản trị đang đối soát chứng từ và thẩm định giải trình của bạn.',
+    desc: 'Quản trị viên đang xem lý do và bằng chứng bạn gửi.',
   },
   APPROVED: {
     label: 'Đã Chấp Thuận',
@@ -53,7 +53,7 @@ export const ACCOUNT_APPEAL_STATUS_CONFIG = {
     color: '#15803d',
     bg: '#f0fdf4',
     border: '#bbf7d0',
-    desc: 'Đơn giải trình được chấp thuận. Tài khoản đã được khôi phục hoạt động.',
+    desc: 'Quản trị viên đã mở khóa tài khoản của bạn.',
   },
   REJECTED: {
     label: 'Bị Từ Chối',
@@ -61,6 +61,6 @@ export const ACCOUNT_APPEAL_STATUS_CONFIG = {
     color: '#b91c1c',
     bg: '#fef2f2',
     border: '#fecaca',
-    desc: 'Giải trình chưa đủ cơ sở hoặc chứng từ không hợp lệ.',
+    desc: 'Thông tin bạn gửi chưa đủ hoặc bằng chứng không hợp lệ.',
   },
 };

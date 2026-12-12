@@ -165,7 +165,7 @@ export const SYSTEM_CONFIG_METAS = {
     hint: 'Tỷ lệ % hoa hồng CANi thu trên tổng giá trị ca làm (VD: 0.00 là 0% cho giai đoạn thử nghiệm)',
   },
   direct_payment_confirm_window_hours: {
-    label: 'Thời hạn đối soát thanh toán trực tiếp',
+    label: 'Thời hạn kiểm tra khoản thanh toán trực tiếp',
     category: 'FINANCIAL',
     unit: 'giờ',
     defaultValue: '48',

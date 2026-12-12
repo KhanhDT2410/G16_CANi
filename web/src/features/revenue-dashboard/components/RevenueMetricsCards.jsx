@@ -26,7 +26,7 @@ export const RevenueMetricsCards = ({ currentPeriod, growth }) => {
       {/* Thẻ 2: Khối lượng giao dịch thù lao */}
       <div className="rev-metric-card">
         <div className="rev-card-header">
-          <span className="rev-card-title">Khối Lượng Thù Lao (Đối Soát)</span>
+          <span className="rev-card-title">Tổng tiền công ghi nhận</span>
           <span className="rev-growth-tag neutral">
             {formatGrowthRate(growth?.paymentVolumeGrowthRate)}
           </span>

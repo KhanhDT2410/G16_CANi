@@ -73,7 +73,7 @@ const TAB_METADATA = {
   },
   shifts: {
     title: 'Danh Sách Ca Làm Việc',
-    subtitle: 'Tra cứu thông tin sự kiện, ca làm việc thực tế và đối soát nhân sự tham gia',
+    subtitle: 'Xem sự kiện, ca làm và danh sách nhân sự tham gia',
   },
   reviews: {
     title: 'Kiểm Duyệt Đánh Giá & Ghép Ca Tự Động',
@@ -85,11 +85,11 @@ const TAB_METADATA = {
   },
   appeals: {
     title: 'Kháng Cáo Điểm Uy Tín',
-    subtitle: 'Thẩm định bằng chứng và xét duyệt khiếu nại hoàn trả điểm uy tín cho nhân sự',
+    subtitle: 'Xem bằng chứng và xét yêu cầu trả lại điểm uy tín của nhân sự',
   },
   account_appeals: {
     title: 'Giải Trình Khóa Tài Khoản',
-    subtitle: 'Thẩm định hồ sơ giải trình và chứng từ khắc phục từ Ban tổ chức hoặc Nhân sự bị khóa',
+    subtitle: 'Xem lý do và bằng chứng trong yêu cầu mở khóa tài khoản',
   },
   tickets: {
     title: 'Phiếu Hỗ Trợ Khách Hàng',
@@ -97,11 +97,11 @@ const TAB_METADATA = {
   },
   disputes: {
     title: 'Tranh Chấp & Khiếu Nại',
-    subtitle: 'Tiếp nhận đơn khiếu nại hợp đồng ca làm việc, phân công và ra phán quyết cuối cùng',
+    subtitle: 'Nhận khiếu nại về ca làm, giao người xử lý và đưa ra quyết định cuối cùng',
   },
   dispute_rules: {
     title: 'Quy Tắc Xử Lý Khiếu Nại',
-    subtitle: 'Quản trị danh mục chế tài, điều kiện áp dụng và mức phạt quy chuẩn cho Ban giải quyết tranh chấp',
+    subtitle: 'Thiết lập quy tắc xử lý vi phạm, điều kiện áp dụng và mức phạt',
   },
   faqs: {
     title: 'Câu Hỏi Thường Gặp',
@@ -117,11 +117,11 @@ const TAB_METADATA = {
   },
   config_financial: {
     title: 'Tài Chính & Hoa Hồng',
-    subtitle: 'Quản trị tỷ lệ hoa hồng nền tảng và thời hạn đối soát chuyển khoản thù lao trực tiếp',
+    subtitle: 'Cài đặt tỷ lệ hoa hồng và thời hạn kiểm tra khoản chuyển tiền công',
   },
   plans: {
     title: 'Thiết Lập Giá & Hạn Mức Gói Dịch Vụ',
-    subtitle: 'Quy định đơn giá (VNĐ), hạn mức sự kiện, ca làm, nhân sự và tính năng Ghép ca tự động cho Ban tổ chức sự kiện',
+    subtitle: 'Cài đặt giá gói, số lượt đăng tuyển, giới hạn ca và nhân sự, cùng tính năng ghép ca tự động',
   },
   wage_matrix: {
     title: 'Biểu Ma Trận Thù Lao Chuẩn',

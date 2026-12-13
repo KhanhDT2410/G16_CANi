@@ -1,8 +1,16 @@
 import React from 'react';
 import './EkycRequiredModal.css';
 
-export default function EkycRequiredModal({ isOpen, onClose, onNavigateToEkyc, ekycStatus = 'NOT_SUBMITTED' }) {
+export default function EkycRequiredModal({
+  isOpen,
+  onClose,
+  onNavigateToEkyc,
+  ekycStatus = 'NOT_SUBMITTED',
+  context = 'event',
+}) {
   if (!isOpen) return null;
+
+  const isSubscriptionContext = context === 'subscription';
 
   const getStatusText = () => {
     switch (ekycStatus) {
@@ -39,7 +47,9 @@ export default function EkycRequiredModal({ isOpen, onClose, onNavigateToEkyc, e
       default:
         return {
           title: 'Chưa nộp hồ sơ xác thực danh tính',
-          desc: 'Theo Nghị định 13/2023/NĐ-CP và bảo vệ an toàn cho nhân sự, Ban tổ chức cần hoàn tất xác thực danh tính trước khi tạo sự kiện và đăng tuyển.',
+          desc: isSubscriptionContext
+            ? 'Theo Nghị định 13/2023/NĐ-CP, Ban tổ chức cần hoàn tất xác thực danh tính trước khi đăng ký gói dịch vụ và thanh toán trên CANi.'
+            : 'Theo Nghị định 13/2023/NĐ-CP và bảo vệ an toàn cho nhân sự, Ban tổ chức cần hoàn tất xác thực danh tính trước khi tạo sự kiện và đăng tuyển.',
           badgeColor: '#475569',
           badgeBg: '#f1f5f9',
         };
@@ -65,7 +75,9 @@ export default function EkycRequiredModal({ isOpen, onClose, onNavigateToEkyc, e
 
         <h3 className="ekyc-required-title">Yêu Cầu Xác Thực Danh Tính</h3>
         <p className="ekyc-required-desc">
-          Để tạo sự kiện, điều phối ca làm và đăng tuyển nhân sự trên CANi, bạn cần hoàn tất xác thực danh tính (CCCD &amp; khuôn mặt).
+          {isSubscriptionContext
+            ? 'Để đăng ký gói dịch vụ và thanh toán trên CANi, bạn cần hoàn tất xác thực danh tính (CCCD & khuôn mặt).'
+            : 'Để tạo sự kiện, điều phối ca làm và đăng tuyển nhân sự trên CANi, bạn cần hoàn tất xác thực danh tính (CCCD & khuôn mặt).'}
         </p>
 
         <div className="ekyc-status-pill-box">

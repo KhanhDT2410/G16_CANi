@@ -24,6 +24,21 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(api, storage);
 });
 
+class AccountLockedAuthException implements Exception {
+  const AccountLockedAuthException({
+    required this.email,
+    required this.message,
+    this.lockReason = '',
+  });
+
+  final String email;
+  final String message;
+  final String lockReason;
+
+  @override
+  String toString() => message;
+}
+
 class AuthRepository {
   const AuthRepository(this._api, this._storage);
 
@@ -53,6 +68,22 @@ class AuthRepository {
         user: response.user.copyWith(authProvider: 'password'),
       );
     } on DioException catch (e) {
+      final respData = e.response?.data;
+      if (respData is Map) {
+        final inner = respData['data'];
+        if (inner is Map && inner['code']?.toString() == 'ACCOUNT_LOCKED') {
+          final lockedEmail = (inner['email']?.toString() ?? '').trim();
+          final lockReason = (inner['lockReason']?.toString() ?? '').trim();
+          final msg = (respData['message']?.toString() ??
+                  'Tài khoản của bạn đã bị khóa hoặc tạm ngưng hoạt động')
+              .trim();
+          throw AccountLockedAuthException(
+            email: lockedEmail.isNotEmpty ? lockedEmail : email.trim(),
+            message: lockReason.isNotEmpty ? '$msg\nLý do: $lockReason' : msg,
+            lockReason: lockReason,
+          );
+        }
+      }
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.'));
     } catch (e) {
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đăng nhập không thành công. Vui lòng thử lại.'));

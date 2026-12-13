@@ -48,6 +48,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
+    } else if (!success && mounted) {
+      final lockedEmail = ref.read(authStateProvider).lockedAccountEmail;
+      if (lockedEmail != null && lockedEmail.isNotEmpty) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AccountAppealScreen(initialEmail: lockedEmail),
+          ),
+        );
+      }
     }
   }
 
@@ -106,9 +115,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: const Color(0xFFFECACA)),
                       ),
-                      child: Text(
-                        authState.errorMessage!,
-                        style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            authState.errorMessage!,
+                            style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13),
+                          ),
+                          if (authState.lockedAccountEmail != null) ...[
+                            const SizedBox(height: 8),
+                            TextButton.icon(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => AccountAppealScreen(
+                                      initialEmail: authState.lockedAccountEmail!,
+                                    ),
+                                  ),
+                                );
+                              },
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                foregroundColor: const Color(0xFFB91C1C),
+                              ),
+                              icon: const Icon(Icons.gavel_outlined, size: 16),
+                              label: const Text(
+                                'Xem lý do & gửi đơn kháng cáo →',
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     const SizedBox(height: 16),

@@ -249,9 +249,16 @@ export default function EOPage() {
   useEffect(() => {
     const tabParam = searchParams.get('tab');
     const viewParam = searchParams.get('view');
+    const returnToParam = searchParams.get('returnTo');
     const stepParam = Number(searchParams.get('step'));
     const eventIdParam = searchParams.get('eventId');
     const shiftIdParam = searchParams.get('shiftId');
+
+    if (returnToParam) {
+      setEkycReturnTab(returnToParam);
+    } else if (tabParam !== 'profile' && tabParam !== 'ekyc') {
+      setEkycReturnTab(null);
+    }
 
     if (
       tabParam === 'subscription' ||
@@ -361,6 +368,8 @@ export default function EOPage() {
   const [wizardStep, setWizardStep] = useState(1);
   const [ekycStatus, setEkycStatus] = useState(null);
   const [showEkycModal, setShowEkycModal] = useState(false);
+  const [ekycModalContext, setEkycModalContext] = useState('event');
+  const [ekycReturnTab, setEkycReturnTab] = useState(null);
 
   // Đồng bộ detailEvent khi danh sách events được tải lại (thêm ca, xuất bản, sửa sự kiện)
   useEffect(() => {
@@ -424,6 +433,7 @@ export default function EOPage() {
       resolvedStatus = await fetchEkycStatus();
     }
     if (resolvedStatus !== 'APPROVED') {
+      setEkycModalContext('event');
       setShowEkycModal(true);
       return;
     }
@@ -476,7 +486,25 @@ export default function EOPage() {
     }
 
     setActiveTab(target);
-    syncUrlRoute({ tab: target });
+    if (navKey === 'ekyc') {
+      syncUrlRoute({ tab: target, section: 'ekyc' });
+    } else {
+      syncUrlRoute({ tab: target });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToEkyc = (returnTab = null) => {
+    setDetailEvent(null);
+    setWorkspaceShiftId(null);
+    setActiveTab('profile');
+    setActiveNav('profile');
+    setEkycReturnTab(returnTab);
+    syncUrlRoute({
+      tab: 'profile',
+      section: 'ekyc',
+      ...(returnTab ? { returnTo: returnTab } : {}),
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -800,7 +828,14 @@ export default function EOPage() {
 
           {activeTab === 'subscription' && (
             <Suspense fallback={<EOTabFallback />}>
-              <EOSubscriptionTab />
+              <EOSubscriptionTab
+                ekycStatus={ekycStatus}
+                onRequireEkyc={() => {
+                  setEkycModalContext('subscription');
+                  setShowEkycModal(true);
+                }}
+                onGoToEkyc={() => navigateToEkyc('subscription')}
+              />
             </Suspense>
           )}
 
@@ -840,7 +875,15 @@ export default function EOPage() {
 
           {(activeTab === 'profile' || activeTab === 'ekyc') && (
             <Suspense fallback={<EOTabFallback />}>
-              <EoProfileTab events={events.events} />
+              <EoProfileTab
+                events={events.events}
+                requestedSection={searchParams.get('section') === 'ekyc' || activeTab === 'ekyc' ? 'EKYC' : null}
+                returnTo={ekycReturnTab || searchParams.get('returnTo')}
+                onReturnAfterEkyc={(targetTab) => {
+                  setEkycReturnTab(null);
+                  switchTab(targetTab || 'subscription');
+                }}
+              />
             </Suspense>
           )}
 
@@ -909,8 +952,9 @@ export default function EOPage() {
       <EkycRequiredModal
         isOpen={showEkycModal}
         onClose={() => setShowEkycModal(false)}
-        onNavigateToEkyc={() => switchTab('profile')}
+        onNavigateToEkyc={() => navigateToEkyc(ekycModalContext === 'subscription' ? 'subscription' : null)}
         ekycStatus={ekycStatus}
+        context={ekycModalContext}
       />
       {/* Pop-up Messenger Dock trao đổi trực tiếp với Worker */}
       {directChat.activeChat && (

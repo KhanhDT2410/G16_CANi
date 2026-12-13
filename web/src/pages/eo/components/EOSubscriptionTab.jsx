@@ -88,7 +88,11 @@ function getPlanTierMeta(plan) {
   };
 }
 
-export default function EOSubscriptionTab() {
+export default function EOSubscriptionTab({
+  ekycStatus = null,
+  onRequireEkyc = null,
+  onGoToEkyc = null,
+}) {
   const {
     plans,
     currentSubscription,
@@ -102,6 +106,21 @@ export default function EOSubscriptionTab() {
     handlePurchasePayOS,
     handleConfirmPayOS,
   } = useSubscription();
+
+  const isEkycApproved = ekycStatus === 'APPROVED';
+  const showEkycWarning = ekycStatus !== null && !isEkycApproved;
+
+  const handlePlanAction = (plan) => {
+    if (!isEkycApproved) {
+      if (typeof onRequireEkyc === 'function') {
+        onRequireEkyc();
+      } else if (typeof onGoToEkyc === 'function') {
+        onGoToEkyc();
+      }
+      return;
+    }
+    handlePurchasePayOS(plan);
+  };
 
   const isCurrentActive = Boolean(
     currentSubscription?.subscriptionId &&
@@ -182,6 +201,28 @@ export default function EOSubscriptionTab() {
           </div>
         </div>
       </section>
+
+      {showEkycWarning && (
+        <div className="eo-ekyc-warning-banner" style={{ marginBottom: '1rem' }}>
+          <div className="warning-banner-left">
+            <div>
+              <strong>Chưa xác thực danh tính</strong>
+              <p>
+                {ekycStatus === 'PENDING_REVIEW'
+                  ? 'Vui lòng xác thực lại CCCD & khuôn mặt để đăng ký hoặc thanh toán gói dịch vụ.'
+                  : 'Hoàn tất xác thực danh tính (CCCD & khuôn mặt) để đăng ký và thanh toán gói dịch vụ.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn-verify-ekyc-now"
+            onClick={() => (onGoToEkyc || onRequireEkyc)?.()}
+          >
+            {ekycStatus === 'PENDING_REVIEW' ? 'Xác thực lại →' : 'Xác thực ngay →'}
+          </button>
+        </div>
+      )}
 
       {/* 2. SUB-NAVIGATION TABS */}
       <div className="sub-tabs-bar" role="tablist" aria-label="Điều hướng gói dịch vụ">
@@ -293,9 +334,11 @@ export default function EOSubscriptionTab() {
                             type="button"
                             className="sub-cta-btn cta-free"
                             disabled={purchasingPlan !== null}
-                            onClick={() => handlePurchasePayOS(plan)}
+                            onClick={() => handlePlanAction(plan)}
                           >
-                            {purchasingPlan === (plan.planId || plan.planType)
+                            {!isEkycApproved
+                              ? 'Xác thực danh tính để dùng thử'
+                              : purchasingPlan === (plan.planId || plan.planType)
                               ? 'Đang kích hoạt...'
                               : 'Dùng thử miễn phí (0 đ)'}
                           </button>
@@ -311,9 +354,11 @@ export default function EOSubscriptionTab() {
                               : 'cta-primary'
                           }`}
                           disabled={purchasingPlan !== null}
-                          onClick={() => handlePurchasePayOS(plan)}
+                          onClick={() => handlePlanAction(plan)}
                         >
-                          {purchasingPlan === (plan.planId || plan.planType)
+                          {!isEkycApproved
+                            ? 'Xác thực danh tính để mua gói'
+                            : purchasingPlan === (plan.planId || plan.planType)
                             ? 'Đang mở cổng thanh toán...'
                             : isActiveThisPlan
                             ? 'Mua thêm lượt qua VietQR'

@@ -11,7 +11,9 @@ export const authApi = {
         throw new Error('Không thể kết nối đến máy chủ hệ thống.');
       }
       const message = error.response.data?.message || 'Đăng nhập thất bại. Vui lòng thử lại.';
-      throw new Error(message);
+      const err = new Error(message);
+      err.response = error.response;
+      throw err;
     }
   },
 

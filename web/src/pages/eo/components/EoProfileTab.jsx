@@ -30,12 +30,23 @@ const maskPhone = (phone) => {
   return `${digits.slice(0, 3)}****${digits.slice(-3)}`;
 };
 
-export default function EoProfileTab({ events: preloadedEvents = null }) {
+export default function EoProfileTab({
+  events: preloadedEvents = null,
+  requestedSection = null,
+  returnTo = null,
+  onReturnAfterEkyc = null,
+}) {
   const { user, setUser, refreshUser } = useAuth();
   const fileInputRef = useRef(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-  const [activeSection, setActiveSection] = useState('PROFILE'); // 'PROFILE' | 'EKYC' | 'SECURITY' | 'BLOCKLIST'
+  const [activeSection, setActiveSection] = useState(requestedSection === 'EKYC' ? 'EKYC' : 'PROFILE'); // 'PROFILE' | 'EKYC' | 'SECURITY' | 'BLOCKLIST'
+
+  useEffect(() => {
+    if (requestedSection === 'EKYC') {
+      setActiveSection('EKYC');
+    }
+  }, [requestedSection]);
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [submittingEkyc, setSubmittingEkyc] = useState(false);
@@ -307,7 +318,12 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
       const result = await eoService.submitEkyc(formData);
       setEkycData(result);
       if (result?.status === 'APPROVED') {
-        showToast('Xác thực danh tính thành công!', 'success');
+        showToast(
+          returnTo === 'subscription'
+            ? 'Xác thực danh tính thành công! Đang quay lại trang gói dịch vụ...'
+            : 'Xác thực danh tính thành công!',
+          'success'
+        );
       } else if (result?.status === 'PROCESSING' || result?.status === 'PENDING') {
         showToast(result.routingReason || 'Hồ sơ xác thực danh tính đang được xử lý.', 'info');
       } else if (result?.status === 'TECHNICAL_FAILURE') {
@@ -320,6 +336,9 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
         window.dispatchEvent(new CustomEvent('cani_ekyc_updated'));
       } catch (e) {
         console.warn('Lỗi dispatch cani_ekyc_updated:', e);
+      }
+      if (result?.status === 'APPROVED' && returnTo === 'subscription' && typeof onReturnAfterEkyc === 'function') {
+        onReturnAfterEkyc('subscription');
       }
     } catch (err) {
       showToast(err.response?.data?.message || err.message || 'Lỗi nộp hồ sơ xác thực danh tính', 'error');
@@ -771,8 +790,20 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
 
           {ekycStatus === 'APPROVED' ? (
             <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '0.875rem', padding: '1rem 1.25rem', marginBottom: '1.25rem' }}>
-              <div style={{ fontWeight: 700, color: '#166534', marginBottom: '0.25rem' }}>
-                Đã hoàn tất xác thực danh tính điện tử
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+                <div style={{ fontWeight: 700, color: '#166534' }}>
+                  Đã hoàn tất xác thực danh tính điện tử
+                </div>
+                {returnTo === 'subscription' && typeof onReturnAfterEkyc === 'function' && (
+                  <button
+                    type="button"
+                    className="eo-btn-primary"
+                    style={{ fontSize: '0.8rem', padding: '0.4rem 0.85rem' }}
+                    onClick={() => onReturnAfterEkyc('subscription')}
+                  >
+                    Quay lại trang gói dịch vụ →
+                  </button>
+                )}
               </div>
 
               <div className="info-grid">

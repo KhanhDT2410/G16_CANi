@@ -13,6 +13,7 @@ import com.cani.entity.enums.NotificationType;
 import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
+import com.cani.entity.enums.VerificationStatus;
 import com.cani.exception.AppException;
 import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
@@ -149,6 +150,7 @@ public class SubscriptionService {
             throw new AppException("Chức năng mô phỏng thanh toán bị vô hiệu hóa trên môi trường này.", HttpStatus.FORBIDDEN);
         }
         EventOrganizer eo = getEoOrThrow(userId);
+        ensureEoEkycApproved(eo);
         String mockTxnRef = "DEMO_" + System.currentTimeMillis();
         log.info("Kích hoạt chế độ Sandbox Demo mua gói {} cho EO {}", planType, eo.getEoId());
         return activateSubscription(eo, planType, "DEMO_SANDBOX", mockTxnRef, "MOCK_999999");
@@ -334,6 +336,7 @@ public class SubscriptionService {
     @Transactional
     public PayOSPaymentResponseDto createPayOSPaymentSession(UUID userId, PurchaseSubscriptionRequestDto dto) {
         EventOrganizer eo = getEoOrThrow(userId);
+        ensureEoEkycApproved(eo);
         SubscriptionPlanDto plan = getPlanDefinition(dto.getPlanId(), dto.getPlanType());
 
         // Nếu là gói miễn phí trải nghiệm (0đ), kiểm tra điều kiện chống farm và chống ghi đè gói trả phí
@@ -961,5 +964,12 @@ public class SubscriptionService {
                 .features(s.getFeatures() != null ? s.getFeatures() : (plan != null ? plan.getFeatures() : null))
                 .createdAt(s.getCreatedAt())
                 .build();
+    }
+
+    private void ensureEoEkycApproved(EventOrganizer eo) {
+        if (eo.getVerificationStatus() != VerificationStatus.APPROVED) {
+            throw new BadRequestException(
+                    "Tài khoản của bạn chưa hoàn tất xác thực danh tính. Vui lòng xác thực danh tính trước khi đăng ký hoặc thanh toán gói dịch vụ.");
+        }
     }
 }

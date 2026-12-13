@@ -12,11 +12,13 @@ class AuthState {
     this.isLoading = false,
     this.user,
     this.errorMessage,
+    this.lockedAccountEmail,
   });
 
   final bool isLoading;
   final UserDto? user;
   final String? errorMessage;
+  final String? lockedAccountEmail;
 
   bool get isAuthenticated => user != null;
 
@@ -24,11 +26,13 @@ class AuthState {
     bool? isLoading,
     UserDto? user,
     String? errorMessage,
+    String? lockedAccountEmail,
   }) {
     return AuthState(
       isLoading: isLoading ?? this.isLoading,
       user: user ?? this.user,
       errorMessage: errorMessage,
+      lockedAccountEmail: lockedAccountEmail,
     );
   }
 }
@@ -67,6 +71,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(isLoading: false, user: response.user);
       FcmService.syncTokenWithBackend(_dio, explicitUserId: response.user.id);
       return true;
+    } on AccountLockedAuthException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.message,
+        lockedAccountEmail: e.email,
+      );
+      return false;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
@@ -82,6 +93,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _repository.sendOtp(email);
       state = state.copyWith(isLoading: false);
       return true;
+    } on AccountLockedAuthException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.message,
+        lockedAccountEmail: e.email,
+      );
+      return false;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
@@ -98,6 +116,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(isLoading: false, user: response.user);
       FcmService.syncTokenWithBackend(_dio, explicitUserId: response.user.id);
       return true;
+    } on AccountLockedAuthException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.message,
+        lockedAccountEmail: e.email,
+      );
+      return false;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
@@ -127,6 +152,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await TermsOfServiceDialog.markAccepted(user.id);
       state = state.copyWith(isLoading: false);
       return true;
+    } on AccountLockedAuthException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.message,
+        lockedAccountEmail: e.email,
+      );
+      return false;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
@@ -152,6 +184,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
         user: updatedUser.copyWith(authProvider: currentProvider ?? updatedUser.authProvider),
       );
       return true;
+    } on AccountLockedAuthException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.message,
+        lockedAccountEmail: e.email,
+      );
+      return false;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,

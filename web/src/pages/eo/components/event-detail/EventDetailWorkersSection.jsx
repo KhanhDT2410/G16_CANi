@@ -202,7 +202,7 @@ export default function EventDetailWorkersSection({
                       title="Xem chi tiết hồ sơ năng lực"
                     >
                       <Eye size={13} aria-hidden="true" />
-                      <span>Xem Hồ Sơ</span>
+                      <span>Xem hồ sơ</span>
                     </button>
 
                     {w.userId && (

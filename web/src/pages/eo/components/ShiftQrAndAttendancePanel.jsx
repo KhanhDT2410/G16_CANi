@@ -309,7 +309,7 @@ export default function ShiftQrAndAttendancePanel({
                 textTransform: 'uppercase',
               }}
             >
-              Điểm Danh &amp; Mã QR
+              Điểm danh &amp; mã QR
             </span>
             <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
               {shift.jobType} — {event?.name || shift.eventName || 'Sự kiện'}
@@ -541,7 +541,7 @@ export default function ShiftQrAndAttendancePanel({
               lineHeight: 1.45,
             }}
           >
-            <strong>Bảo mật chống giả mạo:</strong> Mã QR xoay vòng 20 giây và được ký số bảo mật <strong>HMAC-SHA256</strong> từ máy chủ. Ngăn chặn tuyệt đối việc Nhân sự tự sinh mã QR hoặc gian lận điểm danh từ xa.
+            <strong>Bảo mật chống gian lận:</strong> Mã QR tự động đổi mỗi 20 giây và được xác thực từ hệ thống, giúp ngăn chặn việc chụp ảnh hoặc điểm danh hộ từ xa.
           </div>
         </div>
         )}
@@ -550,7 +550,7 @@ export default function ShiftQrAndAttendancePanel({
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
             <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
-              Danh Sách Nhân Sự Điểm Danh Trong Ca ({attendanceList.length})
+              Danh sách nhân sự điểm danh ({attendanceList.length})
             </h4>
           </div>
 
@@ -580,12 +580,12 @@ export default function ShiftQrAndAttendancePanel({
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
                 <thead>
                   <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 700 }}>
-                    <th style={{ padding: '10px 14px' }}>Nhân Sự</th>
-                    <th style={{ padding: '10px 14px' }}>Trạng Thái</th>
-                    <th style={{ padding: '10px 14px' }}>Giờ Vào / Ra</th>
+                    <th style={{ padding: '10px 14px' }}>Nhân sự</th>
+                    <th style={{ padding: '10px 14px' }}>Trạng thái</th>
+                    <th style={{ padding: '10px 14px' }}>Giờ vào / ra</th>
                     <th style={{ padding: '10px 14px' }}>Đầu việc</th>
-                    <th style={{ padding: '10px 14px' }}>Thanh Toán</th>
-                    <th style={{ padding: '10px 14px', textAlign: 'right' }}>Thao Tác</th>
+                    <th style={{ padding: '10px 14px' }}>Thanh toán</th>
+                    <th style={{ padding: '10px 14px', textAlign: 'right' }}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -628,17 +628,17 @@ export default function ShiftQrAndAttendancePanel({
                           )}
                           {!isNoShow && isCheckedIn && (
                             <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
-                              Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
+                              Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ giờ)'}
                             </span>
                           )}
                           {!isNoShow && isCompleted && (
                             <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
-                              Đã Hoàn Thành
+                              Đã hoàn thành
                             </span>
                           )}
                           {!isNoShow && !isCheckedIn && !isCompleted && (
                             <span style={{ background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
-                              Chờ Đến Ca
+                              Chờ đến ca
                             </span>
                           )}
                         </td>
@@ -936,7 +936,7 @@ export default function ShiftQrAndAttendancePanel({
                                   cursor: !canVerify || verifyingId === item.assignmentId ? 'not-allowed' : 'pointer',
                                 }}
                               >
-                                {verifyingId === item.assignmentId ? 'Đang duyệt...' : 'Duyệt Công'}
+                                {verifyingId === item.assignmentId ? 'Đang duyệt...' : 'Duyệt công'}
                               </button>
                             )}
 
@@ -960,7 +960,7 @@ export default function ShiftQrAndAttendancePanel({
                                 }}
                                 title="Báo cáo nhân sự không đến & Kích hoạt tìm người thay thế khẩn cấp"
                               >
-                                Báo Vắng Mặt
+                                Báo vắng mặt
                               </button>
                             )}
 
@@ -985,7 +985,7 @@ export default function ShiftQrAndAttendancePanel({
                                   cursor: 'pointer',
                                 }}
                               >
-                                Đánh Giá
+                                Đánh giá
                               </button>
                             )}
 

@@ -547,11 +547,11 @@ export default function EOPage() {
                 <div className="eo-ekyc-warning-banner">
                   <div className="warning-banner-left">
                     <div>
-                      <strong>Chưa hoàn tất xác thực eKYC</strong>
+                      <strong>Chưa xác thực danh tính</strong>
                       <p>
                         {ekycStatus === 'PENDING_REVIEW'
-                          ? 'Vui lòng xác thực lại CCCD & khuôn mặt để mở khóa tạo sự kiện.'
-                          : 'Hoàn tất eKYC (CCCD & khuôn mặt) để tạo sự kiện.'}
+                          ? 'Vui lòng xác thực lại CCCD & khuôn mặt để tạo sự kiện.'
+                          : 'Hoàn tất xác thực danh tính (CCCD & khuôn mặt) để tạo sự kiện.'}
                       </p>
                     </div>
                   </div>
@@ -761,7 +761,7 @@ export default function EOPage() {
                 onOpenConfirmPublish={(evt) => {
                   const shiftCount = evt.totalShifts || (Array.isArray(evt.shifts) ? evt.shifts.length : 0);
                   if (!shiftCount) {
-                    showToast('Sự kiện này chưa có ca làm việc nào. Vui lòng thêm ca làm việc trước khi kích hoạt tìm kiếm!', 'warning');
+                    showToast('Sự kiện này chưa có ca làm việc nào. Vui lòng thêm ca làm việc trước khi đăng tuyển!', 'warning');
                     shifts.setSelectedEventId(evt.eventId);
                     shifts.setShowShiftModal(true);
                     return;

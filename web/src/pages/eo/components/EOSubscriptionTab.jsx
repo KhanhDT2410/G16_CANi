@@ -21,16 +21,16 @@ const formatDate = (dateStr) => {
 };
 
 function getRecruitmentModeLabel(isActive, planType) {
-  if (!isActive) return 'Mời Trực Tiếp';
+  if (!isActive) return 'Mời trực tiếp';
   switch (planType) {
     case 'ENTERPRISE':
-      return 'Ghép Đôi Ưu Tiên + Cứu Hộ';
+      return 'Ưu tiên & hỗ trợ khẩn cấp';
     case 'MATCHING_PLUS':
-      return 'Ghép Đôi Tiêu Chuẩn';
+      return 'Tìm tự động (Tiêu chuẩn)';
     case 'FREE_TRIAL':
-      return 'Ghép Đôi Dùng Thử';
+      return 'Tìm tự động (Dùng thử)';
     default:
-      return 'Mời Trực Tiếp';
+      return 'Mời trực tiếp';
   }
 }
 
@@ -139,7 +139,7 @@ export default function EOSubscriptionTab() {
               </h2>
               <p className="sub-hero-subtitle">
                 {isCurrentActive
-                  ? 'Tài khoản đã kích hoạt ghép đôi nhân sự tự động theo bán kính vị trí và quản lý ca làm hiệu quả trên CANi.'
+                  ? 'Tài khoản đã bật tính năng tự động tìm và đề xuất nhân sự gần địa điểm sự kiện.'
                   : 'Quản lý sự kiện, tuyển dụng nhân sự và điều phối ca làm hiệu quả trên CANi.'}
               </p>
             </div>
@@ -192,7 +192,7 @@ export default function EOSubscriptionTab() {
           className={`sub-tab-btn ${activeSubTab === 'plans' ? 'active' : ''}`}
           onClick={() => setActiveSubTab('plans')}
         >
-          Danh Mục Gói Dịch Vụ
+          Danh mục gói dịch vụ
         </button>
         <button
           type="button"
@@ -201,7 +201,7 @@ export default function EOSubscriptionTab() {
           className={`sub-tab-btn ${activeSubTab === 'history' ? 'active' : ''}`}
           onClick={() => setActiveSubTab('history')}
         >
-          <span>Lịch Sử Giao Dịch</span>
+          <span>Lịch sử giao dịch</span>
           <span className="sub-tab-count">{history.length}</span>
         </button>
       </div>
@@ -216,7 +216,7 @@ export default function EOSubscriptionTab() {
             </div>
           ) : plans.length === 0 ? (
             <div className="sub-loading-state">
-              <span>Hiện chưa có gói dịch vụ nào khả dụng. Vui lòng liên hệ Quản trị viên.</span>
+              <span>Hiện chưa có gói dịch vụ nào đang mở bán. Vui lòng liên hệ bộ phận hỗ trợ.</span>
             </div>
           ) : (
             <div className="sub-pricing-grid">
@@ -297,7 +297,7 @@ export default function EOSubscriptionTab() {
                           >
                             {purchasingPlan === (plan.planId || plan.planType)
                               ? 'Đang kích hoạt...'
-                              : 'Kích Hoạt Trải Nghiệm (0 đ)'}
+                              : 'Dùng thử miễn phí (0 đ)'}
                           </button>
                         )
                       ) : (
@@ -314,10 +314,10 @@ export default function EOSubscriptionTab() {
                           onClick={() => handlePurchasePayOS(plan)}
                         >
                           {purchasingPlan === (plan.planId || plan.planType)
-                            ? 'Đang chuyển sang PayOS...'
+                            ? 'Đang mở cổng thanh toán...'
                             : isActiveThisPlan
-                            ? 'Mua Thêm Lượt Qua PayOS VietQR'
-                            : 'Thanh Toán Qua PayOS VietQR'}
+                            ? 'Mua thêm lượt qua VietQR'
+                            : 'Thanh toán qua VietQR'}
                         </button>
                       )}
                     </div>
@@ -353,7 +353,7 @@ export default function EOSubscriptionTab() {
             {history.length === 0 ? (
               <div className="empty-history">
                 <h3>Chưa có giao dịch mua gói nào</h3>
-                <p>Hãy chọn một gói dịch vụ phù hợp để mở khóa ghép đôi nhân sự tự động.</p>
+                <p>Hãy chọn một gói dịch vụ phù hợp để mở khóa tính năng tìm nhân sự tự động.</p>
                 <button
                   type="button"
                   className="sub-cta-btn cta-featured empty-history-cta"
@@ -366,13 +366,13 @@ export default function EOSubscriptionTab() {
               <table className="sub-table">
                 <thead>
                   <tr>
-                    <th>Mã Giao Dịch</th>
+                    <th>Mã giao dịch</th>
                     <th>Gói dịch vụ</th>
-                    <th>Số Tiền</th>
-                    <th>Cổng Thanh Toán</th>
-                    <th>Số Sự Kiện</th>
-                    <th>Thời Gian Mua</th>
-                    <th>Trạng Thái</th>
+                    <th>Số tiền</th>
+                    <th>Cổng thanh toán</th>
+                    <th>Số sự kiện</th>
+                    <th>Thời gian mua</th>
+                    <th>Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -386,11 +386,11 @@ export default function EOSubscriptionTab() {
                         <strong className="txn-plan-name">{item.planName}</strong>
                         <div className="txn-plan-type">
                           {{
-                            INVITE_ONLY: 'Gói Mời Trực Tiếp',
-                            MATCHING_PLUS: 'Gói Ghép Ca Tự Động',
-                            ENTERPRISE: 'Gói Doanh Nghiệp',
-                            FREE_TRIAL: 'Gói Dùng Thử',
-                          }[item.planType] || 'Gói Dịch Vụ'}
+                            INVITE_ONLY: 'Gói mời trực tiếp',
+                            MATCHING_PLUS: 'Gói tìm nhân sự tự động',
+                            ENTERPRISE: 'Gói doanh nghiệp',
+                            FREE_TRIAL: 'Gói dùng thử',
+                          }[item.planType] || 'Gói dịch vụ'}
                         </div>
                       </td>
                       <td className="txn-amount-cell">

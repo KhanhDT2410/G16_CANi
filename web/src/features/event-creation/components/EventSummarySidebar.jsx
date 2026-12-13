@@ -19,7 +19,7 @@ export default function EventSummarySidebar({
   return (
     <aside className="ecw-summary-card" aria-label="Tóm tắt sự kiện">
       <h2 className="ecw-summary-title">
-        <span>Tóm Tắt Sự Kiện</span>
+        <span>Tóm tắt sự kiện</span>
         <span className="ecw-summary-step-pill">Bước {currentStep}/3</span>
       </h2>
 
@@ -48,8 +48,8 @@ export default function EventSummarySidebar({
           </span>
           <span className={`ecw-summary-region ${regionInfo.isResolved ? 'is-resolved' : ''}`}>
             {regionInfo.isResolved
-              ? `${regionInfo.regionLabel} • Sàn ${regionInfo.wage.toLocaleString('vi-VN')}đ/h`
-              : 'Chưa xác định khu vực (chọn địa điểm để áp dụng sàn lương)'}
+              ? `${regionInfo.regionLabel} • Tối thiểu ${regionInfo.wage.toLocaleString('vi-VN')}đ/h`
+              : 'Chưa xác định khu vực (chọn điểm trên bản đồ)'}
           </span>
         </div>
       </div>

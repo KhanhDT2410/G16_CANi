@@ -615,7 +615,7 @@ export default function ShiftWorkspacePage({
               style={{ padding: '0.48rem 0.9rem', fontSize: '0.82rem' }}
               onClick={() => onOpenInvite(shift, event)}
             >
-              Mã Mời
+              Mã mời
             </button>
           )}
 
@@ -626,7 +626,7 @@ export default function ShiftWorkspacePage({
               style={{ padding: '0.48rem 0.9rem', fontSize: '0.82rem' }}
               onClick={() => onEditShift(shift)}
             >
-              Sửa Ca
+              Sửa ca
             </button>
           )}
         </div>
@@ -708,7 +708,7 @@ export default function ShiftWorkspacePage({
             </span>
             <span>Đã vào ca: <strong>{checkedInCount}</strong> ({completedCount} kết ca)</span>
             <span style={{ color: workerFilterCounts.NEED_ATTENTION > 0 ? '#b45309' : '#64748b' }}>
-              Cần chú ý đầu ca: <strong>{workerFilterCounts.NEED_ATTENTION}</strong>
+              Cần xử lý: <strong>{workerFilterCounts.NEED_ATTENTION}</strong>
             </span>
             <button type="button" className="ev-workforce-filter-link" onClick={() => openWorkerFilter('NEED_VERIFY')}>
               Chờ duyệt công <strong>{workerFilterCounts.NEED_VERIFY}</strong>
@@ -754,7 +754,7 @@ export default function ShiftWorkspacePage({
             style={{ padding: '0.45rem 0.95rem', fontSize: '0.82rem', background: '#15803d', borderColor: '#166534' }}
             onClick={() => setShowEndSummaryModal(true)}
           >
-            Xem màn tổng kết kết thúc ca
+            Xem tổng kết ca làm
           </button>
         </div>
       )}
@@ -788,7 +788,7 @@ export default function ShiftWorkspacePage({
                 style={{ minHeight: '38px', fontSize: '0.8rem', padding: '0 0.9rem', borderRadius: 8 }}
                 onClick={() => onOpenPaymentQueue(unpaidQueueWorkers)}
               >
-                Thanh toán nối tiếp ({unpaidQueueWorkers.length})
+                Thanh toán lần lượt ({unpaidQueueWorkers.length})
               </button>
             )}
 
@@ -822,7 +822,7 @@ export default function ShiftWorkspacePage({
           <div className="ev-filter-chips-bar" role="tablist" aria-label="Lọc nhân sự theo tiến độ">
             {[
               { key: 'ALL', label: `Tất cả (${workerFilterCounts.ALL})` },
-              { key: 'NEED_ATTENTION', label: `Cần chú ý / Đầu ca (${workerFilterCounts.NEED_ATTENTION})` },
+              { key: 'NEED_ATTENTION', label: `Cần xử lý (${workerFilterCounts.NEED_ATTENTION})` },
               { key: 'NEED_VERIFY', label: `Chờ duyệt công (${workerFilterCounts.NEED_VERIFY})` },
               { key: 'NEED_PAYMENT', label: `Chưa hoàn tất thanh toán (${workerFilterCounts.NEED_PAYMENT})` },
               { key: 'SETTLED', label: `Đã trả đủ (${workerFilterCounts.SETTLED})` },
@@ -893,7 +893,7 @@ export default function ShiftWorkspacePage({
                       style={{ fontSize: '0.78rem', padding: '0.38rem 0.85rem' }}
                       onClick={() => onOpenPaymentQueue(bulkCashCandidates)}
                     >
-                      Trả nối tiếp VietQR ({bulkCashCandidates.length})
+                      Trả lần lượt VietQR ({bulkCashCandidates.length})
                     </button>
                   )}
                   <button
@@ -936,7 +936,7 @@ export default function ShiftWorkspacePage({
               ) : (
                 !isShiftClosed && onOpenInvite && (
                   <button type="button" className="eo-btn-primary" onClick={() => onOpenInvite(shift, event)}>
-                    Lấy Liên Kết / Mã Mời
+                    Lấy mã mời
                   </button>
                 )
               )}
@@ -1080,7 +1080,7 @@ export default function ShiftWorkspacePage({
                               ? `${chkSummary.done}/${chkSummary.total} đầu việc`
                               : item.isChecklistCompleted
                                 ? 'Đã xong'
-                                : 'Không có mẫu'}
+                                : 'Không có đầu việc'}
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             {chkSummary.evidenceItems.length > 0 && (

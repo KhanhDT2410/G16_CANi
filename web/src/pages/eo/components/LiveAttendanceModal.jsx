@@ -169,7 +169,7 @@ const LiveAttendanceModal = ({
           ) : attendanceList.length === 0 ? (
             <div style={{ padding: '3rem 0', textAlign: 'center', background: '#f8fafc', borderRadius: 8, border: '1px dashed #cbd5e1' }}>
               <p style={{ margin: 0, color: '#64748b', fontSize: '0.95rem' }}>
-                Chưa có Nhân sự nào nhận ca này hoặc ca chưa được kích hoạt Ghép nối tự động.
+                Chưa có nhân sự nào nhận ca này hoặc sự kiện chưa được đăng tuyển.
               </p>
             </div>
           ) : (
@@ -177,12 +177,12 @@ const LiveAttendanceModal = ({
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
                 <thead>
                   <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 600 }}>
-                    <th style={{ padding: '10px 14px' }}>Nhân Sự</th>
-                    <th style={{ padding: '10px 14px' }}>Trạng Thái Điểm Danh</th>
-                    <th style={{ padding: '10px 14px' }}>Vào ca / Kết ca</th>
-                    <th style={{ padding: '10px 14px' }}>Tiến Độ Việc</th>
-                    <th style={{ padding: '10px 14px' }}>Thanh Toán</th>
-                    <th style={{ padding: '10px 14px', textAlign: 'right' }}>Thao Tác Duyệt & Đánh Giá</th>
+                    <th style={{ padding: '10px 14px' }}>Nhân sự</th>
+                    <th style={{ padding: '10px 14px' }}>Trạng thái</th>
+                    <th style={{ padding: '10px 14px' }}>Vào / ra ca</th>
+                    <th style={{ padding: '10px 14px' }}>Đầu việc</th>
+                    <th style={{ padding: '10px 14px' }}>Thanh toán</th>
+                    <th style={{ padding: '10px 14px', textAlign: 'right' }}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -218,17 +218,17 @@ const LiveAttendanceModal = ({
                         <td style={{ padding: '12px 14px' }}>
                           {isCheckedIn && (
                             <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
-                              Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ ca)'}
+                              Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ giờ)'}
                             </span>
                           )}
                           {isCompleted && (
                             <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
-                              Đã Hoàn Thành
+                              Đã hoàn thành
                             </span>
                           )}
                           {!isCheckedIn && !isCompleted && (
                             <span style={{ background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
-                              Chờ Đến Ca
+                              Chờ đến ca
                             </span>
                           )}
                         </td>

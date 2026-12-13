@@ -740,12 +740,12 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
         <div className="profile-card">
           <div className="profile-card-header">
             <div className="profile-card-header-left">
-              <h3>Xác Thực Danh Tính (eKYC)</h3>
+              <h3>Xác thực danh tính</h3>
             </div>
 
             <div>
               {ekycStatus === 'APPROVED' && (
-                <span className="status-pill approved">ĐÃ XÁC THỰC UY TÍN</span>
+                <span className="status-pill approved">ĐÃ XÁC THỰC DANH TÍNH</span>
               )}
               {ekycStatus === 'PENDING_REVIEW' && (
                 <span className="status-pill pending">CẦN XÁC THỰC LẠI</span>
@@ -764,7 +764,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                 </span>
               )}
               {ekycStatus === 'NOT_SUBMITTED' && (
-                <span className="status-pill none">Chưa xác minh danh tính</span>
+                <span className="status-pill none">Chưa xác thực danh tính</span>
               )}
             </div>
           </div>
@@ -796,7 +796,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                 </div>
                 {(ekycData.dob || ekycData.gender) && (
                   <div className="info-item">
-                    <span className="info-label">Thông tin bổ sung (dữ liệu cũ)</span>
+                    <span className="info-label">Thông tin bổ sung</span>
                     <span className="info-val">
                       {[ekycData.dob, ekycData.gender].filter(Boolean).join(' • ')}
                     </span>
@@ -804,7 +804,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                 )}
                 {ekycData.residenceAddress && (
                   <div className="info-item">
-                    <span className="info-label">Nơi thường trú (dữ liệu cũ)</span>
+                    <span className="info-label">Nơi thường trú</span>
                     <span className="info-val">{ekycData.residenceAddress}</span>
                   </div>
                 )}
@@ -831,7 +831,7 @@ export default function EoProfileTab({ events: preloadedEvents = null }) {
                         <span className="info-val">{ekycData.representativeName || '—'}</span>
                       </div>
                       <div className="info-item">
-                        <span className="info-label">Số CCCD (Bảo mật NĐ 13)</span>
+                        <span className="info-label">Số CCCD (đã che bảo mật)</span>
                         <span className="info-val">{ekycData.cccdNumberMasked || '—'}</span>
                       </div>
                     </div>

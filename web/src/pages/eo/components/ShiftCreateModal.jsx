@@ -149,14 +149,14 @@ const ShiftCreateModal = ({
       onClose={onClose}
       size="xl"
       tone="brand"
-      title="Thêm Ca Làm Việc & Tiêu Chí Tuyển Dụng"
+      title="Thêm ca làm việc"
       footer={
         <>
           <button type="button" className="ecw-btn-secondary" onClick={onClose} disabled={submitting}>
             Đóng
           </button>
           <button type="submit" form="create-shift-form" className="ecw-btn-primary" disabled={submitting}>
-            {submitting ? 'Đang lưu ca...' : 'Lưu & Thêm Ca Làm Việc'}
+            {submitting ? 'Đang lưu ca...' : 'Lưu ca làm việc'}
           </button>
         </>
       }

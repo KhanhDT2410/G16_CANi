@@ -70,7 +70,7 @@ export default function EODisputesPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem' }}>
         <div>
           <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
-            Quản Lý Khiếu Nại & Tranh Chấp 3 Bên
+            Quản lý khiếu nại & tranh chấp
           </h3>
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
             Xem khiếu nại về ca làm, gửi thêm bằng chứng hoặc yêu cầu xem lại kết quả xử lý.
@@ -84,7 +84,7 @@ export default function EODisputesPanel() {
             style={{ padding: '0.55rem 1.25rem', fontSize: '0.85rem', fontWeight: 700, borderRadius: 8 }}
             onClick={() => setShowCreate(true)}
           >
-            Tạo Đơn Khiếu Nại Mới
+            Tạo khiếu nại mới
           </button>
           <button
             type="button"
@@ -235,7 +235,7 @@ export default function EODisputesPanel() {
                             onClick={() => setEvidenceTarget(item)}
                             title="Nộp ảnh/tài liệu đối chất"
                           >
-                            Nạp bằng chứng
+                            Gửi bằng chứng
                           </button>
                         )}
                         {canEscalate && (

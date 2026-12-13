@@ -506,7 +506,7 @@ export function getDynamicEventStatus(evt = {}) {
     if (draftStart && !isNaN(draftStart.getTime()) && now > draftStart) {
       return {
         code: 'DRAFT',
-        label: 'Bản nháp (Qua giờ bắt đầu)',
+        label: 'Bản nháp (Quá giờ bắt đầu)',
         colorClass: 'yellow',
         subText: 'Nên cập nhật lại lịch trước khi đăng tuyển',
         isPastStartDraft: true,
@@ -515,7 +515,7 @@ export function getDynamicEventStatus(evt = {}) {
 
     return {
       code: 'DRAFT',
-      label: 'Chưa bắt đầu (Bản nháp)',
+      label: 'Bản nháp',
       colorClass: 'yellow',
       subText: 'Chưa mở tìm kiếm nhân sự',
     };

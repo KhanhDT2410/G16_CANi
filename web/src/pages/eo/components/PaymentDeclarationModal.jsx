@@ -100,7 +100,7 @@ const PaymentDeclarationModal = ({
               fontWeight: 700,
             }}
           >
-            <span>Thanh toán nối tiếp: Người {queueInfo.currentIndex + 1} / {queueInfo.total}</span>
+            <span>Đang thanh toán lần lượt: Người {queueInfo.currentIndex + 1} / {queueInfo.total}</span>
             {queueInfo.hasNext && (
               <button
                 type="button"
@@ -337,7 +337,7 @@ const PaymentDeclarationModal = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, fontWeight: 700, color: '#92400e' }}>
-                Nhận Tiền Mặt Trực Tiếp
+                Nhận tiền mặt trực tiếp
               </div>
               <div style={{ color: '#78350f', fontSize: '0.8rem' }}>
                 Số tiền cần trao: <strong style={{ color: '#b45309', fontSize: '0.92rem' }}>{new Intl.NumberFormat('vi-VN').format(amount)} đ</strong>
@@ -350,7 +350,7 @@ const PaymentDeclarationModal = ({
           )}
 
           <div className="eo-form-group">
-            <label>Mã Giao Dịch Ngân Hàng Ngoài (Nếu chuyển khoản)</label>
+            <label>Mã giao dịch chuyển khoản (nếu có)</label>
             <input
               type="text"
               className="eo-form-input"
@@ -365,8 +365,8 @@ const PaymentDeclarationModal = ({
           <div className="eo-form-group">
             <label>
               {paymentForm.paymentMethod === 'BANK_TRANSFER'
-                ? 'Tải Lên Bằng Chứng / Ảnh Chụp Biên Lai Chuyển Khoản *'
-                : 'Ảnh Chụp Biên Nhận Tiền Mặt (Tùy chọn)'}
+                ? 'Ảnh chụp biên lai chuyển khoản *'
+                : 'Ảnh chụp biên nhận tiền mặt (Tùy chọn)'}
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <input

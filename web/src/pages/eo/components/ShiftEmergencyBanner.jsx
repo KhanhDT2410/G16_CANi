@@ -109,7 +109,7 @@ export default function ShiftEmergencyBanner({
                 onClick={() => onOpenInvite(shift, event)}
               >
                 <QrCode size={14} aria-hidden="true" />
-                <span>Mời QR/Mã</span>
+                <span>Mã mời</span>
               </button>
             )}
 

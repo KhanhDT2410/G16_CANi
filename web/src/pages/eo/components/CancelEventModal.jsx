@@ -33,7 +33,7 @@ const CancelEventModal = ({ isOpen, event, onClose, onConfirm, loading = false }
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '1.25rem' }}>
           <div>
             <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.2rem', fontWeight: 700, color: '#991b1b' }}>
-              Xác Nhận Hủy Sự Kiện
+              Xác nhận hủy sự kiện
             </h3>
             <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
               Thao tác này sẽ dừng toàn bộ hoạt động điều phối nhân sự của sự kiện.
@@ -118,7 +118,7 @@ const CancelEventModal = ({ isOpen, event, onClose, onConfirm, loading = false }
             disabled={loading}
             style={{ padding: '0.6rem 1.25rem', borderRadius: '8px', cursor: 'pointer' }}
           >
-            Đóng / Quay lại
+            Quay lại
           </button>
           <button
             type="button"
@@ -135,7 +135,7 @@ const CancelEventModal = ({ isOpen, event, onClose, onConfirm, loading = false }
             onClick={handleConfirm}
             disabled={!isReasonValid || loading}
           >
-            {loading ? 'Đang Hủy Sự Kiện...' : 'Xác Nhận Hủy Sự Kiện'}
+            {loading ? 'Đang hủy...' : 'Xác nhận hủy'}
           </button>
         </div>
       </div>

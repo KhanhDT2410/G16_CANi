@@ -220,7 +220,7 @@ export default function EventStepBasicInfo({
               <div className="ecw-region-callout-body">
                 <strong>
                   {regionInfo.isResolved
-                    ? `${regionInfo.regionLabel} · Sàn ${regionInfo.wage.toLocaleString('vi-VN')} đ/giờ`
+                    ? `${regionInfo.regionLabel} · Tối thiểu ${regionInfo.wage.toLocaleString('vi-VN')} đ/giờ`
                     : 'Chọn địa điểm trên bản đồ để xác định vùng lương'}
                 </strong>
               </div>
@@ -231,10 +231,10 @@ export default function EventStepBasicInfo({
 
       <div className="ecw-footer-bar ecw-sticky-footer">
         <button type="button" className="ecw-btn-secondary" onClick={onCancel}>
-          Hủy Bỏ
+          Hủy bỏ
         </button>
         <button type="submit" disabled={submitting} className="ecw-btn-primary">
-          <span>{submitting ? 'Đang lưu...' : hasCreatedEvent ? 'Lưu Thay Đổi & Tiếp Tục' : 'Tiếp Tục Sang Bước 2'}</span>
+          <span>{submitting ? 'Đang lưu...' : hasCreatedEvent ? 'Lưu & tiếp tục' : 'Tiếp tục bước 2'}</span>
           <ArrowRight size={16} aria-hidden="true" />
         </button>
       </div>

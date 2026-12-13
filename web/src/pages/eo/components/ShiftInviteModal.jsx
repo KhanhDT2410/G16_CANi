@@ -93,7 +93,7 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
       size="sm"
       tone="brand"
       headerIcon={<QrCode size={20} color="#5B86E5" aria-hidden="true" />}
-      title="Mã Mời Trực Tiếp"
+      title="Mã mời trực tiếp"
       subtitle="Gửi mã tham gia hoặc QR cho nhân sự quen để vào ca ngay."
       footer={
         <button type="button" className="eo-btn-secondary" onClick={onClose}>
@@ -118,7 +118,7 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
             cursor: 'pointer',
           }}
         >
-          Mã mời Cá nhân
+          Mã mời cá nhân
         </button>
         <button
           type="button"
@@ -135,7 +135,7 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
             cursor: 'pointer',
           }}
         >
-          Mời theo Đội (Worker Group)
+          Mời theo đội nhóm
         </button>
       </div>
 
@@ -149,7 +149,7 @@ export default function ShiftInviteModal({ isOpen, onClose, shift }) {
             <option value="">-- Chọn Đội nhóm đang hoạt động --</option>
             {activeGroups.map((g) => (
               <option key={g.groupId} value={g.groupId}>
-                {g.name} ({g.memberCount || 1} người · RS {g.reliabilityScore || 100})
+                {g.name} ({g.memberCount || 1} người · Uy tín {g.reliabilityScore || 100})
               </option>
             ))}
           </select>

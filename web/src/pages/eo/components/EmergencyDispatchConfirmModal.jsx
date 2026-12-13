@@ -99,10 +99,10 @@ export default function EmergencyDispatchConfirmModal({
       <AlertTriangle size={12} aria-hidden="true" />
       <span>
         {isRedispatch
-          ? 'CẬP NHẬT & QUÉT LẠI • ĐIỀU PHỐI KHẨN CẤP'
+          ? 'CẬP NHẬT & TÌM LẠI • ĐIỀU PHỐI KHẨN CẤP'
           : isAutoPrompt
-            ? 'CẢNH BÁO HỆ QUẢ • TỰ ĐỘNG ĐỀ XUẤT'
-            : 'CẢNH BÁO HỆ QUẢ • ĐIỀU PHỐI KHẨN CẤP'}
+            ? 'LƯU Ý KHI KÍCH HOẠT • TỰ ĐỘNG ĐỀ XUẤT'
+            : 'LƯU Ý KHI KÍCH HOẠT • ĐIỀU PHỐI KHẨN CẤP'}
       </span>
     </span>
   );

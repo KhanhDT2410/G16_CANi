@@ -116,7 +116,7 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
           <h3 style={{ margin: 0, color: '#0f172a' }}>
-            Khiếu Nại & Tranh Chấp 3 Bên
+            Khiếu nại & tranh chấp
           </h3>
           <button
             type="button"
@@ -143,7 +143,7 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
               cursor: 'pointer',
             }}
           >
-            Gửi Đơn Khiếu Nại
+            Gửi khiếu nại
           </button>
           <button
             type="button"
@@ -159,7 +159,7 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
               cursor: 'pointer',
             }}
           >
-            Lịch Sử Khiếu Nại ({disputes.length})
+            Lịch sử khiếu nại ({disputes.length})
           </button>
         </div>
 
@@ -173,7 +173,7 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
             )}
 
             <div className="eo-form-group">
-              <label>Loại khiếu nại tranh chấp *</label>
+              <label>Loại khiếu nại *</label>
               <select
                 className="eo-form-select"
                 value={form.type}

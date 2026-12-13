@@ -228,14 +228,14 @@ const EditShiftModal = ({
       onClose={onClose}
       size="xl"
       tone="brand"
-      title="Chỉnh Sửa Ca Làm Việc"
+      title="Chỉnh sửa ca làm việc"
       footer={
         <>
           <button type="button" className="ecw-btn-secondary" onClick={onClose} disabled={submitting}>
             Hủy bỏ
           </button>
           <button type="submit" form="edit-shift-form" className="ecw-btn-primary" disabled={submitting}>
-            {submitting ? 'Đang cập nhật...' : 'Lưu Thay Đổi Ca'}
+            {submitting ? 'Đang cập nhật...' : 'Lưu thay đổi'}
           </button>
         </>
       }

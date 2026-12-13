@@ -215,7 +215,7 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
               </span>
             </div>
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-              Quản lý đội ngũ quen thuộc, cộng tác viên cũ và chấm điểm nhân sự sau mỗi ca làm việc.
+              Lưu lại nhân sự quen thuộc, người từng làm việc cùng và xem đánh giá sau mỗi ca.
             </p>
           </div>
 

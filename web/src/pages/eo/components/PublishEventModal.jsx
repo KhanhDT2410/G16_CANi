@@ -45,7 +45,7 @@ const PublishEventModal = ({
   const hasActiveQuota = currentSub && currentSub.status === 'ACTIVE' && remainingQuota > 0;
   const isOutOfQuota = !isInviteMode && currentSub && currentSub.subscriptionId && (remainingQuota <= 0 || currentSub.status === 'EXPIRED');
   const hasNoPlan = !isInviteMode && (!currentSub || !currentSub.subscriptionId);
-  const planName = currentSub?.planName || 'Chưa có gói cước';
+  const planName = currentSub?.planName || 'Chưa có gói dịch vụ';
 
   return (
     <div className="eo-modal-overlay">
@@ -53,7 +53,7 @@ const PublishEventModal = ({
         <div className="publish-modal-header">
           <div>
             <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.25rem' }}>
-              Xác Nhận Đăng Tuyển Sự Kiện
+              Xác nhận đăng tuyển sự kiện
             </h3>
             <p style={{ margin: 0, fontSize: '0.875rem', color: '#64748b' }}>
               Hệ thống CANi sẽ tự động kết nối và đề xuất nhân sự phù hợp theo bán kính
@@ -84,7 +84,7 @@ const PublishEventModal = ({
                 fontWeight: 600,
               }}
             >
-              {totalShifts} Ca Làm Việc
+              {totalShifts} ca làm việc
             </span>
           </div>
 
@@ -169,7 +169,7 @@ const PublishEventModal = ({
                 </span>
               </div>
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#374151', lineHeight: 1.5 }}>
-                Với chế độ <strong>Mời trực tiếp</strong>, bạn tự tìm và mời ứng viên. Bạn không mất phí và không dùng lượt đăng tuyển trong gói.
+                Với chế độ <strong>Mời trực tiếp</strong>, bạn tự gửi lời mời cho nhân sự mình chọn, hoàn toàn miễn phí và không trừ lượt trong gói.
               </p>
               <div style={{ marginTop: '0.5rem', fontSize: '0.775rem', color: '#16a34a', fontWeight: 600 }}>
                 Miễn phí tìm kiếm và mời nhân sự không giới hạn.
@@ -197,7 +197,7 @@ const PublishEventModal = ({
                     textTransform: 'uppercase',
                   }}
                 >
-                  Đang Sử Dụng: {planName}
+                  Đang dùng: {planName}
                 </span>
                 <span style={{ fontSize: '0.85rem', color: '#15803d', fontWeight: 600 }}>
                   Còn {remainingQuota} lượt đăng tuyển
@@ -207,7 +207,7 @@ const PublishEventModal = ({
                 Khi bạn xác nhận, CANi dùng <strong>1 lượt đăng tuyển</strong> trong gói để tìm nhân sự phù hợp trong bán kính 15 km.
               </p>
               <div style={{ marginTop: '0.5rem', fontSize: '0.775rem', color: '#16a34a', fontWeight: 600 }}>
-                Bao gồm Hệ thống ghép ca tự động, Bản đồ việc làm di động, thông báo đẩy & Hỗ trợ biến động ca làm.
+                Bao gồm tự động tìm nhân sự phù hợp, hiển thị trên bản đồ việc làm và hỗ trợ tìm người thay thế.
               </div>
             </div>
           ) : isOutOfQuota ? (
@@ -250,7 +250,7 @@ const PublishEventModal = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                 <strong>Nhắc nhở:</strong>
                 <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e40af' }}>
-                  YÊU CẦU GÓI DỊCH VỤ GHÉP CA TỰ ĐỘNG
+                  CẦN GÓI DỊCH VỤ TÌM NHÂN SỰ
                 </span>
               </div>
               <p style={{ margin: '0.25rem 0 0.5rem', fontSize: '0.85rem', color: '#334155', lineHeight: 1.5 }}>
@@ -276,7 +276,7 @@ const PublishEventModal = ({
             onClick={onClose}
             style={{ padding: '0.6rem 1.25rem', borderRadius: '8px', cursor: 'pointer' }}
           >
-            Để Sau
+            Để sau
           </button>
           {!isInviteMode && (isOutOfQuota || hasNoPlan) ? (
             <button
@@ -299,7 +299,7 @@ const PublishEventModal = ({
                 navigate('/eo?tab=subscription');
               }}
             >
-              <span>{hasNoPlan ? 'Đăng Ký Gói Dịch Vụ Ngay' : 'Nâng Cấp Gói Dịch Vụ'}</span>
+              <span>{hasNoPlan ? 'Đăng ký gói ngay' : 'Nâng cấp gói'}</span>
             </button>
           ) : (
             <button
@@ -319,7 +319,7 @@ const PublishEventModal = ({
               }}
               onClick={onExecutePublish}
             >
-              <span>{isInviteMode ? 'Đăng Tuyển Sự Kiện (Miễn Phí)' : 'Đăng Tuyển & Trừ 1 Lượt Gói'}</span>
+              <span>{isInviteMode ? 'Đăng tuyển (Miễn phí)' : 'Đăng tuyển (Dùng 1 lượt)'}</span>
             </button>
           )}
         </div>

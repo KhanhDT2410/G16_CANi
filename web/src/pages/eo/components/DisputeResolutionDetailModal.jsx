@@ -14,7 +14,7 @@ const OUTCOME_CONFIG = {
     color: '#047857',
     bg: '#ecfdf5',
     border: '#a7f3d0',
-    instruction: 'CSKH xác định Nhân sự vi phạm quy chế ca làm việc và bị trừ điểm uy tín. Nhà tổ chức được bảo lưu / miễn trả thù lao tranh chấp.',
+    instruction: 'Bộ phận hỗ trợ xác định nhân sự vi phạm quy chế ca làm việc và bị trừ điểm uy tín. Nhà tổ chức được miễn thanh toán khoản thù lao tranh chấp.',
   },
   PARTIAL: {
     label: 'Chia sẻ trách nhiệm hai bên',
@@ -125,7 +125,7 @@ export default function DisputeResolutionDetailModal({
           <div style={{ backgroundColor: outcomeInfo.bg, border: `1px solid ${outcomeInfo.border}`, borderRadius: 10, padding: '1rem', marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '3px 8px', borderRadius: 4, backgroundColor: outcomeInfo.color, color: '#ffffff' }}>
-                PHÁN QUYẾT
+                KẾT QUẢ XỬ LÝ
               </span>
               <span style={{ fontSize: '0.9rem', fontWeight: 700, color: outcomeInfo.color }}>
                 {outcomeInfo.label}
@@ -154,7 +154,7 @@ export default function DisputeResolutionDetailModal({
         {payment.disputeRationale && (
           <div style={{ marginBottom: '1.25rem' }}>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>
-              Căn cứ & Lý do phân xử từ Chuyên viên CSKH:
+              Lý do xử lý từ bộ phận hỗ trợ:
             </label>
             <div style={{ backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: 8, padding: '0.75rem 1rem', fontSize: '0.84rem', color: '#1e293b', lineHeight: 1.5, maxHeight: 120, overflowY: 'auto' }}>
               {payment.disputeRationale}

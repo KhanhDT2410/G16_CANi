@@ -29,7 +29,7 @@ export default function EventStepReview({
     <div className="animate-fade-in-up">
       <div className="ecw-step-intro">
         <div>
-          <h3>Xác Nhận &amp; Đăng Tuyển</h3>
+          <h3>Xác nhận &amp; đăng tuyển</h3>
         </div>
       </div>
 
@@ -66,7 +66,7 @@ export default function EventStepReview({
             <span className="ecw-review-value">{activeAddress || 'Chưa cập nhật địa chỉ cụ thể'}</span>
             {regionInfo?.isResolved && (
               <span className="ecw-review-region-sub">
-                {regionInfo.regionLabel} • Sàn {regionInfo.wage.toLocaleString('vi-VN')} đ/giờ
+                {regionInfo.regionLabel} • Tối thiểu {regionInfo.wage.toLocaleString('vi-VN')} đ/giờ
               </span>
             )}
           </div>
@@ -131,13 +131,13 @@ export default function EventStepReview({
       <div className="ecw-footer-bar ecw-sticky-footer">
         <button type="button" className="ecw-btn-secondary" onClick={onBackToStep2} disabled={submitting}>
           <ArrowLeft size={16} aria-hidden="true" />
-          <span>Quay Lại Sửa Ca</span>
+          <span>Quay lại sửa ca</span>
         </button>
 
         <div className="ecw-footer-actions">
           <button type="button" onClick={onSaveAsDraft} disabled={submitting} className="ecw-btn-draft">
             <Bookmark size={15} aria-hidden="true" />
-            <span>Lưu Bản Nháp</span>
+            <span>Lưu bản nháp</span>
           </button>
 
           <button type="button" className="ecw-btn-primary" disabled={submitting} onClick={onActivateMatching}>
@@ -146,8 +146,8 @@ export default function EventStepReview({
               {submitting
                 ? 'Đang mở đăng tuyển...'
                 : isInviteMode
-                  ? 'Đăng Tuyển & Mở Mời Nhân Sự'
-                  : 'Đăng Tuyển Sự Kiện Ngay'}
+                  ? 'Đăng tuyển & mở mời'
+                  : 'Đăng tuyển ngay'}
             </span>
           </button>
         </div>

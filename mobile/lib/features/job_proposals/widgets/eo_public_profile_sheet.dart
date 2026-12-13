@@ -244,7 +244,7 @@ class _EoPublicProfileSheetState extends ConsumerState<EoPublicProfileSheet> {
                                   if (eo.totalEventsPublished > eo.totalEventsCompleted) ...[
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Đã xuất bản: ${eo.totalEventsPublished}',
+                                      'Đã đăng tuyển: ${eo.totalEventsPublished}',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(fontSize: 10.5, color: cani.textMuted),
                                     ),

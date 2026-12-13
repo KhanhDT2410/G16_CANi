@@ -121,11 +121,11 @@ export default function EOPaymentsTab({
       {isDisputeActive && (
         <>
           <button type="button" className="btn-dispute-track" onClick={() => setSelectedDisputePayment(p)}>
-            Theo Dõi Tranh Chấp
+            Theo dõi tranh chấp
           </button>
           {onNavigateToDisputes && (
             <button type="button" className="btn-dispute-nav" onClick={() => onNavigateToDisputes(p.disputeId || p.assignmentId)}>
-              Đến CSKH
+              Nhắn hỗ trợ
             </button>
           )}
         </>
@@ -133,11 +133,11 @@ export default function EOPaymentsTab({
       {isDisputeResolved && (
         <>
           <button type="button" className="btn-dispute-result" onClick={() => setSelectedDisputePayment(p)}>
-            Xem Phán Quyết
+            Xem kết quả
           </button>
           {p.disputeOutcome === 'EO_FAULT' && (
             <button type="button" className="btn-declare-payment" onClick={() => onOpenPaymentModal(p)}>
-              Trả Lương Bổ Sung
+              Trả bổ sung
             </button>
           )}
         </>
@@ -154,7 +154,7 @@ export default function EOPaymentsTab({
             className="eo-btn-claim-danger"
             onClick={() => onOpenDisputeModal && onOpenDisputeModal(p)}
           >
-            Khiếu Nại
+            Khiếu nại
           </button>
         </>
       )}
@@ -291,7 +291,7 @@ export default function EOPaymentsTab({
                   </div>
                   <div style={{ fontSize: '0.84rem' }}>
                     {payments.length === 0
-                      ? 'Khoản thanh toán sẽ tự động được tạo khi Nhân sự xác nhận nhận ca hoặc điểm danh làm việc.'
+                      ? 'Khoản thanh toán sẽ tự động được tạo khi nhân sự xác nhận nhận ca hoặc điểm danh làm việc.'
                       : 'Thử chọn lại sự kiện hoặc trạng thái khác để xem các khoản thanh toán hiện có.'}
                   </div>
                 </td>

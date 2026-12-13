@@ -121,7 +121,7 @@ export default function ShiftAdvancedPanel({
                 </div>
                 {showMinReliabilityScore ? (
                   <div className="eo-form-group ecw-no-mb">
-                    <label>Điểm Uy Tín Tối Thiểu (RS)</label>
+                    <label>Điểm uy tín tối thiểu</label>
                     <input
                       type="number"
                       min="0"
@@ -134,7 +134,7 @@ export default function ShiftAdvancedPanel({
                   </div>
                 ) : (
                   <div className="eo-form-group ecw-no-mb">
-                    <label>Bán Kính Quét Ứng Viên (km)</label>
+                    <label>Bán kính tìm nhân sự (km)</label>
                     <input
                       type="number"
                       min="1"

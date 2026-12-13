@@ -128,12 +128,12 @@ export function usePayments() {
       showToast(
         movedNext
           ? 'Đã lưu! Đã chuyển sang nhân sự tiếp theo trong hàng đợi.'
-          : 'Khai báo thanh toán thành công! Hệ thống đã gửi thông báo & email chứng từ đến Nhân sự.',
+          : 'Đã ghi nhận thanh toán và gửi thông báo xác nhận tới nhân sự.',
         'success'
       );
     } catch (error) {
       showToast(
-        error.response?.data?.message || error.userMessage || error.message || 'Khai báo thanh toán thất bại. Vui lòng thử lại!',
+        error.response?.data?.message || error.userMessage || error.message || 'Không thể ghi nhận thanh toán. Vui lòng thử lại!',
         'error'
       );
     }

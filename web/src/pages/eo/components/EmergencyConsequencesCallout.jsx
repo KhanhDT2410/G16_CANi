@@ -27,17 +27,17 @@ export default function EmergencyConsequencesCallout({
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, color: '#92400e', fontSize: '0.88rem' }}>
-        <span>Các hệ quả khi mở rộng tìm kiếm khẩn cấp:</span>
+        <span>Lưu ý khi kích hoạt điều phối khẩn cấp:</span>
       </div>
       <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.81rem', color: '#78350f', lineHeight: 1.5 }}>
         <li>
-          <strong>Mở rộng bán kính địa lý ({radiusKm} km):</strong> Quét Nhân sự đang sẵn sàng nhận việc trong phạm vi {radiusKm} km (bỏ qua giới hạn bán kính cá nhân) và mở ứng tuyển trực tiếp trên Bản đồ việc làm.
+          <strong>Mở rộng bán kính ({radiusKm} km):</strong> Tìm kiếm nhân sự đang sẵn sàng nhận việc trong phạm vi {radiusKm} km và mở ứng tuyển trực tiếp trên Bản đồ việc làm.
         </li>
         <li>
-          <strong>Giữ nguyên tiêu chuẩn ca:</strong> Không mở/bỏ yêu cầu kỹ năng, chứng chỉ hay điểm uy tín của ca làm việc.
+          <strong>Giữ nguyên tiêu chuẩn ca:</strong> Vẫn giữ nguyên các yêu cầu về kỹ năng, chứng chỉ và điểm uy tín của ca.
         </li>
         <li>
-          <strong>Thời hạn đề xuất:</strong> Lời mời gửi đến Nhân sự hết hạn sau <strong>30 phút</strong>; hệ thống tự tắt điều phối khẩn cấp ngay khi chốt đủ nhân sự.
+          <strong>Thời hạn đề xuất:</strong> Lời mời gửi đến nhân sự hết hạn sau <strong>30 phút</strong>; hệ thống tự tắt điều phối khẩn cấp ngay khi chốt đủ người.
         </li>
         <li>
           <strong>Thù lao:</strong> Giữ mức <strong>{wageFormatted}</strong>

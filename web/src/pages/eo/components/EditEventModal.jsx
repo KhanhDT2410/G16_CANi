@@ -309,18 +309,18 @@ const EditEventModal = ({
                 value={formData.mode}
                 onChange={(e) => setFormData({ ...formData, mode: e.target.value })}
               >
-                <option value="MATCHING">Hệ Thống Ghép Ca Tự Động</option>
-                <option value="INVITE">Chỉ Mời Trực Tiếp (Miễn phí)</option>
+                <option value="MATCHING">Tìm nhân sự tự động</option>
+                <option value="INVITE">Mời trực tiếp (Miễn phí)</option>
               </select>
             </div>
           </div>
 
           <div className="eo-modal-footer">
             <button type="button" className="eo-btn-secondary" onClick={onClose}>
-              Hủy Bỏ
+              Hủy
             </button>
             <button type="submit" className="eo-btn-primary" disabled={submitting}>
-              {submitting ? 'Đang lưu...' : 'Lưu Thay Đổi'}
+              {submitting ? 'Đang lưu...' : 'Lưu thay đổi'}
             </button>
           </div>
         </form>

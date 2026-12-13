@@ -285,7 +285,7 @@ export default function SettlementVoucherModal({
               - Lý do chi: Quyết toán thù lao ca làm việc, hỗ trợ phụ cấp và điều phối nhân sự sự kiện.
             </div>
             <div style={{ marginBottom: '0.35rem' }}>
-              - Phương thức thanh toán: <strong>Chuyển khoản trực tiếp VietQR NAPAS 247</strong>
+              - Phương thức thanh toán: <strong>Chuyển khoản ngân hàng (VietQR) / Tiền mặt</strong>
             </div>
           </div>
 
@@ -361,7 +361,7 @@ export default function SettlementVoucherModal({
               - Tổng số tiền thanh toán (bằng chữ): <em>{amountInWords}</em>
             </div>
             <div style={{ fontSize: '10pt', color: '#475569', marginTop: '0.4rem', fontStyle: 'italic' }}>
-              * Chứng từ kèm theo: Dữ liệu điểm danh GPS Vào ca & Kết ca qua mã QR hợp lệ trên nền tảng CANi.
+              * Chứng từ kèm theo: Dữ liệu điểm danh vào ca và kết ca bằng mã QR có xác thực vị trí trên CANi.
               Hai bên đã đối soát hoàn tất và không có khiếu nại phát sinh.
             </div>
           </div>

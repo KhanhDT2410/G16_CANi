@@ -86,7 +86,7 @@ export default function ShiftEndSummaryModal({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
-                Tổng Kết Kết Thúc Ca: {shift.jobType}
+                Tổng kết ca làm: {shift.jobType}
               </h3>
               <span className={`table-status-pill ${dynStatus.colorClass || 'blue'}`}>
                 <span className="status-dot-solid" />

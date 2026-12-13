@@ -83,7 +83,7 @@ export default function EventStepShifts({
             disabled={submitting}
           >
             <Plus size={16} aria-hidden="true" />
-            <span>Thêm Ca Mới</span>
+            <span>Thêm ca mới</span>
           </button>
         )}
       </div>
@@ -216,8 +216,8 @@ export default function EventStepShifts({
               {submitting
                 ? 'Đang lưu...'
                 : shiftNavigationPending ? 'Lưu ca và tiếp tục' : editingShiftIndex !== null
-                  ? `Lưu Cập Nhật Ca #${editingShiftIndex + 1}`
-                  : 'Lưu Ca Làm Việc'}
+                  ? `Lưu cập nhật ca #${editingShiftIndex + 1}`
+                  : 'Lưu ca làm việc'}
             </button>
           </div>
         </form>
@@ -241,7 +241,7 @@ export default function EventStepShifts({
         ) : <>
         <button type="button" className="ecw-btn-secondary" onClick={onBackToStep1}>
           <ArrowLeft size={16} aria-hidden="true" />
-          <span>Quay Lại Bước 1</span>
+          <span>Quay lại bước 1</span>
         </button>
         <button
           type="button"
@@ -249,7 +249,7 @@ export default function EventStepShifts({
           disabled={submitting || (shiftsList.length === 0 && !hasUnsavedShift)}
           onClick={onProceedToStep3}
         >
-          <span>Tiếp Tục Sang Bước 3</span>
+          <span>Tiếp tục bước 3</span>
           <ArrowRight size={16} aria-hidden="true" />
         </button>
         </>}

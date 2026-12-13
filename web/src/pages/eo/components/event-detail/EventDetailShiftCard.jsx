@@ -176,7 +176,7 @@ export default function EventDetailShiftCard({
                 onClick={() => onCancelShift(shift)}
               >
                 <Trash2 size={13} aria-hidden="true" />
-                <span>Hủy Ca</span>
+                <span>Hủy ca</span>
               </button>
             )}
           </div>
@@ -189,7 +189,7 @@ export default function EventDetailShiftCard({
                 onClick={() => onEditShift(shift)}
               >
                 <Pencil size={13} aria-hidden="true" />
-                <span>Sửa Ca</span>
+                <span>Sửa ca</span>
               </button>
             )}
 

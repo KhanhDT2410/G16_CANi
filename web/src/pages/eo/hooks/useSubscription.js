@@ -44,7 +44,7 @@ export function useSubscription() {
         if (responseCode === '00') {
           try {
             const activatedSub = await eoService.processVNPayCallback(queryParams);
-            showToast('🎉 Thanh toán VNPay thành công! Gói cước đã được kích hoạt.', 'success');
+            showToast('Thanh toán thành công! Gói dịch vụ đã được kích hoạt.', 'success');
             setCurrentSubscription(activatedSub);
             loadSubscriptionData();
           } catch (error) {
@@ -75,7 +75,7 @@ export function useSubscription() {
         try {
           if (orderCode) {
             const activatedSub = await eoService.confirmPayOSPayment(orderCode);
-            showToast('🎉 Thanh toán VietQR PayOS thành công! Gói cước đã được kích hoạt.', 'success');
+            showToast('Thanh toán thành công! Gói dịch vụ đã được kích hoạt.', 'success');
             if (activatedSub) {
               setCurrentSubscription(activatedSub);
             }
@@ -92,7 +92,7 @@ export function useSubscription() {
           setSearchParams(newParams, { replace: true });
         }
       } else if (searchParams.get('payos') === 'cancel' || searchParams.get('cancel') === 'true' || /[?&]cancel=true\b/.test(window.location.href)) {
-        showToast('Giao dịch thanh toán PayOS đã bị hủy.', 'info');
+        showToast('Giao dịch thanh toán đã bị hủy.', 'info');
         const newParams = new URLSearchParams(searchParams);
         ['payos', 'orderCode', 'status', 'code', 'id', 'cancel'].forEach((k) => newParams.delete(k));
         newParams.set('tab', 'subscription');
@@ -122,19 +122,19 @@ export function useSubscription() {
       if (result) {
         const isFreePlan = Number(planObj.price) === 0 || planObj.planType === 'FREE_TRIAL';
         if (isFreePlan && result.amount === 0) {
-          showToast('Kích hoạt Gói Trải Nghiệm Khởi Nghiệp thành công!', 'success');
+          showToast('Đã kích hoạt gói dùng thử thành công!', 'success');
           await loadSubscriptionData();
           return;
         }
         // Thanh toán thật: Điều hướng trực tiếp sang trang PayOS Checkout
         if (result.checkoutUrl && result.checkoutUrl.startsWith('http')) {
-          showToast('Đang chuyển hướng sang cổng thanh toán PayOS VietQR...', 'info');
+          showToast('Đang chuyển sang cổng thanh toán VietQR...', 'info');
           window.location.href = result.checkoutUrl;
           return;
         }
         if (result.qrCode) {
           setPayOSModalData(result);
-          showToast('Khởi tạo mã VietQR PayOS thành công!', 'success');
+          showToast('Đã tạo mã VietQR thanh toán!', 'success');
           return;
         }
         showToast('Không nhận được thông tin QR thanh toán hợp lệ từ cổng PayOS.', 'error');
@@ -150,7 +150,7 @@ export function useSubscription() {
   const handleConfirmPayOS = async (orderCode) => {
     try {
       const sub = await eoService.confirmPayOSPayment(orderCode);
-      showToast('🎉 Kích hoạt gói cước thành công!', 'success');
+      showToast('Kích hoạt gói dịch vụ thành công!', 'success');
       setCurrentSubscription(sub);
       setPayOSModalData(null);
       loadSubscriptionData();

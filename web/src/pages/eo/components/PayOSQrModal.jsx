@@ -24,7 +24,7 @@ export default function PayOSQrModal({ isOpen, onClose, data, onConfirm }) {
       <div className="eo-modal-box" style={{ maxWidth: 540, textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
           <h3 style={{ margin: 0, textAlign: 'left', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a' }}>
-            Thanh Toán VietQR Tự Động (PayOS)
+            Thanh toán qua mã VietQR
           </h3>
           <button
             type="button"
@@ -53,7 +53,7 @@ export default function PayOSQrModal({ isOpen, onClose, data, onConfirm }) {
 
           <div style={{ fontSize: '0.85rem', color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
             <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#10b981' }} />
-            Quét mã bằng Ứng Dụng Ngân Hàng bất kỳ (Tự động điền 100%)
+            Quét mã bằng ứng dụng ngân hàng bất kỳ (tự động điền thông tin)
           </div>
         </div>
 
@@ -134,7 +134,7 @@ export default function PayOSQrModal({ isOpen, onClose, data, onConfirm }) {
                 fontSize: '0.9rem',
               }}
             >
-              Mở Trang Thanh Toán PayOS &rarr;
+              Mở trang thanh toán trực tuyến &rarr;
             </a>
           )}
 
@@ -152,7 +152,7 @@ export default function PayOSQrModal({ isOpen, onClose, data, onConfirm }) {
               fontSize: '0.9rem',
             }}
           >
-            Tôi Đã Chuyển Khoản Xong (Kích Hoạt Gói)
+            Tôi đã chuyển khoản xong
           </button>
 
           <button

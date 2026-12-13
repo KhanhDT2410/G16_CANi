@@ -39,6 +39,9 @@ public class MyTeamService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NotificationService notificationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private BlockListService blockListService;
+
     /**
      * UC-65: Lấy danh sách thợ quen trong My Team của Event Organizer
      */
@@ -46,7 +49,9 @@ public class MyTeamService {
     public List<MyTeamMemberResponseDto> getMyTeam(UUID eoUserId, String search, Boolean favoritedOnly) {
         EventOrganizer eo = getEventOrganizerByUserId(eoUserId);
         List<EoWorker> members = eoWorkerRepository.findMyTeamMembers(eo.getEoId(), search, favoritedOnly);
+        java.util.Set<UUID> blockedUserIds = getBlockedUserIds(eoUserId);
         return members.stream()
+                .filter(ew -> !isMutuallyBlocked(ew.getWorker(), blockedUserIds))
                 .map(this::mapToResponseDto)
                 .collect(Collectors.toList());
     }
@@ -67,11 +72,9 @@ public class MyTeamService {
         List<com.cani.entity.ShiftAssignment> assignments =
                 shiftAssignmentRepository.findCollaboratedWorkersByEoId(eo.getEoId(), statuses);
 
-        // Bản đồ các nhân sự đã lưu vào eo_workers
-        java.util.Map<UUID, EoWorker> savedMap = eoWorkerRepository.findMyTeamMembers(eo.getEoId(), null, false)
-                .stream()
-                .filter(ew -> ew.getWorker() != null)
-                .collect(Collectors.toMap(ew -> ew.getWorker().getWorkerId(), ew -> ew, (a, b) -> a));
+        // Bản đồ toàn bộ nhân sự đã lưu trong eo_workers (bao gồm cả blacklisted để lọc bỏ đúng)
+        java.util.Map<UUID, EoWorker> savedMap = loadSavedWorkersMap(eo.getEoId());
+        java.util.Set<UUID> blockedUserIds = getBlockedUserIds(eoUserId);
 
         // Nhóm các ca theo workerId
         java.util.Map<UUID, List<com.cani.entity.ShiftAssignment>> byWorker = assignments.stream()
@@ -83,6 +86,7 @@ public class MyTeamService {
                 ));
 
         String q = (search != null && !search.isBlank()) ? search.trim().toLowerCase() : null;
+        String altPhone = EoWorkerRepository.normalizeAltPhone(q);
         List<MyTeamMemberResponseDto> result = new java.util.ArrayList<>();
 
         for (java.util.Map.Entry<UUID, List<com.cani.entity.ShiftAssignment>> entry : byWorker.entrySet()) {
@@ -92,20 +96,27 @@ public class MyTeamService {
             Worker w = latest.getWorker();
             User u = w != null ? w.getUser() : null;
 
-            String fullName = w != null ? w.getFullName() : (u != null ? u.getFullName() : "");
-            String phone = u != null ? u.getPhone() : "";
-
-            if (q != null) {
-                boolean matchName = fullName != null && fullName.toLowerCase().contains(q);
-                boolean matchPhone = phone != null && phone.toLowerCase().contains(q);
-                if (!matchName && !matchPhone) {
-                    continue;
-                }
-            }
-
             EoWorker savedEoWorker = savedMap.get(workerId);
             if (savedEoWorker != null && Boolean.TRUE.equals(savedEoWorker.getIsBlacklisted())) {
                 continue;
+            }
+            if (isMutuallyBlocked(w, blockedUserIds)) {
+                continue;
+            }
+
+            String fullName = (w != null && w.getFullName() != null)
+                    ? w.getFullName()
+                    : (u != null && u.getFullName() != null ? u.getFullName() : "");
+            String phone = (u != null && u.getPhone() != null) ? u.getPhone() : "";
+            String email = (u != null && u.getEmail() != null) ? u.getEmail() : "";
+
+            if (q != null) {
+                boolean matchName = fullName.toLowerCase().contains(q);
+                boolean matchEmail = email.toLowerCase().contains(q);
+                boolean matchPhone = EoWorkerRepository.matchesPhoneQuery(phone, q, altPhone);
+                if (!matchName && !matchEmail && !matchPhone) {
+                    continue;
+                }
             }
 
             java.time.Instant lastWorked = latest.getShift() != null
@@ -133,7 +144,7 @@ public class MyTeamService {
                     .isFavorited(savedEoWorker != null && Boolean.TRUE.equals(savedEoWorker.getIsFavorited()))
                     .isBlacklisted(false)
                     .isSavedInMyTeam(savedEoWorker != null)
-                    .isOnline(w != null ? w.getIsOnline() : false)
+                    .isOnline(w != null && Boolean.TRUE.equals(w.getIsOnline()))
                     .addedAt(savedEoWorker != null ? savedEoWorker.getCreatedAt() : latest.getCreatedAt())
                     .build());
         }
@@ -152,25 +163,23 @@ public class MyTeamService {
         }
         EventOrganizer eo = getEventOrganizerByUserId(eoUserId);
         String q = query.trim();
-        String digits = q.replaceAll("[^0-9]", "");
-        String altPhone = q;
-        if (digits.length() >= 8) {
-            altPhone = digits.startsWith("84") ? "0" + digits.substring(2)
-                    : (digits.startsWith("0") ? "84" + digits.substring(1) : digits);
-        }
+        String normalizedAlt = EoWorkerRepository.normalizeAltPhone(q);
+        String altPhone = normalizedAlt != null ? normalizedAlt : q;
 
-        java.util.Map<UUID, EoWorker> savedMap = eoWorkerRepository.findMyTeamMembers(eo.getEoId(), null, false)
-                .stream()
-                .filter(ew -> ew.getWorker() != null)
-                .collect(Collectors.toMap(ew -> ew.getWorker().getWorkerId(), ew -> ew, (a, b) -> a));
+        java.util.Map<UUID, EoWorker> savedMap = loadSavedWorkersMap(eo.getEoId());
+        java.util.Set<UUID> blockedUserIds = getBlockedUserIds(eoUserId);
 
         return workerRepository.searchWorkersByKeyword(q, altPhone).stream()
+                .filter(w -> {
+                    EoWorker saved = savedMap.get(w.getWorkerId());
+                    if (saved != null && Boolean.TRUE.equals(saved.getIsBlacklisted())) {
+                        return false;
+                    }
+                    return !isMutuallyBlocked(w, blockedUserIds);
+                })
                 .limit(20)
                 .map(w -> {
                     EoWorker saved = savedMap.get(w.getWorkerId());
-                    if (saved != null && Boolean.TRUE.equals(saved.getIsBlacklisted())) {
-                        return null;
-                    }
                     User u = w.getUser();
                     String resolvedName = w.getFullName() != null
                             ? w.getFullName()
@@ -197,7 +206,6 @@ public class MyTeamService {
                             .addedAt(saved != null ? saved.getCreatedAt() : null)
                             .build();
                 })
-                .filter(java.util.Objects::nonNull)
                 .toList();
     }
 
@@ -374,18 +382,23 @@ public class MyTeamService {
         }
 
         List<EoWorker> teamMembers = eoWorkerRepository.findMyTeamMembers(eo.getEoId(), null, null);
+        java.util.Set<UUID> blockedUserIds = getBlockedUserIds(eoUserId);
         List<Worker> targetWorkers;
 
         if (request.getWorkerIds() != null && !request.getWorkerIds().isEmpty()) {
             java.util.Set<UUID> targetIds = new java.util.HashSet<>(request.getWorkerIds());
             targetWorkers = teamMembers.stream()
-                    .filter(ew -> targetIds.contains(ew.getWorker().getWorkerId())
-                            && !Boolean.TRUE.equals(ew.getIsBlacklisted()))
+                    .filter(ew -> ew.getWorker() != null
+                            && targetIds.contains(ew.getWorker().getWorkerId())
+                            && !Boolean.TRUE.equals(ew.getIsBlacklisted())
+                            && !isMutuallyBlocked(ew.getWorker(), blockedUserIds))
                     .map(EoWorker::getWorker)
                     .toList();
         } else {
             targetWorkers = teamMembers.stream()
-                    .filter(ew -> !Boolean.TRUE.equals(ew.getIsBlacklisted()))
+                    .filter(ew -> ew.getWorker() != null
+                            && !Boolean.TRUE.equals(ew.getIsBlacklisted())
+                            && !isMutuallyBlocked(ew.getWorker(), blockedUserIds))
                     .map(EoWorker::getWorker)
                     .toList();
         }
@@ -470,8 +483,34 @@ public class MyTeamService {
                 .isFavorited(ew.getIsFavorited())
                 .isBlacklisted(ew.getIsBlacklisted())
                 .isSavedInMyTeam(true)
-                .isOnline(w != null ? w.getIsOnline() : false)
+                .isOnline(w != null && Boolean.TRUE.equals(w.getIsOnline()))
                 .addedAt(ew.getCreatedAt())
                 .build();
+    }
+
+    private java.util.Map<UUID, EoWorker> loadSavedWorkersMap(UUID eoId) {
+        List<EoWorker> allSaved = eoWorkerRepository.findByEventOrganizer_EoId(eoId);
+        if (allSaved == null || allSaved.isEmpty()) {
+            return java.util.Collections.emptyMap();
+        }
+        return allSaved.stream()
+                .filter(ew -> ew.getWorker() != null && ew.getWorker().getWorkerId() != null)
+                .collect(Collectors.toMap(ew -> ew.getWorker().getWorkerId(), ew -> ew, (a, b) -> a));
+    }
+
+    private java.util.Set<UUID> getBlockedUserIds(UUID eoUserId) {
+        if (blockListService == null || eoUserId == null) {
+            return java.util.Collections.emptySet();
+        }
+        java.util.Set<UUID> blocked = blockListService.getMutuallyBlockedUserIds(eoUserId);
+        return blocked != null ? blocked : java.util.Collections.emptySet();
+    }
+
+    private boolean isMutuallyBlocked(Worker worker, java.util.Set<UUID> blockedUserIds) {
+        if (worker == null || blockedUserIds.isEmpty()) {
+            return false;
+        }
+        User u = worker.getUser();
+        return u != null && u.getUserId() != null && blockedUserIds.contains(u.getUserId());
     }
 }

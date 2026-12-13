@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:cani/core/utils/app_error_formatter.dart';
+import 'package:cani/features/user_guides/user_guides.dart';
 import '../data/proposal_repository.dart';
 import '../models/proposal_models.dart';
 import 'shift_completion_summary_screen.dart';
@@ -32,6 +33,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
   );
 
   bool _isProcessing = false;
+  bool _isViewingGuide = false;
   bool _isFlashOn = false;
   double? _distanceMeters;
 
@@ -72,7 +74,7 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
   }
 
   Future<void> _handleBarcodeDetected(BarcodeCapture capture) async {
-    if (_isProcessing) return;
+    if (_isProcessing || _isViewingGuide) return;
 
     final barcodes = capture.barcodes;
     if (barcodes.isEmpty) return;
@@ -337,6 +339,29 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
     );
   }
 
+  Future<void> _openAttendanceGuide() async {
+    if (_isProcessing || _isViewingGuide) return;
+
+    _isViewingGuide = true;
+    final wasRunning = _controller.value.isRunning;
+    try {
+      if (wasRunning) await _controller.stop();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => const WorkerGuideArticleScreen(
+            guide: workerAttendanceGuide,
+          ),
+        ),
+      );
+    } finally {
+      _isViewingGuide = false;
+      if (mounted && wasRunning && ModalRoute.of(context)?.isCurrent == true) {
+        await _controller.start();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = widget.isCheckin ? 'Quét QR Điểm Danh Vào Ca' : 'Quét QR Điểm Danh Kết Ca';
@@ -349,6 +374,11 @@ class _AttendanceQrScannerScreenState extends ConsumerState<AttendanceQrScannerS
         foregroundColor: Colors.white,
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         actions: [
+          IconButton(
+            tooltip: 'Xem hướng dẫn điểm danh',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: _isProcessing ? null : _openAttendanceGuide,
+          ),
           IconButton(
             icon: Icon(_isFlashOn ? Icons.flash_on : Icons.flash_off),
             onPressed: () async {

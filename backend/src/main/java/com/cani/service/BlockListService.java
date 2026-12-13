@@ -3,16 +3,22 @@ package com.cani.service;
 import com.cani.dto.block.BlockUserRequestDto;
 import com.cani.dto.block.BlockedUserResponseDto;
 import com.cani.entity.BlockList;
+import com.cani.entity.DispatchProposal;
 import com.cani.entity.User;
+import com.cani.entity.enums.ProposalStatus;
 import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
 import com.cani.repository.BlockListRepository;
+import com.cani.repository.DispatchProposalRepository;
 import com.cani.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +32,9 @@ public class BlockListService {
 
     private final BlockListRepository blockListRepository;
     private final UserRepository userRepository;
+
+    @Autowired(required = false)
+    private DispatchProposalRepository dispatchProposalRepository;
 
     /**
      * UC-39: Xem danh sách chặn của người dùng hiện tại
@@ -67,8 +76,53 @@ public class BlockListService {
                 .build();
 
         BlockList saved = blockListRepository.save(blockList);
+        expirePendingProposalsBetween(blockerId, blockedId);
         log.info("Đã chặn thành công: blockId={}", saved.getBlockId());
         return mapToResponseDto(saved);
+    }
+
+    private void expirePendingProposalsBetween(UUID userAId, UUID userBId) {
+        if (dispatchProposalRepository == null || userAId == null || userBId == null) {
+            return;
+        }
+        List<DispatchProposal> pending = dispatchProposalRepository.findByStatus(ProposalStatus.PENDING);
+        if (pending == null || pending.isEmpty()) {
+            return;
+        }
+        Instant now = Instant.now();
+        List<DispatchProposal> toExpire = new ArrayList<>();
+        for (DispatchProposal proposal : pending) {
+            if (isProposalBetweenUsers(proposal, userAId, userBId)) {
+                proposal.setStatus(ProposalStatus.EXPIRED);
+                proposal.setRespondedAt(now);
+                toExpire.add(proposal);
+            }
+        }
+        if (!toExpire.isEmpty()) {
+            dispatchProposalRepository.saveAll(toExpire);
+            log.info("Đã tự động hết hạn {} đề xuất PENDING giữa {} và {} sau khi chặn",
+                    toExpire.size(), userAId, userBId);
+        }
+    }
+
+    private boolean isProposalBetweenUsers(DispatchProposal proposal, UUID userAId, UUID userBId) {
+        if (proposal == null) {
+            return false;
+        }
+        UUID workerUserId = (proposal.getWorker() != null && proposal.getWorker().getUser() != null)
+                ? proposal.getWorker().getUser().getUserId()
+                : null;
+        UUID eoUserId = (proposal.getShift() != null
+                && proposal.getShift().getEvent() != null
+                && proposal.getShift().getEvent().getEventOrganizer() != null
+                && proposal.getShift().getEvent().getEventOrganizer().getUser() != null)
+                ? proposal.getShift().getEvent().getEventOrganizer().getUser().getUserId()
+                : null;
+        if (workerUserId == null || eoUserId == null) {
+            return false;
+        }
+        return (userAId.equals(workerUserId) && userBId.equals(eoUserId))
+                || (userBId.equals(workerUserId) && userAId.equals(eoUserId));
     }
 
     /**

@@ -310,8 +310,7 @@ const EditEventModal = ({
                 onChange={(e) => setFormData({ ...formData, mode: e.target.value })}
               >
                 <option value="MATCHING">Hệ Thống Ghép Ca Tự Động</option>
-                <option value="INVITE_ONLY">Chỉ Mời Theo Mã</option>
-                <option value="HYBRID">Kết Hợp</option>
+                <option value="INVITE">Chỉ Mời Trực Tiếp (Miễn phí)</option>
               </select>
             </div>
           </div>

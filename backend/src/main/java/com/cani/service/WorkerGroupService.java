@@ -33,6 +33,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -67,6 +68,9 @@ public class WorkerGroupService {
     private final MatchingDispatchService matchingDispatchService;
     private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
+
+    @Autowired(required = false)
+    private BlockListService blockListService;
 
     /**
      * UC-70: Worker (Group Leader) tạo nhóm thợ sự kiện mới
@@ -697,16 +701,41 @@ public class WorkerGroupService {
     @Transactional(readOnly = true)
     public List<GroupProposalResponseDto> listGroupProposals(UUID callerUserId, UUID groupId) {
         checkGroupLeaderPermission(callerUserId, groupId);
+        Set<UUID> blockedUserIds = resolveMutuallyBlockedUserIds(callerUserId);
 
         Instant cutoff = Instant.now().minus(Duration.ofHours(24));
         List<GroupProposalResponseDto> results = new ArrayList<>();
         results.addAll(dispatchProposalRepository.findByGroupIdAndStatus(groupId, ProposalStatus.PENDING).stream()
+                .filter(p -> !isProposalFromBlockedOrganizer(p, blockedUserIds))
                 .map(this::toGroupProposalDto).toList());
         dispatchProposalRepository.findByGroupIdAndStatus(groupId, ProposalStatus.EXPIRED).stream()
                 .filter(p -> p.getCreatedAt() != null && !p.getCreatedAt().isBefore(cutoff))
+                .filter(p -> !isProposalFromBlockedOrganizer(p, blockedUserIds))
                 .map(this::toGroupProposalDto)
                 .forEach(results::add);
         return results;
+    }
+
+    private Set<UUID> resolveMutuallyBlockedUserIds(UUID callerUserId) {
+        if (blockListService == null || callerUserId == null) {
+            return Collections.emptySet();
+        }
+        Set<UUID> ids = blockListService.getMutuallyBlockedUserIds(callerUserId);
+        return ids != null ? ids : Collections.emptySet();
+    }
+
+    private boolean isProposalFromBlockedOrganizer(DispatchProposal proposal, Set<UUID> blockedUserIds) {
+        if (blockedUserIds == null || blockedUserIds.isEmpty() || proposal == null) {
+            return false;
+        }
+        Shift shift = proposal.getShift();
+        if (shift == null || shift.getEvent() == null
+                || shift.getEvent().getEventOrganizer() == null
+                || shift.getEvent().getEventOrganizer().getUser() == null) {
+            return false;
+        }
+        UUID eoUserId = shift.getEvent().getEventOrganizer().getUser().getUserId();
+        return eoUserId != null && blockedUserIds.contains(eoUserId);
     }
 
     /**

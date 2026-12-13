@@ -82,6 +82,12 @@ class WorkerJobServiceTest {
     @Mock
     private WorkerGroupMembershipRepository workerGroupMembershipRepository;
 
+    @Mock
+    private ReliabilityLogRepository reliabilityLogRepository;
+
+    @Mock
+    private BlockListService blockListService;
+
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper()
             .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule())
@@ -170,6 +176,8 @@ class WorkerJobServiceTest {
         ));
 
         org.springframework.test.util.ReflectionTestUtils.setField(workerJobService, "workerGroupMembershipRepository", workerGroupMembershipRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(workerJobService, "reliabilityLogRepository", reliabilityLogRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(workerJobService, "blockListService", blockListService);
     }
 
     // =========================================================================
@@ -2604,5 +2612,126 @@ class WorkerJobServiceTest {
 
         assertThat(summary.getTotalEarnings()).isEqualByComparingTo(new BigDecimal("150000"));
         assertThat(summary.getPendingEarnings()).isEqualByComparingTo(new BigDecimal("120000"));
+    }
+
+    @Test
+    @DisplayName("UC38-1 - getMyProposals() loại bỏ đề xuất từ Event Organizer nằm trong danh sách chặn hai chiều")
+    void getMyProposals_ExcludesMutuallyBlockedOrganizers() {
+        UUID blockedEoUserId = mockEvent.getEventOrganizer().getUser().getUserId();
+
+        User allowedEoUser = User.builder().userId(UUID.randomUUID()).role(UserRole.EVENT_ORGANIZER).build();
+        EventOrganizer allowedEo = EventOrganizer.builder().eoId(UUID.randomUUID()).user(allowedEoUser).build();
+        Event allowedEvent = Event.builder()
+                .eventId(UUID.randomUUID())
+                .eventOrganizer(allowedEo)
+                .name("Sự kiện hợp lệ")
+                .venueAddress("10 Nguyễn Huệ, Q1")
+                .venueLat(10.7769)
+                .venueLng(106.7009)
+                .status(EventStatus.ACTIVE)
+                .build();
+        Shift allowedShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .event(allowedEvent)
+                .jobType("Lễ tân sự kiện")
+                .locationLat(10.7769)
+                .locationLng(106.7009)
+                .startTime(Instant.now().plus(24, ChronoUnit.HOURS))
+                .endTime(Instant.now().plus(28, ChronoUnit.HOURS))
+                .requiredWorkers(2)
+                .confirmedWorkers(0)
+                .remainingWorkers(2)
+                .hourlyWage(BigDecimal.valueOf(40000))
+                .status(ShiftStatus.ACTIVE)
+                .build();
+        DispatchProposal allowedProposal = DispatchProposal.builder()
+                .proposalId(UUID.randomUUID())
+                .shift(allowedShift)
+                .worker(worker)
+                .matchScore(BigDecimal.valueOf(91.0))
+                .status(ProposalStatus.PENDING)
+                .expiresAt(Instant.now().plus(2, ChronoUnit.HOURS))
+                .build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(blockListService.getMutuallyBlockedUserIds(userId)).thenReturn(Set.of(blockedEoUserId));
+        when(dispatchProposalRepository.findByWorker_WorkerIdAndStatusOrderByCreatedAtDesc(worker.getWorkerId(), ProposalStatus.PENDING))
+                .thenReturn(List.of(pendingProposal, allowedProposal));
+
+        List<JobProposalResponseDto> result = workerJobService.getMyProposals(userId);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getProposalId()).isEqualTo(allowedProposal.getProposalId());
+    }
+
+    @Test
+    @DisplayName("UC89-1 - cancelAssignment() ghi nhận ReliabilityLog WORKER_CANCEL cho 3 mức thời gian (>24h: -5, 12-24h: -10, <12h: -20)")
+    void cancelAssignment_RecordsReliabilityLogForAllTimeBands() {
+        Instant fixedNow = Instant.parse("2026-06-01T10:00:00Z");
+
+        try (org.mockito.MockedStatic<Instant> instantMock = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
+            instantMock.when(Instant::now).thenReturn(fixedNow);
+
+            // Band 1: > 24h -> -5 (80 -> 75)
+            ReliabilityLog logOver24h = runCancelAndCaptureLog(fixedNow.plus(30, ChronoUnit.HOURS), 80);
+            assertThat(logOver24h.getReferenceType()).isEqualTo("WORKER_CANCEL");
+            assertThat(logOver24h.getChangeAmount()).isEqualTo(-5);
+            assertThat(logOver24h.getScoreBefore()).isEqualTo(80);
+            assertThat(logOver24h.getScoreAfter()).isEqualTo(75);
+            assertThat(logOver24h.getReason()).contains("24 giờ");
+
+            // Band 2: 12h - 24h -> -10 (80 -> 70)
+            ReliabilityLog log12To24h = runCancelAndCaptureLog(fixedNow.plus(16, ChronoUnit.HOURS), 80);
+            assertThat(log12To24h.getReferenceType()).isEqualTo("WORKER_CANCEL");
+            assertThat(log12To24h.getChangeAmount()).isEqualTo(-10);
+            assertThat(log12To24h.getScoreBefore()).isEqualTo(80);
+            assertThat(log12To24h.getScoreAfter()).isEqualTo(70);
+            assertThat(log12To24h.getReason()).contains("12 đến dưới 24 giờ");
+
+            // Band 3: < 12h -> -20 (80 -> 60)
+            ReliabilityLog logUnder12h = runCancelAndCaptureLog(fixedNow.plus(6, ChronoUnit.HOURS), 80);
+            assertThat(logUnder12h.getReferenceType()).isEqualTo("WORKER_CANCEL");
+            assertThat(logUnder12h.getChangeAmount()).isEqualTo(-20);
+            assertThat(logUnder12h.getScoreBefore()).isEqualTo(80);
+            assertThat(logUnder12h.getScoreAfter()).isEqualTo(60);
+            assertThat(logUnder12h.getReason()).contains("dưới 12 giờ");
+
+            // Floor at 0: 10 - 20 -> 0, changeAmount = -10
+            ReliabilityLog logFloored = runCancelAndCaptureLog(fixedNow.plus(2, ChronoUnit.HOURS), 10);
+            assertThat(logFloored.getChangeAmount()).isEqualTo(-10);
+            assertThat(logFloored.getScoreBefore()).isEqualTo(10);
+            assertThat(logFloored.getScoreAfter()).isEqualTo(0);
+        }
+    }
+
+    private ReliabilityLog runCancelAndCaptureLog(Instant startTime, int initialScore) {
+        clearInvocations(reliabilityLogRepository);
+        UUID assignmentId = UUID.randomUUID();
+        worker.setReliabilityScore(initialScore);
+        workerUser.setStatus(UserStatus.ACTIVE);
+        activeShift.setStartTime(startTime);
+        activeShift.setEndTime(startTime.plus(4, ChronoUnit.HOURS));
+        activeShift.setConfirmedWorkers(1);
+        activeShift.setRemainingWorkers(3);
+        activeShift.setEmergency(false);
+
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(assignmentId)
+                .shift(activeShift)
+                .worker(worker)
+                .status(AssignmentStatus.CONFIRMED)
+                .build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(sa));
+
+        workerJobService.cancelAssignment(userId, assignmentId, "Hủy ca kiểm tra ReliabilityLog");
+
+        ArgumentCaptor<ReliabilityLog> captor = ArgumentCaptor.forClass(ReliabilityLog.class);
+        verify(reliabilityLogRepository).save(captor.capture());
+        ReliabilityLog captured = captor.getValue();
+        assertThat(captured.getReferenceId()).isEqualTo(assignmentId);
+        assertThat(captured.getWorker()).isEqualTo(worker);
+        return captured;
     }
 }

@@ -551,6 +551,57 @@ class EmergencyDispatchFlowIntegrationTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(disabled.getEmergencyBonus()));
     }
 
+    @Test
+    @DisplayName("UC59-2: Chặn bật điều phối khẩn cấp thủ công khi ca bắt đầu > 24h; cho phép khi <= 24h")
+    void manualEmergencyDispatch_Window24Hours_BlocksFarShiftAndAllowsNearShift() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        User eoUser = saveUser("eo-win-" + suffix, UserRole.EVENT_ORGANIZER);
+        EventOrganizer eo = eventOrganizerRepository.save(EventOrganizer.builder()
+                .user(eoUser).companyName("EO Window Co").verificationStatus(VerificationStatus.APPROVED).build());
+
+        User wUser = saveUser("wk-win-" + suffix, UserRole.WORKER);
+        saveOnlineWorker(wUser, "Worker Window", KycStatus.APPROVED, 10.7769, 106.7009);
+
+        Instant now = Instant.now();
+        Event ev = eventRepository.save(Event.builder()
+                .eventOrganizer(eo)
+                .name("Event 24h Window " + suffix)
+                .venueAddress("Quận 1, TP.HCM")
+                .venueLat(10.7769).venueLng(106.7009)
+                .eventDate(LocalDate.now().plusDays(1))
+                .startTime(now.plus(Duration.ofHours(20)))
+                .endTime(now.plus(Duration.ofHours(34)))
+                .mode(EventMode.MATCHING)
+                .status(EventStatus.ACTIVE)
+                .totalShifts(2).totalRequiredWorkers(4).totalConfirmedWorkers(0)
+                .build());
+
+        Shift farShift = shiftRepository.save(Shift.builder()
+                .event(ev).jobType("Ca > 24h").startTime(now.plus(Duration.ofHours(28))).endTime(now.plus(Duration.ofHours(32)))
+                .requiredWorkers(2).confirmedWorkers(0).remainingWorkers(2)
+                .hourlyWage(BigDecimal.valueOf(60000)).locationLat(10.7769).locationLng(106.7009)
+                .status(ShiftStatus.ACTIVE).emergency(false).build());
+
+        Shift nearShift = shiftRepository.save(Shift.builder()
+                .event(ev).jobType("Ca <= 24h").startTime(now.plus(Duration.ofHours(23))).endTime(now.plus(Duration.ofHours(27)))
+                .requiredWorkers(2).confirmedWorkers(0).remainingWorkers(2)
+                .hourlyWage(BigDecimal.valueOf(60000)).locationLat(10.7769).locationLng(106.7009)
+                .status(ShiftStatus.ACTIVE).emergency(false).build());
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> eoEventService.triggerEmergencyDispatchWithDetails(eoUser.getUserId(), farShift.getShiftId(), 25.0));
+        assertTrue(ex.getMessage().contains("24 giờ"));
+
+        Shift reloadedFar = shiftRepository.findById(farShift.getShiftId()).orElseThrow();
+        assertFalse(Boolean.TRUE.equals(reloadedFar.getEmergency()));
+        assertTrue(dispatchProposalRepository.findByShift_ShiftId(farShift.getShiftId()).isEmpty());
+
+        Map<String, Object> allowedRes = eoEventService.triggerEmergencyDispatchWithDetails(
+                eoUser.getUserId(), nearShift.getShiftId(), 25.0);
+        assertEquals(true, allowedRes.get("emergency"));
+        assertTrue(Boolean.TRUE.equals(shiftRepository.findById(nearShift.getShiftId()).orElseThrow().getEmergency()));
+    }
+
     private User saveUser(String prefix, UserRole role) {
         return userRepository.save(User.builder()
                 .userId(UUID.randomUUID())

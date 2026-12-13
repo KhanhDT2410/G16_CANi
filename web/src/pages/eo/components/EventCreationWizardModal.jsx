@@ -1,4 +1,6 @@
 import React from 'react';
+import { ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import BaseModal from '../../../components/common/BaseModal';
 import {
   EventStepBasicInfo,
@@ -8,6 +10,7 @@ import {
   WizardStepperHeader,
   useEventCreationWizard,
 } from '../../../features/event-creation';
+import { CREATE_EVENT_GUIDE_ID, getEoGuideUrl } from '../../../features/user-guides';
 import './EventCreatePage.css';
 
 /**
@@ -162,6 +165,17 @@ const EventCreationWizardModal = ({
           canJumpToStep={wizard.canJumpToStep}
           onJumpToStep={wizard.handleStepNavigation}
           onCancel={wizard.handleRequestCancelWizard}
+          helpLink={(
+            <Link
+              className="ecw-back-btn"
+              to={getEoGuideUrl(CREATE_EVENT_GUIDE_ID)}
+              target="_blank"
+              rel="noopener"
+              aria-label="Xem hướng dẫn tạo sự kiện (mở trong thẻ mới)"
+            >
+              Xem hướng dẫn <ExternalLink size={15} aria-hidden="true" />
+            </Link>
+          )}
         />
 
         <div className={`ecw-workspace-grid ${wizard.currentStep === 1 ? 'is-step1' : ''}`}>

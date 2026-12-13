@@ -129,6 +129,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/workers/skills/admin/**").hasAnyRole("ADMIN", "CUSTOMER_CARE")
                 // Module tranh chấp (UC-99/100/102/109): Customer Care cùng quyền với Admin
                 // (BR-59: CC có thẩm quyền quyết định Level-1; Admin quyết định cuối).
+                // Bộ quy tắc hướng dẫn (UC-103-2): CSKH chỉ có quyền đọc (GET); thêm/sửa/xóa chỉ ADMIN.
+                .requestMatchers(HttpMethod.GET, "/api/v1/admin/dispute-rules/**").hasAnyRole("ADMIN", "CUSTOMER_CARE")
                 .requestMatchers("/api/v1/admin/disputes/**").hasAnyRole("ADMIN", "CUSTOMER_CARE")
                 .requestMatchers("/api/v1/disputes/**").authenticated()
                 // Module phiếu hỗ trợ (UC-105/106, SCR-25/26): Customer Care & Admin quản lý queue & detail

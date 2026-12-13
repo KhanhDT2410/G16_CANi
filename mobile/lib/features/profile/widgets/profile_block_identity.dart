@@ -131,7 +131,7 @@ class _ProfileIdentityHeaderState extends State<ProfileIdentityHeader> {
     );
   }
 
-  Widget _buildAvatar(BuildContext context, UserDto user, ProfileThemeTokens t) {
+  Widget _buildAvatar(BuildContext context, UserDto user, ProfileTokens t) {
     final resolvedUrl = _resolveAvatarUrl(user.avatarUrl);
     final initials = Text(
       _initials(user.fullName),

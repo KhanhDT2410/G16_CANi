@@ -1,3 +1,4 @@
+import 'package:cani/app/cani_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +13,7 @@ import 'package:cani/features/help_center/widgets/help_contact_card.dart';
 import 'package:cani/features/help_center/widgets/help_notice_banner.dart';
 import 'package:cani/features/help_center/widgets/help_search_bar.dart';
 import 'package:cani/features/help_center/widgets/my_tickets_card.dart';
+import 'package:cani/features/user_guides/user_guides.dart';
 
 class HelpCenterScreen extends ConsumerWidget {
   const HelpCenterScreen({super.key});
@@ -19,6 +21,7 @@ class HelpCenterScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final faqsAsync = ref.watch(filteredFaqsProvider);
+    final cani = Theme.of(context).cani;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -47,6 +50,20 @@ class HelpCenterScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
+            Card(
+              margin: EdgeInsets.zero,
+              color: cani.surface,
+              child: ListTile(
+                leading: Icon(Icons.menu_book_outlined, color: cani.brand),
+                title: const Text('Hướng dẫn sử dụng'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const WorkerGuidesScreen()),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // 1. THANH TÌM KIẾM CÂU HỎI
             const HelpSearchBar(),
             const SizedBox(height: 12),

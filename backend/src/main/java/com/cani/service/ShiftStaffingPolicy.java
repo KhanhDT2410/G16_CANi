@@ -32,6 +32,7 @@ import java.util.List;
 public class ShiftStaffingPolicy {
 
     public static final int DEFAULT_UNDERSTAFFED_ALERT_HOURS = 4;
+    public static final int DEFAULT_MANUAL_EMERGENCY_WINDOW_HOURS = 24;
     public static final double DEFAULT_EMERGENCY_RADIUS_KM = 25.0;
     public static final double SHORT_LEAD_EMERGENCY_RADIUS_KM = 15.0;
     public static final long MIN_REMAINING_MINUTES_FOR_AUTO_EMERGENCY = 30L;
@@ -445,6 +446,10 @@ public class ShiftStaffingPolicy {
         } else if (effectiveStatus != ShiftStatus.ACTIVE) {
             blockReason = "Chỉ có thể kích hoạt điều phối khẩn cấp thủ công cho ca làm việc "
                     + "đang mở tuyển hoặc đang diễn ra.";
+        } else if (shift.getStartTime() != null
+                && shift.getStartTime().isAfter(
+                        effectiveNow.plus(Duration.ofHours(DEFAULT_MANUAL_EMERGENCY_WINDOW_HOURS)))) {
+            blockReason = "Chỉ có thể bật điều phối khẩn cấp thủ công trong vòng 24 giờ trước giờ bắt đầu ca.";
         }
 
         if (blockReason == null && Boolean.TRUE.equals(shift.getEmergency())) {

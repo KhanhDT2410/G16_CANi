@@ -1273,6 +1273,87 @@ class EoEventServiceTest {
         assertEquals(AssignmentStatus.CANCELLED, pendingSa.getStatus());
     }
 
+    @Test
+    @DisplayName("UC25-1 - cancelShift() - Hủy 1 trong 2 ca: reset emergency/counters, expire proposal PENDING và tính lại tổng Event")
+    void cancelShift_OneOfTwoShifts_ExpiresProposalsAndRecalculatesEventAggregates() {
+        UUID eventId = UUID.randomUUID();
+        UUID shift1Id = UUID.randomUUID();
+        UUID shift2Id = UUID.randomUUID();
+
+        DispatchProposalRepository dispatchRepo = mock(DispatchProposalRepository.class);
+        ReflectionTestUtils.setField(eoEventService, "dispatchProposalRepository", dispatchRepo);
+
+        Event mockEvent = Event.builder()
+                .eventId(eventId)
+                .eventOrganizer(mockEo)
+                .status(EventStatus.ACTIVE)
+                .totalShifts(2)
+                .totalRequiredWorkers(5)
+                .totalConfirmedWorkers(2)
+                .totalEstimatedCost(new BigDecimal("1100000"))
+                .build();
+
+        Shift shift1 = Shift.builder()
+                .shiftId(shift1Id)
+                .event(mockEvent)
+                .jobType("Lễ tân")
+                .status(ShiftStatus.ACTIVE)
+                .requiredWorkers(2)
+                .confirmedWorkers(1)
+                .remainingWorkers(1)
+                .totalCost(new BigDecimal("500000"))
+                .emergency(true)
+                .build();
+
+        Shift shift2 = Shift.builder()
+                .shiftId(shift2Id)
+                .event(mockEvent)
+                .jobType("Điều phối")
+                .status(ShiftStatus.ACTIVE)
+                .requiredWorkers(3)
+                .confirmedWorkers(1)
+                .remainingWorkers(2)
+                .totalCost(new BigDecimal("600000"))
+                .emergency(false)
+                .build();
+
+        ShiftAssignment confirmedSa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(shift1)
+                .status(AssignmentStatus.CONFIRMED)
+                .build();
+        DispatchProposal pendingProposal = DispatchProposal.builder()
+                .proposalId(UUID.randomUUID())
+                .shift(shift1)
+                .status(ProposalStatus.PENDING)
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findById(shift1Id)).thenReturn(Optional.of(shift1));
+        when(shiftRepository.save(any(Shift.class))).thenAnswer(i -> i.getArgument(0));
+        when(shiftAssignmentRepository.findByShift_ShiftId(shift1Id)).thenReturn(List.of(confirmedSa));
+        when(dispatchRepo.findByShift_ShiftId(shift1Id)).thenReturn(List.of(pendingProposal));
+        when(shiftRepository.findByEvent_EventId(eventId)).thenReturn(List.of(shift1, shift2));
+        when(eventRepository.save(any(Event.class))).thenAnswer(i -> i.getArgument(0));
+
+        ShiftResponseDto result = eoEventService.cancelShift(userId, shift1Id, "Cắt giảm ca lễ tân");
+
+        assertNotNull(result);
+        assertEquals(ShiftStatus.CANCELLED, shift1.getStatus());
+        assertFalse(Boolean.TRUE.equals(shift1.getEmergency()));
+        assertEquals(0, shift1.getConfirmedWorkers());
+        assertEquals(2, shift1.getRemainingWorkers());
+        assertEquals(AssignmentStatus.CANCELLED, confirmedSa.getStatus());
+        assertEquals(ProposalStatus.EXPIRED, pendingProposal.getStatus());
+        verify(dispatchRepo).save(pendingProposal);
+
+        assertEquals(1, mockEvent.getTotalShifts());
+        assertEquals(3, mockEvent.getTotalRequiredWorkers());
+        assertEquals(1, mockEvent.getTotalConfirmedWorkers());
+        assertEquals(0, new BigDecimal("600000").compareTo(mockEvent.getTotalEstimatedCost()));
+        verify(eventRepository).save(mockEvent);
+    }
+
 
     // =========================================================================
     // generateShiftQr()
@@ -2348,6 +2429,57 @@ class EoEventServiceTest {
         assertEquals(false, result.get("hasCandidates"));
         assertEquals(25.0, result.get("effectiveRadiusKm"));
         assertTrue(Boolean.TRUE.equals(shift.getEmergency()));
+    }
+
+    @Test
+    @DisplayName("UC59-2 - triggerEmergencyDispatch() - Chặn ca bắt đầu sau > 24h, cho phép ca <= 24h")
+    void triggerEmergencyDispatch_ManualWindow24Hours_Enforced() {
+        Event activeEvent = Event.builder()
+                .eventId(UUID.randomUUID())
+                .eventOrganizer(mockEo)
+                .mode(EventMode.MATCHING)
+                .status(EventStatus.ACTIVE)
+                .build();
+
+        UUID farShiftId = UUID.randomUUID();
+        Shift farShift = Shift.builder()
+                .shiftId(farShiftId)
+                .status(ShiftStatus.ACTIVE)
+                .startTime(Instant.now().plus(28, ChronoUnit.HOURS))
+                .endTime(Instant.now().plus(32, ChronoUnit.HOURS))
+                .requiredWorkers(3)
+                .confirmedWorkers(1)
+                .emergency(false)
+                .event(activeEvent)
+                .build();
+
+        UUID nearShiftId = UUID.randomUUID();
+        Shift nearShift = Shift.builder()
+                .shiftId(nearShiftId)
+                .status(ShiftStatus.ACTIVE)
+                .startTime(Instant.now().plus(23, ChronoUnit.HOURS))
+                .endTime(Instant.now().plus(27, ChronoUnit.HOURS))
+                .requiredWorkers(3)
+                .confirmedWorkers(1)
+                .emergency(false)
+                .event(activeEvent)
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findByIdForUpdate(farShiftId)).thenReturn(Optional.of(farShift));
+        when(shiftRepository.findByIdForUpdate(nearShiftId)).thenReturn(Optional.of(nearShift));
+        when(matchingDispatchService.triggerEmergencyDispatch(nearShiftId, 25.0)).thenReturn(2);
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> eoEventService.triggerEmergencyDispatchWithDetails(userId, farShiftId, 25.0));
+        assertTrue(ex.getMessage().contains("24 giờ"));
+        assertFalse(Boolean.TRUE.equals(farShift.getEmergency()));
+        verify(matchingDispatchService, never()).triggerEmergencyDispatch(eq(farShiftId), any());
+
+        Map<String, Object> allowedRes = eoEventService.triggerEmergencyDispatchWithDetails(userId, nearShiftId, 25.0);
+        assertEquals(true, allowedRes.get("emergency"));
+        assertTrue(Boolean.TRUE.equals(nearShift.getEmergency()));
+        verify(matchingDispatchService, times(1)).triggerEmergencyDispatch(nearShiftId, 25.0);
     }
 
     @Test

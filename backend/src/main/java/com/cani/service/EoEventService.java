@@ -13,6 +13,7 @@ import com.cani.entity.enums.EventMode;
 import com.cani.entity.enums.EventStatus;
 import com.cani.entity.enums.NoShowDetectedBy;
 import com.cani.entity.enums.NotificationType;
+import com.cani.entity.enums.ProposalStatus;
 import com.cani.entity.enums.ShiftStatus;
 import com.cani.entity.enums.SkillRequirementType;
 import com.cani.entity.enums.UserRole;
@@ -651,11 +652,31 @@ public class EoEventService {
         Shift shift = getOwnedShiftOrThrow(shiftId, eo.getEoId());
         ensureEventAndShiftMutable(shift.getEvent(), shift, "Không thể hủy ca làm việc đã kết thúc hoặc đã bị hủy.");
 
-        shift.setStatus(ShiftStatus.CANCELLED);
-        shift = shiftRepository.save(shift);
+        int requiredWorkers = shift.getRequiredWorkers() != null ? Math.max(0, shift.getRequiredWorkers()) : 0;
+        int confirmedBeforeCancel = shift.getConfirmedWorkers() != null ? Math.max(0, shift.getConfirmedWorkers()) : 0;
+        BigDecimal cancelledShiftCost = shift.getTotalCost() != null
+                ? shift.getTotalCost().max(BigDecimal.ZERO)
+                : BigDecimal.ZERO;
 
         String finalReason = (reason != null && !reason.isBlank()) ? reason : "Ban tổ chức hủy ca";
-        cancelActiveAssignmentsForShift(shiftId, resolveEoUserId(eo, userId), finalReason, CANCEL_TYPE_SHIFT);
+        UUID cancelledBy = resolveEoUserId(eo, userId);
+
+        shift.setStatus(ShiftStatus.CANCELLED);
+        shift.setEmergency(false);
+        shift.setConfirmedWorkers(0);
+        shift.setRemainingWorkers(requiredWorkers);
+        shift.setCancelledBy(cancelledBy);
+        shift.setCancellationReason(finalReason);
+        shift = shiftRepository.save(shift);
+
+        int cancelledConfirmedCount = cancelActiveAssignmentsForShift(shiftId, cancelledBy, finalReason, CANCEL_TYPE_SHIFT);
+        expirePendingProposalsForShift(shiftId);
+        recalculateEventAggregatesAfterShiftCancel(
+                shift.getEvent(),
+                shiftId,
+                requiredWorkers,
+                Math.max(confirmedBeforeCancel, cancelledConfirmedCount),
+                cancelledShiftCost);
 
         log.info("EO {} đã hủy ca làm việc {}. Lý do: {}", userId, shiftId, finalReason);
         return mapToShiftResponseDto(shift);
@@ -1974,12 +1995,16 @@ public class EoEventService {
         }
     }
 
-    private void cancelActiveAssignmentsForShift(UUID shiftId, UUID cancelledBy, String reason,
+    private int cancelActiveAssignmentsForShift(UUID shiftId, UUID cancelledBy, String reason,
             String cancellationType) {
         List<ShiftAssignment> assignments = shiftAssignmentRepository.findByShift_ShiftId(shiftId);
         Instant now = Instant.now();
+        int cancelledConfirmedCount = 0;
         for (ShiftAssignment sa : assignments) {
             if (sa.getStatus() != AssignmentStatus.COMPLETED && sa.getStatus() != AssignmentStatus.CANCELLED) {
+                if (sa.getStatus() == AssignmentStatus.CONFIRMED || sa.getStatus() == AssignmentStatus.CHECKED_IN) {
+                    cancelledConfirmedCount++;
+                }
                 sa.setStatus(AssignmentStatus.CANCELLED);
                 sa.setCancellationReason(reason);
                 sa.setCancelledBy(cancelledBy);
@@ -1988,6 +2013,75 @@ public class EoEventService {
                 shiftAssignmentRepository.save(sa);
             }
         }
+        return cancelledConfirmedCount;
+    }
+
+    private void expirePendingProposalsForShift(UUID shiftId) {
+        if (dispatchProposalRepository == null) {
+            return;
+        }
+        List<DispatchProposal> proposals = dispatchProposalRepository.findByShift_ShiftId(shiftId);
+        if (proposals == null || proposals.isEmpty()) {
+            return;
+        }
+        for (DispatchProposal dp : proposals) {
+            if (dp != null && dp.getStatus() == ProposalStatus.PENDING) {
+                dp.setStatus(ProposalStatus.EXPIRED);
+                dispatchProposalRepository.save(dp);
+            }
+        }
+    }
+
+    private void recalculateEventAggregatesAfterShiftCancel(
+            Event event,
+            UUID cancelledShiftId,
+            int cancelledRequiredWorkers,
+            int cancelledConfirmedWorkers,
+            BigDecimal cancelledShiftCost) {
+        if (event == null) {
+            return;
+        }
+        List<Shift> eventShifts = (event.getEventId() != null)
+                ? shiftRepository.findByEvent_EventId(event.getEventId())
+                : Collections.emptyList();
+
+        if (eventShifts != null && !eventShifts.isEmpty()) {
+            List<Shift> activeShifts = eventShifts.stream()
+                    .filter(Objects::nonNull)
+                    .filter(s -> s.getStatus() != ShiftStatus.CANCELLED
+                            && !Objects.equals(s.getShiftId(), cancelledShiftId))
+                    .toList();
+            int totalShifts = activeShifts.size();
+            int totalRequiredWorkers = activeShifts.stream()
+                    .mapToInt(s -> s.getRequiredWorkers() != null ? Math.max(0, s.getRequiredWorkers()) : 0)
+                    .sum();
+            int totalConfirmedWorkers = activeShifts.stream()
+                    .mapToInt(s -> s.getConfirmedWorkers() != null ? Math.max(0, s.getConfirmedWorkers()) : 0)
+                    .sum();
+            BigDecimal totalEstimatedCost = activeShifts.stream()
+                    .map(s -> s.getTotalCost() != null ? s.getTotalCost().max(BigDecimal.ZERO) : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            event.setTotalShifts(totalShifts);
+            event.setTotalRequiredWorkers(totalRequiredWorkers);
+            event.setTotalConfirmedWorkers(totalConfirmedWorkers);
+            event.setTotalEstimatedCost(totalEstimatedCost);
+        } else {
+            int currentShifts = event.getTotalShifts() != null ? event.getTotalShifts() : 0;
+            int currentRequired = event.getTotalRequiredWorkers() != null ? event.getTotalRequiredWorkers() : 0;
+            int currentConfirmed = event.getTotalConfirmedWorkers() != null ? event.getTotalConfirmedWorkers() : 0;
+            BigDecimal currentCost = event.getTotalEstimatedCost() != null
+                    ? event.getTotalEstimatedCost()
+                    : BigDecimal.ZERO;
+
+            event.setTotalShifts(Math.max(0, currentShifts - 1));
+            event.setTotalRequiredWorkers(Math.max(0, currentRequired - Math.max(0, cancelledRequiredWorkers)));
+            event.setTotalConfirmedWorkers(Math.max(0, currentConfirmed - Math.max(0, cancelledConfirmedWorkers)));
+            event.setTotalEstimatedCost(currentCost.subtract(
+                    cancelledShiftCost != null ? cancelledShiftCost.max(BigDecimal.ZERO) : BigDecimal.ZERO)
+                    .max(BigDecimal.ZERO));
+        }
+        eventRepository.save(event);
     }
 
     private void updateWorkerRatingAndReliability(Worker worker, int newRating) {

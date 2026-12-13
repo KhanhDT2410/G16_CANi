@@ -4,10 +4,13 @@ import com.cani.dto.admin.shift.AdminShiftDetailDto;
 import com.cani.entity.*;
 import com.cani.entity.enums.AssignmentStatus;
 import com.cani.entity.enums.NotificationType;
+import com.cani.entity.enums.ProposalStatus;
 import com.cani.entity.enums.ShiftStatus;
 import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
 import com.cani.repository.AttendanceLogRepository;
+import com.cani.repository.DispatchProposalRepository;
+import com.cani.repository.EventRepository;
 import com.cani.repository.PaymentRepository;
 import com.cani.repository.ShiftAssignmentRepository;
 import com.cani.repository.ShiftRepository;
@@ -23,6 +26,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -137,6 +141,70 @@ class AdminShiftServiceTest {
 
         verify(notificationService, atLeast(2)).createAndSend(any(), anyString(), anyString(), any(), anyString(), any(), any());
         verify(auditLogService, times(1)).logAction(any());
+    }
+
+    @Test
+    @DisplayName("UC25-1 - Hủy 1 trong 2 ca cưỡng chế: expire PENDING proposal, reset counters và tính lại tổng Event")
+    void testCancelShift_OneOfTwoShifts_RecalculatesEventAggregates() {
+        EventRepository eventRepository = mock(EventRepository.class);
+        DispatchProposalRepository dispatchProposalRepository = mock(DispatchProposalRepository.class);
+        ReflectionTestUtils.setField(adminShiftService, "eventRepository", eventRepository);
+        ReflectionTestUtils.setField(adminShiftService, "dispatchProposalRepository", dispatchProposalRepository);
+
+        testEvent.setTotalShifts(2);
+        testEvent.setTotalRequiredWorkers(8);
+        testEvent.setTotalConfirmedWorkers(3);
+        testEvent.setTotalEstimatedCost(new BigDecimal("1400000"));
+
+        testShift.setRequiredWorkers(5);
+        testShift.setConfirmedWorkers(1);
+        testShift.setRemainingWorkers(4);
+        testShift.setTotalCost(new BigDecimal("800000"));
+        testShift.setEmergency(true);
+
+        Shift otherShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .event(testEvent)
+                .jobType("Điều phối")
+                .requiredWorkers(3)
+                .confirmedWorkers(2)
+                .remainingWorkers(1)
+                .totalCost(new BigDecimal("600000"))
+                .status(ShiftStatus.ACTIVE)
+                .build();
+
+        ShiftAssignment confirmedSa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(testShift)
+                .status(AssignmentStatus.CONFIRMED)
+                .build();
+        DispatchProposal pendingProposal = DispatchProposal.builder()
+                .proposalId(UUID.randomUUID())
+                .shift(testShift)
+                .status(ProposalStatus.PENDING)
+                .build();
+
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
+        when(shiftRepository.save(any(Shift.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(confirmedSa));
+        when(dispatchProposalRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(pendingProposal));
+        when(shiftRepository.findByEvent_EventId(testEvent.getEventId())).thenReturn(List.of(testShift, otherShift));
+        when(paymentRepository.findByShiftId(shiftId)).thenReturn(Collections.emptyList());
+
+        AdminShiftDetailDto result = adminShiftService.cancelShift(adminUserId, shiftId, "Hủy ca vi phạm");
+
+        assertThat(result).isNotNull();
+        assertThat(testShift.getStatus()).isEqualTo(ShiftStatus.CANCELLED);
+        assertThat(testShift.getEmergency()).isFalse();
+        assertThat(testShift.getConfirmedWorkers()).isZero();
+        assertThat(testShift.getRemainingWorkers()).isEqualTo(5);
+        assertThat(pendingProposal.getStatus()).isEqualTo(ProposalStatus.EXPIRED);
+
+        assertThat(testEvent.getTotalShifts()).isEqualTo(1);
+        assertThat(testEvent.getTotalRequiredWorkers()).isEqualTo(3);
+        assertThat(testEvent.getTotalConfirmedWorkers()).isEqualTo(2);
+        assertThat(testEvent.getTotalEstimatedCost()).isEqualByComparingTo("600000");
+        verify(eventRepository).save(testEvent);
     }
 
     @Test

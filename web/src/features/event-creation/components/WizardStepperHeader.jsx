@@ -16,6 +16,7 @@ export default function WizardStepperHeader({
   canJumpToStep,
   onJumpToStep,
   onCancel,
+  helpLink,
 }) {
   return (
     <header className="ecw-header-card">
@@ -29,6 +30,7 @@ export default function WizardStepperHeader({
             <h1>{title || 'Tạo Sự Kiện Mới'}</h1>
           </div>
         </div>
+        {helpLink}
       </div>
 
       <div className="ecw-stepper">

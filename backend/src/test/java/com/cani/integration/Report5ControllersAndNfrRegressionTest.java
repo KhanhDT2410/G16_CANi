@@ -369,9 +369,9 @@ class Report5ControllersAndNfrRegressionTest {
                                 "venueAddress", "123 Lê Lợi, Q.1, TP.HCM",
                                 "venueLat", 10.7769,
                                 "venueLng", 106.7009,
-                                "eventDate", LocalDate.now().plusDays(2).toString(),
-                                "startTime", now.plus(24, ChronoUnit.HOURS).toString(),
-                                "endTime", now.plus(32, ChronoUnit.HOURS).toString(),
+                                "eventDate", LocalDate.now().plusDays(1).toString(),
+                                "startTime", now.plus(18, ChronoUnit.HOURS).toString(),
+                                "endTime", now.plus(26, ChronoUnit.HOURS).toString(),
                                 "mode", "MATCHING"
                         ))))
                 .andExpect(status().isOk())
@@ -394,8 +394,8 @@ class Report5ControllersAndNfrRegressionTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "jobType", "Điều phối sân khấu",
-                                "startTime", now.plus(25, ChronoUnit.HOURS).toString(),
-                                "endTime", now.plus(29, ChronoUnit.HOURS).toString(),
+                                "startTime", now.plus(20, ChronoUnit.HOURS).toString(),
+                                "endTime", now.plus(24, ChronoUnit.HOURS).toString(),
                                 "requiredWorkers", 2,
                                 "hourlyWage", 60000,
                                 "minReliabilityScore", 60,
@@ -659,14 +659,14 @@ class Report5ControllersAndNfrRegressionTest {
                 .andExpect(jsonPath("$.status").value("UP"));
 
         // TC-PERF-016: 6 concurrent workers compete for a 1-slot shift -> at most 1 confirmed, remainingWorkers >= 0
-        Instant fStart = Instant.now().plus(5, ChronoUnit.DAYS);
+        Instant fStart = Instant.now().plus(12, ChronoUnit.HOURS);
         Event raceEvent = eventRepository.save(Event.builder()
                 .eventOrganizer(eo)
                 .name("Race Slot Event")
                 .venueAddress("Quận 1, TP.HCM")
                 .venueLat(10.7769)
                 .venueLng(106.7009)
-                .eventDate(LocalDate.now().plusDays(5))
+                .eventDate(LocalDate.now().plusDays(1))
                 .startTime(fStart)
                 .endTime(fStart.plus(5, ChronoUnit.HOURS))
                 .mode(EventMode.MATCHING)

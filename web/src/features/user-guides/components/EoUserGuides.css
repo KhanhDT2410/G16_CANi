@@ -1,0 +1,113 @@
+.eo-guide-panel {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-body);
+}
+
+.eo-guide-panel h2,
+.eo-guide-panel h3,
+.eo-guide-panel p {
+  margin: 0;
+}
+
+.eo-guide-panel h2,
+.eo-guide-panel h3 {
+  color: var(--color-text-main);
+}
+
+.eo-guide-panel h2 {
+  font-size: 1.35rem;
+}
+
+.eo-guide-panel h3 {
+  font-size: 1rem;
+}
+
+.eo-guide-panel p {
+  margin-top: 0.375rem;
+  line-height: 1.6;
+}
+
+.eo-guide-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eo-guide-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-main);
+  text-decoration: none;
+}
+
+.eo-guide-card:hover,
+.eo-guide-card:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-primary-50);
+}
+
+.eo-guide-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-50);
+}
+
+.eo-guide-icon,
+.eo-guide-card-arrow,
+.eo-guide-back {
+  color: var(--cani-primary-deep);
+}
+
+.eo-guide-summary {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-text-body);
+  font-size: 0.875rem;
+}
+
+.eo-guide-article {
+  max-width: 52rem;
+}
+
+.eo-guide-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.eo-guide-article section {
+  margin-top: 1.25rem;
+}
+
+.eo-guide-article ol {
+  margin: 0.375rem 0 0;
+  padding-inline-start: 1.5rem;
+  line-height: 1.6;
+}
+
+.eo-guide-article li + li {
+  margin-top: 0.5rem;
+}
+
+.eo-guide-tip {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-50);
+}

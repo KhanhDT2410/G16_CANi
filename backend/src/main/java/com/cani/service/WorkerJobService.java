@@ -24,6 +24,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -125,6 +127,9 @@ public class WorkerJobService {
     @Autowired(required = false)
     private WorkerNearbyShiftQueryService workerNearbyShiftQueryService;
 
+    @Autowired(required = false)
+    private ReliabilityLogRepository reliabilityLogRepository;
+
     private ShiftStaffingPolicy getStaffingPolicy() {
         if (shiftStaffingPolicy != null) {
             return shiftStaffingPolicy;
@@ -189,13 +194,7 @@ public class WorkerJobService {
         }
         worker = workerRepository.save(worker);
         log.info("Worker {} đã cập nhật trạng thái online: {}", userId, worker.getIsOnline());
-        if (Boolean.TRUE.equals(worker.getIsOnline())) {
-            try {
-                matchingDispatchService.dispatchActiveShiftsForWorker(worker);
-            } catch (Exception ex) {
-                log.warn("Reverse-matching khi worker {} online gặp lỗi không nghiêm trọng: {}", userId, ex.getMessage());
-            }
-        }
+        triggerReverseMatchingAfterCommit(worker, userId, "khi worker online");
         return worker;
     }
 
@@ -223,11 +222,16 @@ public class WorkerJobService {
                         List.of(AssignmentStatus.CONFIRMED, AssignmentStatus.CHECKED_IN, AssignmentStatus.PENDING))
                 : Collections.emptyList();
         WorkerShiftEligibilityService eligibilityService = getEligibilityService();
+        Set<UUID> rawBlockedUserIds = blockListService != null
+                ? blockListService.getMutuallyBlockedUserIds(userId)
+                : Collections.emptySet();
+        final Set<UUID> blockedUserIds = rawBlockedUserIds != null ? rawBlockedUserIds : Collections.emptySet();
 
         Instant now = Instant.now();
         List<DispatchProposal> filteredProposals = proposals.stream()
                 .filter(p -> p.getSource() != AssignmentSource.GROUP && p.getGroupId() == null)
                 .filter(p -> p.getExpiresAt() == null || p.getExpiresAt().isAfter(now))
+                .filter(p -> !isProposalFromBlockedOrganizer(p, blockedUserIds))
                 .filter(p -> isProposalStillMatchingWorkerPreferences(p, worker, availabilitySlots, eligibilityService, now))
                 .toList();
         if (filteredProposals.isEmpty()) {
@@ -961,6 +965,8 @@ public class WorkerJobService {
         log.info("Worker {} đã cập nhật thành công lịch rảnh tuần ({} khung giờ)", userId,
                 request.getSchedules() != null ? request.getSchedules().size() : 0);
 
+        triggerReverseMatchingAfterCommit(worker, userId, "sau khi cập nhật lịch rảnh");
+
         return getWorkerAvailability(userId);
     }
 
@@ -999,14 +1005,7 @@ public class WorkerJobService {
                 userId, worker.getMaxDistanceKm(), worker.getMinWage());
 
         // Tự động quét lại các ca ACTIVE phù hợp với khu vực/tiêu chí vừa cập nhật nếu Worker đang bật nhận việc
-        if (Boolean.TRUE.equals(worker.getIsOnline()) && matchingDispatchService != null) {
-            try {
-                matchingDispatchService.dispatchActiveShiftsForWorker(worker);
-            } catch (Exception ex) {
-                log.warn("Reverse-matching sau khi cập nhật Preferences cho worker {} gặp lỗi không nghiêm trọng: {}",
-                        userId, ex.getMessage());
-            }
-        }
+        triggerReverseMatchingAfterCommit(worker, userId, "sau khi cập nhật Preferences");
 
         return getWorkerPreferences(userId);
     }
@@ -1142,6 +1141,22 @@ public class WorkerJobService {
         worker.setReliabilityScore(newScore);
         worker.setTotalCancellations((worker.getTotalCancellations() != null ? worker.getTotalCancellations() : 0) + 1);
         workerRepository.save(worker);
+
+        if (penaltyPoints > 0 && reliabilityLogRepository != null) {
+            String shiftLabel = (shift != null && shift.getJobType() != null && !shift.getJobType().isBlank())
+                    ? shift.getJobType()
+                    : "Nhân sự sự kiện";
+            String timeBandDesc = resolveCancellationBandDescription(now, startTime, penaltyPoints);
+            reliabilityLogRepository.save(ReliabilityLog.builder()
+                    .worker(worker)
+                    .changeAmount(newScore - currentScore)
+                    .scoreBefore(currentScore)
+                    .scoreAfter(newScore)
+                    .reason("Hủy ca làm việc \"" + shiftLabel + "\" " + timeBandDesc)
+                    .referenceType("WORKER_CANCEL")
+                    .referenceId(assignment.getAssignmentId())
+                    .build());
+        }
 
         // WBS 273.0 (UC-95): Tự động khóa tài khoản khi Reliability Score < 20
         if (newScore < 20) {
@@ -1716,6 +1731,57 @@ public class WorkerJobService {
             if (hoursUntilStart < 24) return 10;
         }
         return 5;
+    }
+
+    private String resolveCancellationBandDescription(Instant now, Instant startTime, int penaltyPoints) {
+        if (startTime != null) {
+            long hoursUntilStart = Duration.between(now, startTime).toHours();
+            if (hoursUntilStart < 12) {
+                return "trước giờ bắt đầu dưới 12 giờ (-" + penaltyPoints + " điểm)";
+            }
+            if (hoursUntilStart < 24) {
+                return "trước giờ bắt đầu từ 12 đến dưới 24 giờ (-" + penaltyPoints + " điểm)";
+            }
+        }
+        return "trước giờ bắt đầu từ 24 giờ trở lên (-" + penaltyPoints + " điểm)";
+    }
+
+    private void triggerReverseMatchingAfterCommit(Worker worker, UUID userId, String contextLabel) {
+        if (worker == null || !Boolean.TRUE.equals(worker.getIsOnline()) || matchingDispatchService == null) {
+            return;
+        }
+        Runnable task = () -> {
+            try {
+                matchingDispatchService.dispatchActiveShiftsForWorker(worker);
+            } catch (Exception ex) {
+                log.warn("Reverse-matching {} cho worker {} gặp lỗi không nghiêm trọng: {}",
+                        contextLabel, userId, ex.getMessage());
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    task.run();
+                }
+            });
+        } else {
+            task.run();
+        }
+    }
+
+    private boolean isProposalFromBlockedOrganizer(DispatchProposal proposal, Set<UUID> blockedUserIds) {
+        if (blockedUserIds == null || blockedUserIds.isEmpty() || proposal == null) {
+            return false;
+        }
+        Shift shift = proposal.getShift();
+        if (shift == null || shift.getEvent() == null
+                || shift.getEvent().getEventOrganizer() == null
+                || shift.getEvent().getEventOrganizer().getUser() == null) {
+            return false;
+        }
+        UUID eoUserId = shift.getEvent().getEventOrganizer().getUser().getUserId();
+        return eoUserId != null && blockedUserIds.contains(eoUserId);
     }
 
     private BigDecimal calculateSingleWorkerShiftPay(Shift s) {

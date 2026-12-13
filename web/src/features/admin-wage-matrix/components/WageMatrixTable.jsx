@@ -47,14 +47,14 @@ export const WageMatrixTable = ({
               const regionCfg = REGION_CONFIG[item.regionCode] || {
                 label: item.regionName || item.regionCode,
                 color: '#475569',
-                bg: '#f1f5f9',
-                border: '#cbd5e1',
+                bg: '#ffffff',
+                border: '#d1d5db',
               };
               const tierCfg = JOB_TIER_CONFIG[item.jobTier] || {
                 label: item.tierLabel || item.jobTier,
                 color: '#475569',
-                bg: '#f1f5f9',
-                border: '#cbd5e1',
+                bg: '#ffffff',
+                border: '#d1d5db',
               };
               const isToggling = togglingId === item.matrixId;
 

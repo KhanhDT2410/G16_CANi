@@ -170,15 +170,15 @@
 }
 
 .skill-badge-status.active {
-  background-color: #f0fdf4;
+  background-color: #ffffff;
   color: #15803d;
-  border: 1px solid #bbf7d0;
+  border: 1px solid #d1d5db;
 }
 
 .skill-badge-status.inactive {
-  background-color: #f8fafc;
+  background-color: #ffffff;
   color: #475569;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
 }
 
 /* Actions in Table */

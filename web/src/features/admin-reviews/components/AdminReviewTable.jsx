@@ -111,49 +111,51 @@ const AdminReviewTable = ({
               </td>
               <td>{getStatusBadge(r)}</td>
               <td className="text-right action-cell">
-                <button
-                  className="table-btn-icon"
-                  title="Xem chi tiết"
-                  onClick={() => onViewDetail(r)}
-                >
-                  Chi tiết
-                </button>
+                <div className="review-action-group">
+                  <button
+                    className="table-btn-icon"
+                    title="Xem chi tiết"
+                    onClick={() => onViewDetail(r)}
+                  >
+                    Chi tiết
+                  </button>
 
-                {r.isHidden ? (
-                  <button
-                    className="table-btn-icon text-success"
-                    title="Khôi phục hiển thị"
-                    onClick={() => onUnhide(r.reviewId)}
-                  >
-                    Khôi phục
-                  </button>
-                ) : (
-                  <button
-                    className="table-btn-icon text-danger"
-                    title="Gỡ / Ẩn đánh giá"
-                    onClick={() => onOpenModerate('HIDE', r)}
-                  >
-                    Ẩn
-                  </button>
-                )}
+                  {r.isHidden ? (
+                    <button
+                      className="table-btn-icon text-success"
+                      title="Khôi phục hiển thị"
+                      onClick={() => onUnhide(r.reviewId)}
+                    >
+                      Khôi phục
+                    </button>
+                  ) : (
+                    <button
+                      className="table-btn-icon text-danger"
+                      title="Gỡ / Ẩn đánh giá"
+                      onClick={() => onOpenModerate('HIDE', r)}
+                    >
+                      Ẩn
+                    </button>
+                  )}
 
-                {r.isFlagged ? (
-                  <button
-                    className="table-btn-icon text-secondary"
-                    title="Gỡ cờ cảnh báo"
-                    onClick={() => onUnflag(r.reviewId)}
-                  >
-                    Gỡ cờ
-                  </button>
-                ) : (
-                  <button
-                    className="table-btn-icon text-warning"
-                    title="Gắn cờ nghi vấn"
-                    onClick={() => onOpenModerate('FLAG', r)}
-                  >
-                    Gắn cờ
-                  </button>
-                )}
+                  {r.isFlagged ? (
+                    <button
+                      className="table-btn-icon text-secondary"
+                      title="Gỡ cờ cảnh báo"
+                      onClick={() => onUnflag(r.reviewId)}
+                    >
+                      Gỡ cờ
+                    </button>
+                  ) : (
+                    <button
+                      className="table-btn-icon text-warning"
+                      title="Gắn cờ nghi vấn"
+                      onClick={() => onOpenModerate('FLAG', r)}
+                    >
+                      Gắn cờ
+                    </button>
+                  )}
+                </div>
               </td>
             </tr>
           ))}

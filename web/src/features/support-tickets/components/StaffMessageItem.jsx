@@ -48,8 +48,8 @@ export const StaffMessageItem = ({ conv, onSelect, formatTimeAgo }) => {
               fontWeight: 500,
               padding: '1px 6px',
               borderRadius: '4px',
-              background: isEO ? '#fffbeb' : '#eff6ff',
-              border: `1px solid ${isEO ? '#fde68a' : '#bfdbfe'}`,
+              background: '#ffffff',
+              border: '1px solid #d1d5db',
               color: isEO ? '#b45309' : '#1d4ed8',
             }}
           >

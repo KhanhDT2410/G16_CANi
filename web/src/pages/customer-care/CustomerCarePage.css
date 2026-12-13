@@ -352,13 +352,13 @@
 }
 
 .cc-role-badge {
-  background: #eff6ff;
+  background: #ffffff;
   color: #1d4ed8;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.2rem 0.6rem;
   border-radius: 0.25rem;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #d1d5db;
   text-transform: uppercase;
 }
 

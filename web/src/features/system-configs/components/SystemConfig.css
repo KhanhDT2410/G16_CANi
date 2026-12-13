@@ -176,8 +176,8 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem 0.75rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   border-radius: 4px;
   font-size: 0.84rem;
 }
@@ -193,9 +193,9 @@
 }
 
 .pill-count-badge {
-  background: #f1f5f9;
+  background: #ffffff;
   color: #334155;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
   font-weight: 500;
   font-size: 0.75rem;
   padding: 1px 6px;
@@ -236,9 +236,9 @@
 }
 
 .cat-count-badge {
-  background: #f1f5f9;
+  background: #ffffff;
   color: #334155;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
   font-size: 0.75rem;
   padding: 1px 6px;
   border-radius: 4px;
@@ -247,9 +247,9 @@
 }
 
 .sys-config-cat-btn.active .cat-count-badge {
-  background: #eff6ff;
+  background: #ffffff;
   color: #1d4ed8;
-  border-color: #bfdbfe;
+  border-color: #d1d5db;
 }
 
 /* Grid & Cards */
@@ -309,27 +309,27 @@
 }
 
 .badge-cat-matching {
-  background: #faf5ff;
+  background: #ffffff;
   color: #7e22ce;
-  border: 1px solid #e9d5ff;
+  border: 1px solid #d1d5db;
 }
 
 .badge-cat-financial {
-  background: #f0fdf4;
+  background: #ffffff;
   color: #15803d;
-  border: 1px solid #bbf7d0;
+  border: 1px solid #d1d5db;
 }
 
 .badge-cat-operation {
-  background: #eff6ff;
+  background: #ffffff;
   color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #d1d5db;
 }
 
 .badge-cat-general {
-  background: #f8fafc;
+  background: #ffffff;
   color: #475569;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
 }
 
 .dirty-pill {
@@ -340,9 +340,9 @@
   font-weight: 500;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #fffbeb;
+  background: #ffffff;
   color: #b45309;
-  border: 1px solid #fde68a;
+  border: 1px solid #d1d5db;
   line-height: 1.25;
   white-space: nowrap;
   box-sizing: border-box;
@@ -667,8 +667,8 @@
   font-size: 0.78rem;
   font-weight: 500;
   color: #334155;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   line-height: 1.25;
@@ -849,8 +849,8 @@
   font-size: 0.78rem;
   font-weight: 500;
   color: #7e22ce;
-  background: #faf5ff;
-  border: 1px solid #e9d5ff;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   width: fit-content;
@@ -887,15 +887,15 @@
 }
 
 .formula-status-pill.valid {
-  background: #f0fdf4;
+  background: #ffffff;
   color: #15803d;
-  border: 1px solid #bbf7d0;
+  border: 1px solid #d1d5db;
 }
 
 .formula-status-pill.invalid {
-  background: #fffbeb;
+  background: #ffffff;
   color: #b45309;
-  border: 1px solid #fde68a;
+  border: 1px solid #d1d5db;
 }
 
 /* Math Formula Box */
@@ -915,7 +915,8 @@
 .formula-highlight {
   font-weight: 700;
   color: #1e293b;
-  background: #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
 }

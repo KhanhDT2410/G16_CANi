@@ -46,9 +46,9 @@ export const SkillTable = ({
         <tbody>
           {skills.map((skill) => {
             const catStyle = CATEGORY_COLOR_MAP[skill.category] || {
-              bg: '#f1f5f9',
+              bg: '#ffffff',
               text: '#475569',
-              border: '#e2e8f0',
+              border: '#d1d5db',
             };
             const isActive = skill.isActive !== false;
             const isToggling = togglingId === skill.skillId;

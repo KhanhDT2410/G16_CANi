@@ -144,27 +144,27 @@
 }
 
 .badge-enterprise {
-  background: #faf5ff;
+  background: #ffffff;
   color: #7e22ce;
-  border: 1px solid #e9d5ff;
+  border: 1px solid #d1d5db;
 }
 
 .badge-trial {
-  background: #f0fdf4;
+  background: #ffffff;
   color: #15803d;
-  border: 1px solid #bbf7d0;
+  border: 1px solid #d1d5db;
 }
 
 .badge-matching {
-  background: #eff6ff;
+  background: #ffffff;
   color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #d1d5db;
 }
 
 .badge-invite {
-  background: #f8fafc;
+  background: #ffffff;
   color: #475569;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
 }
 
 .plan-id-code {

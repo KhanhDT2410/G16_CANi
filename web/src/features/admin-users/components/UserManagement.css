@@ -164,52 +164,52 @@
 
 /* Roles (Neutral Blue / Cyan / Slate — no red or yellow accents) */
 .badge-role-admin {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #b91c1c;
 }
 
 .badge-role-cc {
-  background: #ecfeff;
-  border: 1px solid #a5f3fc;
-  color: #0e7490;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #4338ca;
 }
 
 .badge-role-eo {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #2563eb;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #b45309;
 }
 
 .badge-role-worker {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #475569;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #1d4ed8;
 }
 
 /* Semantic Statuses */
 .badge-status-active {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #15803d;
 }
 
 .badge-status-locked {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b91c1c;
 }
 
 .badge-status-suspended {
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #b45309;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #c2410c;
 }
 
 .badge-status-pending {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #64748b;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #475569;
 }
 
 /* Actions */

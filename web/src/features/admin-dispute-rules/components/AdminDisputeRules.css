@@ -137,9 +137,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #eff6ff;
+  background-color: #ffffff;
   color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -155,9 +155,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #f8fafc;
+  background-color: #ffffff;
   color: #475569;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 0.78rem;
@@ -172,9 +172,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #faf5ff;
+  background-color: #ffffff;
   color: #7e22ce;
-  border: 1px solid #e9d5ff;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 0.78rem;
@@ -208,20 +208,20 @@
 }
 
 .party-worker {
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
   color: #1d4ed8;
 }
 
 .party-eo {
-  background-color: #fffbeb;
-  border: 1px solid #fde68a;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
   color: #b45309;
 }
 
 .party-both {
-  background-color: #faf5ff;
-  border: 1px solid #e9d5ff;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
   color: #7e22ce;
 }
 
@@ -259,9 +259,9 @@
 .admin-action-badge {
   display: inline-flex;
   align-items: center;
-  background-color: #fef2f2;
+  background-color: #ffffff;
   color: #b91c1c;
-  border: 1px solid #fecaca;
+  border: 1px solid #d1d5db;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 0.78rem;
@@ -284,14 +284,14 @@
 }
 
 .status-enabled {
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
   color: #15803d;
 }
 
 .status-disabled {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
   color: #475569;
 }
 

@@ -179,8 +179,6 @@ export function useShifts({ onReloadEvents }) {
   const [expandedEventId, setExpandedEventId] = useState(null);
 
   const [selectedShiftForQr, setSelectedShiftForQr] = useState(null);
-  const [qrModalData, setQrModalData] = useState(null);
-  const [loadingQr, setLoadingQr] = useState(false);
   const [selectedShiftForAttendance, setSelectedShiftForAttendance] = useState(null);
 
   // Danh mục kỹ năng (taxonomy) — chỉ tải khi mở modal tạo/sửa ca hoặc chi tiết ca và cache lại
@@ -408,31 +406,8 @@ export function useShifts({ onReloadEvents }) {
     }
   };
 
-  const handleOpenShiftQr = async (shift, event) => {
-    setSelectedShiftForQr(shift);
-    setLoadingQr(true);
-    try {
-      const data = await eoService.getShiftQr(shift.shiftId);
-      setQrModalData(data || {
-        shiftId: shift.shiftId,
-        eventName: event?.name || shift.eventName || 'Sự kiện',
-        jobType: shift.jobType,
-        venueAddress: shift.locationAddress || event?.venueAddress || '',
-        checkinQrContent: `CANI_CHECKIN:${shift.shiftId}`,
-        checkoutQrContent: `CANI_CHECKOUT:${shift.shiftId}`,
-      });
-    } catch {
-      setQrModalData({
-        shiftId: shift.shiftId,
-        eventName: event?.name || shift.eventName || 'Sự kiện',
-        jobType: shift.jobType,
-        venueAddress: shift.locationAddress || event?.venueAddress || '',
-        checkinQrContent: `CANI_CHECKIN:${shift.shiftId}`,
-        checkoutQrContent: `CANI_CHECKOUT:${shift.shiftId}`,
-      });
-    } finally {
-      setLoadingQr(false);
-    }
+  const handleOpenShiftQr = (shift, event) => {
+    setSelectedShiftForQr({ ...shift, eventName: event?.name || shift.eventName });
   };
 
   const handleOpenAttendance = (shift, event) => {
@@ -457,9 +432,6 @@ export function useShifts({ onReloadEvents }) {
     setExpandedEventId,
     selectedShiftForQr,
     setSelectedShiftForQr,
-    qrModalData,
-    setQrModalData,
-    loadingQr,
     selectedShiftForAttendance,
     setSelectedShiftForAttendance,
     skillTaxonomy,

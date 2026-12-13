@@ -128,10 +128,9 @@ export default function EOModals({
       {Boolean(shifts.selectedShiftForQr) && (
         <Suspense fallback={null}>
           <ShiftQrModal
-            isOpen={Boolean(shifts.selectedShiftForQr)}
+            key={shifts.selectedShiftForQr.shiftId}
             onClose={() => shifts.setSelectedShiftForQr(null)}
-            qrData={shifts.qrModalData}
-            loading={shifts.loadingQr}
+            shift={shifts.selectedShiftForQr}
           />
         </Suspense>
       )}

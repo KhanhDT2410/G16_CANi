@@ -1,54 +1,73 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
+import { eoService } from '../../../services/eoService';
 
-/**
- * ShiftQrModal
- * UC-52: Sinh mã QR Điểm danh ĐỘNG của Ca làm việc (Time-based Rotating Dynamic QR)
- * Quy định bảo mật: Tuyệt đối KHÔNG in ra giấy, mã xoay vòng tự động mỗi 20s chống gian lận/chụp ảnh từ xa.
- */
+const ROTATE_SECONDS = 20;
+
 const ShiftQrModal = ({
-  isOpen,
+  shift,
   onClose,
-  qrData,
-  loading,
+  initialMode = 'CHECKIN',
+  attendanceSummary,
 }) => {
-  const [activeTab, setActiveTab] = useState('CHECKIN'); // 'CHECKIN' | 'CHECKOUT'
-  const ROTATE_INTERVAL = 20; // 20 giây làm mới 1 lần
-  const [countdown, setCountdown] = useState(ROTATE_INTERVAL);
-  const [refreshNonce, setRefreshNonce] = useState(Date.now());
+  const [activeTab, setActiveTab] = useState(initialMode);
+  const [requestVersion, setRequestVersion] = useState(0);
+  const [result, setResult] = useState(null);
+  const [countdown, setCountdown] = useState(ROTATE_SECONDS);
+  const shiftId = shift.shiftId;
+  const activeResult = result?.version === requestVersion && result.shiftId === shiftId ? result : null;
+  const qrData = activeResult?.data;
 
   useEffect(() => {
-    if (!isOpen) return;
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          setRefreshNonce(Date.now());
-          return ROTATE_INTERVAL;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isOpen]);
+    let cancelled = false;
 
-  if (!isOpen) return null;
+    async function loadQr() {
+      try {
+        const data = await eoService.getShiftQr(shiftId);
+        if (data?.shiftId !== shiftId || !data.checkinQrContent || !data.checkoutQrContent) {
+          throw new Error('Máy chủ chưa trả về mã QR cho ca này.');
+        }
+        if (!cancelled) {
+          setCountdown(ROTATE_SECONDS);
+          setResult({ shiftId, version: requestVersion, data });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setResult({
+            shiftId,
+            version: requestVersion,
+            error: error.response?.data?.message || 'Không lấy được mã QR. Vui lòng thử lại.',
+          });
+        }
+      }
+    }
+
+    loadQr();
+    return () => { cancelled = true; };
+  }, [shiftId, requestVersion]);
+
+  useEffect(() => {
+    if (!qrData) return undefined;
+    const deadline = Date.now() + ROTATE_SECONDS * 1000;
+    const tick = setInterval(() => {
+      setCountdown(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    }, 1000);
+    const refresh = setTimeout(() => setRequestVersion((version) => version + 1), ROTATE_SECONDS * 1000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(refresh);
+    };
+  }, [qrData]);
 
   const isCheckin = activeTab === 'CHECKIN';
   const accentColor = isCheckin ? '#2563eb' : '#0d9488';
-  const epochSeconds = Math.floor(refreshNonce / 1000);
-  const currentPayload = isCheckin
-    ? `CANI_CHECKIN:${qrData?.shiftId || ''}:${epochSeconds}:${refreshNonce.toString(36)}`
-    : `CANI_CHECKOUT:${qrData?.shiftId || ''}:${epochSeconds}:${refreshNonce.toString(36)}`;
+  const currentPayload = isCheckin ? qrData?.checkinQrContent : qrData?.checkoutQrContent;
+  const handleManualRefresh = () => setRequestVersion((version) => version + 1);
+  const progressPercent = Math.round((countdown / ROTATE_SECONDS) * 100);
 
-  const handleManualRefresh = () => {
-    setRefreshNonce(Date.now());
-    setCountdown(ROTATE_INTERVAL);
-  };
-
-  const progressPercent = Math.round((countdown / ROTATE_INTERVAL) * 100);
-
-  return (
-    <div className="eo-modal-overlay">
+  return createPortal(
+    <div className="eo-modal-overlay" style={{ zIndex: 100000 }} onClick={onClose}>
       <style>{`
         @media print {
           .eo-modal-overlay, .shift-qr-modal-container {
@@ -56,12 +75,14 @@ const ShiftQrModal = ({
           }
         }
       `}</style>
-      <div className="eo-modal-box shift-qr-modal-container" style={{ maxWidth: 490, textAlign: 'center' }}>
+      <div className="eo-modal-box shift-qr-modal-container" role="dialog" aria-modal="true"
+        aria-labelledby="shift-qr-title" style={{ maxWidth: 490, textAlign: 'center' }}
+        onClick={(event) => event.stopPropagation()}>
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <h3 style={{ margin: 0, textAlign: 'left', fontSize: '1.15rem', fontWeight: 700, color: '#1e293b' }}>
-              Mã QR Điểm Danh Động (Tự động làm mới)
+            <h3 id="shift-qr-title" style={{ margin: 0, textAlign: 'left', fontSize: '1.15rem', fontWeight: 700, color: '#1e293b' }}>
+              Mã QR điểm danh
             </h3>
           </div>
           <button
@@ -84,6 +105,7 @@ const ShiftQrModal = ({
         <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: 8, padding: 4, marginBottom: '1rem' }}>
           <button
             type="button"
+            aria-pressed={isCheckin}
             onClick={() => setActiveTab('CHECKIN')}
             style={{
               flex: 1,
@@ -102,6 +124,7 @@ const ShiftQrModal = ({
           </button>
           <button
             type="button"
+            aria-pressed={!isCheckin}
             onClick={() => setActiveTab('CHECKOUT')}
             style={{
               flex: 1,
@@ -120,15 +143,23 @@ const ShiftQrModal = ({
           </button>
         </div>
 
-        {loading ? (
-          <div style={{ padding: '3rem 0', color: '#64748b' }}>
+        <div style={{ marginBottom: '0.75rem', fontSize: '0.9rem', color: '#1e293b' }}>
+          <strong>{shift.jobType}</strong>
+          {(qrData?.eventName || shift.eventName) && <> · {qrData?.eventName || shift.eventName}</>}
+          {attendanceSummary && <div>{attendanceSummary}</div>}
+        </div>
+
+        {!activeResult ? (
+          <div role="status" style={{ padding: '3rem 0', color: '#64748b' }}>
             Đang tạo mã QR bảo mật...
+          </div>
+        ) : activeResult.error ? (
+          <div>
+            <p role="alert">{activeResult.error}</p>
+            <button type="button" className="eo-btn-secondary" onClick={handleManualRefresh}>Thử lại</button>
           </div>
         ) : (
           <div>
-            <div style={{ marginBottom: '0.75rem', fontSize: '0.9rem', color: '#1e293b' }}>
-              <strong>{qrData?.jobType || 'Nhân sự ca'}</strong> • {qrData?.eventName || ''}
-            </div>
 
             {/* Countdown Bar & Refresh Row */}
             <div style={{
@@ -190,24 +221,11 @@ const ShiftQrModal = ({
             }}>
               <QRCodeSVG
                 value={currentPayload}
-                size={220}
-                level="H"
-                includeMargin
+                size={230}
+                level="M"
+                marginSize={4}
                 fgColor="#0f172a"
               />
-              <div style={{
-                marginTop: 8,
-                fontSize: '0.72rem',
-                color: '#64748b',
-                fontFamily: 'monospace',
-                background: '#f8fafc',
-                padding: '4px 8px',
-                borderRadius: 4,
-                letterSpacing: '-0.02em',
-                wordBreak: 'break-all',
-              }}>
-                Mã động: {currentPayload}
-              </div>
             </div>
 
             {/* Cảnh báo an toàn: KHÔNG CHO IN RA GIẤY */}
@@ -223,16 +241,17 @@ const ShiftQrModal = ({
               lineHeight: 1.5,
             }}>
               <div style={{ fontWeight: 700, marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span>Không hỗ trợ in ra giấy & chống chụp ảnh:</span>
+                <span>Quét mã tại địa điểm tổ chức</span>
               </div>
               <div>
-                Để triệt tiêu gian lận điểm danh vào ca hộ từ xa, mã QR này <strong>chỉ có hiệu lực quét trực tiếp trên màn hình thiết bị điều phối</strong> tại sự kiện kết hợp Định vị GPS tại điểm tổ chức (bán kính 200m). Mã sẽ tự vô hiệu hóa sau thời gian làm mới.
+                Mở trình quét trong ứng dụng CANi và hướng camera vào mã đang hiển thị. Ứng dụng kiểm tra vị trí khi điểm danh.
               </div>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

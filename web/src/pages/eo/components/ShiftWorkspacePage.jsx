@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { QRCodeSVG } from 'qrcode.react';
 import { eoService } from '../../../services/eoService';
 import { blockListService } from '../../../services/blockListService';
 import { showToast } from '../../../components/common/Toast';
@@ -11,6 +10,7 @@ import ReportNoShowModal from './ReportNoShowModal';
 import ShiftEmergencyBanner from './ShiftEmergencyBanner';
 import EmergencyTriggerButton from './EmergencyTriggerButton';
 import ShiftChromeTabs from './ShiftChromeTabs';
+import ShiftQrModal from './ShiftQrModal';
 import { resolveAssetUrl } from '../utils/resolveAssetUrl';
 import WorkerDetailDrawer from './shift-workspace/WorkerDetailDrawer';
 import QuickEvidenceReviewModal from './shift-workspace/QuickEvidenceReviewModal';
@@ -70,12 +70,7 @@ export default function ShiftWorkspacePage({
   const [highlightedAssignmentId, setHighlightedAssignmentId] = useState(null);
   const [showEndSummaryModal, setShowEndSummaryModal] = useState(false);
 
-  // QR Attendance Modal
-  const [showQrModal, setShowQrModal] = useState(false);
-  const [qrMode, setQrMode] = useState('CHECKIN');
-  const ROTATE_INTERVAL = 20;
-  const [countdown, setCountdown] = useState(ROTATE_INTERVAL);
-  const [refreshNonce, setRefreshNonce] = useState(Date.now());
+  const [qrMode, setQrMode] = useState(null);
   const [shiftClock, setShiftClock] = useState(Date.now);
   const workforceHeadingRef = useRef(null);
 
@@ -83,7 +78,6 @@ export default function ShiftWorkspacePage({
     const timer = window.setInterval(() => setShiftClock(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
-  const [serverQrData, setServerQrData] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
 
   const loadAttendance = useCallback(async ({ silent = false } = {}) => {
@@ -104,6 +98,7 @@ export default function ShiftWorkspacePage({
 
   useEffect(() => {
     if (shift?.shiftId) {
+      setQrMode(null);
       setSelectedIds([]);
       setDrawerWorkerId(null);
       setShowEndSummaryModal(false);
@@ -186,34 +181,6 @@ export default function ShiftWorkspacePage({
     setCurrentPage(1);
     setSelectedIds([]);
   }, [workerFilter, searchWorker, pageSize]);
-
-  const fetchLiveQr = useCallback(async () => {
-    if (!shift?.shiftId || !showQrModal) return;
-    try {
-      const data = await eoService.getShiftQr(shift.shiftId);
-      if (data) setServerQrData(data);
-    } catch (err) {
-      console.warn('Không thể lấy mã QR từ máy chủ:', err);
-    }
-  }, [shift?.shiftId, showQrModal]);
-
-  useEffect(() => {
-    if (showQrModal && shift?.shiftId) fetchLiveQr();
-  }, [showQrModal, shift?.shiftId, refreshNonce, fetchLiveQr]);
-
-  useEffect(() => {
-    if (!showQrModal || !shift?.shiftId) return undefined;
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          setRefreshNonce(Date.now());
-          return ROTATE_INTERVAL;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [showQrModal, shift?.shiftId]);
 
   const shiftChecklistTasks = useMemo(() => parseShiftChecklistTasks(shift?.checklist), [shift?.checklist]);
 
@@ -570,16 +537,6 @@ export default function ShiftWorkspacePage({
     await loadAttendance({ silent: true });
   };
 
-  const isCheckin = qrMode === 'CHECKIN';
-  const qrAccent = isCheckin ? '#2563eb' : '#0d9488';
-  const epochSeconds = Math.floor(refreshNonce / 1000);
-  const fallbackPayload = isCheckin
-    ? `CANI_CHECKIN:${shift.shiftId}:${epochSeconds}:${refreshNonce.toString(36)}`
-    : `CANI_CHECKOUT:${shift.shiftId}:${epochSeconds}:${refreshNonce.toString(36)}`;
-  const currentPayload = isCheckin
-    ? (serverQrData?.checkinQrContent || fallbackPayload)
-    : (serverQrData?.checkoutQrContent || fallbackPayload);
-
   return (
     <div className="shift-workspace-container animate-fade-in-up" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       {/* 1. THANH ĐIỀU HƯỚNG & CÔNG CỤ CA */}
@@ -613,10 +570,7 @@ export default function ShiftWorkspacePage({
               {[recommendedQrMode, isNearShiftEnd ? 'CHECKIN' : 'CHECKOUT'].map((mode) => (
                 <button key={mode} type="button"
                   className={mode === recommendedQrMode ? 'eo-btn-primary' : 'eo-btn-secondary'}
-                  onClick={() => {
-                    setQrMode(mode);
-                    setShowQrModal(true);
-                  }}>
+                  onClick={() => setQrMode(mode)}>
                   {mode === 'CHECKIN' ? 'Mở QR vào ca' : 'Mở QR kết ca'}
                 </button>
               ))}
@@ -1318,123 +1272,14 @@ export default function ShiftWorkspacePage({
         onReportIncomplete={handleReportIncomplete}
       />
 
-      {/* HỘP THOẠI MÃ QR ĐIỂM DANH */}
-      {showQrModal && typeof document !== 'undefined' && createPortal(
-        <div
-          className="eo-modal-overlay"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.72)',
-            zIndex: 10040,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-          }}
-          onClick={() => setShowQrModal(false)}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '20px',
-              maxWidth: '460px',
-              width: '100%',
-              padding: '1.5rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
-                  {isCheckin ? 'Mã QR Điểm danh vào ca' : 'Mã QR Điểm danh kết ca'} — {shift.jobType}
-                </h3>
-                <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 2 }}>
-                  Khung giờ: {formatTimeShort(shift.startTime)} - {formatTimeShort(shift.endTime)} • Đã vào ca: {checkedInCount}/{shiftConfirmed}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowQrModal(false)}
-                style={{ background: '#f1f5f9', border: 'none', borderRadius: '50%', width: 32, height: 32, fontSize: '1rem', cursor: 'pointer', color: '#475569' }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', background: '#f1f5f9', padding: 4, borderRadius: 10, marginBottom: '1rem' }}>
-              <button
-                type="button"
-                onClick={() => setQrMode('CHECKIN')}
-                style={{
-                  flex: 1,
-                  padding: '0.55rem',
-                  border: 'none',
-                  borderRadius: 8,
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  background: isCheckin ? '#2563eb' : 'transparent',
-                  color: isCheckin ? '#ffffff' : '#475569',
-                }}
-              >
-                Điểm danh vào ca
-              </button>
-              <button
-                type="button"
-                onClick={() => setQrMode('CHECKOUT')}
-                style={{
-                  flex: 1,
-                  padding: '0.55rem',
-                  border: 'none',
-                  borderRadius: 8,
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  background: !isCheckin ? '#2563eb' : 'transparent',
-                  color: !isCheckin ? '#ffffff' : '#475569',
-                }}
-              >
-                Điểm danh kết ca
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', marginBottom: '0.75rem' }}>
-              <span style={{ color: '#475569', fontWeight: 600 }}>
-                Tự động đổi mã sau: <strong style={{ color: qrAccent }}>{countdown}s</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setRefreshNonce(Date.now());
-                  setCountdown(ROTATE_INTERVAL);
-                }}
-                style={{ background: 'none', border: 'none', color: '#2563eb', fontWeight: 700, cursor: 'pointer' }}
-              >
-                Đổi mã ngay
-              </button>
-            </div>
-
-            <div
-              style={{
-                padding: '1.25rem',
-                background: '#ffffff',
-                border: '2px solid #2563eb',
-                borderRadius: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-              }}
-            >
-              <QRCodeSVG value={currentPayload} size={230} level="M" includeMargin />
-              <div style={{ marginTop: 8, fontSize: '0.7rem', color: '#94a3b8', fontFamily: 'monospace', wordBreak: 'break-all', textAlign: 'center' }}>
-                {currentPayload}
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body
+      {qrMode && (
+        <ShiftQrModal
+          key={shift.shiftId}
+          shift={shift}
+          initialMode={qrMode}
+          attendanceSummary={`Khung giờ: ${formatTimeShort(shift.startTime)} – ${formatTimeShort(shift.endTime)} · Đã vào ca: ${checkedInCount}/${shiftConfirmed}`}
+          onClose={() => setQrMode(null)}
+        />
       )}
 
       {/* HỘP THOẠI XEM ẢNH PHÓNG TO (Portal trên document.body để luôn nổi trên Drawer/Modal) */}

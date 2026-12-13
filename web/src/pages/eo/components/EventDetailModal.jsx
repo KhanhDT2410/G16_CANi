@@ -430,7 +430,7 @@ export default function EventDetailModal({
               {onOpenShiftWorkspace && staffingAlerts.length > 0 && (
                 <div className="ed-shortage-actions">
                   {staffingAlerts.filter(({ shift }) => shift?.shiftId).map(({ shift, missing }) => (
-                    <button key={shift.shiftId} type="button" className="ev-understaffed-pill"
+                    <button key={shift.shiftId} type="button" className="ed-shortage-button"
                       onClick={() => onOpenShiftWorkspace(shift)}>
                       {shift.jobType} · {formatTime(shift.startTime, '—')}–{formatTime(shift.endTime, '—')} · Thiếu {missing} người
                     </button>

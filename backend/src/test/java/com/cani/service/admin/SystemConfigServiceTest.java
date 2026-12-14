@@ -266,5 +266,22 @@ class SystemConfigServiceTest {
         verify(systemConfigRepository, never()).save(any());
         verify(auditLogService, never()).logAction(any());
     }
+
+    @Test
+    @DisplayName("updateConfig - Ném BadRequestException khi truyền chữ vào cấu hình đang là số")
+    void testUpdateConfig_InvalidNumericValue_ThrowsBadRequest() {
+        when(systemConfigRepository.findByKey("commission_rate"))
+                .thenReturn(Optional.of(configCommission));
+
+        UpdateSystemConfigRequestDto request = UpdateSystemConfigRequestDto.builder()
+                .value("khong_phai_so")
+                .build();
+
+        assertThatThrownBy(() -> systemConfigService.updateConfig("commission_rate", request, adminUserId))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("giá trị số hợp lệ");
+
+        verify(systemConfigRepository, never()).save(any());
+    }
 }
 

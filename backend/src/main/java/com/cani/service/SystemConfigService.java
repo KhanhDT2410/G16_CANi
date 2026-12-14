@@ -67,8 +67,9 @@ public class SystemConfigService {
 
         String oldValue = config.getValue();
         String oldDescription = config.getDescription();
+        String newValue = validateConfigValue(key, oldValue, request.getValue());
 
-        config.setValue(request.getValue());
+        config.setValue(newValue);
         if (request.getDescription() != null) {
             config.setDescription(request.getDescription());
         }
@@ -108,6 +109,8 @@ public class SystemConfigService {
         for (String key : updates.keySet()) {
             SystemConfig config = systemConfigRepository.findByKey(key)
                     .orElseThrow(() -> new ResourceNotFoundException("Cấu hình hệ thống", "key", key));
+            ConfigItem item = updates.get(key);
+            validateConfigValue(key, config.getValue(), item.getValue());
             configsToUpdate.add(config);
         }
 
@@ -118,7 +121,7 @@ public class SystemConfigService {
             String oldValue = config.getValue();
             String oldDescription = config.getDescription();
 
-            config.setValue(item.getValue());
+            config.setValue(item.getValue().trim());
             if (item.getDescription() != null) {
                 config.setDescription(item.getDescription());
             }
@@ -231,6 +234,38 @@ public class SystemConfigService {
                 .updatedAt(entity.getUpdatedAt())
                 .updatedBy(entity.getUpdatedBy())
                 .build();
+    }
+
+    /**
+     * Kiểm tra giá trị mới khớp với kiểu dữ liệu hiện tại của cấu hình (số / boolean / chuỗi không rỗng).
+     */
+    private String validateConfigValue(String key, String oldValue, String newValue) {
+        if (newValue == null || newValue.isBlank()) {
+            throw new BadRequestException("Giá trị cấu hình [" + key + "] không được để trống");
+        }
+        String trimmedNew = newValue.trim();
+        if (oldValue != null) {
+            String trimmedOld = oldValue.trim();
+            if ("true".equalsIgnoreCase(trimmedOld) || "false".equalsIgnoreCase(trimmedOld)) {
+                if (!"true".equalsIgnoreCase(trimmedNew) && !"false".equalsIgnoreCase(trimmedNew)) {
+                    throw new BadRequestException("Cấu hình [" + key + "] chỉ chấp nhận giá trị true hoặc false");
+                }
+                return trimmedNew.toLowerCase();
+            }
+            if (isNumeric(trimmedOld) && !isNumeric(trimmedNew)) {
+                throw new BadRequestException("Cấu hình [" + key + "] phải là giá trị số hợp lệ");
+            }
+        }
+        return trimmedNew;
+    }
+
+    private boolean isNumeric(String val) {
+        try {
+            new java.math.BigDecimal(val);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /**

@@ -255,6 +255,18 @@ export function validateJobType(rawJobType) {
   return null;
 }
 
+export function validateAllowance(rawAllowance) {
+  if (rawAllowance === '' || rawAllowance === null || rawAllowance === undefined) return null;
+  const num = Number(rawAllowance);
+  if (!Number.isFinite(num) || num < 0) {
+    return 'Phụ cấp thêm không được là số âm!';
+  }
+  if (Math.round(num * 100) % 100000 !== 0) {
+    return 'Phụ cấp thêm phải là bội số của 1.000đ (VD: 1.000, 2.000, 5.000...).';
+  }
+  return null;
+}
+
 /**
  * Fallback nhẹ phía client khi chưa kịp nhận phản hồi từ GET /api/v1/wage-recommendations/resolve-region.
  * Phân giải chính thức 34 tỉnh/thành (cấp Phường/Xã/Đặc khu) luôn nằm ở Backend GeoWageRegionResolver.

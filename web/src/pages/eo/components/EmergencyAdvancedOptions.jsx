@@ -15,7 +15,7 @@ export default function EmergencyAdvancedOptions({
       <input
         type="number"
         min="0"
-        step="10000"
+        step="1000"
         disabled={disabled}
         value={emergencyBonus}
         onChange={(e) => onChangeEmergencyBonus(e.target.value)}

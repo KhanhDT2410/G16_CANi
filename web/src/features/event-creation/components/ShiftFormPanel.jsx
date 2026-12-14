@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ROLES } from '../../../pages/eo/hooks/useShifts';
-import { isGibberishOrSpam, validateJobType } from '../../../pages/eo/utils/shiftValidation';
+import { isGibberishOrSpam, validateAllowance, validateJobType } from '../../../pages/eo/utils/shiftValidation';
 import {
   toDateTimeLocalInput,
   validateShiftArrivalTime,
@@ -46,7 +46,6 @@ export default function ShiftFormPanel({
   defaultAdvancedOpen = false,
   datalistId = 'shift-roles-list',
 }) {
-  const [showAllRoles, setShowAllRoles] = useState(false);
 
   const liveTimeError = lockTimeAndMoney
     ? null
@@ -88,37 +87,6 @@ export default function ShiftFormPanel({
               ))}
             </datalist>
             {errors.jobType && <div className="ecw-field-error">{errors.jobType}</div>}
-
-            <div className="ecw-role-chips" aria-label="Chọn nhanh vị trí chuẩn">
-              {(showAllRoles ? roles : roles.slice(0, 6)).map((role) => (
-                <button
-                  key={role}
-                  type="button"
-                  className={`ecw-role-chip ${shiftData.jobType === role ? 'is-active' : ''}`}
-                  onClick={() => onRoleChange(role)}
-                >
-                  {role}
-                </button>
-              ))}
-              {!showAllRoles && shiftData.jobType && roles.indexOf(shiftData.jobType) >= 6 && (
-                <button
-                  type="button"
-                  className="ecw-role-chip is-active"
-                  onClick={() => onRoleChange(shiftData.jobType)}
-                >
-                  {shiftData.jobType}
-                </button>
-              )}
-              {roles.length > 6 && (
-                <button
-                  type="button"
-                  className="ecw-role-more-btn"
-                  onClick={() => setShowAllRoles((prev) => !prev)}
-                >
-                  {showAllRoles ? 'Thu gọn' : `+ Xem thêm (${roles.length - 6})`}
-                </button>
-              )}
-            </div>
           </div>
 
           <div className="eo-form-group ecw-no-mb">
@@ -299,7 +267,7 @@ export default function ShiftFormPanel({
               <input
                 type="number"
                 min="0"
-                step="10000"
+                step="1000"
                 disabled={lockTimeAndMoney}
                 className={`eo-form-input ${errors.allowance ? 'has-error' : ''}`}
                 value={shiftData.allowance ?? ''}
@@ -309,11 +277,15 @@ export default function ShiftFormPanel({
                   const raw = e.target.value.replace(/^0+(?=\d)/, '');
                   const val = raw === '' ? '' : Math.max(0, parseFloat(raw));
                   setShiftData((prev) => ({ ...prev, allowance: val }));
+                  if (errors.allowance) setErrors?.((prev) => ({ ...prev, allowance: null }));
                 }}
                 onBlur={() => {
+                  const nextVal = shiftData.allowance === '' || isNaN(shiftData.allowance) ? 0 : shiftData.allowance;
                   if (shiftData.allowance === '' || isNaN(shiftData.allowance)) {
                     setShiftData((prev) => ({ ...prev, allowance: 0 }));
                   }
+                  const err = lockTimeAndMoney ? null : validateAllowance(nextVal);
+                  setErrors?.((prev) => ({ ...prev, allowance: err }));
                 }}
               />
               {errors.allowance && <div className="ecw-field-error">{errors.allowance}</div>}

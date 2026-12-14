@@ -11,6 +11,7 @@ import {
 import {
   isGibberishOrSpam,
   resolveWageRegionInfo,
+  validateAllowance,
   validateDuplicateShift,
   validateJobType,
   validateShiftWageAgainstFloor,
@@ -597,8 +598,10 @@ export function useEventCreationWizard({
     }
     setShiftErrors({});
 
-    if (Number(currentShift.allowance || 0) < 0) {
-      showToast('Phụ cấp thêm không được là số âm!', 'error');
+    const allowanceErr = validateAllowance(currentShift.allowance);
+    if (allowanceErr) {
+      setShiftErrors((prev) => ({ ...prev, allowance: allowanceErr }));
+      showToast(allowanceErr, 'error');
       return;
     }
 
@@ -705,21 +708,19 @@ export function useEventCreationWizard({
       ];
       setShiftsList(nextShiftsList);
 
-      const nextRole = ROLES[(shiftsList.length + 1) % ROLES.length];
-      const nextRec = WAGE_RECOMMENDATIONS_MAP[nextRole];
       let nextStart = sEnd;
       let nextEnd = new Date(Math.min(nextStart.getTime() + 4 * 3600 * 1000, eEnd.getTime()));
       if (nextStart >= eEnd) {
         nextStart = eStart;
         nextEnd = new Date(Math.min(nextStart.getTime() + 4 * 3600 * 1000, eEnd.getTime()));
       }
-      const nextWage = nextRec ? nextRec.defaultWage : 50000;
+      const nextWage = 50000;
       setWageMode('HOURLY');
       setShiftPackageWage(Math.round(nextWage * getDurationHours(nextStart, nextEnd)));
       setEditingShiftIndex(null);
       setShiftErrors({});
       loadShiftForm(
-        createDefaultWizardShift(toDateTimeInputVal(nextStart), toDateTimeInputVal(nextEnd), nextRole, nextWage)
+        createDefaultWizardShift(toDateTimeInputVal(nextStart), toDateTimeInputVal(nextEnd), '', nextWage)
       );
       setIsAddingShift(false);
       showToast(`Đã thêm ca "${addedShift.jobType}" thành công!`, 'success');

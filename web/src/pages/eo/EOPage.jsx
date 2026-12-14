@@ -606,9 +606,7 @@ export default function EOPage() {
                   />
                   <EOOverviewAnalytics
                     events={events.events}
-                    payments={payments.payments}
                     onSelectEvent={handleOpenEventDetailPage}
-                    onNavigatePayments={() => handleNavClick('payments')}
                     onCreateEvent={handleOpenCreateEvent}
                   />
                 </>

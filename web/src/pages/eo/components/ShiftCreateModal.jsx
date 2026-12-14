@@ -4,7 +4,7 @@ import { showToast } from '../../../components/common/Toast';
 import { eoService } from '../../../services/eoService';
 import { ShiftFormPanel, computeShiftedArrivalTime } from '../../../features/event-creation';
 import { calculateShiftRiskAnalysis } from '../hooks/useShifts';
-import { validateDuplicateShift, validateJobType, validateShiftWageAgainstFloor } from '../utils/shiftValidation';
+import { validateAllowance, validateDuplicateShift, validateJobType, validateShiftWageAgainstFloor } from '../utils/shiftValidation';
 import { validateShiftArrivalTime, validateShiftTimeRange } from '../utils/eventHelpers';
 import './EventCreatePage.css';
 
@@ -111,6 +111,12 @@ const ShiftCreateModal = ({
     if (dupErr) {
       setShiftErrors((prev) => ({ ...prev, jobType: dupErr }));
       showToast(dupErr, 'error');
+      return;
+    }
+    const allowanceErr = validateAllowance(newShift.allowance);
+    if (allowanceErr) {
+      setShiftErrors((prev) => ({ ...prev, allowance: allowanceErr }));
+      showToast(allowanceErr, 'error');
       return;
     }
     const wageCheck = validateShiftWageAgainstFloor({

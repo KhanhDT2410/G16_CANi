@@ -56,7 +56,7 @@ public class VnptEkycProperties {
     /**
      * Thời gian timeout kết nối & đọc phản hồi (milliseconds).
      */
-    private int timeoutMs = 25000;
+    private int timeoutMs = 45000;
 
     /**
      * Đường dẫn API upload file ảnh lên VNPT Storage.

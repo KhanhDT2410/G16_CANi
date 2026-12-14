@@ -132,7 +132,7 @@ cani:
   ekyc:
     provider: ${EKYC_PROVIDER:vnpt}
     strict: ${EKYC_STRICT:false}
-    processing-timeout-seconds: ${EKYC_PROCESSING_TIMEOUT_SECONDS:120}
+    processing-timeout-seconds: ${EKYC_PROCESSING_TIMEOUT_SECONDS:180}
     processing-recovery-cron: ${EKYC_PROCESSING_RECOVERY_CRON:0 */1 * * * *}
     consent:
       required: ${EKYC_CONSENT_REQUIRED:true}
@@ -152,7 +152,7 @@ cani:
       token-key: ${VNPT_EKYC_TOKEN_KEY:}
       access-token: ${VNPT_EKYC_ACCESS_TOKEN:}
       mac-address: ${VNPT_EKYC_MAC_ADDRESS:}
-      timeout-ms: ${VNPT_EKYC_TIMEOUT_MS:25000}
+      timeout-ms: ${VNPT_EKYC_TIMEOUT_MS:45000}
       verify-back-card: ${VNPT_EKYC_VERIFY_BACK_CARD:true}
       ocr-front-path: ${VNPT_EKYC_OCR_FRONT_PATH:/ai/v1/ocr/id/front}
       ocr-back-path: ${VNPT_EKYC_OCR_BACK_PATH:/ai/v1/ocr/id/back}

@@ -290,6 +290,33 @@ export default function EoProfileTab({
     }
   };
 
+  const applyEkycSubmitOutcome = async (result) => {
+    setEkycData(result);
+    if (result?.status === 'APPROVED') {
+      showToast(
+        returnTo === 'subscription'
+          ? 'Xác thực danh tính thành công! Đang quay lại trang gói dịch vụ...'
+          : 'Xác thực danh tính thành công!',
+        'success'
+      );
+    } else if (result?.status === 'PROCESSING' || result?.status === 'PENDING' || result?.status === 'PENDING_REVIEW') {
+      showToast(result.routingReason || 'Hồ sơ xác thực danh tính đang được xử lý.', 'info');
+    } else if (result?.status === 'TECHNICAL_FAILURE') {
+      showToast(result.routingReason || 'Lỗi kết nối hệ thống xác thực danh tính tạm thời. Hồ sơ chưa bị từ chối, vui lòng thử lại.', 'error');
+    } else {
+      showToast(result?.routingReason || 'Hồ sơ xác thực danh tính chưa đạt yêu cầu. Vui lòng chụp lại rõ nét và nộp lại.', 'error');
+    }
+    await loadData();
+    try {
+      window.dispatchEvent(new CustomEvent('cani_ekyc_updated'));
+    } catch (eventErr) {
+      console.warn('Lỗi dispatch cani_ekyc_updated:', eventErr);
+    }
+    if (result?.status === 'APPROVED' && returnTo === 'subscription' && typeof onReturnAfterEkyc === 'function') {
+      onReturnAfterEkyc('subscription');
+    }
+  };
+
   const handleSubmitEkyc = async (e) => {
     e.preventDefault();
     if (!files.frontImage || !files.backImage || !files.selfieImage) {
@@ -316,31 +343,22 @@ export default function EoProfileTab({
       }
 
       const result = await eoService.submitEkyc(formData);
-      setEkycData(result);
-      if (result?.status === 'APPROVED') {
-        showToast(
-          returnTo === 'subscription'
-            ? 'Xác thực danh tính thành công! Đang quay lại trang gói dịch vụ...'
-            : 'Xác thực danh tính thành công!',
-          'success'
-        );
-      } else if (result?.status === 'PROCESSING' || result?.status === 'PENDING') {
-        showToast(result.routingReason || 'Hồ sơ xác thực danh tính đang được xử lý.', 'info');
-      } else if (result?.status === 'TECHNICAL_FAILURE') {
-        showToast(result.routingReason || 'Lỗi kết nối hệ thống xác thực danh tính tạm thời. Hồ sơ chưa bị từ chối, vui lòng thử lại.', 'error');
-      } else {
-        showToast(result?.routingReason || 'Hồ sơ xác thực danh tính chưa đạt yêu cầu. Vui lòng chụp lại rõ nét và nộp lại.', 'error');
-      }
-      await loadData();
-      try {
-        window.dispatchEvent(new CustomEvent('cani_ekyc_updated'));
-      } catch (e) {
-        console.warn('Lỗi dispatch cani_ekyc_updated:', e);
-      }
-      if (result?.status === 'APPROVED' && returnTo === 'subscription' && typeof onReturnAfterEkyc === 'function') {
-        onReturnAfterEkyc('subscription');
-      }
+      await applyEkycSubmitOutcome(result);
     } catch (err) {
+      const httpStatus = err?.response?.status;
+      const isTransientTimeout =
+        err?.code === 'ECONNABORTED' ||
+        err?.code === 'ERR_NETWORK' ||
+        httpStatus === 502 ||
+        httpStatus === 504 ||
+        /timeout|thời gian chờ|kết nối đến máy chủ/i.test(err?.message || '');
+      if (isTransientTimeout) {
+        const latestStatus = await eoService.getEkycStatus();
+        if (latestStatus && ['APPROVED', 'PENDING_REVIEW', 'PROCESSING', 'PENDING'].includes(latestStatus.status)) {
+          await applyEkycSubmitOutcome(latestStatus);
+          return;
+        }
+      }
       showToast(err.response?.data?.message || err.message || 'Lỗi nộp hồ sơ xác thực danh tính', 'error');
     } finally {
       setSubmittingEkyc(false);

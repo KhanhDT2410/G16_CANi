@@ -344,6 +344,9 @@ class EkycNotifier extends StateNotifier<EkycState> {
       );
       return true;
     } on EkycSubmitException catch (e) {
+      if (e.isTechnicalError && await _reconcilePendingOrApprovedStatus()) {
+        return true;
+      }
       state = state.copyWith(
         isLoading: false,
         errorMessage: e.message,
@@ -351,6 +354,9 @@ class EkycNotifier extends StateNotifier<EkycState> {
       );
       return false;
     } catch (e) {
+      if (await _reconcilePendingOrApprovedStatus()) {
+        return true;
+      }
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Lỗi kết nối tạm thời tới hệ thống xác thực. Vui lòng thử lại.',
@@ -358,6 +364,21 @@ class EkycNotifier extends StateNotifier<EkycState> {
       );
       return false;
     }
+  }
+
+  /// Đối soát lại trạng thái server khi request submit bị timeout/rớt mạng giữa chừng.
+  Future<bool> _reconcilePendingOrApprovedStatus() async {
+    final latest = await _repository.getMyEkycStatus();
+    if (latest != null && (latest.isApproved || latest.isPending)) {
+      state = state.copyWith(
+        isLoading: false,
+        result: latest,
+        isEditingForm: false,
+        clearError: true,
+      );
+      return true;
+    }
+    return false;
   }
 
   /// Thử lại gửi xác minh bằng bộ ảnh đang có sẵn trong bộ nhớ (không yêu cầu chụp lại).

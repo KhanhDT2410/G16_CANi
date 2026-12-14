@@ -107,8 +107,8 @@ public class EventOrganizerEkycService {
     @Value("${cani.ekyc.strict:false}")
     private boolean ekycStrict = false;
 
-    @Value("${cani.ekyc.processing-timeout-seconds:120}")
-    private long processingTimeoutSeconds = 120L;
+    @Value("${cani.ekyc.processing-timeout-seconds:180}")
+    private long processingTimeoutSeconds = 180L;
 
     @Value("${cani.ekyc.consent.required:true}")
     private boolean consentRequired = true;

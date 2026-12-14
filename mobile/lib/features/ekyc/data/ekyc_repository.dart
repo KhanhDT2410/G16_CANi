@@ -19,6 +19,11 @@ class EkycSubmitException implements Exception {
 }
 
 class EkycRepository {
+  static const Duration _ekycConnectTimeout = Duration(seconds: 20);
+  static const Duration _ekycSendTimeout = Duration(seconds: 90);
+  static const Duration _ekycReceiveTimeout = Duration(seconds: 120);
+  static const Duration _ekycStatusTimeout = Duration(seconds: 25);
+
   final Dio _dio;
 
   EkycRepository(this._dio);
@@ -32,7 +37,11 @@ class EkycRepository {
 
   Future<EkycConsentPolicy> getConsentPolicy({String? token}) async {
     try {
-      final options = token != null ? Options(headers: {'Authorization': 'Bearer $token'}) : null;
+      final options = Options(
+        headers: token != null ? {'Authorization': 'Bearer $token'} : null,
+        connectTimeout: _ekycConnectTimeout,
+        receiveTimeout: _ekycStatusTimeout,
+      );
       final response = await _dio.get('/v1/ekyc/consent-policy', options: options);
       if (response.data != null && response.data['data'] != null) {
         return EkycConsentPolicy.fromJson(
@@ -99,7 +108,9 @@ class EkycRepository {
 
       final options = Options(
         headers: token != null ? {'Authorization': 'Bearer $token'} : null,
-        receiveTimeout: const Duration(seconds: 60),
+        connectTimeout: _ekycConnectTimeout,
+        sendTimeout: _ekycSendTimeout,
+        receiveTimeout: _ekycReceiveTimeout,
       );
 
       final response = await _dio.post(
@@ -160,7 +171,11 @@ class EkycRepository {
 
   Future<EkycVerificationItem?> getMyEkycStatus({String? token}) async {
     try {
-      final options = token != null ? Options(headers: {'Authorization': 'Bearer $token'}) : null;
+      final options = Options(
+        headers: token != null ? {'Authorization': 'Bearer $token'} : null,
+        connectTimeout: _ekycConnectTimeout,
+        receiveTimeout: _ekycStatusTimeout,
+      );
 
       final response = await _dio.get('/v1/workers/ekyc/status', options: options);
       if (response.data != null && response.data['data'] != null) {

@@ -1,5 +1,8 @@
 import { apiClient } from './api';
 
+const EKYC_STATUS_TIMEOUT_MS = 30000;
+const EKYC_SUBMIT_TIMEOUT_MS = 120000;
+
 export const eoService = {
   // Lấy danh sách sự kiện của EO
   getMyEvents: async () => {
@@ -110,7 +113,9 @@ export const eoService = {
   // EO Lấy thông báo đồng ý xử lý dữ liệu sinh trắc học (Nghị định 13/2023/NĐ-CP)
   getEkycConsentPolicy: async () => {
     try {
-      const response = await apiClient.get('/v1/eo/ekyc/consent-policy');
+      const response = await apiClient.get('/v1/eo/ekyc/consent-policy', {
+        timeout: EKYC_STATUS_TIMEOUT_MS,
+      });
       return response.data?.data;
     } catch {
       return {
@@ -125,7 +130,9 @@ export const eoService = {
   // EO Lấy trạng thái hồ sơ định danh doanh nghiệp eKYC
   getEkycStatus: async () => {
     try {
-      const response = await apiClient.get('/v1/eo/ekyc/status');
+      const response = await apiClient.get('/v1/eo/ekyc/status', {
+        timeout: EKYC_STATUS_TIMEOUT_MS,
+      });
       return response.data?.data;
     } catch (error) {
       console.warn('Lỗi getEkycStatus:', error);
@@ -148,6 +155,7 @@ export const eoService = {
   // EO Nộp hồ sơ định danh eKYC doanh nghiệp (CCCD trước, sau, selfie, GPKD)
   submitEkyc: async (formData) => {
     const response = await apiClient.post('/v1/eo/ekyc/submit', formData, {
+      timeout: EKYC_SUBMIT_TIMEOUT_MS,
       headers: {
         'Content-Type': undefined,
       },

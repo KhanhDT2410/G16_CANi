@@ -138,6 +138,10 @@ public class EoEventService {
     @Autowired(required = false)
     private GeoWageRegionResolver geoWageRegionResolver;
 
+    @org.springframework.context.annotation.Lazy
+    @Autowired(required = false)
+    private DirectPaymentService directPaymentService;
+
     @Autowired(required = false)
     private WageRegionRepository wageRegionRepository;
 
@@ -791,6 +795,10 @@ public class EoEventService {
             throw new BadRequestException("Phân công việc này đã được duyệt hoàn thành trước đó.");
         }
 
+        if (sa.getStatus() == AssignmentStatus.CANCELLED || sa.getStatus() == AssignmentStatus.NO_SHOW) {
+            throw new BadRequestException("Không thể duyệt công cho nhân sự đã hủy ca hoặc vắng mặt không báo trước.");
+        }
+
         Optional<AttendanceLog> attOpt = attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId);
         if (attOpt.isEmpty() || attOpt.get().getCheckinTime() == null) {
             throw new BadRequestException("Nhân sự chưa điểm danh vào ca làm việc nên không thể duyệt công.");
@@ -900,16 +908,27 @@ public class EoEventService {
             }
         }
 
+        final ShiftAssignment verifiedAssignment = sa;
         Optional<Payment> existingPay = paymentRepository.findByAssignmentId(assignmentId);
-        Payment payment = existingPay.orElse(Payment.builder()
-                .assignmentId(assignmentId)
-                .shiftId(shift != null ? shift.getShiftId() : null)
-                .eventId((shift != null && shift.getEvent() != null) ? shift.getEvent().getEventId() : null)
-                .eventOrganizer(eo)
-                .worker(worker)
-                .agreedAmount(agreedWage)
-                .status(com.cani.entity.enums.PaymentStatus.NOT_DECLARED)
-                .build());
+        Payment payment = existingPay.orElseGet(() -> {
+            if (directPaymentService != null) {
+                Payment created = directPaymentService.createInitialPayment(verifiedAssignment);
+                if (created != null) {
+                    return created;
+                }
+            }
+            return Payment.builder()
+                    .assignmentId(assignmentId)
+                    .shiftId(shift != null ? shift.getShiftId() : null)
+                    .eventId((shift != null && shift.getEvent() != null) ? shift.getEvent().getEventId() : null)
+                    .eventOrganizer(eo)
+                    .worker(worker)
+                    .agreedAmount(agreedWage)
+                    .confirmedReceivedAmount(BigDecimal.ZERO)
+                    .remainingAmount(agreedWage)
+                    .status(com.cani.entity.enums.PaymentStatus.NOT_DECLARED)
+                    .build();
+        });
 
         // Chỉ cập nhật agreedAmount tính theo giờ thực tế nếu Payment chưa được EO khai
         // báo thanh toán (NOT_DECLARED)
@@ -2011,6 +2030,9 @@ public class EoEventService {
                 sa.setCancelledAt(now);
                 sa.setCancellationType(cancellationType);
                 shiftAssignmentRepository.save(sa);
+                if (directPaymentService != null) {
+                    directPaymentService.deleteUndeclaredPaymentForAssignment(sa.getAssignmentId());
+                }
             }
         }
         return cancelledConfirmedCount;
@@ -2422,7 +2444,35 @@ public class EoEventService {
         if ((bankAccountName == null || bankAccountName.isBlank()) && u != null) {
             bankAccountName = u.getFullName();
         }
-        String vietQrUrl = VietQrUtil.buildVietQrUrl(bankCode, bankAccountNumber, bankAccountName, agreedWage);
+
+        AssignmentStatus saStatus = sa.getStatus();
+        boolean isNoShowOrCancelled = saStatus == AssignmentStatus.NO_SHOW
+                || saStatus == AssignmentStatus.CANCELLED;
+        boolean hasCheckin = attOpt != null && attOpt.isPresent() && attOpt.get().getCheckinTime() != null;
+        Payment rawPayment = payOpt != null ? payOpt.orElse(null) : null;
+        boolean hasRealPaymentActivity = rawPayment != null && (
+                (rawPayment.getDeclaredAmount() != null && rawPayment.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0)
+                || (rawPayment.getConfirmedReceivedAmount() != null && rawPayment.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0)
+                || (rawPayment.getStatus() != null
+                        && rawPayment.getStatus() != com.cani.entity.enums.PaymentStatus.NOT_DECLARED
+                        && rawPayment.getStatus() != com.cani.entity.enums.PaymentStatus.UNVERIFIED)
+        );
+        boolean isNotCheckedInPreShift = (saStatus == AssignmentStatus.CONFIRMED || saStatus == AssignmentStatus.PENDING)
+                && !hasCheckin && !hasRealPaymentActivity;
+        boolean suppressPaymentStatus = (isNoShowOrCancelled && !hasRealPaymentActivity) || isNotCheckedInPreShift;
+        boolean suppressVietQr = (isNoShowOrCancelled || !hasCheckin) && !hasRealPaymentActivity;
+
+        BigDecimal effectiveAgreedWage = (isNoShowOrCancelled && !hasRealPaymentActivity)
+                ? BigDecimal.ZERO
+                : agreedWage;
+        String effectivePaymentStatus = suppressPaymentStatus
+                ? null
+                : (rawPayment != null && rawPayment.getStatus() != null
+                        ? rawPayment.getStatus().name()
+                        : PAYMENT_NOT_DECLARED);
+        String vietQrUrl = suppressVietQr
+                ? null
+                : VietQrUtil.buildVietQrUrl(bankCode, bankAccountNumber, bankAccountName, effectiveAgreedWage);
 
         UUID performedSkillId = shift != null ? shift.getPerformedSkillId() : null;
         UUID confirmedSkillId = sa.getConfirmedPerformedSkillId();
@@ -2479,7 +2529,7 @@ public class EoEventService {
                 .checklistRawProgress(sa.getChecklistProgress())
                 .isChecklistCompleted(checklistDone)
                 .proofImageUrl(attOpt.map(AttendanceLog::getProofImageUrl).orElse(null))
-                .paymentStatus(payOpt.map(p -> p.getStatus().name()).orElse(PAYMENT_NOT_DECLARED))
+                .paymentStatus(effectivePaymentStatus)
                 .paymentProofUrl(payOpt.map(Payment::getPaymentProofUrl).orElse(null))
                 .externalRef(payOpt.map(Payment::getExternalRef).orElse(null))
                 .declaredAt(payOpt.map(Payment::getDeclaredAt).orElse(null))
@@ -2487,7 +2537,7 @@ public class EoEventService {
                 .allowance(shiftAllowance)
                 .emergencyBonus(assignmentBonus)
                 .plannedWage(plannedWage)
-                .agreedWage(agreedWage)
+                .agreedWage(effectiveAgreedWage)
                 .declaredAmount(payOpt.map(Payment::getDeclaredAmount).orElse(null))
                 .paymentMethod(payOpt.map(Payment::getPaymentMethod).orElse(null))
                 .workerConfirmStatus(payOpt.map(Payment::getWorkerConfirmStatus).orElse(null))

@@ -207,7 +207,13 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
         return history.where((a) => a.status == 'COMPLETED').toList();
       case 'PENDING_PAYMENT':
         return history
-            .where((a) => a.paymentStatus == 'DECLARED_PENDING_WORKER' || a.paymentStatus == 'NOT_DECLARED')
+            .where((a) =>
+                a.status != 'CANCELLED' &&
+                a.status != 'NO_SHOW' &&
+                a.attendanceStatus != 'NO_SHOW' &&
+                a.checkinTime != null &&
+                (a.paymentStatus == 'DECLARED_PENDING_WORKER' ||
+                    a.paymentStatus == 'NOT_DECLARED'))
             .toList();
       case 'CONFIRMED_PAYMENT':
         return history.where((a) => a.paymentStatus == 'CONFIRMED_FULL').toList();

@@ -24,4 +24,6 @@ public class DisputeEligibleAssignmentDto {
     private Instant startTime;
     private Instant endTime;
     private String status;
+    private Instant checkinTime;
+    private Boolean paymentDisputeEligible;
 }

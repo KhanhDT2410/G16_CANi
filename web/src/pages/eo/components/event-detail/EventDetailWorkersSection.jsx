@@ -171,7 +171,7 @@ export default function EventDetailWorkersSection({
                         <span>
                           SĐT: <strong>{w.workerPhone || '09xx xxx xxx'}</strong>
                         </span>
-                        {w.agreedWage && (
+                        {w.agreedWage && w.assignmentStatus !== 'NO_SHOW' && w.assignmentStatus !== 'CANCELLED' && (
                           <span>
                             Thù lao: <strong>{Number(w.agreedWage).toLocaleString()} đ</strong>
                           </span>
@@ -183,7 +183,17 @@ export default function EventDetailWorkersSection({
                   </div>
 
                   <div className="ed-worker-actions">
-                    {w.checkinTime ? (
+                    {w.assignmentStatus === 'NO_SHOW' ||
+                    w.assignmentStatus === 'CANCELLED' ||
+                    w.assignmentStatus === 'REJECTED' ? (
+                      <span className="ed-worker-status is-default">
+                        {STATUS_LABELS[w.assignmentStatus]}
+                      </span>
+                    ) : w.assignmentStatus === 'COMPLETED' ? (
+                      <span className="ed-worker-status is-checkedin">
+                        ● {STATUS_LABELS.COMPLETED}
+                      </span>
+                    ) : w.checkinTime ? (
                       <span className="ed-worker-status is-checkedin">
                         ● Đã vào ca ({formatTime(w.checkinTime)})
                       </span>

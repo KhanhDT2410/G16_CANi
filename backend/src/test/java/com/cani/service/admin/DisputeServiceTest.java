@@ -75,7 +75,12 @@ class DisputeServiceTest {
                 .startTime(Instant.now().minus(1, ChronoUnit.DAYS))
                 .endTime(Instant.now()) // vừa kết thúc → nằm trong cửa sổ 14 ngày (BR-52)
                 .build();
-        assignment = ShiftAssignment.builder().assignmentId(UUID.randomUUID()).shift(shift).worker(worker).build();
+        assignment = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(shift)
+                .worker(worker)
+                .status(AssignmentStatus.COMPLETED)
+                .build();
         payment = Payment.builder().paymentId(UUID.randomUUID()).assignmentId(assignment.getAssignmentId())
                 .status(PaymentStatus.NOT_DECLARED).build();
     }
@@ -197,6 +202,8 @@ class DisputeServiceTest {
         Payment disputedPayment = Payment.builder()
                 .paymentId(UUID.randomUUID())
                 .assignmentId(assignment.getAssignmentId())
+                .agreedAmount(new BigDecimal("220000"))
+                .declaredAmount(new BigDecimal("220000"))
                 .status(PaymentStatus.DISPUTED)
                 .build();
 
@@ -589,6 +596,102 @@ class DisputeServiceTest {
         assertThat(payment.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("180000"));
         assertThat(payment.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(event.getTotalPaid()).isEqualByComparingTo(new BigDecimal("180000"));
+    }
+
+    @Test
+    @DisplayName("Regression: Chặn tạo DisputeType.PAYMENT cho ca PENDING / NO_SHOW / CANCELLED hoặc CONFIRMED chưa check-in")
+    void shouldRejectPaymentDisputeForNonAttendedAssignments() {
+        AttendanceLogRepository attRepo = mock(AttendanceLogRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(disputeService, "attendanceLogRepository", attRepo);
+
+        when(shiftAssignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.empty());
+        when(attRepo.findByShiftAssignment_AssignmentId(assignment.getAssignmentId())).thenReturn(Optional.empty());
+
+        for (AssignmentStatus blocked : new AssignmentStatus[]{
+                AssignmentStatus.PENDING, AssignmentStatus.NO_SHOW, AssignmentStatus.CANCELLED, AssignmentStatus.CONFIRMED
+        }) {
+            assignment.setStatus(blocked);
+            assertThatThrownBy(() -> disputeService.createDispute(workerUserId, paymentDisputeRequest()))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("Không thể tạo khiếu nại thanh toán");
+        }
+        verify(disputeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Regression: WORKER_FAULT khi EO chưa khai báo thanh toán & không có adjustedAmount KHÔNG được gán CONFIRMED_FULL theo agreedAmount")
+    void shouldNotAwardAgreedAmountWhenWorkerFaultWithNoDeclaredPayment() {
+        UUID ccUserId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.INVESTIGATING);
+        dispute.setAssignmentId(assignment.getAssignmentId());
+
+        Payment unpaidDisputedPayment = Payment.builder()
+                .paymentId(UUID.randomUUID())
+                .assignmentId(assignment.getAssignmentId())
+                .agreedAmount(new BigDecimal("220000"))
+                .declaredAmount(null)
+                .confirmedReceivedAmount(BigDecimal.ZERO)
+                .remainingAmount(new BigDecimal("220000"))
+                .status(PaymentStatus.DISPUTED)
+                .build();
+
+        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(ccUserId)).thenReturn(
+                Optional.of(User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build()));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(unpaidDisputedPayment));
+
+        IssueDecisionRequestDto request = IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.WORKER_FAULT)
+                .rationale("Qua đối chiếu nhật ký điểm danh QR xác nhận nhân sự không tham gia làm việc, không đủ cơ sở nhận thù lao ca làm việc này.")
+                .build();
+
+        disputeService.issueDecision(ccUserId, dispute.getDisputeId(), request);
+
+        assertThat(unpaidDisputedPayment.getStatus()).isEqualTo(PaymentStatus.NOT_DECLARED);
+        assertThat(unpaidDisputedPayment.getConfirmedReceivedAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(unpaidDisputedPayment.getAgreedAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(unpaidDisputedPayment.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+        verify(paymentRepository).save(unpaidDisputedPayment);
+    }
+
+    @Test
+    @DisplayName("Regression: getEligibleAssignmentsForDispute(PAYMENT) lọc bỏ ca NO_SHOW / CANCELLED / CONFIRMED chưa check-in")
+    void shouldFilterNonAttendedAssignmentsWhenRequestingPaymentDisputeEligibleList() {
+        AttendanceLogRepository attRepo = mock(AttendanceLogRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(disputeService, "attendanceLogRepository", attRepo);
+
+        UUID attendedId = UUID.randomUUID();
+        UUID noShowId = UUID.randomUUID();
+        UUID confirmedId = UUID.randomUUID();
+
+        ShiftAssignment attendedSa = ShiftAssignment.builder()
+                .assignmentId(attendedId).shift(shift).worker(worker).status(AssignmentStatus.COMPLETED).build();
+        ShiftAssignment noShowSa = ShiftAssignment.builder()
+                .assignmentId(noShowId).shift(shift).worker(worker).status(AssignmentStatus.NO_SHOW).build();
+        ShiftAssignment confirmedSa = ShiftAssignment.builder()
+                .assignmentId(confirmedId).shift(shift).worker(worker).status(AssignmentStatus.CONFIRMED).build();
+
+        AttendanceLog attendedLog = AttendanceLog.builder()
+                .shiftAssignment(attendedSa).checkinTime(Instant.now().minus(5, ChronoUnit.HOURS)).build();
+
+        when(userRepository.findById(workerUserId)).thenReturn(Optional.of(worker.getUser()));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findAllWithDetailsByWorkerId(worker.getWorkerId()))
+                .thenReturn(List.of(attendedSa, noShowSa, confirmedSa));
+        when(attRepo.findByShiftAssignment_AssignmentIdIn(anyCollection())).thenReturn(List.of(attendedLog));
+        when(paymentRepository.findByAssignmentIdIn(anyCollection())).thenReturn(List.of());
+
+        List<DisputeEligibleAssignmentDto> paymentOnly =
+                disputeService.getEligibleAssignmentsForDispute(workerUserId, DisputeType.PAYMENT);
+
+        assertThat(paymentOnly).hasSize(1);
+        assertThat(paymentOnly.get(0).getAssignmentId()).isEqualTo(attendedId);
+        assertThat(paymentOnly.get(0).getPaymentDisputeEligible()).isTrue();
     }
 
     // ------------------------------------------------------------------

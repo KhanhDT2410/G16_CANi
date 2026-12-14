@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useAuth } from '../features/auth';
 import { ToastContainer } from '../components/common/Toast';
 import CaniLogo from '../components/common/CaniLogo';
-import { SupportChatWidget } from '../features/support-tickets';
+import { SupportChatWidget, SupportChatProvider } from '../features/support-tickets';
 import { SearchIcon } from './components/HeaderIcons';
 import HeaderUserMenu from './components/HeaderUserMenu';
 import './MainLayout.css';
@@ -107,7 +107,8 @@ const MainLayout = () => {
   };
 
   return (
-    <div className="main-layout">
+    <SupportChatProvider>
+      <div className="main-layout">
       <ToastContainer />
       <header className="main-header">
         <div className="main-header-left">
@@ -217,7 +218,8 @@ const MainLayout = () => {
 
       {/* Bong bóng chat hỗ trợ trực tuyến toàn sàn - chỉ hiển thị cho Người dùng / EO, ẩn trên Admin và CSKH */}
       {!isStaff && <SupportChatWidget />}
-    </div>
+      </div>
+    </SupportChatProvider>
   );
 };
 

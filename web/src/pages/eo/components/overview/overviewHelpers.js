@@ -191,9 +191,27 @@ export function buildOperationalAlerts({ events = [], payments = [] }) {
     }
   });
 
-  const pendingPayments = (payments || []).filter(
-    (p) => p && p.status !== 'CONFIRMED_FULL'
-  );
+  const pendingPayments = (payments || []).filter((p) => {
+    if (!p || p.status === 'CONFIRMED_FULL') return false;
+    if (
+      p.status === 'DECLARED_PENDING_WORKER' ||
+      p.status === 'CONFIRMED_PARTIAL' ||
+      p.status === 'DISPUTED'
+    ) {
+      return true;
+    }
+    const assignmentStatus = String(p.assignmentStatus || '').toUpperCase();
+    if (assignmentStatus === 'NO_SHOW' || assignmentStatus === 'CANCELLED') {
+      return false;
+    }
+    if (assignmentStatus && assignmentStatus !== 'CHECKED_IN' && assignmentStatus !== 'COMPLETED') {
+      return false;
+    }
+    if (Object.prototype.hasOwnProperty.call(p, 'checkinTime') && !p.checkinTime) {
+      return false;
+    }
+    return true;
+  });
 
   const alerts = [];
 

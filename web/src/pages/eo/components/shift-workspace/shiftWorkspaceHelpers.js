@@ -59,9 +59,27 @@ export function parseWorkerChecklistProgressMap(rawProgress) {
   return {};
 }
 
+export function hasWorkerAttended(item) {
+  if (!item) return false;
+  const status = String(item.assignmentStatus || '').toUpperCase();
+  if (status === 'NO_SHOW' || status === 'CANCELLED') return false;
+  return Boolean(item.checkinTime);
+}
+
+export function canEoDeclarePayment(item) {
+  return (
+    hasWorkerAttended(item) &&
+    Boolean(item.eoConfirmed) &&
+    (!item.paymentStatus || item.paymentStatus === 'NOT_DECLARED')
+  );
+}
+
 export function canEoConfirmWorker(workerItem, shiftChecklistTasks = []) {
-  const isCheckedIn = workerItem.assignmentStatus === 'CHECKED_IN' || Boolean(workerItem.checkinTime);
-  if (!isCheckedIn) return false;
+  if (!workerItem) return false;
+  if (workerItem.assignmentStatus === 'NO_SHOW' || workerItem.assignmentStatus === 'CANCELLED') {
+    return false;
+  }
+  if (!workerItem.checkinTime) return false;
   if (workerItem.eoConfirmed) return false;
 
   if (!shiftChecklistTasks || shiftChecklistTasks.length === 0) {
@@ -118,9 +136,14 @@ export function getWorkerChecklistSummary(workerItem, shiftChecklistTasks = []) 
 
 export function getWorkerAttentionFlags(workerItem) {
   const isNoShow = workerItem.assignmentStatus === 'NO_SHOW';
-  const isCheckedIn = workerItem.assignmentStatus === 'CHECKED_IN' || Boolean(workerItem.checkinTime);
-  const isCompleted = workerItem.assignmentStatus === 'COMPLETED' || workerItem.checkoutTime != null;
-  const isWaiting = !isNoShow && !isCheckedIn && !isCompleted;
+  const isCancelled = workerItem.assignmentStatus === 'CANCELLED';
+  const isCheckedIn = !isNoShow && !isCancelled && Boolean(workerItem.checkinTime);
+  const isCompleted =
+    !isNoShow &&
+    !isCancelled &&
+    Boolean(workerItem.checkinTime) &&
+    (workerItem.assignmentStatus === 'COMPLETED' || workerItem.checkoutTime != null);
+  const isWaiting = !isNoShow && !isCancelled && !isCheckedIn && !isCompleted;
   const isLate = Boolean(isCheckedIn && workerItem.isOnTime === false);
   const hasPaymentIssue =
     workerItem.paymentStatus === 'DISPUTED' ||
@@ -129,12 +152,13 @@ export function getWorkerAttentionFlags(workerItem) {
 
   return {
     isNoShow,
+    isCancelled,
     isCheckedIn,
     isCompleted,
     isWaiting,
     isLate,
     hasPaymentIssue,
-    needsAttention: isWaiting || (isLate && !workerItem.eoConfirmed) || hasPaymentIssue,
+    needsAttention: !isCancelled && (isWaiting || (isLate && !workerItem.eoConfirmed) || hasPaymentIssue),
   };
 }
 
@@ -143,13 +167,13 @@ export function getWorkerPriorityRank(workerItem, shiftChecklistTasks = []) {
   if (flags.hasPaymentIssue) return 1;
   if (flags.isWaiting) return 2;
   if (flags.isLate && !workerItem.eoConfirmed) return 3;
-  if (!flags.isNoShow && (flags.isCheckedIn || flags.isCompleted) && !workerItem.eoConfirmed) {
+  if (hasWorkerAttended(workerItem) && !workerItem.eoConfirmed) {
     return canEoConfirmWorker(workerItem, shiftChecklistTasks) ? 4 : 5;
   }
-  if (!flags.isNoShow && workerItem.eoConfirmed && workerItem.paymentStatus !== 'CONFIRMED_FULL') {
+  if (hasWorkerAttended(workerItem) && workerItem.eoConfirmed && workerItem.paymentStatus !== 'CONFIRMED_FULL') {
     return workerItem.paymentStatus === 'NOT_DECLARED' || !workerItem.paymentStatus ? 6 : 7;
   }
-  if (flags.isNoShow) return 8;
+  if (flags.isNoShow || flags.isCancelled) return 8;
   return 9;
 }
 

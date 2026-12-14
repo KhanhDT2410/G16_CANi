@@ -49,8 +49,11 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
 
   bool get _isPaymentConfirmed => isAssignmentPaymentConfirmed(_assignment);
 
-  bool get _isEoDeclared =>
-      _assignment.paymentStatus != 'NOT_DECLARED' || _assignment.declaredAmount > 0;
+  bool get _isEoDeclared {
+    final status = _assignment.paymentStatus?.trim();
+    return (status != null && status.isNotEmpty && status != 'NOT_DECLARED') ||
+        _assignment.declaredAmount > 0;
+  }
 
   bool get _hasEvidence =>
       _assignment.paymentProofUrl != null && _assignment.paymentProofUrl!.trim().isNotEmpty;
@@ -78,7 +81,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     }
   }
 
-  String _paymentStatusLabel(String status) {
+  String _paymentStatusLabel(String? status) {
     if (_isPaymentConfirmed) {
       if (status == 'CONFIRMED_PARTIAL' || _assignment.workerConfirmStatus == 'RECEIVED_PARTIAL') {
         return 'Nhận một phần';
@@ -88,13 +91,23 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
       }
       return '2 bên đã xác nhận';
     }
-    return switch (status) {
+    final normalized = status?.trim();
+    if (normalized == null || normalized.isEmpty) {
+      if (_assignment.status == 'NO_SHOW' || _assignment.status == 'CANCELLED' || _assignment.attendanceStatus == 'NO_SHOW') {
+        return 'Không phát sinh thanh toán';
+      }
+      if (_assignment.checkinTime == null) {
+        return 'Chưa điểm danh vào ca';
+      }
+      return _assignment.eoConfirmed ? 'Chờ Ban tổ chức thanh toán' : 'Đang chờ Ban tổ chức duyệt công';
+    }
+    return switch (normalized) {
       'DECLARED_PENDING_WORKER' => 'Ban tổ chức đã khai báo · Chờ bạn xác nhận',
       'NOT_DECLARED' => _assignment.eoConfirmed ? 'Chờ Ban tổ chức thanh toán' : 'Đang chờ Ban tổ chức duyệt công',
       'CONFIRMED_FULL' => 'Đã nhận đủ',
       'CONFIRMED_PARTIAL' => 'Nhận một phần',
       'DISPUTED' => 'Đang tranh chấp',
-      _ => status,
+      _ => normalized,
     };
   }
 

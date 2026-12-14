@@ -1,19 +1,24 @@
 package com.cani.service;
 
 import com.cani.dto.admin.revenue.*;
+import com.cani.entity.AttendanceLog;
 import com.cani.entity.Event;
 import com.cani.entity.PayOSOrder;
 import com.cani.entity.Payment;
+import com.cani.entity.ShiftAssignment;
 import com.cani.entity.Subscription;
+import com.cani.entity.enums.AssignmentStatus;
 import com.cani.entity.enums.EventMode;
 import com.cani.entity.enums.PaymentStatus;
 import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.exception.BadRequestException;
+import com.cani.repository.AttendanceLogRepository;
 import com.cani.repository.EventRepository;
 import com.cani.repository.PayOSOrderRepository;
 import com.cani.repository.PaymentRepository;
+import com.cani.repository.ShiftAssignmentRepository;
 import com.cani.repository.SubscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +54,12 @@ public class RevenueService {
     private final EventRepository eventRepository;
     private final PayOSOrderRepository payOSOrderRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ShiftAssignmentRepository shiftAssignmentRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AttendanceLogRepository attendanceLogRepository;
+
     /**
      * Lấy tổng quan doanh thu, so sánh kỳ trước, phân tích theo gói & hình thức sự kiện,
      * tổng hợp VNPay và các giao dịch cần theo dõi.
@@ -67,13 +78,15 @@ public class RevenueService {
 
         // 1. Dữ liệu kỳ hiện tại
         List<Subscription> currentSubs = subscriptionRepository.findByCreatedAtBetween(effectiveFrom, effectiveTo);
-        List<Payment> currentPayments = paymentRepository.findByCreatedAtBetween(effectiveFrom, effectiveTo);
+        List<Payment> currentPayments = filterValidPayments(
+                paymentRepository.findByCreatedAtBetween(effectiveFrom, effectiveTo));
 
         PeriodMetricsDto currentMetrics = computePeriodMetrics(effectiveFrom, effectiveTo, currentSubs, currentPayments);
 
         // 2. Dữ liệu kỳ trước (so sánh period-over-period)
         List<Subscription> prevSubs = subscriptionRepository.findByCreatedAtBetween(prevFrom, prevTo);
-        List<Payment> prevPayments = paymentRepository.findByCreatedAtBetween(prevFrom, prevTo);
+        List<Payment> prevPayments = filterValidPayments(
+                paymentRepository.findByCreatedAtBetween(prevFrom, prevTo));
 
         PeriodMetricsDto prevMetrics = computePeriodMetrics(prevFrom, prevTo, prevSubs, prevPayments);
 
@@ -160,6 +173,7 @@ public class RevenueService {
                 payments = paymentRepository.findByCreatedAtBetween(effectiveFrom, effectiveTo);
             }
 
+            payments = filterValidPayments(payments);
             payments.forEach(p -> allResults.add(mapPaymentToTransactionDto(p)));
         }
 
@@ -193,7 +207,8 @@ public class RevenueService {
         }
 
         List<Subscription> subscriptions = subscriptionRepository.findByCreatedAtBetween(effectiveFrom, effectiveTo);
-        List<Payment> payments = paymentRepository.findByCreatedAtBetween(effectiveFrom, effectiveTo);
+        List<Payment> payments = filterValidPayments(
+                paymentRepository.findByCreatedAtBetween(effectiveFrom, effectiveTo));
 
         List<RevenueAnalyticsPointDto> points = new ArrayList<>();
         ZonedDateTime cursor = effectiveFrom.atZone(VIETNAM_ZONE);
@@ -521,7 +536,10 @@ public class RevenueService {
         if (paymentRepository != null) {
             Optional<Payment> pOpt = paymentRepository.findById(id);
             if (pOpt.isPresent()) {
-                return mapPaymentToTransactionDto(pOpt.get());
+                List<Payment> valid = filterValidPayments(List.of(pOpt.get()));
+                if (!valid.isEmpty()) {
+                    return mapPaymentToTransactionDto(valid.get(0));
+                }
             }
         }
         if (subscriptionRepository != null) {
@@ -634,6 +652,80 @@ public class RevenueService {
                 .flagReason(flagReason)
                 .createdAt(p.getCreatedAt())
                 .build();
+    }
+
+    private List<Payment> filterValidPayments(List<Payment> payments) {
+        if (payments == null || payments.isEmpty()) {
+            return Collections.emptyList();
+        }
+        if (shiftAssignmentRepository == null && attendanceLogRepository == null) {
+            return payments;
+        }
+        Set<UUID> assignmentIds = payments.stream()
+                .map(Payment::getAssignmentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<UUID, ShiftAssignment> assignmentById = new HashMap<>();
+        if (shiftAssignmentRepository != null && !assignmentIds.isEmpty()) {
+            List<ShiftAssignment> loaded = shiftAssignmentRepository.findAllById(assignmentIds);
+            if (loaded != null) {
+                loaded.forEach(a -> {
+                    if (a != null && a.getAssignmentId() != null) {
+                        assignmentById.put(a.getAssignmentId(), a);
+                    }
+                });
+            }
+        }
+
+        Map<UUID, AttendanceLog> attendanceByAssignmentId = new HashMap<>();
+        if (attendanceLogRepository != null && !assignmentIds.isEmpty()) {
+            List<AttendanceLog> logs = attendanceLogRepository.findByShiftAssignment_AssignmentIdIn(assignmentIds);
+            if (logs != null) {
+                logs.forEach(al -> {
+                    if (al != null && al.getShiftAssignment() != null
+                            && al.getShiftAssignment().getAssignmentId() != null) {
+                        attendanceByAssignmentId.putIfAbsent(al.getShiftAssignment().getAssignmentId(), al);
+                    }
+                });
+            }
+        }
+
+        return payments.stream()
+                .filter(p -> !isUnpaidPhantomPayment(
+                        p,
+                        p.getAssignmentId() != null ? assignmentById.get(p.getAssignmentId()) : null,
+                        p.getAssignmentId() != null ? attendanceByAssignmentId.get(p.getAssignmentId()) : null
+                ))
+                .collect(Collectors.toList());
+    }
+
+    private boolean isUnpaidPhantomPayment(Payment p, ShiftAssignment assignment, AttendanceLog attLog) {
+        if (p == null) {
+            return true;
+        }
+        boolean unpaidStatus = p.getStatus() == PaymentStatus.NOT_DECLARED
+                || p.getStatus() == PaymentStatus.UNVERIFIED;
+        boolean hasDeclared = p.getDeclaredAmount() != null
+                && p.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0;
+        boolean hasConfirmed = p.getConfirmedReceivedAmount() != null
+                && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0;
+        if (!unpaidStatus || hasDeclared || hasConfirmed) {
+            return false;
+        }
+        if (shiftAssignmentRepository != null) {
+            if (assignment == null
+                    || (assignment.getStatus() != AssignmentStatus.CHECKED_IN
+                            && assignment.getStatus() != AssignmentStatus.COMPLETED)) {
+                return true;
+            }
+        }
+        if (attendanceLogRepository != null) {
+            if (attLog == null || attLog.getCheckinTime() == null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isSubscriptionStatus(String status) {

@@ -105,6 +105,8 @@ export function computeShiftEndSummary({ shift = null, attendanceList = [], now 
 
   let completedCount = 0;
   let noShowCount = 0;
+  let notCheckedInCount = 0;
+  let eligibleCount = 0;
   let checkedInActiveCount = 0;
   let paidCount = 0;
   let confirmedPaidCount = 0;
@@ -119,23 +121,34 @@ export function computeShiftEndSummary({ shift = null, attendanceList = [], now 
 
   const rows = list.map((item) => {
     const status = String(item.assignmentStatus || '').toUpperCase();
-    const isNoShow = status === 'NO_SHOW' || status === 'CANCELLED';
-    const isCompleted = !isNoShow && (status === 'COMPLETED' || item.checkoutTime != null);
-    const isCheckedIn = !isNoShow && (status === 'CHECKED_IN' || item.checkinTime != null);
+    const isNoShow = status === 'NO_SHOW';
+    const isCancelled = status === 'CANCELLED';
+    const noShowOrCancelled = isNoShow || isCancelled;
+    const hasAttended = !noShowOrCancelled && Boolean(item.checkinTime);
+    const notCheckedIn = !noShowOrCancelled && !item.checkinTime;
+    const isCompleted = hasAttended && (status === 'COMPLETED' || item.checkoutTime != null);
+    const isCheckedIn = hasAttended;
     const breakdown = computeActualHoursBreakdown({ assignment: item, shift, now });
 
     const isConfirmedPaid =
       item.paymentStatus === 'CONFIRMED_FULL' || item.workerConfirmStatus === 'RECEIVED_FULL';
     const hasDeclaredPayment =
       isConfirmedPaid ||
-      Boolean(item.paymentStatus && item.paymentStatus !== 'NOT_DECLARED') ||
-      item.declaredAmount != null;
+      Boolean(item.paymentStatus && item.paymentStatus !== 'NOT_DECLARED' && item.paymentStatus !== 'UNVERIFIED') ||
+      Number(item.declaredAmount) > 0;
     const declaredPay = item.declaredAmount != null ? roundVndAmount(item.declaredAmount) : null;
     const isReviewed = Boolean(item.hasReviewedWorker);
+    const isUnpaid =
+      hasAttended &&
+      Boolean(item.eoConfirmed) &&
+      (!item.paymentStatus || item.paymentStatus === 'NOT_DECLARED');
 
-    if (isNoShow) {
+    if (noShowOrCancelled) {
       noShowCount += 1;
+    } else if (notCheckedIn) {
+      notCheckedInCount += 1;
     } else {
+      eligibleCount += 1;
       if (isCompleted) completedCount += 1;
       else if (isCheckedIn) checkedInActiveCount += 1;
 
@@ -150,28 +163,32 @@ export function computeShiftEndSummary({ shift = null, attendanceList = [], now 
       totalDeclaredPay += declaredPay ?? breakdown.actualPay ?? 0;
     }
     if (isConfirmedPaid) confirmedPaidCount += 1;
-    if (isReviewed) reviewedCount += 1;
+    if (hasAttended && isReviewed) reviewedCount += 1;
 
-    if (!isNoShow && item.eoConfirmed && (!item.paymentStatus || item.paymentStatus === 'NOT_DECLARED')) {
+    if (isUnpaid) {
       unpaidEligibleAssignments.push(item);
     }
 
     return {
       assignment: item,
       breakdown,
-      isNoShow,
+      isNoShow: noShowOrCancelled,
+      isCancelled,
+      noShowOrCancelled,
+      notCheckedIn,
+      hasAttended,
       isCheckedIn,
       isCompleted,
       hasDeclaredPayment,
       isConfirmedPaid,
       declaredPay,
       isReviewed,
-      needsAction: !isNoShow && (!hasDeclaredPayment || !isReviewed),
+      isUnpaid,
+      needsAction: hasAttended && (!hasDeclaredPayment || !isReviewed),
     };
   });
 
   const totalConfirmed = Math.max(Number(shift?.confirmedWorkers || 0), list.length);
-  const eligibleCount = Math.max(0, list.length - noShowCount);
 
   return {
     rows,
@@ -180,6 +197,7 @@ export function computeShiftEndSummary({ shift = null, attendanceList = [], now 
     completedCount,
     checkedInActiveCount,
     noShowCount,
+    notCheckedInCount,
     totalActualHours: roundHours(totalActualHours),
     totalPlannedHours: roundHours(totalPlannedHours),
     totalActualPay: roundVndAmount(totalActualPay),
@@ -206,7 +224,7 @@ export function isShiftReadyForEndSummary({ shift = null, dynamicStatusCode = ''
 
   const checkedInWorkers = list.filter((w) => {
     const st = String(w.assignmentStatus || '').toUpperCase();
-    return st !== 'NO_SHOW' && st !== 'CANCELLED' && (st === 'CHECKED_IN' || st === 'COMPLETED' || w.checkinTime != null || w.checkoutTime != null);
+    return st !== 'NO_SHOW' && st !== 'CANCELLED' && Boolean(w.checkinTime);
   });
 
   const allCheckedInCompleted =

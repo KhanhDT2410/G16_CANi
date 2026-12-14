@@ -106,9 +106,9 @@ export default function PaymentHoursBreakdownBox({
         </div>
       </div>
 
-      {(hasDiff || hasActual || plannedPay > 0) && (
+      {hasActual && (hasDiff || actualPay > 0 || plannedPay > 0) && (
         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.6rem', flexWrap: 'wrap' }}>
-          {hasActual && actualPay > 0 && (
+          {actualPay > 0 && (
             <button
               type="button"
               onClick={() => onApplyAmount(actualPay)}

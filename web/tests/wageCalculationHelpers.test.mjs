@@ -210,4 +210,50 @@ describe('wageCalculationHelpers (UC-85 & Tổng kết ca)', () => {
     assert.equal(bannerNotReady.allCheckedInCompleted, false);
     assert.equal(bannerNotReady.showEndBanner, false);
   });
+
+  it('Nhân sự chỉ mới nhận ca (CONFIRMED chưa vào ca) và CANCELLED không tăng eligibleCount hay unpaidEligibleAssignments', () => {
+    const attendanceList = [
+      {
+        assignmentId: 'w-attended',
+        workerName: 'Nguyễn Văn A',
+        assignmentStatus: 'COMPLETED',
+        checkinTime: '2026-11-29T08:00:00Z',
+        checkoutTime: '2026-11-29T12:00:00Z',
+        hoursWorked: 4,
+        eoConfirmed: true,
+        paymentStatus: 'NOT_DECLARED',
+        hasReviewedWorker: false,
+      },
+      {
+        assignmentId: 'w-confirmed-only',
+        workerName: 'Chưa vào ca',
+        assignmentStatus: 'CONFIRMED',
+        checkinTime: null,
+        eoConfirmed: false,
+        paymentStatus: 'NOT_DECLARED',
+        hasReviewedWorker: false,
+      },
+      {
+        assignmentId: 'w-cancelled',
+        workerName: 'Đã hủy',
+        assignmentStatus: 'CANCELLED',
+        checkinTime: null,
+        eoConfirmed: false,
+        paymentStatus: null,
+        hasReviewedWorker: false,
+      },
+    ];
+
+    const summary = computeShiftEndSummary({ shift: baseShift, attendanceList });
+    assert.equal(summary.eligibleCount, 1);
+    assert.equal(summary.notCheckedInCount, 1);
+    assert.equal(summary.noShowCount, 1);
+    assert.equal(summary.unpaidEligibleAssignments.length, 1);
+    assert.equal(summary.unpaidEligibleAssignments[0].assignmentId, 'w-attended');
+
+    const confirmedRow = summary.rows.find((r) => r.assignment.assignmentId === 'w-confirmed-only');
+    assert.equal(confirmedRow.notCheckedIn, true);
+    assert.equal(confirmedRow.hasAttended, false);
+    assert.equal(confirmedRow.needsAction, false);
+  });
 });

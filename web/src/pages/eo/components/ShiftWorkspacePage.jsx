@@ -16,14 +16,16 @@ import WorkerDetailDrawer from './shift-workspace/WorkerDetailDrawer';
 import QuickEvidenceReviewModal from './shift-workspace/QuickEvidenceReviewModal';
 import ShiftEndSummaryModal from './ShiftEndSummaryModal';
 import EventFlowStepper from './event-detail/EventFlowStepper';
-import { isShiftReadyForEndSummary } from '../utils/wageCalculationHelpers';
+import { computeActualHoursBreakdown, isShiftReadyForEndSummary } from '../utils/wageCalculationHelpers';
 import {
   canEoConfirmWorker,
+  canEoDeclarePayment,
   formatTimeShort,
   getSourceLabel,
   getWorkerAttentionFlags,
   getWorkerChecklistSummary,
   getWorkerPriorityRank,
+  hasWorkerAttended,
   maskPhoneNumber,
   parseShiftChecklistTasks,
 } from './shift-workspace/shiftWorkspaceHelpers';
@@ -205,9 +207,10 @@ export default function ShiftWorkspacePage({
     let SETTLED = 0;
     attendanceList.forEach((w) => {
       const flags = getWorkerAttentionFlags(w);
+      const attended = hasWorkerAttended(w);
       if (flags.needsAttention) NEED_ATTENTION += 1;
-      if (!flags.isNoShow && (flags.isCheckedIn || flags.isCompleted) && !w.eoConfirmed) NEED_VERIFY += 1;
-      if (!flags.isNoShow && Boolean(w.eoConfirmed) && w.paymentStatus !== 'CONFIRMED_FULL') NEED_PAYMENT += 1;
+      if (attended && !w.eoConfirmed) NEED_VERIFY += 1;
+      if (attended && Boolean(w.eoConfirmed) && w.paymentStatus !== 'CONFIRMED_FULL') NEED_PAYMENT += 1;
       if (w.paymentStatus === 'CONFIRMED_FULL') SETTLED += 1;
     });
     return {
@@ -224,9 +227,10 @@ export default function ShiftWorkspacePage({
     return attendanceList
       .filter((w) => {
         const flags = getWorkerAttentionFlags(w);
+        const attended = hasWorkerAttended(w);
         if (workerFilter === 'NEED_ATTENTION' && !flags.needsAttention) return false;
-        if (workerFilter === 'NEED_VERIFY' && (flags.isNoShow || (!flags.isCheckedIn && !flags.isCompleted) || w.eoConfirmed)) return false;
-        if (workerFilter === 'NEED_PAYMENT' && (flags.isNoShow || !w.eoConfirmed || w.paymentStatus === 'CONFIRMED_FULL')) return false;
+        if (workerFilter === 'NEED_VERIFY' && (!attended || w.eoConfirmed)) return false;
+        if (workerFilter === 'NEED_PAYMENT' && (!attended || !w.eoConfirmed || w.paymentStatus === 'CONFIRMED_FULL')) return false;
         if (workerFilter === 'SETTLED' && w.paymentStatus !== 'CONFIRMED_FULL') return false;
         if (!q) return true;
         return (
@@ -244,22 +248,12 @@ export default function ShiftWorkspacePage({
   const paginatedWorkers = filteredWorkers.slice(startIdx, startIdx + effectivePageSize);
 
   const verifyQueueWorkers = useMemo(
-    () =>
-      filteredWorkers.filter((w) => {
-        const flags = getWorkerAttentionFlags(w);
-        return !flags.isNoShow && (flags.isCheckedIn || flags.isCompleted) && !w.eoConfirmed;
-      }),
+    () => filteredWorkers.filter((w) => hasWorkerAttended(w) && !w.eoConfirmed),
     [filteredWorkers]
   );
 
   const unpaidQueueWorkers = useMemo(
-    () =>
-      filteredWorkers.filter(
-        (w) =>
-          w.assignmentStatus !== 'NO_SHOW' &&
-          Boolean(w.eoConfirmed) &&
-          (!w.paymentStatus || w.paymentStatus === 'NOT_DECLARED')
-      ),
+    () => filteredWorkers.filter((w) => canEoDeclarePayment(w)),
     [filteredWorkers]
   );
 
@@ -297,8 +291,10 @@ export default function ShiftWorkspacePage({
   const fillRate = Math.round((shiftConfirmed / shiftRequired) * 100);
   const isShortage = dynStatus.isCritical || dynStatus.isEmergency || dynStatus.isUrgent || shiftConfirmed < shiftRequired;
 
-  const checkedInCount = attendanceList.filter((a) => a.assignmentStatus === 'CHECKED_IN' || a.checkinTime != null).length;
-  const completedCount = attendanceList.filter((a) => a.assignmentStatus === 'COMPLETED' || a.checkoutTime != null).length;
+  const checkedInCount = attendanceList.filter((a) => hasWorkerAttended(a)).length;
+  const completedCount = attendanceList.filter(
+    (a) => hasWorkerAttended(a) && (a.assignmentStatus === 'COMPLETED' || a.checkoutTime != null)
+  ).length;
   const paidCount = attendanceList.filter((a) => a.paymentStatus === 'CONFIRMED_FULL').length;
   const pendingPayCount = attendanceList.filter((a) => a.paymentStatus === 'DECLARED_PENDING_WORKER').length;
   const allShifts = (event.shifts || []).filter((s) => s.status !== 'CANCELLED');
@@ -416,17 +412,14 @@ export default function ShiftWorkspacePage({
 
   // Selection & Bulk Actions (chỉ hiện checkbox khi có nhân sự đủ điều kiện duyệt công hoặc chờ khai báo lương)
   const isWorkerBulkEligible = (w) =>
-    canEoConfirmWorker(w, shiftChecklistTasks) ||
-    (w.assignmentStatus !== 'NO_SHOW' && Boolean(w.eoConfirmed) && (!w.paymentStatus || w.paymentStatus === 'NOT_DECLARED'));
+    canEoConfirmWorker(w, shiftChecklistTasks) || canEoDeclarePayment(w);
 
   const bulkEligibleOnPage = paginatedWorkers.filter(isWorkerBulkEligible);
   const showBulkCheckboxColumn = bulkEligibleOnPage.length > 0;
 
   const selectedWorkers = attendanceList.filter((w) => selectedIds.includes(w.assignmentId));
   const bulkVerifyCandidates = selectedWorkers.filter((w) => canEoConfirmWorker(w, shiftChecklistTasks));
-  const bulkCashCandidates = selectedWorkers.filter(
-    (w) => w.assignmentStatus !== 'NO_SHOW' && Boolean(w.eoConfirmed) && (!w.paymentStatus || w.paymentStatus === 'NOT_DECLARED')
-  );
+  const bulkCashCandidates = selectedWorkers.filter((w) => canEoDeclarePayment(w));
 
   const allVisibleSelected =
     bulkEligibleOnPage.length > 0 && bulkEligibleOnPage.every((w) => selectedIds.includes(w.assignmentId));
@@ -497,31 +490,51 @@ export default function ShiftWorkspacePage({
 
   const handleBulkCashPayment = async () => {
     if (bulkCashCandidates.length === 0) {
-      showToast('Không có nhân sự nào đã duyệt công và chưa được ghi nhận đã trả trong nhóm đã chọn.', 'warning');
+      showToast('Không có nhân sự nào đã điểm danh, được duyệt công và chưa ghi nhận trả lương trong nhóm đã chọn.', 'warning');
       return;
     }
+
+    const payableEntries = bulkCashCandidates
+      .map((target) => {
+        const breakdown = computeActualHoursBreakdown({ assignment: target, shift });
+        const rawAmount =
+          breakdown.actualPay > 0
+            ? breakdown.actualPay
+            : (target.agreedWage ?? target.agreedAmount ?? shift.salary ?? 0);
+        return {
+          target,
+          amount: roundVndAmount(rawAmount),
+        };
+      })
+      .filter((entry) => entry.amount > 0);
+
+    if (payableEntries.length === 0) {
+      showToast('Không xác định được số tiền thù lao hợp lệ (> 0 đ) cho các nhân sự đã chọn.', 'warning');
+      return;
+    }
+
     const ok = await showConfirm({
-      title: `Ghi nhận đã trả tiền mặt cho nhiều người (${bulkCashCandidates.length} người)`,
-      description: `Hệ thống sẽ ghi nhận đã trả tiền mặt đúng mức thù lao thỏa thuận cho ${bulkCashCandidates.length} nhân sự và gửi thông báo xác nhận tới họ.`,
-      confirmText: `Xác nhận trả ${bulkCashCandidates.length} người`,
+      title: `Ghi nhận đã trả tiền mặt cho nhiều người (${payableEntries.length} người)`,
+      description: `Hệ thống sẽ ghi nhận đã trả tiền mặt theo mức thù lao thực tính cho ${payableEntries.length} nhân sự và gửi thông báo xác nhận tới họ.`,
+      confirmText: `Xác nhận trả ${payableEntries.length} người`,
     });
     if (!ok) return;
 
     let successCount = 0;
     const CONCURRENCY = 3;
     const refBatchStamp = Date.now().toString().slice(-5);
-    for (let i = 0; i < bulkCashCandidates.length; i += CONCURRENCY) {
-      const batch = bulkCashCandidates.slice(i, i + CONCURRENCY);
+    for (let i = 0; i < payableEntries.length; i += CONCURRENCY) {
+      const batch = payableEntries.slice(i, i + CONCURRENCY);
       setBulkProgress({
         label: 'Đang ghi nhận tiền mặt đã trả',
-        current: Math.min(i + batch.length, bulkCashCandidates.length),
-        total: bulkCashCandidates.length,
+        current: Math.min(i + batch.length, payableEntries.length),
+        total: payableEntries.length,
       });
       const results = await Promise.allSettled(
-        batch.map((target, offset) =>
+        batch.map(({ target, amount }, offset) =>
           eoService.declarePayment({
             assignmentId: target.assignmentId,
-            declaredAmount: roundVndAmount(target.agreedWage ?? target.agreedAmount ?? shift.salary ?? 200000),
+            declaredAmount: amount,
             paymentMethod: 'CASH',
             externalRef: `CASH-BULK-${refBatchStamp}-${i + offset + 1}`,
             paymentProofUrl: '',
@@ -533,7 +546,7 @@ export default function ShiftWorkspacePage({
     setBulkProgress(null);
     setSelectedIds([]);
     window.dispatchEvent(new CustomEvent('cani_payment_updated', { detail: { bulk: true } }));
-    showToast(`Đã ghi nhận trả tiền mặt ${successCount}/${bulkCashCandidates.length} nhân sự.`, successCount > 0 ? 'success' : 'error');
+    showToast(`Đã ghi nhận trả tiền mặt ${successCount}/${payableEntries.length} nhân sự.`, successCount > 0 ? 'success' : 'error');
     await loadAttendance({ silent: true });
   };
 
@@ -973,13 +986,21 @@ export default function ShiftWorkspacePage({
                   const isChecked = selectedIds.includes(item.assignmentId);
                   const isHighlighted = highlightedAssignmentId === item.assignmentId;
 
-                  const attendanceStatus = flags.isNoShow
-                    ? { pill: 'red', text: 'Vắng mặt' }
-                    : flags.isCompleted
-                      ? { pill: 'green', text: 'Đã kết ca' }
-                      : flags.isCheckedIn
-                        ? { pill: flags.isLate ? 'yellow' : 'blue', text: flags.isLate ? 'Trễ giờ' : 'Đúng giờ' }
-                        : { pill: 'yellow', text: 'Chưa vào ca' };
+                  const attendanceStatus = flags.isCancelled
+                    ? { pill: 'gray', text: 'Đã hủy' }
+                    : flags.isNoShow
+                      ? { pill: 'red', text: 'Vắng mặt' }
+                      : flags.isCompleted
+                        ? { pill: 'green', text: 'Đã kết ca' }
+                        : flags.isCheckedIn
+                          ? { pill: flags.isLate ? 'yellow' : 'blue', text: flags.isLate ? 'Trễ giờ' : 'Đúng giờ' }
+                          : { pill: 'yellow', text: 'Chưa vào ca' };
+
+                  const hasDeclaredPayment =
+                    (item.declaredAmount != null && Number(item.declaredAmount) > 0) ||
+                    Boolean(item.paymentStatus && item.paymentStatus !== 'NOT_DECLARED' && item.paymentStatus !== 'UNVERIFIED');
+                  const isNoPayable = (flags.isNoShow || flags.isCancelled) && !hasDeclaredPayment;
+                  const isNotCheckedInPay = !flags.isNoShow && !flags.isCancelled && !item.checkinTime && !hasDeclaredPayment;
 
                   const paymentStatusInfo =
                     item.workerConfirmStatus === 'RECEIVED_FULL' || item.paymentStatus === 'CONFIRMED_FULL'
@@ -988,9 +1009,19 @@ export default function ShiftWorkspacePage({
                         ? { pill: 'red', text: 'Cần kiểm tra thanh toán' }
                         : item.paymentStatus === 'DECLARED_PENDING_WORKER'
                           ? { pill: 'blue', text: 'Chờ xác nhận' }
-                          : item.eoConfirmed
-                            ? { pill: 'yellow', text: 'Chờ trả lương' }
-                            : { pill: 'gray', text: 'Chờ duyệt công' };
+                          : isNoPayable
+                            ? { pill: 'gray', text: 'Không phát sinh' }
+                            : isNotCheckedInPay
+                              ? { pill: 'gray', text: 'Chưa vào ca' }
+                              : item.eoConfirmed
+                                ? { pill: 'yellow', text: 'Chờ trả lương' }
+                                : { pill: 'gray', text: 'Chờ duyệt công' };
+
+                  const paymentAmountLabel = isNoPayable
+                    ? formatVndWhole(0)
+                    : isNotCheckedInPay
+                      ? '—'
+                      : formatVndWhole(item.declaredAmount ?? item.agreedWage ?? shift.salary);
 
                   const verifyQueueIdx = verifyQueueWorkers.findIndex((w) => w.assignmentId === item.assignmentId);
 
@@ -1110,7 +1141,7 @@ export default function ShiftWorkspacePage({
                                 Xem {chkSummary.evidenceItems.length} ảnh
                               </button>
                             )}
-                            {chkSummary.missingEvidence > 0 && !flags.isNoShow && (
+                            {chkSummary.missingEvidence > 0 && !flags.isNoShow && !flags.isCancelled && (
                               <span style={{ fontSize: '0.71rem', color: '#dc2626', fontWeight: 600 }}>
                                 Thiếu {chkSummary.missingEvidence} ảnh
                               </span>
@@ -1125,15 +1156,15 @@ export default function ShiftWorkspacePage({
                             <span className="status-dot-solid" />
                             {paymentStatusInfo.text}
                           </span>
-                          <span style={{ fontSize: '0.74rem', color: '#475569', fontWeight: 600 }}>
-                            {formatVndWhole(item.declaredAmount ?? item.agreedWage ?? shift.salary)}
+                          <span style={{ fontSize: '0.74rem', color: isNoPayable || isNotCheckedInPay ? '#94a3b8' : '#475569', fontWeight: 600 }}>
+                            {paymentAmountLabel}
                           </span>
                         </div>
                       </td>
 
                       <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                          {flags.isWaiting && (
+                          {flags.isWaiting && !flags.isCancelled && (
                             <>
                               <button
                                 type="button"
@@ -1162,7 +1193,7 @@ export default function ShiftWorkspacePage({
                             </>
                           )}
 
-                          {!flags.isWaiting && !flags.isNoShow && !item.eoConfirmed && (
+                          {hasWorkerAttended(item) && !item.eoConfirmed && (
                             <button
                               type="button"
                               disabled={!canVerify || verifyingId === item.assignmentId}
@@ -1180,7 +1211,7 @@ export default function ShiftWorkspacePage({
                             </button>
                           )}
 
-                          {!flags.isNoShow && item.eoConfirmed && (!item.paymentStatus || item.paymentStatus === 'NOT_DECLARED') && (
+                          {canEoDeclarePayment(item) && (
                             <button
                               type="button"
                               className="eo-btn-primary"

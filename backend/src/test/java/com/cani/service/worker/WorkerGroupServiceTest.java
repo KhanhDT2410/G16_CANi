@@ -605,8 +605,8 @@ class WorkerGroupServiceTest {
         assertEquals(3, task3Event.getTotalConfirmedWorkers());
         verify(eventRepository).save(task3Event);
 
-        // Payment per member + proposal ACCEPTED
-        verify(directPaymentService, times(3)).createInitialPayment(any(ShiftAssignment.class));
+        // Payment không được tạo sớm khi nhận ca nhóm (chỉ tạo khi check-in) + proposal ACCEPTED
+        verify(directPaymentService, never()).createInitialPayment(any(ShiftAssignment.class));
         assertEquals(ProposalStatus.ACCEPTED, task3Proposal.getStatus());
         verify(dispatchProposalRepository).save(task3Proposal);
     }
@@ -1193,7 +1193,7 @@ class WorkerGroupServiceTest {
 
         assertEquals(1, res.getMemberCount());
         assertEquals(1, res.getAssignmentIds().size());
-        verify(directPaymentService).createInitialPayment(any(ShiftAssignment.class));
+        verify(directPaymentService, never()).createInitialPayment(any(ShiftAssignment.class));
         verify(matchingDispatchService).expireUnsatisfiableGroupProposals(eq(shiftId), eq(0));
     }
 

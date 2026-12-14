@@ -58,6 +58,10 @@ public class NoShowService {
     @org.springframework.context.annotation.Lazy
     private WorkerGroupService workerGroupService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private DirectPaymentService directPaymentService;
+
     private ShiftStaffingPolicy getStaffingPolicy() {
         if (shiftStaffingPolicy != null) {
             return shiftStaffingPolicy;
@@ -102,6 +106,11 @@ public class NoShowService {
         // Cập nhật trạng thái assignment
         assignment.setStatus(AssignmentStatus.NO_SHOW);
         shiftAssignmentRepository.save(assignment);
+
+        // Xóa bản ghi Payment chưa khai báo (nếu tồn tại từ dữ liệu cũ) để không tính công cho nhân sự vắng mặt
+        if (directPaymentService != null) {
+            directPaymentService.deleteUndeclaredPaymentForAssignment(assignmentId);
+        }
 
         // Nếu assignment thuộc 1 Group -> đánh dấu cooldown no-show của Group (20 phút)
         markGroupNoShowCooldown(assignment.getGroupId());

@@ -410,8 +410,7 @@ public class WorkerJobService {
             log.warn("Lỗi khi kiểm tra slot decay sau acceptProposal: {}", ex.getMessage());
         }
 
-        // Tạo bản ghi theo dõi thanh toán trực tiếp (Non-Escrow)
-        directPaymentService.createInitialPayment(assignment);
+        // Payment sẽ chỉ được khởi tạo khi Worker thực sự điểm danh vào ca (checkinAssignment)
         notifyEoWorkerAcceptedShift(shift, worker, assignment);
 
         // 5. Cập nhật Event confirmed workers
@@ -673,6 +672,11 @@ public class WorkerJobService {
         assignment.setStatus(AssignmentStatus.CHECKED_IN);
         shiftAssignmentRepository.save(assignment);
 
+        // Khởi tạo bản ghi thanh toán trực tiếp ngay khi Worker điểm danh vào ca hợp lệ
+        if (directPaymentService != null) {
+            directPaymentService.createInitialPayment(assignment);
+        }
+
         String timeTag = isOnTime ? "Đúng giờ" : "Trễ giờ";
         String evName = (shift != null && shift.getEvent() != null) ? shift.getEvent().getName() : "Sự kiện";
         sendEoShiftNotification(
@@ -760,6 +764,9 @@ public class WorkerJobService {
         shiftAssignmentRepository.save(assignment);
 
         // UC-85: Đồng bộ thù lao thực tế theo giờ làm việc khi Worker Check-out (chỉ cập nhật khi Payment ở trạng thái NOT_DECLARED)
+        if (payment == null && directPaymentService != null) {
+            payment = directPaymentService.createInitialPayment(assignment);
+        }
         if (paymentRepository != null && payment != null
                 && payment.getStatus() == PaymentStatus.NOT_DECLARED
                 && shift.getHourlyWage() != null) {
@@ -908,10 +915,9 @@ public class WorkerJobService {
                 .eoConfirmed(false)
                 .emergencyBonus(emergencyBonusSnapshot)
                 .build();
-        // Ứng tuyển cá nhân (DIRECT) không gán group info
+        // Ứng tuyển cá nhân (DIRECT) không gán group info; Payment chỉ tạo khi Worker điểm danh vào ca
         assignment = shiftAssignmentRepository.save(assignment);
 
-        directPaymentService.createInitialPayment(assignment);
         notifyEoWorkerAcceptedShift(shift, worker, assignment);
 
         Event event = shift.getEvent();
@@ -1176,6 +1182,10 @@ public class WorkerJobService {
         assignment.setCancelledAt(now);
         assignment.setCancellationType("WORKER_CANCELLED");
         shiftAssignmentRepository.save(assignment);
+
+        if (directPaymentService != null) {
+            directPaymentService.deleteUndeclaredPaymentForAssignment(assignment.getAssignmentId());
+        }
 
         // Đồng bộ lại điểm uy tín nhóm & cảnh báo Leader nếu hủy ca thuộc kênh GROUP
         if (workerGroupService != null) {
@@ -2177,8 +2187,23 @@ public class WorkerJobService {
         BigDecimal shiftAllowance = s != null && s.getAllowance() != null ? s.getAllowance() : BigDecimal.ZERO;
         BigDecimal assignmentBonus = a.getEmergencyBonus() != null ? a.getEmergencyBonus() : BigDecimal.ZERO;
         BigDecimal plannedTotalPay = calculateSingleWorkerShiftPay(s).add(assignmentBonus).setScale(0, RoundingMode.HALF_UP);
+
+        boolean isNoShowOrCancelled = a.getStatus() == AssignmentStatus.NO_SHOW
+                || a.getStatus() == AssignmentStatus.CANCELLED;
+        boolean isConfirmedWithoutCheckin = a.getStatus() == AssignmentStatus.CONFIRMED
+                && (att == null || att.getCheckinTime() == null);
+        boolean hasRealPaymentActivity = p != null && (
+                (p.getDeclaredAmount() != null && p.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0)
+                || (p.getConfirmedReceivedAmount() != null && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0)
+                || (p.getStatus() != null
+                        && p.getStatus() != PaymentStatus.NOT_DECLARED
+                        && p.getStatus() != PaymentStatus.UNVERIFIED)
+        );
+
         BigDecimal actualTotalPay;
-        if (p != null && p.getAgreedAmount() != null) {
+        if (isNoShowOrCancelled && !hasRealPaymentActivity) {
+            actualTotalPay = BigDecimal.ZERO;
+        } else if (p != null && p.getAgreedAmount() != null) {
             actualTotalPay = p.getAgreedAmount().setScale(0, RoundingMode.HALF_UP);
         } else if (att != null && att.getHoursWorked() != null && s != null && s.getHourlyWage() != null) {
             actualTotalPay = calculateActualShiftPay(s, att.getHoursWorked(), assignmentBonus);
@@ -2186,9 +2211,14 @@ public class WorkerJobService {
             actualTotalPay = plannedTotalPay;
         }
         boolean hasCheckedOut = att != null && att.getCheckoutTime() != null;
-        BigDecimal totalPay = ((p != null && p.getAgreedAmount() != null && Boolean.TRUE.equals(a.getEoConfirmed())) || hasCheckedOut)
-                ? actualTotalPay
-                : plannedTotalPay;
+        BigDecimal totalPay;
+        if (isNoShowOrCancelled && !hasRealPaymentActivity) {
+            totalPay = BigDecimal.ZERO;
+        } else {
+            totalPay = ((p != null && p.getAgreedAmount() != null && Boolean.TRUE.equals(a.getEoConfirmed())) || hasCheckedOut)
+                    ? actualTotalPay
+                    : plannedTotalPay;
+        }
         BigDecimal declaredAmt = p != null && p.getDeclaredAmount() != null ? p.getDeclaredAmount() : BigDecimal.ZERO;
         BigDecimal qrAmount = (declaredAmt != null && declaredAmt.compareTo(BigDecimal.ZERO) > 0) ? declaredAmt : totalPay;
         Worker workerEntity = a.getWorker();
@@ -2198,7 +2228,17 @@ public class WorkerJobService {
         if ((bAccName == null || bAccName.isBlank()) && workerEntity != null && workerEntity.getUser() != null) {
             bAccName = workerEntity.getUser().getFullName();
         }
-        String vietQr = VietQrUtil.buildVietQrUrl(bCode, bAccNum, bAccName, qrAmount);
+        boolean suppressUnpaidPaymentDisplay = (isNoShowOrCancelled || isConfirmedWithoutCheckin)
+                && !hasRealPaymentActivity;
+        String vietQr = suppressUnpaidPaymentDisplay
+                ? null
+                : VietQrUtil.buildVietQrUrl(bCode, bAccNum, bAccName, qrAmount);
+        String resolvedPaymentStatus = suppressUnpaidPaymentDisplay
+                ? null
+                : (p != null && p.getStatus() != null ? p.getStatus().name() : "NOT_DECLARED");
+        BigDecimal resolvedRemainingAmount = (isNoShowOrCancelled && !hasRealPaymentActivity)
+                ? BigDecimal.ZERO
+                : (p != null && p.getRemainingAmount() != null ? p.getRemainingAmount() : totalPay);
 
         return ShiftAssignmentResponseDto.builder()
                 .assignmentId(a.getAssignmentId())
@@ -2251,10 +2291,10 @@ public class WorkerJobService {
                 .imageUrl(s != null ? s.getImageUrl() : (e != null ? e.getImageUrl() : null))
                 .proofImageUrl(att != null ? att.getProofImageUrl() : null)
                 .proofSubmittedAt(att != null ? att.getProofSubmittedAt() : null)
-                .paymentStatus(p != null && p.getStatus() != null ? p.getStatus().name() : "NOT_DECLARED")
+                .paymentStatus(resolvedPaymentStatus)
                 .declaredAmount(declaredAmt)
                 .confirmedReceivedAmount(p != null && p.getConfirmedReceivedAmount() != null ? p.getConfirmedReceivedAmount() : BigDecimal.ZERO)
-                .remainingAmount(p != null && p.getRemainingAmount() != null ? p.getRemainingAmount() : totalPay)
+                .remainingAmount(resolvedRemainingAmount)
                 .paymentMethod(p != null ? p.getPaymentMethod() : null)
                 .workerConfirmStatus(p != null ? p.getWorkerConfirmStatus() : null)
                 .paymentProofUrl(p != null ? p.getPaymentProofUrl() : null)

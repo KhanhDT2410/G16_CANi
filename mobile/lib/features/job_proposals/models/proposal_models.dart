@@ -140,7 +140,7 @@ class ShiftAssignmentItem {
   final String status;
   final String? shiftStatus;
   final bool eoConfirmed;
-  final String paymentStatus; // NOT_DECLARED, DECLARED_PENDING_WORKER, CONFIRMED_FULL, CONFIRMED_PARTIAL, DISPUTED, UNVERIFIED
+  final String? paymentStatus; // null (chưa phát sinh), NOT_DECLARED, DECLARED_PENDING_WORKER, CONFIRMED_FULL, CONFIRMED_PARTIAL, DISPUTED, UNVERIFIED
   final double declaredAmount;
   final double confirmedReceivedAmount;
   final double remainingAmount;
@@ -197,7 +197,7 @@ class ShiftAssignmentItem {
     required this.status,
     this.shiftStatus,
     this.eoConfirmed = false,
-    required this.paymentStatus,
+    this.paymentStatus,
     required this.declaredAmount,
     this.confirmedReceivedAmount = 0.0,
     this.remainingAmount = 0.0,
@@ -228,6 +228,7 @@ class ShiftAssignmentItem {
   });
 
   factory ShiftAssignmentItem.fromJson(Map<String, dynamic> json) {
+    final rawPaymentStatus = json['paymentStatus']?.toString().trim();
     return ShiftAssignmentItem(
       assignmentId: json['assignmentId']?.toString() ?? '',
       shiftId: json['shiftId']?.toString() ?? '',
@@ -258,7 +259,9 @@ class ShiftAssignmentItem {
       status: json['status']?.toString() ?? 'CONFIRMED',
       shiftStatus: json['shiftStatus']?.toString(),
       eoConfirmed: json['eoConfirmed'] == true,
-      paymentStatus: json['paymentStatus']?.toString() ?? 'NOT_DECLARED',
+      paymentStatus: (rawPaymentStatus != null && rawPaymentStatus.isNotEmpty)
+          ? rawPaymentStatus
+          : null,
       declaredAmount: (json['declaredAmount'] is num)
           ? (json['declaredAmount'] as num).toDouble()
           : (double.tryParse(json['declaredAmount']?.toString() ?? '') ?? 0.0),
@@ -313,6 +316,9 @@ class ShiftAssignmentItem {
 
   /// Thù lao thực tính theo giờ thực tế, phụ cấp và thưởng khẩn cấp.
   double resolveActualPay({DateTime? now}) {
+    if (status == 'NO_SHOW' || status == 'CANCELLED' || attendanceStatus == 'NO_SHOW') {
+      return 0;
+    }
     if (actualTotalPay != null && actualTotalPay! > 0) return actualTotalPay!;
     final hours = resolveEffectiveHours(now: now);
     if (hours != null && hourlyWage > 0) {

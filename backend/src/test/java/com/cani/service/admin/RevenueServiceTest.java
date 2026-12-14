@@ -5,22 +5,27 @@ import com.cani.service.*;
 import com.cani.dto.admin.revenue.RevenueAnalyticsResponseDto;
 import com.cani.dto.admin.revenue.RevenueSummaryResponseDto;
 import com.cani.dto.admin.revenue.RevenueTransactionDto;
+import com.cani.entity.AttendanceLog;
 import com.cani.entity.Event;
 import com.cani.entity.EventOrganizer;
 import com.cani.entity.PayOSOrder;
 import com.cani.entity.Payment;
+import com.cani.entity.ShiftAssignment;
 import com.cani.entity.Subscription;
 import com.cani.entity.User;
 import com.cani.entity.Worker;
+import com.cani.entity.enums.AssignmentStatus;
 import com.cani.entity.enums.EventMode;
 import com.cani.entity.enums.PaymentStatus;
 import com.cani.entity.enums.PayosOrderStatus;
 import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.exception.BadRequestException;
+import com.cani.repository.AttendanceLogRepository;
 import com.cani.repository.EventRepository;
 import com.cani.repository.PayOSOrderRepository;
 import com.cani.repository.PaymentRepository;
+import com.cani.repository.ShiftAssignmentRepository;
 import com.cani.repository.SubscriptionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -248,6 +253,68 @@ class RevenueServiceTest {
             assertThatThrownBy(() -> revenueService.getRevenueSummary(from, to))
                     .isInstanceOf(BadRequestException.class)
                     .hasMessageContaining("Thời điểm bắt đầu (from) phải trước thời điểm kết thúc (to)");
+        }
+
+        @Test
+        @DisplayName("Regression: Bỏ qua các bản ghi Payment lịch sử chưa trả tiền của ca chưa điểm danh / NO_SHOW / CANCELLED trong toàn bộ chỉ số doanh thu")
+        void shouldExcludeLegacyUnpaidNonAttendedPaymentsFromRevenueMetrics() {
+            ShiftAssignmentRepository saRepo = org.mockito.Mockito.mock(ShiftAssignmentRepository.class);
+            AttendanceLogRepository attRepo = org.mockito.Mockito.mock(AttendanceLogRepository.class);
+            org.springframework.test.util.ReflectionTestUtils.setField(revenueService, "shiftAssignmentRepository", saRepo);
+            org.springframework.test.util.ReflectionTestUtils.setField(revenueService, "attendanceLogRepository", attRepo);
+
+            UUID attendedId = UUID.randomUUID();
+            UUID noShowId = UUID.randomUUID();
+            UUID confirmedNoCheckinId = UUID.randomUUID();
+
+            ShiftAssignment attendedSa = ShiftAssignment.builder()
+                    .assignmentId(attendedId).status(AssignmentStatus.COMPLETED).build();
+            ShiftAssignment noShowSa = ShiftAssignment.builder()
+                    .assignmentId(noShowId).status(AssignmentStatus.NO_SHOW).build();
+            ShiftAssignment confirmedSa = ShiftAssignment.builder()
+                    .assignmentId(confirmedNoCheckinId).status(AssignmentStatus.CONFIRMED).build();
+
+            AttendanceLog attendedLog = AttendanceLog.builder()
+                    .shiftAssignment(attendedSa).checkinTime(now.minus(2, ChronoUnit.DAYS)).build();
+
+            Payment validPaid = Payment.builder()
+                    .paymentId(UUID.randomUUID())
+                    .assignmentId(attendedId)
+                    .agreedAmount(BigDecimal.valueOf(250000))
+                    .declaredAmount(BigDecimal.valueOf(250000))
+                    .status(PaymentStatus.CONFIRMED_FULL)
+                    .createdAt(now.minus(2, ChronoUnit.DAYS))
+                    .build();
+            Payment phantomNoShowUnverified = Payment.builder()
+                    .paymentId(UUID.randomUUID())
+                    .assignmentId(noShowId)
+                    .agreedAmount(BigDecimal.valueOf(500000))
+                    .status(PaymentStatus.UNVERIFIED)
+                    .createdAt(now.minus(3, ChronoUnit.DAYS))
+                    .build();
+            Payment phantomConfirmedNotDeclared = Payment.builder()
+                    .paymentId(UUID.randomUUID())
+                    .assignmentId(confirmedNoCheckinId)
+                    .agreedAmount(BigDecimal.valueOf(300000))
+                    .status(PaymentStatus.NOT_DECLARED)
+                    .createdAt(now.minus(1, ChronoUnit.DAYS))
+                    .build();
+
+            when(subscriptionRepository.findByCreatedAtBetween(any(), any())).thenReturn(List.of());
+            when(paymentRepository.findByCreatedAtBetween(eq(thirtyDaysAgo), eq(now)))
+                    .thenReturn(List.of(validPaid, phantomNoShowUnverified, phantomConfirmedNotDeclared));
+            when(paymentRepository.findByCreatedAtBetween(eq(thirtyDaysAgo.minus(30, ChronoUnit.DAYS)), eq(thirtyDaysAgo)))
+                    .thenReturn(List.of());
+            when(eventRepository.findByCreatedAtBetween(any(), any())).thenReturn(List.of());
+            when(payOSOrderRepository.findByCreatedAtBetween(any(), any())).thenReturn(List.of());
+            when(saRepo.findAllById(any())).thenReturn(List.of(attendedSa, noShowSa, confirmedSa));
+            when(attRepo.findByShiftAssignment_AssignmentIdIn(any())).thenReturn(List.of(attendedLog));
+
+            RevenueSummaryResponseDto summary = revenueService.getRevenueSummary(thirtyDaysAgo, now);
+
+            assertThat(summary.getCurrentPeriod().getTotalPaymentTransactions()).isEqualTo(1);
+            assertThat(summary.getCurrentPeriod().getTotalPaymentVolume()).isEqualByComparingTo(BigDecimal.valueOf(250000));
+            assertThat(summary.getFlaggedTransactions()).isEmpty();
         }
     }
 

@@ -8,6 +8,7 @@ import com.cani.dto.worker.appeal.SubmitRsAppealRequestDto;
 import com.cani.entity.*;
 import com.cani.entity.enums.NotificationType;
 import com.cani.entity.enums.RsAppealStatus;
+import com.cani.entity.enums.UserStatus;
 import com.cani.exception.AppException;
 import com.cani.exception.BadRequestException;
 import com.cani.repository.ReliabilityLogRepository;
@@ -339,6 +340,36 @@ class RsAppealServiceTest {
             assertThatThrownBy(() -> rsAppealService.reviewAppeal(UUID.randomUUID(), appealId, request))
                     .isInstanceOf(BadRequestException.class)
                     .hasMessageContaining("đã có quyết định cuối cùng, không thể sửa đổi");
+        }
+
+        @Test
+        @DisplayName("Duyệt kháng cáo hoàn điểm từ < 20 lên >= 20 -> tự động mở khóa tài khoản về ACTIVE")
+        void shouldAutoUnlockWorkerWhenRsRestoredAboveThreshold() {
+            UUID reviewerId = UUID.randomUUID();
+            UUID appealId = UUID.randomUUID();
+            mockUser.setStatus(UserStatus.LOCKED);
+            mockWorker.setReliabilityScore(10);
+
+            RsAppeal appeal = RsAppeal.builder()
+                    .id(appealId)
+                    .worker(mockWorker)
+                    .penaltyAmount(25)
+                    .status(RsAppealStatus.SUBMITTED)
+                    .build();
+
+            ReviewRsAppealRequestDto request = ReviewRsAppealRequestDto.builder()
+                    .approved(true)
+                    .decisionNote("Chấp nhận lý do bất khả kháng, hoàn 25 điểm RS")
+                    .build();
+
+            when(rsAppealRepository.findById(appealId)).thenReturn(Optional.of(appeal));
+            when(rsAppealRepository.save(any(RsAppeal.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            rsAppealService.reviewAppeal(reviewerId, appealId, request);
+
+            assertThat(mockWorker.getReliabilityScore()).isEqualTo(35);
+            assertThat(mockUser.getStatus()).isEqualTo(UserStatus.ACTIVE);
+            verify(userRepository).save(mockUser);
         }
     }
 }

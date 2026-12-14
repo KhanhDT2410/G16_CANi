@@ -307,6 +307,7 @@ public class DisputeService {
         dispute.setEscalationReason(request.getReason());
         dispute.setEscalatedBy(partyId);
         dispute.setEscalatedAt(Instant.now());
+        dispute.setSlaDeadline(Instant.now().plus(Duration.ofDays(CC_DECISION_SLA_DAYS)));
         dispute = disputeRepository.save(dispute);
 
         notifyDisputeParties(dispute, null, "Tranh chấp được kháng nghị lên quản trị viên",
@@ -869,6 +870,9 @@ public class DisputeService {
     }
 
     private boolean slaAtRisk(Dispute dispute, Instant cutoff) {
+        if (COMPLETED_STATUSES.contains(dispute.getStatus())) {
+            return false;
+        }
         return dispute.getSlaDeadline() != null && dispute.getSlaDeadline().isBefore(cutoff);
     }
 

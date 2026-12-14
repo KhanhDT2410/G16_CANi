@@ -7,6 +7,7 @@ import com.cani.entity.*;
 import com.cani.entity.enums.NotificationType;
 import com.cani.entity.enums.RsAppealStatus;
 import com.cani.entity.enums.UserRole;
+import com.cani.entity.enums.UserStatus;
 import com.cani.exception.AppException;
 import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
@@ -40,6 +41,7 @@ import java.util.stream.Collectors;
 public class RsAppealService {
 
     private static final int RS_CEILING = 100;
+    private static final int RS_AUTO_LOCK_THRESHOLD = 20;
     private static final long APPEAL_WINDOW_DAYS = 7L;
 
     private final RsAppealRepository rsAppealRepository;
@@ -207,6 +209,14 @@ public class RsAppealService {
 
             worker.setReliabilityScore(after);
             workerRepository.save(worker);
+
+            // Nếu tài khoản đang bị khóa do RS < 20 và nay đã hồi phục >= 20 -> tự động mở khóa lại
+            User workerUser = worker.getUser();
+            if (workerUser != null && workerUser.getStatus() == UserStatus.LOCKED
+                    && before < RS_AUTO_LOCK_THRESHOLD && after >= RS_AUTO_LOCK_THRESHOLD) {
+                workerUser.setStatus(UserStatus.ACTIVE);
+                userRepository.save(workerUser);
+            }
 
             // Ghi nhật ký điểm mới (ReliabilityLog)
             ReliabilityLog restoreLog = ReliabilityLog.builder()

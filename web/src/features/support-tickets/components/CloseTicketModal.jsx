@@ -12,6 +12,10 @@ export const CloseTicketModal = ({ isOpen, onClose, onConfirm, ticket, loading }
       showToast('Lý do đóng phiếu phải từ 30 ký tự trở lên để lưu biên bản xử lý', 'warning');
       return;
     }
+    if (rationale.trim().length > 1000) {
+      showToast('Lý do đóng phiếu không được vượt quá 1000 ký tự', 'warning');
+      return;
+    }
 
     const res = await onConfirm(ticket.id, rationale.trim());
     if (res) {
@@ -47,10 +51,11 @@ export const CloseTicketModal = ({ isOpen, onClose, onConfirm, ticket, loading }
                 value={rationale}
                 onChange={(e) => setRationale(e.target.value)}
                 rows={5}
+                maxLength={1000}
                 required
               />
               <span style={{ fontSize: '0.75rem', color: rationale.trim().length < 30 ? '#ef4444' : '#64748b' }}>
-                Đã nhập: {rationale.trim().length}/30 ký tự tối thiểu
+                Đã nhập: {rationale.trim().length}/1000 ký tự (tối thiểu 30)
               </span>
             </div>
           </div>

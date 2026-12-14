@@ -193,11 +193,27 @@
   gap: 0.3rem;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #ffffff;
-  border: 1px solid #d1d5db;
-  color: #b91c1c;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #b45309;
   font-size: 0.78rem;
   font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.sla-overdue-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 0.78rem;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
 }

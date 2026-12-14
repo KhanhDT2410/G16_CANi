@@ -132,6 +132,7 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
             const SizedBox(height: 6),
             TextFormField(
               controller: _subjectController,
+              maxLength: 200,
               decoration: InputDecoration(
                 hintText: 'Ví dụ: Sai lệch số tiền thù lao ca ngày 18/11...',
                 hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
@@ -145,6 +146,7 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
               ),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'Vui lòng nhập tiêu đề tóm tắt';
+                if (v.trim().length > 200) return 'Tiêu đề không được vượt quá 200 ký tự';
                 return null;
               },
             ),
@@ -172,6 +174,7 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
             TextFormField(
               controller: _descController,
               maxLines: 6,
+              maxLength: 3000,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: 'Vui lòng mô tả rõ sự cố, thời gian, tên sự kiện, mã ca làm việc liên quan để bộ phận Chăm sóc khách hàng hỗ trợ nhanh nhất...',
@@ -187,6 +190,9 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
               validator: (v) {
                 if (v == null || v.trim().length < 30) {
                   return 'Mô tả cần tối thiểu 30 ký tự để làm rõ sự việc';
+                }
+                if (v.trim().length > 3000) {
+                  return 'Mô tả không được vượt quá 3000 ký tự';
                 }
                 return null;
               },

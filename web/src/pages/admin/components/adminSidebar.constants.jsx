@@ -69,6 +69,6 @@ export const TICKET_SUB_ITEMS = [
   { key: 'MINE', label: 'Được giao cho tôi' },
   { key: 'OPEN', label: 'Chờ tiếp nhận' },
   { key: 'IN_PROGRESS', label: 'Đang xử lý' },
-  { key: 'SLA_RISK', label: 'Sắp quá hạn xử lý' },
+  { key: 'SLA_RISK', label: 'Sắp hết hạn / Quá hạn' },
   { key: 'CHAT', label: 'Tin nhắn trực tiếp' },
 ];

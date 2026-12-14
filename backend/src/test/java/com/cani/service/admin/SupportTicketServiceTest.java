@@ -557,4 +557,23 @@ class SupportTicketServiceTest {
         verify(supportTicketMessageRepository).save(any(SupportTicketMessage.class));
         verify(supportMessageRepository).save(any(SupportMessage.class));
     }
+
+    @Test
+    @DisplayName("Phân công ticket đã CLOSED -> ném BadRequestException")
+    void testAssignTicket_ThrowsWhenClosed() {
+        UUID closedTicketId = UUID.randomUUID();
+        SupportTicket closedTicket = SupportTicket.builder()
+                .id(closedTicketId)
+                .userId(userId)
+                .status(TicketStatus.CLOSED)
+                .slaDeadline(Instant.now().plus(4, ChronoUnit.HOURS))
+                .build();
+
+        when(supportTicketRepository.findById(closedTicketId)).thenReturn(Optional.of(closedTicket));
+        when(userRepository.findById(ccId)).thenReturn(Optional.of(ccUser));
+
+        assertThatThrownBy(() -> supportTicketService.assignTicket(closedTicketId, ccId, null))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Không thể phân công phiếu hỗ trợ đã đóng");
+    }
 }

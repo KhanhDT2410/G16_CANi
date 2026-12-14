@@ -84,12 +84,21 @@ const DisputeQueueTable = ({
                   )}
                 </td>
                 <td>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                    <span>{slaDate}</span>
-                    {item.slaAtRisk && (
-                      <span className="sla-risk-badge">Gấp (&lt;24h)</span>
-                    )}
-                  </div>
+                  {(() => {
+                    const isOverdue = !['RESOLVED', 'UNVERIFIED', 'FINAL_RESOLVED'].includes(item.status)
+                      && item.slaDeadline
+                      && new Date(item.slaDeadline).getTime() < Date.now();
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                        <span style={{ color: isOverdue ? '#b91c1c' : 'inherit', fontWeight: isOverdue ? 600 : 400 }}>{slaDate}</span>
+                        {isOverdue ? (
+                          <span className="sla-overdue-badge">Đã quá hạn</span>
+                        ) : item.slaAtRisk ? (
+                          <span className="sla-risk-badge">Sắp hết hạn (&lt;24h)</span>
+                        ) : null}
+                      </div>
+                    );
+                  })()}
                 </td>
                 <td>
                   <span className={`dispute-badge ${statusConfig.badgeClass}`}>

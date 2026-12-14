@@ -134,7 +134,7 @@ export const DisputeQueueSidebar = ({
                 className={`pill-btn risk ${queueFilter === 'SLA_RISK' ? 'active' : ''}`}
                 onClick={() => setQueueFilter('SLA_RISK')}
               >
-                Quá hạn ({riskCount})
+                Sắp hết hạn / Quá hạn ({riskCount})
               </button>
             )}
           </>

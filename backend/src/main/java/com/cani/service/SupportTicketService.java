@@ -480,6 +480,10 @@ public class SupportTicketService {
             throw new BadRequestException("Chỉ Bộ phận Chăm sóc khách hàng hoặc Quản trị viên mới có quyền phân công phiếu hỗ trợ");
         }
 
+        if (ticket.getStatus() == TicketStatus.CLOSED) {
+            throw new BadRequestException("Không thể phân công phiếu hỗ trợ đã đóng");
+        }
+
         UUID targetCcUserId = (req != null && req.getTargetCcUserId() != null)
                 ? req.getTargetCcUserId()
                 : actorId;

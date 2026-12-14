@@ -89,6 +89,7 @@ export const RsAppealReviewModal = ({ appeal, isOpen, onClose, onSubmit, submitt
               <textarea
                 className="form-textarea"
                 rows={4}
+                maxLength={2000}
                 placeholder="Nhập lý do phê duyệt hoặc lý do từ chối (bắt buộc tối thiểu 5 ký tự)..."
                 value={decisionNote}
                 onChange={(e) => setDecisionNote(e.target.value)}

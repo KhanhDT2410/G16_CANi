@@ -17,8 +17,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ReplyTicketRequestDto {
 
+    @Size(max = 3000, message = "Nội dung phản hồi không được vượt quá 3000 ký tự")
     private String body;
 
+    @Size(max = 3000, message = "Nội dung phản hồi không được vượt quá 3000 ký tự")
     private String message;
 
     private Boolean isInternal;

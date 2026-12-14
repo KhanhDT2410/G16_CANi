@@ -13,6 +13,10 @@ export const TicketReplyForm = ({ isStaff, onSubmit, submitting }) => {
       showToast('Vui lòng nhập nội dung tin nhắn', 'warning');
       return;
     }
+    if (replyBody.trim().length > 3000) {
+      showToast('Nội dung phản hồi không được vượt quá 3000 ký tự', 'warning');
+      return;
+    }
 
     const firstAttachment = attachments[0];
     const attachmentUrl = firstAttachment
@@ -43,6 +47,7 @@ export const TicketReplyForm = ({ isStaff, onSubmit, submitting }) => {
         value={replyBody}
         onChange={(e) => setReplyBody(e.target.value)}
         rows={3}
+        maxLength={3000}
         required
       />
 

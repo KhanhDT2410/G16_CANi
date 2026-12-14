@@ -93,11 +93,10 @@ public class SystemConfigController {
     public ResponseEntity<ApiResponse<SystemConfigResponseDto>> updateConfig(
             @PathVariable("key") String key,
             @Valid @RequestBody UpdateSystemConfigRequestDto request,
-            @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
-        // Xác định ID Admin và cập nhật giá trị một tham số cấu hình đơn lẻ
-        UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
+        // Xác định ID Admin từ JWT principal và cập nhật giá trị một tham số cấu hình đơn lẻ
+        UUID adminUserId = resolveAdminId(authentication);
         SystemConfigResponseDto updated =
                 systemConfigService.updateConfig(key, request, adminUserId);
 
@@ -116,11 +115,10 @@ public class SystemConfigController {
     @PutMapping
     public ResponseEntity<ApiResponse<List<SystemConfigResponseDto>>> bulkUpdateConfigs(
             @Valid @RequestBody BulkUpdateSystemConfigRequestDto request,
-            @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
-        // Xác định ID Admin và cập nhật hàng loạt nhiều tham số cấu hình
-        UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
+        // Xác định ID Admin từ JWT principal và cập nhật hàng loạt nhiều tham số cấu hình
+        UUID adminUserId = resolveAdminId(authentication);
         List<SystemConfigResponseDto> updatedList =
                 systemConfigService.bulkUpdateConfigs(request, adminUserId);
 
@@ -133,12 +131,9 @@ public class SystemConfigController {
     }
 
     /**
-     * Phân giải UUID của Admin từ Authentication principal hoặc query param dự phòng (dùng trong test/automation).
+     * Phân giải UUID của Admin trực tiếp từ Authentication principal.
      */
-    private UUID resolveAdminId(Authentication authentication, UUID explicitAdminId) {
-        if (explicitAdminId != null) {
-            return explicitAdminId;
-        }
+    private UUID resolveAdminId(Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof User u) {
             return u.getUserId();
         }

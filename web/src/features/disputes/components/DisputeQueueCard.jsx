@@ -65,7 +65,9 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect }) => {
           </span>
         ) : (
           <span className={`item-card-sla ${item.slaAtRisk ? 'at-risk' : ''}`}>
-            Thời hạn xử lý: {slaText}
+            {item.slaDeadline && new Date(item.slaDeadline).getTime() < Date.now()
+              ? `Đã quá hạn: ${slaText}`
+              : `Thời hạn xử lý: ${slaText}`}
           </span>
         )}
       </div>

@@ -37,6 +37,10 @@ export const CreateTicketModal = ({ isOpen, onClose, onSubmit, loading, prefillD
       showToast('Mô tả chi tiết phải từ 30 ký tự trở lên', 'warning');
       return;
     }
+    if (description.trim().length > 3000) {
+      showToast('Mô tả chi tiết không được vượt quá 3000 ký tự', 'warning');
+      return;
+    }
 
     const payload = {
       category,
@@ -99,10 +103,11 @@ export const CreateTicketModal = ({ isOpen, onClose, onSubmit, loading, prefillD
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={5}
+                maxLength={3000}
                 required
               />
               <span style={{ fontSize: '0.75rem', color: description.trim().length < 30 ? '#ef4444' : '#64748b' }}>
-                Đã nhập: {description.trim().length}/30 ký tự tối thiểu
+                Đã nhập: {description.trim().length}/3000 ký tự (tối thiểu 30)
               </span>
             </div>
 

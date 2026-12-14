@@ -98,11 +98,10 @@ public class AdminUserController {
     public ResponseEntity<ApiResponse<UserDetailResponseDto>> updateUserStatus(
             @PathVariable("id") UUID id,
             @Valid @RequestBody UpdateUserStatusRequestDto request,
-            @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
-        // Xác định ID Admin và cập nhật trạng thái tài khoản (Khóa/Mở khóa)
-        UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
+        // Xác định ID Admin từ JWT principal và cập nhật trạng thái tài khoản (Khóa/Mở khóa)
+        UUID adminUserId = resolveAdminId(authentication);
         UserDetailResponseDto updatedUser =
                 adminUserService.updateUserStatus(id, adminUserId, request);
 
@@ -126,11 +125,10 @@ public class AdminUserController {
     public ResponseEntity<ApiResponse<AdminAdjustReliabilityResponseDto>> adjustReliabilityScore(
             @PathVariable("userId") UUID userId,
             @Valid @RequestBody AdminAdjustReliabilityRequestDto request,
-            @RequestParam(value = "adminId", required = false) UUID explicitAdminId,
             Authentication authentication
     ) {
-        // Xác định ID Admin và điều chỉnh điểm uy tín RS của Worker
-        UUID adminUserId = resolveAdminId(authentication, explicitAdminId);
+        // Xác định ID Admin từ JWT principal và điều chỉnh điểm uy tín RS của Worker
+        UUID adminUserId = resolveAdminId(authentication);
         AdminAdjustReliabilityResponseDto response =
                 adminUserService.adjustReliabilityScore(userId, adminUserId, request);
 
@@ -162,10 +160,7 @@ public class AdminUserController {
         );
     }
 
-    private UUID resolveAdminId(Authentication authentication, UUID explicitAdminId) {
-        if (explicitAdminId != null) {
-            return explicitAdminId;
-        }
+    private UUID resolveAdminId(Authentication authentication) {
         if (authentication != null && authentication.getPrincipal() instanceof User u) {
             return u.getUserId();
         }

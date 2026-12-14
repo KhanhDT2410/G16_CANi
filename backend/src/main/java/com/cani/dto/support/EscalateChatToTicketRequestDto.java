@@ -32,6 +32,7 @@ public class EscalateChatToTicketRequestDto {
     /**
      * Mô tả tùy chọn từ nhân viên CSKH (nếu để trống, hệ thống tự động trích xuất các tin nhắn gần nhất)
      */
+    @Size(max = 3000, message = "Mô tả chi tiết không được vượt quá 3000 ký tự")
     private String customDescription;
 
     /**

@@ -5,6 +5,7 @@ import { showConfirm } from '../../../components/common/PromptModal';
 import {
   ROLES,
   WAGE_RECOMMENDATIONS_MAP,
+  validateAllowance,
   validateJobType,
   validateShiftWageAgainstFloor,
   buildEvidenceWageBenchmark,
@@ -76,7 +77,7 @@ export function serializeChecklistItems(items = []) {
  * Phân tích gợi ý mức lương & Đánh giá khả năng tìm nhân sự
  */
 export function calculateShiftRiskAnalysis(shift = {}, venueAddress = '', venueLat = null, venueLng = null) {
-  const role = String(shift.jobType || ROLES[0]).trim();
+  const role = String(shift.jobType || '').trim();
   const benchmark = buildEvidenceWageBenchmark({
     jobType: role,
     startTime: shift.startTime,
@@ -230,7 +231,7 @@ export function useShifts({ onReloadEvents }) {
     const tEnd = new Date(tStart);
     tEnd.setHours(12, 0, 0, 0);
     return {
-      jobType: ROLES[0],
+      jobType: '',
       description: 'Hỗ trợ công việc theo phân công của quản lý sự kiện, thái độ niềm nở, chủ động.',
       startTime: toDateTimeLocalInput(tStart),
       endTime: toDateTimeLocalInput(tEnd),
@@ -293,8 +294,9 @@ export function useShifts({ onReloadEvents }) {
       showToast(roleErr, 'error');
       return;
     }
-    if (Number(newShift.allowance || 0) < 0) {
-      showToast('Phụ cấp thêm không được là số âm!', 'error');
+    const allowanceErr = validateAllowance(newShift.allowance);
+    if (allowanceErr) {
+      showToast(allowanceErr, 'error');
       return;
     }
     const wageCheck = validateShiftWageAgainstFloor({ hourlyWage: newShift.hourlyWage });
@@ -341,6 +343,7 @@ export function useShifts({ onReloadEvents }) {
         endTime: new Date(newShift.endTime).toISOString(),
       });
       setShowShiftModal(false);
+      setNewShift((prev) => ({ ...prev, jobType: '' }));
       await Promise.resolve(onReloadEvents?.({ silent: true }));
       showToast('Thêm ca làm việc thành công!', 'success');
     } catch (err) {
@@ -353,8 +356,9 @@ export function useShifts({ onReloadEvents }) {
 
   const handleUpdateShift = async (shiftId, shiftData) => {
     if (submittingEditShift || editShiftLockRef.current) return;
-    if (Number(shiftData.allowance || 0) < 0) {
-      showToast('Phụ cấp thêm không được là số âm!', 'error');
+    const allowanceErr = validateAllowance(shiftData.allowance);
+    if (allowanceErr) {
+      showToast(allowanceErr, 'error');
       return;
     }
     const wageCheck = validateShiftWageAgainstFloor({ hourlyWage: shiftData.hourlyWage });

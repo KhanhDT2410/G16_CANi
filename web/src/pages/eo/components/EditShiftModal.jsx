@@ -13,7 +13,7 @@ import {
   serializeChecklistItems,
 } from '../hooks/useShifts';
 import { getShiftEditRestrictions, validateShiftArrivalTime, validateShiftTimeRange } from '../utils/eventHelpers';
-import { validateDuplicateShift, validateJobType, validateShiftWageAgainstFloor } from '../utils/shiftValidation';
+import { validateAllowance, validateDuplicateShift, validateJobType, validateShiftWageAgainstFloor } from '../utils/shiftValidation';
 import './EventCreatePage.css';
 
 /**
@@ -30,14 +30,13 @@ const EditShiftModal = ({
   skillTaxonomy = [],
   existingShifts = [],
 }) => {
-  const defaultRole = roles[0] || 'Lễ tân / Check-in';
   const [wageMode, setWageMode] = useState('HOURLY');
   const [shiftPackageWage, setShiftPackageWage] = useState(200000);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [apiResolvedRegion, setApiResolvedRegion] = useState(null);
   const [formData, setFormData] = useState({
-    jobType: defaultRole,
+    jobType: '',
     description: '',
     startTime: '',
     endTime: '',
@@ -91,7 +90,7 @@ const EditShiftModal = ({
     setWageMode('HOURLY');
     setShiftPackageWage(Math.round(hWage * dur));
     setFormData({
-      jobType: shift.jobType || defaultRole,
+      jobType: shift.jobType || '',
       description: shift.description || '',
       startTime: sTime,
       endTime: eTime,
@@ -107,7 +106,7 @@ const EditShiftModal = ({
       customSkillNotes: shift.customSkillNotes || '',
       checklistItems: normalizeChecklistItems(shift.checklistItems || shift.checklist),
     });
-  }, [shift, defaultRole]);
+  }, [shift]);
 
   if (!isOpen || !shift) return null;
 
@@ -190,7 +189,7 @@ const EditShiftModal = ({
       : parsedWorkers < minRequiredWorkers
         ? `Ca đã vào giờ diễn ra, số nhân sự cần tuyển không được nhỏ hơn ${confirmedWorkers} người đã nhận ca.`
         : null;
-    const alErr = lockTimeAndMoney || Number(formData.allowance) >= 0 ? null : 'Phụ cấp thêm không được là số âm!';
+    const alErr = lockTimeAndMoney ? null : validateAllowance(formData.allowance);
 
     setErrors({ jobType: jErr, time: tErr, hourlyWage: wErr, workers: wkErr, allowance: alErr });
     const firstError = jErr || tErr || aErr || wErr || wkErr || alErr;

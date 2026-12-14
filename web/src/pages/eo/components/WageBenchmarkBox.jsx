@@ -167,8 +167,8 @@ export default function WageBenchmarkBox({
             }}
           >
             {JOB_TIER_BENCHMARKS.map((t) => (
-              <option key={t.code} value={t.code}>
-                {t.label} ({t.minMult.toFixed(1)}x–{t.maxMult.toFixed(1)}x)
+              <option key={t.code} value={t.code} title={t.description}>
+                {t.label}
               </option>
             ))}
           </select>

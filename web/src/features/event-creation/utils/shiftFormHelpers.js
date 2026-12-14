@@ -1,4 +1,4 @@
-import { ROLES, normalizeChecklistItems, serializeChecklistItems } from '../../../pages/eo/hooks/useShifts';
+import { normalizeChecklistItems, serializeChecklistItems } from '../../../pages/eo/hooks/useShifts';
 import { toDateTimeLocalInput } from '../../../pages/eo/utils/eventHelpers';
 
 /**
@@ -57,7 +57,7 @@ export function computeShiftCost(shift) {
 /**
  * Khởi tạo dữ liệu ca mặc định cho Wizard.
  */
-export function createDefaultWizardShift(startTime = '', endTime = '', role = ROLES[0], defaultWage = 50000) {
+export function createDefaultWizardShift(startTime = '', endTime = '', role = '', defaultWage = 50000) {
   return {
     jobType: role,
     description: 'Hỗ trợ công tác đón tiếp khách, hướng dẫn vị trí và điều phối sự kiện theo phân công.',

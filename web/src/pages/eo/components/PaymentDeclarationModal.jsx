@@ -17,6 +17,7 @@ const PaymentDeclarationModal = ({
   isOpen,
   onClose,
   onSubmit,
+  savingPayment = false,
   paymentForm,
   setPaymentForm,
   selectedAssignment,
@@ -42,6 +43,9 @@ const PaymentDeclarationModal = ({
 
   if (!isOpen || !selectedAssignment) return null;
 
+  const updatingDeclaration = selectedAssignment.paymentStatus === 'DECLARED_PENDING_WORKER';
+  const submitDisabled = savingPayment || uploadingProof ||
+    (paymentForm.paymentMethod === 'BANK_TRANSFER' && !paymentForm.paymentProofUrl);
   const bankCode = selectedAssignment.bankCode;
   const accountNumber = selectedAssignment.bankAccountNumber;
   const accountName = selectedAssignment.bankAccountName || selectedAssignment.workerName || '';
@@ -82,7 +86,7 @@ const PaymentDeclarationModal = ({
           position: 'relative',
         }}
       >
-        <h3>Ghi nhận đã trả tiền công</h3>
+        <h3>{updatingDeclaration ? 'Cập nhật khai báo trả lương' : 'Trả lương'}</h3>
         {queueInfo && queueInfo.total > 1 && (
           <div
             style={{
@@ -122,7 +126,9 @@ const PaymentDeclarationModal = ({
           </div>
         )}
         <p style={{ fontSize: '0.875rem', color: '#4b5563', marginBottom: '1.25rem' }}>
-          Sau khi trả tiền, hãy nhập số tiền đã trả. CANi sẽ thông báo để nhân sự xác nhận đã nhận tiền.
+          {updatingDeclaration
+            ? 'Bạn đang sửa khoản lương đang chờ nhân sự xác nhận.'
+            : 'Sau khi trả lương, hãy khai báo khoản đã trả để nhân sự xác nhận.'}
         </p>
         <form onSubmit={onSubmit}>
           <div className="eo-form-group">
@@ -159,16 +165,18 @@ const PaymentDeclarationModal = ({
                 <span>
                   Đã thực nhận: <strong style={{ color: '#059669' }}>{new Intl.NumberFormat('vi-VN').format(selectedAssignment.confirmedReceivedAmount || 0)} đ</strong>
                 </span>
-                <span>
-                  Còn thiếu: <strong style={{ color: '#d97706' }}>{new Intl.NumberFormat('vi-VN').format(selectedAssignment.remainingAmount ?? Math.max(0, (selectedAssignment.agreedAmount || 0) - (selectedAssignment.confirmedReceivedAmount || 0)))} đ</strong>
-                </span>
+                {!updatingDeclaration && (
+                  <span>
+                    Còn thiếu: <strong style={{ color: '#d97706' }}>{new Intl.NumberFormat('vi-VN').format(selectedAssignment.remainingAmount ?? Math.max(0, (selectedAssignment.agreedAmount || 0) - (selectedAssignment.confirmedReceivedAmount || 0)))} đ</strong>
+                  </span>
+                )}
               </div>
               {Array.isArray(selectedAssignment.transactions) && selectedAssignment.transactions.length > 0 && (
                 <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed #cbd5e1', color: '#475569' }}>
-                  <div style={{ fontWeight: 700, marginBottom: 3 }}>Lịch sử các đợt chuyển khoản ({selectedAssignment.transactions.length}):</div>
+                  <div style={{ fontWeight: 700, marginBottom: 3 }}>Các đợt trả lương ({selectedAssignment.transactions.length})</div>
                   {selectedAssignment.transactions.map((tx) => (
                     <div key={tx.transactionId || tx.sequenceNo} style={{ fontSize: '0.75rem', marginBottom: 2 }}>
-                      Đợt {tx.sequenceNo}: Đã ghi nhận <strong>{new Intl.NumberFormat('vi-VN').format(tx.declaredAmount || 0)} đ</strong> ({tx.paymentMethod})
+                      Đợt {tx.sequenceNo}: Đã khai báo <strong>{new Intl.NumberFormat('vi-VN').format(tx.declaredAmount || 0)} đ</strong> ({tx.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'})
                       {tx.workerReceivedAmount != null && ` — Thực nhận ${new Intl.NumberFormat('vi-VN').format(tx.workerReceivedAmount)} đ`}
                     </div>
                   ))}
@@ -181,6 +189,7 @@ const PaymentDeclarationModal = ({
             <label>Số Tiền Đã Trả (VNĐ) *</label>
             <input
               type="number"
+              min="1"
               required
               className="eo-form-input"
               value={paymentForm.declaredAmount}
@@ -207,7 +216,7 @@ const PaymentDeclarationModal = ({
           {/* =========================================================================
               KHỐI MÃ VIETQR HOẶC HƯỚNG DẪN TRẢ TIỀN MẶT (MỤC 11 & 12 SRS)
               ========================================================================= */}
-          {paymentForm.paymentMethod === 'BANK_TRANSFER' ? (
+          {!updatingDeclaration && paymentForm.paymentMethod === 'BANK_TRANSFER' && (
             <div
               style={{
                 margin: '1rem 0',
@@ -324,7 +333,8 @@ const PaymentDeclarationModal = ({
                 </div>
               )}
             </div>
-          ) : (
+          )}
+          {!updatingDeclaration && paymentForm.paymentMethod === 'CASH' && (
             <div
               style={{
                 margin: '1rem 0',
@@ -424,7 +434,7 @@ const PaymentDeclarationModal = ({
             </div>
           </div>
 
-          <div
+          {!updatingDeclaration && <div
             style={{
               backgroundColor: '#eff6ff',
               border: '1px solid #bfdbfe',
@@ -437,29 +447,28 @@ const PaymentDeclarationModal = ({
             }}
           >
             Sau khi bạn bấm <strong>{paymentForm.paymentMethod === 'BANK_TRANSFER' ? '"Xác nhận đã thanh toán"' : '"Xác nhận đã trả tiền mặt"'}</strong>, CANi sẽ thông báo để nhân sự kiểm tra và xác nhận số tiền đã nhận.
-          </div>
+          </div>}
 
           <div className="eo-modal-footer">
             <button
               type="button"
               className="eo-btn-secondary"
               onClick={onClose}
+              disabled={savingPayment}
             >
               Hủy
             </button>
             <button
               type="submit"
               className="eo-btn-primary"
-              disabled={uploadingProof || (paymentForm.paymentMethod === 'BANK_TRANSFER' && !paymentForm.paymentProofUrl)}
+              disabled={submitDisabled}
               style={{
-                background: (uploadingProof || (paymentForm.paymentMethod === 'BANK_TRANSFER' && !paymentForm.paymentProofUrl))
-                  ? '#94a3b8'
-                  : '#2563eb',
+                background: submitDisabled ? '#94a3b8' : '#2563eb',
                 border: 'none',
-                cursor: (uploadingProof || (paymentForm.paymentMethod === 'BANK_TRANSFER' && !paymentForm.paymentProofUrl)) ? 'not-allowed' : 'pointer',
+                cursor: submitDisabled ? 'not-allowed' : 'pointer',
               }}
             >
-              {queueInfo?.hasNext
+              {savingPayment ? 'Đang lưu…' : updatingDeclaration ? 'Lưu thay đổi' : queueInfo?.hasNext
                 ? 'Xác Nhận & Sang Người Tiếp Theo →'
                 : paymentForm.paymentMethod === 'BANK_TRANSFER'
                   ? 'Xác Nhận Đã Thanh Toán'

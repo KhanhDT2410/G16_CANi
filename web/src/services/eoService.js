@@ -85,6 +85,11 @@ export const eoService = {
     return response.data?.data || [];
   },
 
+  getAssignmentPayment: async (assignmentId) => {
+    const response = await apiClient.get(`/v1/payments/assignments/${assignmentId}`);
+    return response.data?.data;
+  },
+
   // Xem danh sách thanh toán của một ca làm việc
   getShiftPayments: async (shiftId) => {
     try {

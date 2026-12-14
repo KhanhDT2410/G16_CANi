@@ -289,9 +289,27 @@
   font-weight: 500;
   line-height: 1.25;
   padding: 2px 8px;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  align-self: flex-start;
+}
+
+.ticket-badge-sla-overdue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family, 'Be Vietnam Pro', -apple-system, sans-serif);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 2px 8px;
   color: #b91c1c;
-  background: #ffffff;
-  border: 1px solid #d1d5db;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
   border-radius: 4px;
   box-sizing: border-box;
   white-space: nowrap;

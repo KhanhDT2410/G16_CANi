@@ -101,9 +101,13 @@ export const TicketDetailModal = ({
         </div>
 
         <div className="ticket-modal-body">
-          {ticket.slaAtRisk && ticket.status !== 'CLOSED' && (
+          {ticket.status !== 'CLOSED' && ticket.slaDeadline && new Date(ticket.slaDeadline).getTime() < Date.now() ? (
             <div style={{ background: '#fef2f2', border: '1px solid #ef4444', padding: '0.65rem 1rem', borderRadius: '6px', color: '#b91c1c', fontSize: '0.85rem', fontWeight: 600 }}>
-              CẢNH BÁO QUÁ HẠN: Phiếu này đang có nguy cơ vi phạm thời hạn xử lý (hạn chót: {formatDateTime(ticket.slaDeadline)}).
+              ĐÃ QUÁ HẠN: Phiếu này đã vượt quá thời hạn xử lý (hạn chót: {formatDateTime(ticket.slaDeadline)}).
+            </div>
+          ) : ticket.slaAtRisk && ticket.status !== 'CLOSED' && (
+            <div style={{ background: '#fffbeb', border: '1px solid #f59e0b', padding: '0.65rem 1rem', borderRadius: '6px', color: '#b45309', fontSize: '0.85rem', fontWeight: 600 }}>
+              SẮP HẾT HẠN: Phiếu này sắp đến hạn xử lý (hạn chót: {formatDateTime(ticket.slaDeadline)}).
             </div>
           )}
 

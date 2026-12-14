@@ -14,7 +14,7 @@ export const TicketStatsBar = ({ stats }) => {
         <span className="ticket-stat-value">{stats.inProgressCount}</span>
       </div>
       <div className="ticket-stat-card risk-card">
-        <span className="ticket-stat-label">Sắp Quá Hạn (&lt;24h)</span>
+        <span className="ticket-stat-label">Sắp Hết Hạn / Quá Hạn</span>
         <span className="ticket-stat-value">{stats.riskCount}</span>
       </div>
     </div>

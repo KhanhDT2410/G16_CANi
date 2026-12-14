@@ -97,18 +97,27 @@ export const TicketQueueTable = ({
                   </span>
                 </td>
 
-                {/* Hạn SLA kèm cảnh báo nhỏ nhắn "Sắp hết hạn" */}
+                {/* Hạn SLA kèm phân biệt rõ Đã quá hạn / Sắp hết hạn */}
                 <td>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', whiteSpace: 'nowrap' }}>
-                    <span style={{ fontSize: '0.84rem', color: '#1e293b' }}>
-                      {formatDateTime(t.slaDeadline)}
-                    </span>
-                    {t.slaAtRisk && (
-                      <span className="ticket-badge-sla-warning">
-                        Sắp hết hạn
-                      </span>
-                    )}
-                  </div>
+                  {(() => {
+                    const isOverdue = t.status !== 'CLOSED' && t.slaDeadline && new Date(t.slaDeadline).getTime() < Date.now();
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: '0.84rem', color: isOverdue ? '#b91c1c' : '#1e293b', fontWeight: isOverdue ? 600 : 400 }}>
+                          {formatDateTime(t.slaDeadline)}
+                        </span>
+                        {isOverdue ? (
+                          <span className="ticket-badge-sla-overdue">
+                            Đã quá hạn
+                          </span>
+                        ) : t.slaAtRisk ? (
+                          <span className="ticket-badge-sla-warning">
+                            Sắp hết hạn
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })()}
                 </td>
 
                 {/* Chuyên viên tiếp nhận: Tên to đậm, phân quyền ( CSKH ) ở dòng dưới */}

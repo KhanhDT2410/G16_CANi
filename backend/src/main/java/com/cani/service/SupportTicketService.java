@@ -551,7 +551,6 @@ public class SupportTicketService {
 
     private List<SupportTicketQueueItemDto> toQueueItems(List<SupportTicket> activeTickets) {
         Instant now = Instant.now();
-        Instant riskThreshold = now.plus(24, ChronoUnit.HOURS);
 
         Set<UUID> allUserIds = activeTickets.stream()
                 .flatMap(t -> java.util.stream.Stream.of(t.getUserId(), t.getAssignedTo()))
@@ -569,7 +568,7 @@ public class SupportTicketService {
                             .map(SupportTicketMessage::getCreatedAt)
                             .orElse(ticket.getCreatedAt());
 
-                    boolean slaAtRisk = ticket.getSlaDeadline().isBefore(riskThreshold);
+                    boolean slaAtRisk = isSlaAtRisk(ticket, now);
                     User customer = ticket.getUserId() != null ? userMap.get(ticket.getUserId()) : null;
                     User staff = ticket.getAssignedTo() != null ? userMap.get(ticket.getAssignedTo()) : null;
                     String assignedName = staff != null ? staff.getFullName() : null;
@@ -639,6 +638,25 @@ public class SupportTicketService {
             return now.plus(1, ChronoUnit.DAYS);
         }
         return now.plus(3, ChronoUnit.DAYS);
+    }
+
+    /**
+     * Đánh dấu phiếu sắp đến hạn hoặc đã quá hạn theo ngưỡng phù hợp từng mức ưu tiên.
+     */
+    private boolean isSlaAtRisk(SupportTicket ticket, Instant now) {
+        if (ticket.getStatus() == TicketStatus.CLOSED || ticket.getSlaDeadline() == null) {
+            return false;
+        }
+        TicketPriority priority = ticket.getPriority();
+        Instant threshold;
+        if (priority == TicketPriority.HIGH) {
+            threshold = now.plus(1, ChronoUnit.HOURS);
+        } else if (priority == TicketPriority.MEDIUM) {
+            threshold = now.plus(6, ChronoUnit.HOURS);
+        } else {
+            threshold = now.plus(24, ChronoUnit.HOURS);
+        }
+        return ticket.getSlaDeadline().isBefore(threshold);
     }
 
     private String generateReferenceNo() {
@@ -766,9 +784,7 @@ public class SupportTicketService {
                 })
                 .toList();
 
-        boolean slaAtRisk = ticket.getStatus() != TicketStatus.CLOSED
-                && ticket.getSlaDeadline() != null
-                && ticket.getSlaDeadline().isBefore(Instant.now().plus(24, ChronoUnit.HOURS));
+        boolean slaAtRisk = isSlaAtRisk(ticket, Instant.now());
 
         boolean canReply = ticket.getStatus() != TicketStatus.CLOSED;
         User customer = ticket.getUserId() != null ? userRepository.findById(ticket.getUserId()).orElse(null) : null;

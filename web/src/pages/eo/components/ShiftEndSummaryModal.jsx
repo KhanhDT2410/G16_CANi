@@ -52,7 +52,10 @@ export default function ShiftEndSummaryModal({
     {
       label: 'Nhân sự hoàn thành / Tổng chốt',
       value: `${summary.completedCount}/${summary.totalConfirmed}`,
-      sub: `Vắng mặt không báo trước: ${summary.noShowCount}`,
+      sub:
+        summary.notCheckedInCount > 0
+          ? `Vắng / hủy: ${summary.noShowCount} · Chưa vào ca: ${summary.notCheckedInCount}`
+          : `Vắng mặt không báo trước: ${summary.noShowCount}`,
     },
     {
       label: 'Tổng giờ làm thực tế',
@@ -133,31 +136,53 @@ export default function ShiftEndSummaryModal({
                     </td>
                   </tr>
                 ) : (
-                  summary.rows.map(({ assignment, breakdown, isNoShow, isCompleted, hasDeclaredPayment, declaredPay, isReviewed }) => (
+                  summary.rows.map(({
+                    assignment,
+                    breakdown,
+                    isNoShow,
+                    isCancelled,
+                    notCheckedIn,
+                    hasAttended,
+                    isCompleted,
+                    hasDeclaredPayment,
+                    declaredPay,
+                    isReviewed,
+                  }) => (
                     <tr key={assignment.assignmentId}>
                       <td>
                         <div style={{ fontWeight: 700, color: '#0f172a' }}>{assignment.workerName}</div>
-                        {isNoShow && <span style={{ fontSize: '0.7rem', color: '#dc2626', fontWeight: 600 }}>Vắng mặt không báo trước</span>}
-                        {!isNoShow && !isCompleted && <span style={{ fontSize: '0.7rem', color: '#b45309', fontWeight: 600 }}>Chưa điểm danh kết ca</span>}
+                        {isCancelled && <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>Đã hủy ca</span>}
+                        {!isCancelled && isNoShow && <span style={{ fontSize: '0.7rem', color: '#dc2626', fontWeight: 600 }}>Vắng mặt không báo trước</span>}
+                        {notCheckedIn && <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>Chưa điểm danh vào ca</span>}
+                        {hasAttended && !isCompleted && <span style={{ fontSize: '0.7rem', color: '#b45309', fontWeight: 600 }}>Chưa điểm danh kết ca</span>}
                       </td>
                       <td>{formatTimeShort(assignment.checkinTime)} → {formatTimeShort(assignment.checkoutTime)}</td>
                       <td>
-                        {isNoShow ? '0 giờ' : `${formatHoursVi(breakdown.actualHours)} giờ`}
-                        {breakdown.isEstimatedFromCheckin && <span style={{ display: 'block', fontSize: '0.69rem', color: '#b45309' }}>Tạm tính đến hiện tại</span>}
+                        {!hasAttended ? '0 giờ' : `${formatHoursVi(breakdown.actualHours)} giờ`}
+                        {hasAttended && breakdown.isEstimatedFromCheckin && <span style={{ display: 'block', fontSize: '0.69rem', color: '#b45309' }}>Tạm tính đến hiện tại</span>}
                       </td>
                       <td>
-                        <div style={{ fontWeight: 700, color: '#0f172a' }}>{formatVndWhole(breakdown.actualPay)}</div>
-                        <div style={{ fontSize: '0.72rem', color: declaredPay != null ? '#059669' : '#64748b' }}>
-                          Đã trả: {declaredPay != null ? formatVndWhole(declaredPay) : 'Chưa trả'}
-                        </div>
+                        {!hasAttended && !hasDeclaredPayment ? (
+                          <>
+                            <div style={{ fontWeight: 700, color: '#64748b' }}>{formatVndWhole(0)}</div>
+                            <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Không phát sinh</div>
+                          </>
+                        ) : (
+                          <>
+                            <div style={{ fontWeight: 700, color: '#0f172a' }}>{formatVndWhole(breakdown.actualPay)}</div>
+                            <div style={{ fontSize: '0.72rem', color: declaredPay != null ? '#059669' : '#64748b' }}>
+                              Đã trả: {declaredPay != null ? formatVndWhole(declaredPay) : 'Chưa trả'}
+                            </div>
+                          </>
+                        )}
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                          <span className={`table-status-pill ${isReviewed ? 'green' : isNoShow ? 'gray' : 'yellow'}`}>
+                          <span className={`table-status-pill ${!hasAttended ? 'gray' : isReviewed ? 'green' : 'yellow'}`}>
                             <span className="status-dot-solid" />
-                            {isNoShow ? 'Miễn đánh giá' : isReviewed ? 'Đã đánh giá' : 'Chưa đánh giá'}
+                            {isNoShow ? 'Miễn đánh giá' : notCheckedIn ? 'Chưa vào ca' : isReviewed ? 'Đã đánh giá' : 'Chưa đánh giá'}
                           </span>
-                          {onOpenWorkerDetail && (!isNoShow && (!isReviewed || !hasDeclaredPayment)) && (
+                          {onOpenWorkerDetail && hasAttended && (!isReviewed || !hasDeclaredPayment) && (
                             <button type="button" className="eo-btn-secondary" style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }} onClick={() => onOpenWorkerDetail(assignment)}>
                               Xử lý nhanh
                             </button>

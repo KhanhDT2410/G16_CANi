@@ -5,6 +5,7 @@ import {
   canEoConfirmWorker,
   formatTimeShort,
   getWorkerChecklistSummary,
+  hasWorkerAttended,
   parseWorkerChecklistProgressMap,
 } from './shiftWorkspaceHelpers';
 
@@ -22,21 +23,26 @@ export default function QuickEvidenceReviewModal({
   onVerify,
   onReportIncomplete,
 }) {
+  const eligibleQueue = useMemo(
+    () => (Array.isArray(queue) ? queue.filter((w) => hasWorkerAttended(w)) : []),
+    [queue]
+  );
+
   const [index, setIndex] = useState(initialIndex);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
 
   useEffect(() => {
     if (isOpen) {
-      setIndex(Math.min(Math.max(0, initialIndex), Math.max(0, queue.length - 1)));
+      setIndex(Math.min(Math.max(0, initialIndex), Math.max(0, eligibleQueue.length - 1)));
       setActivePhotoIdx(0);
     }
-  }, [isOpen, initialIndex, queue.length]);
+  }, [isOpen, initialIndex, eligibleQueue.length]);
 
   useEffect(() => {
     setActivePhotoIdx(0);
   }, [index]);
 
-  const currentItem = queue[index] || null;
+  const currentItem = eligibleQueue[index] || null;
 
   const summary = useMemo(
     () => (currentItem ? getWorkerChecklistSummary(currentItem, shiftChecklistTasks) : { evidenceItems: [], total: 0, done: 0, missingEvidence: 0 }),
@@ -53,13 +59,13 @@ export default function QuickEvidenceReviewModal({
         onClose?.();
       } else if (e.key === 'ArrowLeft' && index > 0) {
         setIndex((i) => Math.max(0, i - 1));
-      } else if (e.key === 'ArrowRight' && index < queue.length - 1) {
-        setIndex((i) => Math.min(queue.length - 1, i + 1));
+      } else if (e.key === 'ArrowRight' && index < eligibleQueue.length - 1) {
+        setIndex((i) => Math.min(eligibleQueue.length - 1, i + 1));
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, index, queue.length, onClose]);
+  }, [isOpen, index, eligibleQueue.length, onClose]);
 
   if (!isOpen || !currentItem) return null;
 
@@ -70,8 +76,8 @@ export default function QuickEvidenceReviewModal({
   const handleApproveAndNext = async () => {
     const ok = await onVerify?.(currentItem);
     if (ok !== false) {
-      if (index < queue.length - 1) {
-        setIndex((i) => Math.min(queue.length - 1, i + 1));
+      if (index < eligibleQueue.length - 1) {
+        setIndex((i) => Math.min(eligibleQueue.length - 1, i + 1));
       } else {
         onClose?.();
       }
@@ -136,7 +142,7 @@ export default function QuickEvidenceReviewModal({
                 fontWeight: 700,
               }}
             >
-              Nhân sự {index + 1} / {queue.length}
+              Nhân sự {index + 1} / {eligibleQueue.length}
             </span>
           </div>
           <button
@@ -337,8 +343,8 @@ export default function QuickEvidenceReviewModal({
             <button
               type="button"
               className="eo-btn-secondary"
-              disabled={index >= queue.length - 1 || isBusy}
-              onClick={() => setIndex((i) => Math.min(queue.length - 1, i + 1))}
+              disabled={index >= eligibleQueue.length - 1 || isBusy}
+              onClick={() => setIndex((i) => Math.min(eligibleQueue.length - 1, i + 1))}
               style={{ fontSize: '0.82rem', padding: '0.45rem 0.85rem' }}
             >
               Bỏ qua →
@@ -371,7 +377,7 @@ export default function QuickEvidenceReviewModal({
               >
                 {isBusy
                   ? 'Đang duyệt...'
-                  : index < queue.length - 1
+                  : index < eligibleQueue.length - 1
                     ? '✓ Duyệt & Sang người tiếp theo →'
                     : '✓ Duyệt công & Hoàn tất'}
               </button>

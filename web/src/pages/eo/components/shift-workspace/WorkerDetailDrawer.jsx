@@ -11,8 +11,10 @@ import WorkerReviewsSection from '../worker-profile/WorkerReviewsSection';
 import '../worker-profile/WorkerProfileModal.css';
 import {
   canEoConfirmWorker,
+  canEoDeclarePayment,
   formatTimeShort,
   getSourceLabel,
+  hasWorkerAttended,
   maskPhoneNumber,
   parseWorkerChecklistProgressMap,
 } from './shiftWorkspaceHelpers';
@@ -102,15 +104,18 @@ export default function WorkerDetailDrawer({
   if (!item) return null;
 
   const isNoShow = item.assignmentStatus === 'NO_SHOW';
-  const isCheckedIn = item.assignmentStatus === 'CHECKED_IN' || Boolean(item.checkinTime);
-  const isCompleted = item.assignmentStatus === 'COMPLETED' || item.checkoutTime != null;
+  const isCancelled = item.assignmentStatus === 'CANCELLED';
+  const hasAttended = hasWorkerAttended(item);
+  const isCheckedIn = hasAttended;
+  const isCompleted = hasAttended && (item.assignmentStatus === 'COMPLETED' || item.checkoutTime != null);
   const canVerify = canEoConfirmWorker(item, shiftChecklistTasks);
+  const canDeclarePay = canEoDeclarePayment(item);
   const progressMap = parseWorkerChecklistProgressMap(item.checklistRawProgress);
   const workerQrUrl = buildWorkerVietQrUrl(item);
   const sourceLabel = getSourceLabel(item.source);
   const hasDeclared =
-    Boolean(item.paymentStatus && item.paymentStatus !== 'NOT_DECLARED') ||
-    item.declaredAmount != null;
+    Boolean(item.paymentStatus && item.paymentStatus !== 'NOT_DECLARED' && item.paymentStatus !== 'UNVERIFIED') ||
+    Number(item.declaredAmount) > 0;
   const isTransfer = item.paymentMethod === 'BANK_TRANSFER';
   const isCash = item.paymentMethod === 'CASH';
   const rawPhone = item.workerPhone ? String(item.workerPhone).trim() : '';
@@ -328,7 +333,7 @@ export default function WorkerDetailDrawer({
                   Nhắn tin trực tiếp
                 </button>
 
-                {!isCheckedIn && !isCompleted && !isNoShow && item.assignmentStatus !== 'CANCELLED' && (
+                {!isCheckedIn && !isCompleted && !isNoShow && !isCancelled && (
                   <button
                     type="button"
                     onClick={() => onReportNoShow?.(item)}
@@ -480,25 +485,27 @@ export default function WorkerDetailDrawer({
                   </button>
                 )}
 
-                {!item.eoConfirmed && !isNoShow && (
+                {!item.eoConfirmed && !isNoShow && !isCancelled && (
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.9rem', paddingTop: '0.8rem', borderTop: '1px solid #f1f5f9' }}>
-                    <button
-                      type="button"
-                      disabled={!canVerify || verifyingId === item.assignmentId}
-                      onClick={() => onVerify?.(item)}
-                      className="eo-btn-primary"
-                      style={{
-                        minHeight: '34px',
-                        fontSize: '0.8rem',
-                        padding: '0 0.95rem',
-                        borderRadius: 6,
-                        opacity: !canVerify || verifyingId === item.assignmentId ? 0.55 : 1,
-                        cursor: !canVerify || verifyingId === item.assignmentId ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      {verifyingId === item.assignmentId ? 'Đang duyệt...' : 'Duyệt công'}
-                    </button>
-                    {(isCheckedIn || isCompleted) && (
+                    {canVerify && (
+                      <button
+                        type="button"
+                        disabled={verifyingId === item.assignmentId}
+                        onClick={() => onVerify?.(item)}
+                        className="eo-btn-primary"
+                        style={{
+                          minHeight: '34px',
+                          fontSize: '0.8rem',
+                          padding: '0 0.95rem',
+                          borderRadius: 6,
+                          opacity: verifyingId === item.assignmentId ? 0.55 : 1,
+                          cursor: verifyingId === item.assignmentId ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {verifyingId === item.assignmentId ? 'Đang duyệt...' : 'Duyệt công'}
+                      </button>
+                    )}
+                    {hasAttended && (
                       <button
                         type="button"
                         onClick={() => onReportIncomplete?.(item)}
@@ -510,7 +517,7 @@ export default function WorkerDetailDrawer({
                     )}
                     {!canVerify && (
                       <span style={{ fontSize: '0.74rem', color: '#64748b', alignSelf: 'center' }}>
-                        {!isCheckedIn ? 'Cần điểm danh vào ca trước khi duyệt' : 'Cần đủ đầu việc & ảnh minh chứng'}
+                        {!hasAttended ? 'Cần điểm danh vào ca trước khi duyệt' : 'Cần đủ đầu việc & ảnh minh chứng'}
                       </span>
                     )}
                   </div>
@@ -526,7 +533,13 @@ export default function WorkerDetailDrawer({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.82rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#64748b' }}>Thù lao thỏa thuận:</span>
-                    <strong style={{ color: '#0f172a' }}>{formatVndWhole(item.agreedWage || shift?.salary)}</strong>
+                    <strong style={{ color: '#0f172a' }}>
+                      {formatVndWhole(
+                        (isNoShow || isCancelled) && !hasDeclared
+                          ? 0
+                          : (item.agreedWage ?? shift?.salary ?? 0)
+                      )}
+                    </strong>
                   </div>
 
                   {item.declaredAmount != null && (
@@ -563,7 +576,7 @@ export default function WorkerDetailDrawer({
                 )}
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.85rem' }}>
-                  {item.eoConfirmed && (!item.paymentStatus || item.paymentStatus === 'NOT_DECLARED') && (
+                  {canDeclarePay && (
                     <button
                       type="button"
                       className="eo-btn-primary"
@@ -574,7 +587,7 @@ export default function WorkerDetailDrawer({
                     </button>
                   )}
 
-                  {item.eoConfirmed && item.paymentStatus && item.paymentStatus !== 'NOT_DECLARED' && item.paymentStatus !== 'CONFIRMED_FULL' && (
+                  {hasAttended && item.eoConfirmed && item.paymentStatus && item.paymentStatus !== 'NOT_DECLARED' && item.paymentStatus !== 'CONFIRMED_FULL' && (
                     <button
                       type="button"
                       className="eo-btn-secondary"
@@ -602,7 +615,7 @@ export default function WorkerDetailDrawer({
                     </button>
                   )}
 
-                  {workerQrUrl && (
+                  {workerQrUrl && hasAttended && (
                     <button
                       type="button"
                       className="eo-btn-secondary"
@@ -618,7 +631,19 @@ export default function WorkerDetailDrawer({
                     </button>
                   )}
 
-                  {!item.eoConfirmed && !hasDeclared && (
+                  {(isNoShow || isCancelled) && !hasDeclared && (
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                      Không phát sinh thanh toán ({isNoShow ? 'nhân sự vắng mặt' : 'đã hủy ca'}).
+                    </span>
+                  )}
+
+                  {!isNoShow && !isCancelled && !hasAttended && !hasDeclared && (
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                      Nhân sự chưa điểm danh vào ca nên chưa phát sinh thanh toán.
+                    </span>
+                  )}
+
+                  {hasAttended && !item.eoConfirmed && !hasDeclared && (
                     <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       Mở thanh toán sau khi duyệt công cho nhân sự.
                     </span>

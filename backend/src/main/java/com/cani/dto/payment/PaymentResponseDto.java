@@ -23,6 +23,10 @@ public class PaymentResponseDto {
     private Instant shiftStartTime;
     private Instant shiftEndTime;
     private UUID assignmentId;
+    private String assignmentStatus;
+    private Instant checkinTime;
+    private Instant checkoutTime;
+    private Boolean eoConfirmed;
     private UUID eoId;
     private String eoCompanyName;
     private UUID workerId;

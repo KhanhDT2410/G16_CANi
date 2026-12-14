@@ -6,11 +6,14 @@ import com.cani.dto.payment.ConfirmPaymentRequestDto;
 import com.cani.dto.payment.DeclarePaymentRequestDto;
 import com.cani.dto.payment.PaymentResponseDto;
 import com.cani.entity.*;
+import com.cani.entity.enums.AssignmentStatus;
 import com.cani.entity.enums.DisputeOutcome;
 import com.cani.entity.enums.DisputeStatus;
 import com.cani.entity.enums.PaymentStatus;
 import com.cani.exception.AppException;
 import com.cani.exception.BadRequestException;
+import com.cani.exception.ResourceNotFoundException;
+import com.cani.repository.AttendanceLogRepository;
 import com.cani.repository.DisputeRepository;
 import com.cani.repository.PaymentRepository;
 import com.cani.repository.PaymentTransactionRepository;
@@ -95,7 +98,8 @@ class DirectPaymentServiceTest {
                 .assignmentId(UUID.randomUUID())
                 .shift(shift)
                 .worker(worker)
-                .status(com.cani.entity.enums.AssignmentStatus.COMPLETED)
+                .status(AssignmentStatus.COMPLETED)
+                .eoConfirmed(true)
                 .build();
 
         initialPayment = Payment.builder()
@@ -199,6 +203,7 @@ class DirectPaymentServiceTest {
                 .build();
 
         when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentResponseDto response = directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request);
@@ -223,6 +228,7 @@ class DirectPaymentServiceTest {
                 .build();
 
         when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentResponseDto response = directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request);
@@ -294,6 +300,7 @@ class DirectPaymentServiceTest {
         eo.setUser(eoUser);
 
         when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
 
         PaymentResponseDto byWorker = directPaymentService.getPaymentByAssignment(
                 assignment.getAssignmentId(), workerUser.getUserId(), false);
@@ -432,6 +439,7 @@ class DirectPaymentServiceTest {
         worker.setCccdNumber("********2345");
         when(paymentRepository.findByEventOrganizer_EoIdOrderByCreatedAtDesc(eo.getEoId()))
                 .thenReturn(java.util.List.of(initialPayment));
+        when(assignmentRepository.findAllById(anyCollection())).thenReturn(java.util.List.of(assignment));
         when(shiftRepo.findAllById(anyCollection())).thenReturn(java.util.List.of(shift));
         when(eventRepo.findAllById(anyCollection())).thenReturn(java.util.List.of(shift.getEvent()));
 
@@ -474,6 +482,7 @@ class DirectPaymentServiceTest {
                 .build();
 
         when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
         when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId())).thenReturn(java.util.List.of(tx1));
         when(txRepo.save(any(PaymentTransaction.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -571,6 +580,7 @@ class DirectPaymentServiceTest {
                 .comment("Thiếu tiền nhưng không nhập số tiền")
                 .build();
         when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
 
         assertThatThrownBy(() -> directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request))
                 .isInstanceOf(BadRequestException.class)
@@ -625,18 +635,26 @@ class DirectPaymentServiceTest {
         Shift oldShift = Shift.builder().shiftId(UUID.randomUUID()).endTime(now.minus(8, ChronoUnit.DAYS)).build();
         Shift recentShift = Shift.builder().shiftId(UUID.randomUUID()).endTime(now.minus(3, ChronoUnit.DAYS)).build();
 
+        UUID overdueAssignmentId = UUID.randomUUID();
+        UUID freshAssignmentId = UUID.randomUUID();
+        ShiftAssignment overdueSa = ShiftAssignment.builder()
+                .assignmentId(overdueAssignmentId).status(AssignmentStatus.COMPLETED).build();
+        ShiftAssignment freshSa = ShiftAssignment.builder()
+                .assignmentId(freshAssignmentId).status(AssignmentStatus.COMPLETED).build();
+
         Payment overduePayment = Payment.builder()
-                .paymentId(UUID.randomUUID()).shiftId(oldShift.getShiftId()).assignmentId(UUID.randomUUID())
+                .paymentId(UUID.randomUUID()).shiftId(oldShift.getShiftId()).assignmentId(overdueAssignmentId)
                 .eventOrganizer(eo).worker(worker).agreedAmount(new BigDecimal("200000"))
                 .status(PaymentStatus.NOT_DECLARED).build();
         Payment freshPayment = Payment.builder()
-                .paymentId(UUID.randomUUID()).shiftId(recentShift.getShiftId()).assignmentId(UUID.randomUUID())
+                .paymentId(UUID.randomUUID()).shiftId(recentShift.getShiftId()).assignmentId(freshAssignmentId)
                 .eventOrganizer(eo).worker(worker).agreedAmount(new BigDecimal("200000"))
                 .status(PaymentStatus.NOT_DECLARED).build();
 
         when(paymentRepository.findByStatus(PaymentStatus.NOT_DECLARED))
                 .thenReturn(java.util.List.of(overduePayment, freshPayment));
         when(shiftRepo.findAllById(anyCollection())).thenReturn(java.util.List.of(oldShift, recentShift));
+        when(assignmentRepository.findAllById(anyCollection())).thenReturn(java.util.List.of(overdueSa, freshSa));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
 
         int updated = directPaymentService.markOverduePaymentsUnverifiedAt(now);
@@ -669,6 +687,7 @@ class DirectPaymentServiceTest {
         initialPayment.setRemainingAmount(new BigDecimal("120000"));
 
         when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
 
         ConfirmPaymentRequestDto request = ConfirmPaymentRequestDto.builder()
@@ -699,6 +718,7 @@ class DirectPaymentServiceTest {
         initialPayment.setDeclaredAmount(new BigDecimal("100000"));
 
         when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
         when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId())).thenReturn(java.util.List.of(tx1));
         when(txRepo.save(any(PaymentTransaction.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -785,5 +805,202 @@ class DirectPaymentServiceTest {
                 .satisfies(ex -> assertThat(((AppException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 
         verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Regression: createInitialPayment bỏ qua phân công chưa điểm danh (CONFIRMED/NO_SHOW/CANCELLED hoặc thiếu checkinTime)")
+    void shouldSkipCreateInitialPaymentWhenNotAttendedOrMissingCheckin() {
+        AttendanceLogRepository attRepo = mock(AttendanceLogRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "attendanceLogRepository", attRepo);
+
+        assignment.setStatus(AssignmentStatus.CONFIRMED);
+        assertThat(directPaymentService.createInitialPayment(assignment)).isNull();
+
+        assignment.setStatus(AssignmentStatus.NO_SHOW);
+        assertThat(directPaymentService.createInitialPayment(assignment)).isNull();
+
+        assignment.setStatus(AssignmentStatus.CANCELLED);
+        assertThat(directPaymentService.createInitialPayment(assignment)).isNull();
+
+        assignment.setStatus(AssignmentStatus.CHECKED_IN);
+        when(attRepo.findByShiftAssignment_AssignmentId(assignment.getAssignmentId())).thenReturn(Optional.empty());
+        assertThat(directPaymentService.createInitialPayment(assignment)).isNull();
+
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Regression: deleteUndeclaredPaymentForAssignment chỉ xóa NOT_DECLARED chưa có tiền và chưa có giao dịch")
+    void shouldDeleteOnlyUndeclaredEmptyPaymentOnNoShowOrCancel() {
+        PaymentTransactionRepository txRepo = mock(PaymentTransactionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "paymentTransactionRepository", txRepo);
+
+        initialPayment.setStatus(PaymentStatus.NOT_DECLARED);
+        initialPayment.setDeclaredAmount(null);
+        initialPayment.setConfirmedReceivedAmount(BigDecimal.ZERO);
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId())).thenReturn(java.util.List.of());
+
+        directPaymentService.deleteUndeclaredPaymentForAssignment(assignment.getAssignmentId());
+        verify(paymentRepository, times(1)).delete(initialPayment);
+
+        initialPayment.setStatus(PaymentStatus.DECLARED_PENDING_WORKER);
+        initialPayment.setDeclaredAmount(new BigDecimal("220000"));
+        directPaymentService.deleteUndeclaredPaymentForAssignment(assignment.getAssignmentId());
+        verify(paymentRepository, times(1)).delete(initialPayment);
+    }
+
+    @Test
+    @DisplayName("Regression: declarePayment chặn CONFIRMED/PENDING/NO_SHOW/CANCELLED, thiếu checkinTime, và thiếu eoConfirmed (kể cả COMPLETED)")
+    void shouldRejectDeclarePaymentForNonAttendedOrUnconfirmedAssignments() {
+        AttendanceLogRepository attRepo = mock(AttendanceLogRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "attendanceLogRepository", attRepo);
+
+        DeclarePaymentRequestDto req = DeclarePaymentRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .declaredAmount(new BigDecimal("220000"))
+                .paymentMethod("CASH")
+                .build();
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+
+        for (AssignmentStatus blocked : new AssignmentStatus[]{
+                AssignmentStatus.CONFIRMED, AssignmentStatus.PENDING, AssignmentStatus.NO_SHOW, AssignmentStatus.CANCELLED
+        }) {
+            assignment.setStatus(blocked);
+            assignment.setEoConfirmed(true);
+            assertThatThrownBy(() -> directPaymentService.declarePayment(eo.getEoId(), req))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("chưa điểm danh vào ca hoặc đã hủy/vắng mặt");
+        }
+
+        assignment.setStatus(AssignmentStatus.CHECKED_IN);
+        assignment.setEoConfirmed(true);
+        when(attRepo.findByShiftAssignment_AssignmentId(assignment.getAssignmentId())).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> directPaymentService.declarePayment(eo.getEoId(), req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("chưa điểm danh vào ca");
+
+        AttendanceLog validLog = AttendanceLog.builder()
+                .shiftAssignment(assignment)
+                .checkinTime(Instant.now().minus(3, ChronoUnit.HOURS))
+                .build();
+        when(attRepo.findByShiftAssignment_AssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(validLog));
+
+        assignment.setStatus(AssignmentStatus.CHECKED_IN);
+        assignment.setEoConfirmed(false);
+        assertThatThrownBy(() -> directPaymentService.declarePayment(eo.getEoId(), req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Duyệt công");
+
+        assignment.setStatus(AssignmentStatus.COMPLETED);
+        assignment.setEoConfirmed(false);
+        assertThatThrownBy(() -> directPaymentService.declarePayment(eo.getEoId(), req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Duyệt công");
+
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Regression: markOverduePaymentsUnverifiedAt bỏ qua các khoản NOT_DECLARED của ca chưa điểm danh / NO_SHOW / CANCELLED")
+    void shouldSkipNonAttendedPaymentsInOverdueUnverifiedJob() {
+        ShiftRepository shiftRepo = mock(ShiftRepository.class);
+        AttendanceLogRepository attRepo = mock(AttendanceLogRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "shiftRepository", shiftRepo);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "attendanceLogRepository", attRepo);
+
+        Instant now = Instant.now();
+        Shift oldShift = Shift.builder().shiftId(UUID.randomUUID()).endTime(now.minus(10, ChronoUnit.DAYS)).build();
+
+        UUID attendedId = UUID.randomUUID();
+        UUID zeroObligationId = UUID.randomUUID();
+        UUID noShowId = UUID.randomUUID();
+        UUID cancelledId = UUID.randomUUID();
+        UUID confirmedId = UUID.randomUUID();
+
+        ShiftAssignment attendedSa = ShiftAssignment.builder().assignmentId(attendedId).status(AssignmentStatus.COMPLETED).build();
+        ShiftAssignment zeroObligationSa = ShiftAssignment.builder().assignmentId(zeroObligationId).status(AssignmentStatus.COMPLETED).build();
+        ShiftAssignment noShowSa = ShiftAssignment.builder().assignmentId(noShowId).status(AssignmentStatus.NO_SHOW).build();
+        ShiftAssignment cancelledSa = ShiftAssignment.builder().assignmentId(cancelledId).status(AssignmentStatus.CANCELLED).build();
+        ShiftAssignment confirmedSa = ShiftAssignment.builder().assignmentId(confirmedId).status(AssignmentStatus.CONFIRMED).build();
+
+        Payment attendedPay = Payment.builder().paymentId(UUID.randomUUID()).shiftId(oldShift.getShiftId())
+                .assignmentId(attendedId).eventOrganizer(eo).worker(worker)
+                .agreedAmount(new BigDecimal("220000")).status(PaymentStatus.NOT_DECLARED).build();
+        Payment zeroObligationPay = Payment.builder().paymentId(UUID.randomUUID()).shiftId(oldShift.getShiftId())
+                .assignmentId(zeroObligationId).eventOrganizer(eo).worker(worker)
+                .agreedAmount(BigDecimal.ZERO).status(PaymentStatus.NOT_DECLARED).build();
+        Payment noShowPay = Payment.builder().paymentId(UUID.randomUUID()).shiftId(oldShift.getShiftId())
+                .assignmentId(noShowId).eventOrganizer(eo).worker(worker)
+                .agreedAmount(new BigDecimal("220000")).status(PaymentStatus.NOT_DECLARED).build();
+        Payment cancelledPay = Payment.builder().paymentId(UUID.randomUUID()).shiftId(oldShift.getShiftId())
+                .assignmentId(cancelledId).eventOrganizer(eo).worker(worker)
+                .agreedAmount(new BigDecimal("220000")).status(PaymentStatus.NOT_DECLARED).build();
+        Payment confirmedPay = Payment.builder().paymentId(UUID.randomUUID()).shiftId(oldShift.getShiftId())
+                .assignmentId(confirmedId).eventOrganizer(eo).worker(worker)
+                .agreedAmount(new BigDecimal("220000")).status(PaymentStatus.NOT_DECLARED).build();
+
+        AttendanceLog attendedLog = AttendanceLog.builder()
+                .shiftAssignment(attendedSa).checkinTime(now.minus(10, ChronoUnit.DAYS)).build();
+        AttendanceLog zeroObligationLog = AttendanceLog.builder()
+                .shiftAssignment(zeroObligationSa).checkinTime(now.minus(10, ChronoUnit.DAYS)).build();
+
+        when(paymentRepository.findByStatus(PaymentStatus.NOT_DECLARED))
+                .thenReturn(java.util.List.of(attendedPay, zeroObligationPay, noShowPay, cancelledPay, confirmedPay));
+        when(shiftRepo.findAllById(anyCollection())).thenReturn(java.util.List.of(oldShift));
+        when(assignmentRepository.findAllById(anyCollection()))
+                .thenReturn(java.util.List.of(attendedSa, zeroObligationSa, noShowSa, cancelledSa, confirmedSa));
+        when(attRepo.findByShiftAssignment_AssignmentIdIn(anyCollection()))
+                .thenReturn(java.util.List.of(attendedLog, zeroObligationLog));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int updated = directPaymentService.markOverduePaymentsUnverifiedAt(now);
+
+        assertThat(updated).isEqualTo(1);
+        assertThat(attendedPay.getStatus()).isEqualTo(PaymentStatus.UNVERIFIED);
+        assertThat(zeroObligationPay.getStatus()).isEqualTo(PaymentStatus.NOT_DECLARED);
+        assertThat(noShowPay.getStatus()).isEqualTo(PaymentStatus.NOT_DECLARED);
+        assertThat(cancelledPay.getStatus()).isEqualTo(PaymentStatus.NOT_DECLARED);
+        assertThat(confirmedPay.getStatus()).isEqualTo(PaymentStatus.NOT_DECLARED);
+    }
+
+    @Test
+    @DisplayName("Regression: getPaymentsByEo & getPaymentByAssignment lọc bỏ bản ghi Payment ảo (unpaid non-attended) và gắn metadata điểm danh")
+    void shouldFilterPhantomPaymentsAndEnrichAttendanceMetadata() {
+        AttendanceLogRepository attRepo = mock(AttendanceLogRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "attendanceLogRepository", attRepo);
+
+        UUID phantomAssignmentId = UUID.randomUUID();
+        ShiftAssignment phantomSa = ShiftAssignment.builder()
+                .assignmentId(phantomAssignmentId).shift(shift).worker(worker).status(AssignmentStatus.NO_SHOW).eoConfirmed(false).build();
+        Payment phantomPay = Payment.builder()
+                .paymentId(UUID.randomUUID()).shiftId(shift.getShiftId()).assignmentId(phantomAssignmentId)
+                .eventOrganizer(eo).worker(worker).agreedAmount(new BigDecimal("220000"))
+                .status(PaymentStatus.NOT_DECLARED).build();
+
+        Instant checkinTs = Instant.now().minus(4, ChronoUnit.HOURS);
+        Instant checkoutTs = Instant.now().minus(1, ChronoUnit.HOURS);
+        AttendanceLog validAtt = AttendanceLog.builder()
+                .shiftAssignment(assignment).checkinTime(checkinTs).checkoutTime(checkoutTs).build();
+
+        when(paymentRepository.findByEventOrganizer_EoIdOrderByCreatedAtDesc(eo.getEoId()))
+                .thenReturn(java.util.List.of(initialPayment, phantomPay));
+        when(assignmentRepository.findAllById(anyCollection())).thenReturn(java.util.List.of(assignment, phantomSa));
+        when(attRepo.findByShiftAssignment_AssignmentIdIn(anyCollection())).thenReturn(java.util.List.of(validAtt));
+
+        java.util.List<PaymentResponseDto> list = directPaymentService.getPaymentsByEo(eo.getEoId());
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).getAssignmentId()).isEqualTo(assignment.getAssignmentId());
+        assertThat(list.get(0).getAssignmentStatus()).isEqualTo("COMPLETED");
+        assertThat(list.get(0).getCheckinTime()).isEqualTo(checkinTs);
+        assertThat(list.get(0).getCheckoutTime()).isEqualTo(checkoutTs);
+        assertThat(list.get(0).getEoConfirmed()).isTrue();
+
+        when(paymentRepository.findByAssignmentId(phantomAssignmentId)).thenReturn(Optional.of(phantomPay));
+        when(assignmentRepository.findById(phantomAssignmentId)).thenReturn(Optional.of(phantomSa));
+        when(attRepo.findByShiftAssignment_AssignmentId(phantomAssignmentId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> directPaymentService.getPaymentByAssignment(phantomAssignmentId, eo.getEoId(), false))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

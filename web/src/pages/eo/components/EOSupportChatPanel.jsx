@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useAuth } from '../../../features/auth';
-import { supportChatApi } from '../../../features/support-tickets';
-import { showToast } from '../../../components/common/Toast';
+import { useSupportChat } from '../../../features/support-tickets';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import SignedMediaLink from '../../../components/common/SignedMediaLink';
+import { isImageUrl } from '../../../features/support-tickets/utils/resolveAssetUrl';
 import './EOSupportChatPanel.css';
 
 const EO_QUICK_PROMPTS = [
@@ -13,28 +14,33 @@ const EO_QUICK_PROMPTS = [
 
 /**
  * Khung Hội Thoại Trực Tuyến CSKH CANi 24/7 dành cho Event Organizer.
- * Kết nối thời gian thực qua polling định kỳ 4s với API /v1/support/chat/my.
- * Tiêu chuẩn < 200 dòng theo AGENTS.md.
+ * Dùng chung state & polling từ SupportChatProvider để đồng bộ tuyệt đối với bong bóng nổi.
  */
 export default function EOSupportChatPanel() {
-  const { user } = useAuth();
-  const [messages, setMessages] = useState([
-    {
-      id: 'welcome',
-      isBot: true,
-      senderName: 'CSKH CANi',
-      text: `Xin chào ${user?.fullName || 'Ban Tổ Chức'}! Đội ngũ Chăm Sóc Khách Hàng CANi đang trực tuyến. Chúng tôi có thể hỗ trợ gì cho sự kiện và ca làm việc của bạn hôm nay?`,
-      time: 'Vừa xong',
-    },
-  ]);
-  const [inputText, setInputText] = useState('');
-  const [sending, setSending] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const scrollContainerRef = useRef(null);
-  const isAtBottomRef = useRef(true);
-  const prevMsgLengthRef = useRef(1);
+  const {
+    messages,
+    loading,
+    sending,
+    convStatus,
+    activeShiftContext,
+    pendingAttachment,
+    isUploading,
+    isPoppedOutInChatTab,
+    popOutToFloating,
+    dockBackToInline,
+    sendMessage,
+    uploadAttachment,
+    clearPendingAttachment,
+    clearActiveShiftContext,
+    refreshConversation,
+  } = useSupportChat();
 
-  // Cuộn cục bộ trong container của hộp chat (không scroll cả trang window)
+  const [inputText, setInputText] = useState('');
+  const scrollContainerRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const isAtBottomRef = useRef(true);
+  const prevMsgLengthRef = useRef(messages.length);
+
   const scrollToBottom = useCallback((behavior = 'smooth') => {
     const el = scrollContainerRef.current;
     if (!el) return;
@@ -51,86 +57,34 @@ export default function EOSupportChatPanel() {
     isAtBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 80;
   };
 
-  const loadConversation = useCallback(async () => {
-    try {
-      const res = await supportChatApi.getMyConversation();
-      if (!res?.messages) return;
-
-      const formatted = res.messages.map((m) => {
-        const isStaff = m.senderRole === 'CUSTOMER_CARE' || m.senderRole === 'ADMIN';
-        return {
-          id: m.id,
-          isBot: isStaff,
-          senderName: isStaff ? (m.senderName || 'CSKH CANi') : 'Tôi (Ban Tổ Chức)',
-          shiftCode: m.shiftCode,
-          shiftName: m.shiftName,
-          text: m.messageText,
-          time: m.createdAt
-            ? new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-            : '',
-        };
-      });
-
-      if (formatted.length > 0) {
-        setMessages((prev) => {
-          // Tránh cập nhật state khi danh sách tin nhắn không có gì thay đổi
-          if (
-            prev.length === formatted.length &&
-            prev[prev.length - 1]?.id === formatted[formatted.length - 1]?.id &&
-            prev[prev.length - 1]?.text === formatted[formatted.length - 1]?.text
-          ) {
-            return prev;
-          }
-          return formatted;
-        });
-      }
-    } catch {
-      // Bỏ qua lỗi polling nền
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (isPoppedOutInChatTab) return;
+    if (messages.length > prevMsgLengthRef.current && isAtBottomRef.current) {
+      scrollToBottom('smooth');
     }
-  }, []);
+    prevMsgLengthRef.current = messages.length;
+  }, [messages, isPoppedOutInChatTab, scrollToBottom]);
 
   useEffect(() => {
-    loadConversation();
-    const interval = setInterval(loadConversation, 4000);
-    return () => clearInterval(interval);
-  }, [loadConversation]);
-
-  // Chỉ tự động cuộn khi có tin nhắn MỚI và người dùng đang ở đáy hộp chat
-  useEffect(() => {
-    if (messages.length > prevMsgLengthRef.current) {
-      if (isAtBottomRef.current) {
-        scrollToBottom('smooth');
-      }
-      prevMsgLengthRef.current = messages.length;
-    }
-  }, [messages, scrollToBottom]);
-
-  // Cuộn tức thì khi tải xong lần đầu
-  useEffect(() => {
-    if (!loading && messages.length > 0) {
+    if (!loading && !isPoppedOutInChatTab && messages.length > 0) {
       scrollToBottom('auto');
     }
-  }, [loading, scrollToBottom]);
+  }, [loading, isPoppedOutInChatTab, messages.length, scrollToBottom]);
 
   const handleSendMessage = async (textToSend) => {
     const text = (textToSend || inputText).trim();
-    if (!text || sending) return;
-
-    setSending(true);
+    if ((!text && !pendingAttachment) || sending || isUploading) return;
     if (!textToSend) setInputText('');
+    isAtBottomRef.current = true;
+    await sendMessage(text);
+    scrollToBottom('smooth');
+  };
 
-    try {
-      await supportChatApi.sendUserMessage({ messageText: text });
-      await loadConversation();
-      isAtBottomRef.current = true;
-      scrollToBottom('smooth');
-    } catch (err) {
-      showToast('Không thể gửi tin nhắn: ' + (err.response?.data?.message || err.message), 'error');
-    } finally {
-      setSending(false);
-    }
+  const handleFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadAttachment(file);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleKeyDown = (e) => {
@@ -140,14 +94,25 @@ export default function EOSupportChatPanel() {
     }
   };
 
-  const handleOpenFloating = () => {
-    window.dispatchEvent(new CustomEvent('cani_open_chat_shift', { detail: { shiftId: null } }));
-    showToast('Đã mở bong bóng chat nổi ở góc màn hình!', 'info');
-  };
+  if (isPoppedOutInChatTab) {
+    return (
+      <div className="eo-chat-panel-container eo-chat-popped-state animate-fade-in-up">
+        <div className="eo-chat-popped-card">
+          <div className="eo-chat-avatar-badge" style={{ margin: '0 auto 1rem' }}>CSKH</div>
+          <h4>Hội thoại đang mở ở cửa sổ nổi</h4>
+          <p>
+            Bạn có thể tự do chuyển sang tab Sự kiện hoặc Ca làm việc khác để vừa duyệt ca vừa trao đổi cùng CSKH CANi.
+          </p>
+          <button type="button" className="eo-chat-send-btn" onClick={dockBackToInline}>
+            Thu về khung lớn tại đây
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="eo-chat-panel-container animate-fade-in-up">
-      {/* Header */}
       <div className="eo-chat-panel-header">
         <div className="eo-chat-header-info">
           <div className="eo-chat-avatar-badge">
@@ -157,44 +122,61 @@ export default function EOSupportChatPanel() {
           <div className="eo-chat-header-text">
             <h4>Đội Ngũ Hỗ Trợ Khách Hàng CANi 24/7</h4>
             <p>
-              <span className="eo-chat-status-pill" />
-              Đang trực tuyến • Phản hồi trung bình &lt; 5 phút
+              <span
+                className="eo-chat-status-pill"
+                style={convStatus === 'CLOSED' ? { background: '#94a3b8' } : undefined}
+              />
+              {convStatus === 'CLOSED'
+                ? 'Phiên hỗ trợ đã đóng'
+                : convStatus === 'ESCALATED'
+                ? 'Đã chuyển cấp xử lý'
+                : 'Đang trực tuyến • Phản hồi trung bình < 5 phút'}
             </p>
           </div>
         </div>
 
         <div className="eo-chat-header-actions">
-          <button type="button" className="eo-chat-action-btn" onClick={handleOpenFloating} title="Mở chat dạng bong bóng nổi để vừa chat vừa duyệt ca">
+          <button type="button" className="eo-chat-action-btn" onClick={popOutToFloating} title="Mở chat dạng bong bóng nổi để vừa chat vừa duyệt ca">
             Mở cửa sổ nổi
           </button>
-          <button type="button" className="eo-chat-action-btn" onClick={loadConversation} title="Tải lại tin nhắn">
+          <button type="button" className="eo-chat-action-btn" onClick={refreshConversation} title="Tải lại tin nhắn">
             Làm mới
           </button>
         </div>
       </div>
 
-      {/* Message history */}
       <div className="eo-chat-messages-scroll" ref={scrollContainerRef} onScroll={handleScroll}>
         <div className="eo-chat-date-divider">
           <span>Hôm nay</span>
         </div>
 
         {loading && messages.length <= 1 ? (
-          <div style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem', fontSize: '0.85rem' }}>
-            Đang tải dữ liệu hội thoại...
-          </div>
+          <div className="eo-chat-loading-state">Đang tải dữ liệu hội thoại...</div>
         ) : (
           messages.map((msg) => (
             <div key={msg.id} className={`eo-chat-row ${msg.isBot ? 'staff' : 'user'}`}>
               <div className="eo-chat-bubble-wrap">
-                <span className="eo-chat-sender-name">{msg.senderName}</span>
+                <span className="eo-chat-sender-name">{msg.senderName || (msg.isBot ? 'CSKH CANi' : 'Tôi (Ban Tổ Chức)')}</span>
                 <div className="eo-chat-bubble">
                   {msg.shiftCode && (
                     <div className="eo-chat-shift-tag">
                       Ca: {msg.shiftCode} {msg.shiftName ? `• ${msg.shiftName}` : ''}
                     </div>
                   )}
-                  {msg.text}
+                  <div>{msg.text}</div>
+                  {msg.attachmentUrl && (
+                    <div className="eo-chat-attachment-wrap">
+                      {isImageUrl(msg.attachmentUrl) ? (
+                        <SignedMediaLink href={msg.attachmentUrl} target="_blank" rel="noopener noreferrer">
+                          <PrivateMediaImage src={msg.attachmentUrl} alt="Đính kèm" className="eo-chat-attachment-thumb" />
+                        </SignedMediaLink>
+                      ) : (
+                        <SignedMediaLink href={msg.attachmentUrl} target="_blank" rel="noopener noreferrer" className="eo-chat-attachment-doc">
+                          Xem tệp đính kèm ↗
+                        </SignedMediaLink>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <span className="eo-chat-msg-time">{msg.time}</span>
               </div>
@@ -203,37 +185,65 @@ export default function EOSupportChatPanel() {
         )}
       </div>
 
-      {/* Quick Prompts */}
+      {convStatus === 'CLOSED' && (
+        <div className="eo-chat-status-banner">
+          Cuộc trò chuyện này đã được đóng. Gửi tin nhắn mới bên dưới nếu bạn cần mở lại yêu cầu hỗ trợ.
+        </div>
+      )}
+
+      {activeShiftContext && (
+        <div className="eo-chat-context-banner">
+          <span>Đang trao đổi về ca: <strong>{activeShiftContext.shiftCode || activeShiftContext.shiftName || 'Ca làm việc'}</strong></span>
+          <button type="button" onClick={clearActiveShiftContext} title="Hủy gắn ca làm">✕</button>
+        </div>
+      )}
+
+      {pendingAttachment && (
+        <div className="eo-chat-context-banner">
+          <span>Đính kèm: <strong>{pendingAttachment.name}</strong></span>
+          <button type="button" onClick={clearPendingAttachment} title="Hủy tệp này">✕</button>
+        </div>
+      )}
+
       <div className="eo-chat-quick-prompts">
         {EO_QUICK_PROMPTS.map((prompt) => (
-          <button
-            key={prompt}
-            type="button"
-            className="eo-chat-prompt-chip"
-            onClick={() => handleSendMessage(prompt)}
-            disabled={sending}
-          >
+          <button key={prompt} type="button" className="eo-chat-prompt-chip" onClick={() => handleSendMessage(prompt)} disabled={sending}>
             {prompt}
           </button>
         ))}
       </div>
 
-      {/* Input bar */}
       <div className="eo-chat-input-bar">
+        <input
+          type="file"
+          ref={fileInputRef}
+          style={{ display: 'none' }}
+          accept="image/*,.pdf,.doc,.docx,.txt"
+          onChange={handleFileSelect}
+        />
+        <button
+          type="button"
+          className="eo-chat-action-btn"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={sending || isUploading}
+          title="Đính kèm tệp hoặc hình ảnh"
+        >
+          Đính kèm
+        </button>
         <input
           type="text"
           className="eo-chat-input-field"
-          placeholder="Nhập nội dung cần hỗ trợ với CSKH (nhấn Enter để gửi)..."
+          placeholder={isUploading ? 'Đang tải tệp lên...' : 'Nhập nội dung cần hỗ trợ với CSKH (nhấn Enter để gửi)...'}
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={handleKeyDown}
-          disabled={sending}
+          disabled={sending || isUploading}
         />
         <button
           type="button"
           className="eo-chat-send-btn"
           onClick={() => handleSendMessage()}
-          disabled={sending || !inputText.trim()}
+          disabled={sending || isUploading || (!inputText.trim() && !pendingAttachment)}
         >
           {sending ? 'Đang gửi...' : 'Gửi tin nhắn'}
         </button>

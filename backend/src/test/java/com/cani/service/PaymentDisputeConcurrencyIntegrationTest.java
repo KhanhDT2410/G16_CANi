@@ -53,6 +53,9 @@ class PaymentDisputeConcurrencyIntegrationTest {
     private ShiftAssignmentRepository assignmentRepository;
 
     @Autowired
+    private AttendanceLogRepository attendanceLogRepository;
+
+    @Autowired
     private PaymentRepository paymentRepository;
 
     @Autowired
@@ -92,6 +95,9 @@ class PaymentDisputeConcurrencyIntegrationTest {
                     .user(wUser).fullName("Worker Pay 1").kycStatus(KycStatus.APPROVED).build());
             ShiftAssignment sa = assignmentRepository.save(ShiftAssignment.builder()
                     .shift(shift).worker(w).status(AssignmentStatus.COMPLETED).eoConfirmed(true).build());
+            attendanceLogRepository.save(AttendanceLog.builder()
+                    .shiftAssignment(sa).worker(w).checkinTime(start).checkoutTime(end)
+                    .attendanceStatus(AttendanceStatus.CHECKED_OUT).build());
             Payment payment = paymentRepository.save(Payment.builder()
                     .assignmentId(sa.getAssignmentId())
                     .shiftId(shift.getShiftId())
@@ -208,6 +214,12 @@ class PaymentDisputeConcurrencyIntegrationTest {
                     .shift(shift).worker(w1).status(AssignmentStatus.COMPLETED).eoConfirmed(true).build());
             ShiftAssignment sa2 = assignmentRepository.save(ShiftAssignment.builder()
                     .shift(shift).worker(w2).status(AssignmentStatus.COMPLETED).eoConfirmed(true).build());
+            attendanceLogRepository.save(AttendanceLog.builder()
+                    .shiftAssignment(sa1).worker(w1).checkinTime(start).checkoutTime(end)
+                    .attendanceStatus(AttendanceStatus.CHECKED_OUT).build());
+            attendanceLogRepository.save(AttendanceLog.builder()
+                    .shiftAssignment(sa2).worker(w2).checkinTime(start).checkoutTime(end)
+                    .attendanceStatus(AttendanceStatus.CHECKED_OUT).build());
 
             Payment p1 = paymentRepository.save(Payment.builder()
                     .assignmentId(sa1.getAssignmentId()).shiftId(shift.getShiftId()).eventId(ev.getEventId())

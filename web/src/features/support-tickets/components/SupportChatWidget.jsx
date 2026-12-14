@@ -1,7 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useAuth } from '../../auth';
-import { supportChatApi } from '../api/supportChatApi';
-import { showToast } from '../../../components/common/Toast';
+import { useSupportChat } from '../hooks/useSupportChat';
 import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import SignedMediaLink from '../../../components/common/SignedMediaLink';
 import { isImageUrl } from '../utils/resolveAssetUrl';
@@ -19,44 +17,32 @@ const STORAGE_KEY_POS = 'cani_support_chat_widget_pos';
 const DRAG_THRESHOLD = 6; // pixels di chuyển tối thiểu để nhận diện là Drag thay vì Click
 
 export const SupportChatWidget = () => {
-  const { user } = useAuth();
-  const isStaff = user?.role === 'ADMIN' || user?.role === 'CUSTOMER_CARE';
+  const {
+    messages,
+    sending,
+    unreadCount,
+    convStatus,
+    activeShiftContext,
+    pendingAttachment,
+    isUploading,
+    isFloatingOpen: isOpen,
+    isFloatingMinimized: isMinimized,
+    shouldShowFloatingWidget,
+    openFloatingChat,
+    minimizeFloatingChat,
+    restoreFloatingChat,
+    closeFloatingChat,
+    sendMessage,
+    uploadAttachment,
+    clearPendingAttachment,
+    clearActiveShiftContext,
+    addQuickFaqMessages,
+  } = useSupportChat();
 
-  // Trạng thái hiển thị 3 cấp độ:
-  // 1. isOpen = false: Bong bóng chat nhỏ (FAB)
-  // 2. isOpen = true, isMinimized = true: Thanh nổi thu gọn (Dock Pill)
-  // 3. isOpen = true, isMinimized = false: Cửa sổ chat đầy đủ (Expanded Window)
-  const [isOpen, setIsOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
-
-  const [messages, setMessages] = useState([
-    { id: 'welcome', isBot: true, text: `Xin chào ${user?.fullName || 'bạn'}! CANi có thể hỗ trợ gì cho bạn hôm nay?`, time: 'Vừa xong' },
-  ]);
   const [inputText, setInputText] = useState('');
-  const [sending, setSending] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [convStatus, setConvStatus] = useState('ACTIVE');
-  const [activeShiftContext, setActiveShiftContext] = useState(null);
-
-  // Tùy chọn menu (Đính kèm tệp / Bật FAQ) & tệp đang chờ gửi
   const [showMenu, setShowMenu] = useState(false);
   const [showFaqModal, setShowFaqModal] = useState(false);
-  const [pendingAttachment, setPendingAttachment] = useState(null);
-  const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef(null);
-  const localFaqMessagesRef = useRef([]);
-
-  useEffect(() => {
-    const handleOpenWithShift = (e) => {
-      if (e.detail?.shiftId) {
-        setActiveShiftContext(e.detail);
-        setIsOpen(true);
-        setIsMinimized(false);
-      }
-    };
-    window.addEventListener('cani_open_chat_shift', handleOpenWithShift);
-    return () => window.removeEventListener('cani_open_chat_shift', handleOpenWithShift);
-  }, []);
 
   // Toạ độ kéo thả tự do
   const [position, setPosition] = useState(() => {
@@ -137,71 +123,6 @@ export const SupportChatWidget = () => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [clampPosition, getActiveBounds]);
-
-  // Đồng bộ tin nhắn hội thoại và Polling cập nhật tin nhắn mới mỗi 4s khi đang mở chat
-  useEffect(() => {
-    let isMounted = true;
-    if (!user || isStaff || !isOpen) return;
-
-    const fetchMessages = async () => {
-      try {
-        const res = await supportChatApi.getMyConversation();
-        if (!isMounted || !res?.messages) return;
-        if (res?.conversation?.status) {
-          setConvStatus(res.conversation.status);
-        }
-
-        setMessages((prev) => {
-          // Chuẩn hóa kênh Hỗ trợ: Chỉ lấy tin nhắn của chính người dùng và phản hồi từ CSKH / Admin
-          const supportOnlyMessages = (res.messages || []).filter((m) => {
-            const isFromStaff = m.senderRole === 'CUSTOMER_CARE' || m.senderRole === 'ADMIN';
-            const isFromMe = (user?.userId && m.senderId && String(m.senderId) === String(user.userId)) ||
-              (m.senderRole && user?.role && m.senderRole === user.role && m.senderRole !== 'WORKER');
-            return isFromStaff || isFromMe;
-          });
-
-          const apiMessages = supportOnlyMessages.map((m) => {
-            const isFromStaff = m.senderRole === 'CUSTOMER_CARE' || m.senderRole === 'ADMIN';
-            return {
-              id: m.id,
-              isBot: isFromStaff,
-              senderLabel: isFromStaff ? (m.senderName || 'CSKH CANi') : null,
-              shiftCode: m.shiftCode,
-              text: m.messageText,
-              attachmentUrl: m.attachmentUrl,
-              time: new Date(m.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-            };
-          });
-
-          // Giữ lại các tin nhắn FAQ cục bộ (không bao giờ bị xóa khi polling)
-          const localMessages = localFaqMessagesRef.current || [];
-          const combined = [...apiMessages, ...localMessages];
-
-          // Tránh set lại state gây re-render khi tin nhắn không đổi
-          if (
-            prev.length === combined.length &&
-            prev[prev.length - 1]?.id === combined[combined.length - 1]?.id &&
-            prev[prev.length - 1]?.text === combined[combined.length - 1]?.text
-          ) {
-            return prev;
-          }
-
-          // Nếu có tin nhắn mới từ CSKH khi đang thu nhỏ, tăng badge thông báo
-          if (isMinimized && apiMessages.length > prev.filter((p) => !p.isLocal).length) {
-            setUnreadCount((c) => c + (apiMessages.length - prev.filter((p) => !p.isLocal).length));
-          }
-          return combined.length > 0 ? combined : prev;
-        });
-      } catch { /* Bỏ qua lỗi mạng nền */ }
-    };
-
-    fetchMessages();
-    const interval = setInterval(fetchMessages, 4000);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, [user, isStaff, isOpen, isMinimized]);
 
   // Tự động cuộn cục bộ trong khung chat khi có tin nhắn mới hoặc vừa mở
   useEffect(() => {
@@ -296,92 +217,26 @@ export const SupportChatWidget = () => {
     window.addEventListener('pointercancel', onPointerEnd);
   };
 
-  if (isStaff) return null;
+  if (!shouldShowFloatingWidget) return null;
 
   const handleFileSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    if (file.size > 10 * 1024 * 1024) {
-      showToast('Dung lượng tệp không được vượt quá 10MB', 'error');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      const res = await supportChatApi.uploadAttachment(file);
-      if (res?.url) {
-        setPendingAttachment({ url: res.url, name: file.name });
-        showToast('Tải tệp thành công! Nhấn Gửi để chuyển tin nhắn.', 'success');
-      }
-    } catch (err) {
-      showToast(err.response?.data?.message || 'Không thể tải tệp lên máy chủ', 'error');
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
+    await uploadAttachment(file);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleSend = async (customText = null) => {
-    const textToSend = customText || inputText.trim();
+    const textToSend = (customText || inputText).trim();
     if ((!textToSend && !pendingAttachment) || sending || isUploading) return;
-
-    const attachmentToSend = pendingAttachment;
-    const finalMsgText = textToSend || (attachmentToSend ? `Đã gửi tệp đính kèm: ${attachmentToSend.name}` : '');
-
-    const userMsg = {
-      id: `local-${Date.now()}`,
-      isBot: false,
-      text: finalMsgText,
-      attachmentUrl: attachmentToSend?.url || null,
-      time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
     if (!customText) setInputText('');
-    setPendingAttachment(null);
-    setSending(true);
     isAtBottomRef.current = true;
     setTimeout(() => scrollToBottom(true), 50);
-
-    try {
-      if (user) {
-        await supportChatApi.sendUserMessage({
-          messageText: finalMsgText,
-          attachmentUrl: attachmentToSend?.url || null,
-          shiftId: activeShiftContext?.shiftId || null,
-        });
-        setConvStatus('ACTIVE');
-      }
-    } catch { /* Bỏ qua lỗi mạng */ } finally {
-      setSending(false);
-    }
+    await sendMessage(textToSend);
   };
 
   const handleQuickFaqClick = (faq) => {
-    const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    const questionText = faq.q || faq.question;
-    const answerText = faq.a || faq.answer;
-
-    const qMsg = {
-      id: `local-faq-q-${Date.now()}`,
-      isLocal: true,
-      isBot: false,
-      text: questionText,
-      time: now,
-    };
-    const aMsg = {
-      id: `local-faq-a-${Date.now() + 1}`,
-      isLocal: true,
-      isBot: true,
-      senderLabel: 'Trợ lý Câu hỏi thường gặp CANi',
-      text: answerText,
-      time: now,
-    };
-
-    localFaqMessagesRef.current = [...localFaqMessagesRef.current, qMsg, aMsg];
-    setMessages((prev) => [...prev, qMsg, aMsg]);
+    addQuickFaqMessages(faq);
     setShowFaqModal(false);
     setShowMenu(false);
     isAtBottomRef.current = true;
@@ -419,9 +274,7 @@ export const SupportChatWidget = () => {
               justDraggedRef.current = false;
               return;
             }
-            setIsOpen(true);
-            setIsMinimized(false);
-            setUnreadCount(0);
+            openFloatingChat();
           }}
           title="Nhấn giữ để di chuyển · Nhấp để mở khung chat"
           aria-label="Mở khung chat hỗ trợ"
@@ -454,8 +307,7 @@ export const SupportChatWidget = () => {
                 justDraggedRef.current = false;
                 return;
               }
-              setIsMinimized(false);
-              setUnreadCount(0);
+              restoreFloatingChat();
             }}
           >
             <span className="support-status-dot" />
@@ -468,10 +320,7 @@ export const SupportChatWidget = () => {
             <button
               type="button"
               className="support-header-icon-btn"
-              onClick={() => {
-                setIsMinimized(false);
-                setUnreadCount(0);
-              }}
+              onClick={() => restoreFloatingChat()}
               title="Phóng to cửa sổ chat"
               aria-label="Phóng to"
             >
@@ -485,10 +334,7 @@ export const SupportChatWidget = () => {
             <button
               type="button"
               className="support-header-icon-btn"
-              onClick={() => {
-                setIsOpen(false);
-                setIsMinimized(false);
-              }}
+              onClick={closeFloatingChat}
               title="Đóng hẳn khung chat"
             >
               ✕
@@ -537,7 +383,7 @@ export const SupportChatWidget = () => {
               <button
                 type="button"
                 className="support-header-icon-btn"
-                onClick={() => setIsMinimized(true)}
+                onClick={minimizeFloatingChat}
                 title="Thu nhỏ khung chat xuống thanh nổi"
               >
                 —
@@ -545,7 +391,7 @@ export const SupportChatWidget = () => {
               <button
                 type="button"
                 className="support-header-icon-btn"
-                onClick={() => setIsOpen(false)}
+                onClick={closeFloatingChat}
                 title="Đóng chat"
               >
                 ✕
@@ -607,7 +453,7 @@ export const SupportChatWidget = () => {
               <span>Đang trao đổi về ca: <strong>{activeShiftContext.shiftCode || activeShiftContext.shiftName || 'Ca làm việc'}</strong></span>
               <button
                 type="button"
-                onClick={() => setActiveShiftContext(null)}
+                onClick={clearActiveShiftContext}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontWeight: 'bold', fontSize: '0.85rem' }}
                 title="Hủy gắn ca làm (chuyển sang nhắn tin tự do)"
               >
@@ -622,7 +468,7 @@ export const SupportChatWidget = () => {
               <button
                 type="button"
                 className="pending-file-remove"
-                onClick={() => setPendingAttachment(null)}
+                onClick={clearPendingAttachment}
                 title="Hủy tệp này"
               >
                 ✕

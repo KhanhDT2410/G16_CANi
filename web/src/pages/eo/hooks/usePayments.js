@@ -2,6 +2,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import { roundVndAmount } from '../utils/eventHelpers';
+import { computeActualHoursBreakdown } from '../utils/wageCalculationHelpers';
+import { canEoDeclarePayment } from '../components/shift-workspace/shiftWorkspaceHelpers';
 
 export function usePayments() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -15,7 +17,7 @@ export function usePayments() {
 
   const [paymentForm, setPaymentForm] = useState({
     assignmentId: '',
-    declaredAmount: 220000,
+    declaredAmount: 0,
     paymentMethod: 'BANK_TRANSFER',
     externalRef: '',
     paymentProofUrl: '',
@@ -70,11 +72,27 @@ export function usePayments() {
     const status = attendanceItem.paymentStatus || attendanceItem.status;
     const isSupplemental = status === 'CONFIRMED_PARTIAL' || status === 'DISPUTED';
     const isPending = status === 'DECLARED_PENDING_WORKER';
+    const hasClosedWorkedHours =
+      Number(attendanceItem.hoursWorked) > 0 ||
+      Boolean(attendanceItem.checkoutTime) ||
+      Boolean(attendanceItem.shiftEndTime);
+    const breakdown = hasClosedWorkedHours
+      ? computeActualHoursBreakdown({
+          assignment: attendanceItem,
+          shift: attendanceItem.shiftEndTime
+            ? { startTime: attendanceItem.shiftStartTime, endTime: attendanceItem.shiftEndTime }
+            : undefined,
+        })
+      : null;
+    const freshSuggestedAmount =
+      breakdown && breakdown.actualPay > 0
+        ? breakdown.actualPay
+        : (attendanceItem.agreedWage ?? attendanceItem.agreedAmount ?? 0);
     const suggestedAmount = isSupplemental
       ? attendanceItem.remainingAmount
       : isPending
         ? (attendanceItem.latestDeclaredAmount ?? attendanceItem.declaredAmount)
-        : (attendanceItem.agreedWage ?? attendanceItem.agreedAmount);
+        : freshSuggestedAmount;
     return {
       assignmentId: attendanceItem.assignmentId,
       declaredAmount: roundVndAmount(suggestedAmount ?? 0),
@@ -151,7 +169,20 @@ export function usePayments() {
   };
 
   const handleOpenPaymentDeclarationFromAttendance = useCallback(async (attendanceItem) => {
-    if (paymentRequestInFlight.current) return;
+    if (!attendanceItem || paymentRequestInFlight.current) return;
+    const assignmentStatus = String(attendanceItem.assignmentStatus || '').toUpperCase();
+    if (assignmentStatus === 'NO_SHOW' || assignmentStatus === 'CANCELLED') {
+      showToast('Không thể khai báo trả lương cho nhân sự vắng mặt hoặc đã hủy ca.', 'warning');
+      return;
+    }
+    if (!attendanceItem.checkinTime) {
+      showToast('Nhân sự chưa điểm danh vào ca nên chưa đủ điều kiện thanh toán.', 'warning');
+      return;
+    }
+    if (!attendanceItem.eoConfirmed) {
+      showToast('Cần duyệt công cho nhân sự trước khi khai báo trả lương.', 'warning');
+      return;
+    }
     const status = attendanceItem.paymentStatus || attendanceItem.status;
     let paymentItem = attendanceItem;
     if (status && status !== 'NOT_DECLARED') {
@@ -184,8 +215,11 @@ export function usePayments() {
   }, [buildInitialFormForAssignment]);
 
   const openPaymentQueue = useCallback((items = []) => {
-    const valid = (Array.isArray(items) ? items : []).filter(Boolean);
-    if (valid.length === 0) return;
+    const valid = (Array.isArray(items) ? items : []).filter((item) => canEoDeclarePayment(item));
+    if (valid.length === 0) {
+      showToast('Không có nhân sự nào đã điểm danh, được duyệt công và chờ thanh toán.', 'warning');
+      return;
+    }
     setPaymentQueue(valid);
     setPaymentQueueIndex(0);
     setSelectedAssignment(valid[0]);

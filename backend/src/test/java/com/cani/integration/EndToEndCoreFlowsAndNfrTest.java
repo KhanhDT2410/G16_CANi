@@ -52,6 +52,7 @@ class EndToEndCoreFlowsAndNfrTest {
     @Autowired private EventRepository eventRepository;
     @Autowired private ShiftRepository shiftRepository;
     @Autowired private ShiftAssignmentRepository assignmentRepository;
+    @Autowired private AttendanceLogRepository attendanceLogRepository;
     @Autowired private PaymentRepository paymentRepository;
     @Autowired private PaymentTransactionRepository paymentTransactionRepository;
     @Autowired private DisputeRepository disputeRepository;
@@ -183,6 +184,16 @@ class EndToEndCoreFlowsAndNfrTest {
                 .eoConfirmed(true)
                 .eoConfirmedAt(Instant.now())
                 .source(AssignmentSource.DIRECT)
+                .build());
+
+        attendanceLogRepository.save(AttendanceLog.builder()
+                .shiftAssignment(sa)
+                .worker(worker)
+                .checkinTime(endTime.minus(4, ChronoUnit.HOURS))
+                .checkoutTime(endTime)
+                .hoursWorked(new BigDecimal("4.00"))
+                .isOnTime(true)
+                .attendanceStatus(AttendanceStatus.CHECKED_OUT)
                 .build());
 
         directPaymentService.createInitialPayment(sa);

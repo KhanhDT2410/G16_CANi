@@ -986,7 +986,7 @@ export default function EoProfileTab({
                       style={{ marginTop: '0.2rem' }}
                     />
                     <span>
-                      Tôi đồng ý cho CANi thu thập và xử lý ảnh CCCD, ảnh chân dung sinh trắc học để xác thực danh tính theo thông báo phiên bản {consentPolicy?.noticeVersion}.
+                      Tôi đồng ý cho CANi thu thập và xử lý ảnh CCCD cùng ảnh chân dung sinh trắc học của tôi để xác thực danh tính theo thông báo trên.
                     </span>
                   </label>
                 </div>

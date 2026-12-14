@@ -4,12 +4,15 @@ import com.cani.dto.payment.ConfirmPaymentRequestDto;
 import com.cani.dto.payment.DeclarePaymentRequestDto;
 import com.cani.dto.payment.PaymentResponseDto;
 import com.cani.entity.*;
+import com.cani.entity.enums.AssignmentStatus;
 import com.cani.entity.enums.DisputeOutcome;
 import com.cani.entity.enums.DisputeStatus;
 import com.cani.entity.enums.NotificationType;
 import com.cani.entity.enums.PaymentStatus;
 import com.cani.entity.enums.WorkerConfirmStatus;
 import com.cani.exception.AppException;
+import com.cani.exception.ResourceNotFoundException;
+import com.cani.repository.AttendanceLogRepository;
 import com.cani.repository.DisputeRepository;
 import com.cani.repository.PaymentRepository;
 import com.cani.repository.PaymentTransactionRepository;
@@ -78,13 +81,109 @@ public class DirectPaymentService {
     @Autowired(required = false)
     private AuditLogService auditLogService;
 
+    @Autowired(required = false)
+    private AttendanceLogRepository attendanceLogRepository;
+
     private static final long UNVERIFIED_OVERDUE_DAYS = 7L;
 
+    public static boolean isAttendedStatus(AssignmentStatus status) {
+        return status == AssignmentStatus.CHECKED_IN || status == AssignmentStatus.COMPLETED;
+    }
+
+    private boolean hasValidCheckin(UUID assignmentId) {
+        if (attendanceLogRepository == null) {
+            return true;
+        }
+        if (assignmentId == null) {
+            return false;
+        }
+        return attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)
+                .map(AttendanceLog::getCheckinTime)
+                .isPresent();
+    }
+
+    private boolean hasRealMoneyActivity(Payment p) {
+        if (p == null) {
+            return false;
+        }
+        boolean hasDeclared = p.getDeclaredAmount() != null
+                && p.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0;
+        boolean hasConfirmed = p.getConfirmedReceivedAmount() != null
+                && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0;
+        return hasDeclared || hasConfirmed;
+    }
+
+    private boolean isUnpaidPhantomPayment(Payment p, ShiftAssignment assignment, AttendanceLog attLog) {
+        if (p == null) {
+            return true;
+        }
+        boolean unpaidStatus = p.getStatus() == PaymentStatus.NOT_DECLARED
+                || p.getStatus() == PaymentStatus.UNVERIFIED;
+        if (!unpaidStatus || hasRealMoneyActivity(p)) {
+            return false;
+        }
+        if (assignment == null || !isAttendedStatus(assignment.getStatus())) {
+            return true;
+        }
+        return attendanceLogRepository != null && (attLog == null || attLog.getCheckinTime() == null);
+    }
+
     /**
-     * Khởi tạo bản ghi Payment khi Worker được gán vào ca làm việc
+     * Xóa bản ghi Payment chưa khai báo (NOT_DECLARED, chưa có tiền khai báo/xác nhận và chưa có giao dịch)
+     * khi phân công chuyển sang NO_SHOW hoặc CANCELLED.
+     */
+    @Transactional
+    public void deleteUndeclaredPaymentForAssignment(UUID assignmentId) {
+        if (assignmentId == null) {
+            return;
+        }
+        paymentRepository.findByAssignmentId(assignmentId).ifPresent(payment -> {
+            boolean isNotDeclared = payment.getStatus() == PaymentStatus.NOT_DECLARED;
+            boolean noDeclaredMoney = payment.getDeclaredAmount() == null
+                    || payment.getDeclaredAmount().compareTo(BigDecimal.ZERO) == 0;
+            boolean noConfirmedMoney = payment.getConfirmedReceivedAmount() == null
+                    || payment.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) == 0;
+            boolean hasTransactions = false;
+            if (paymentTransactionRepository != null && payment.getPaymentId() != null) {
+                List<PaymentTransaction> txs = paymentTransactionRepository
+                        .findByPayment_PaymentIdOrderBySequenceNoAsc(payment.getPaymentId());
+                hasTransactions = txs != null && !txs.isEmpty();
+            }
+            if (isNotDeclared && noDeclaredMoney && noConfirmedMoney && !hasTransactions) {
+                paymentRepository.delete(payment);
+                log.info("Đã xóa bản ghi Payment chưa khai báo {} của assignment {} (NO_SHOW/CANCELLED)",
+                        payment.getPaymentId(), assignmentId);
+            }
+        });
+    }
+
+    /**
+     * Khởi tạo bản ghi Payment khi Worker đã điểm danh vào ca (CHECKED_IN / COMPLETED)
      */
     @Transactional
     public Payment createInitialPayment(ShiftAssignment assignment) {
+        if (assignment == null || !isAttendedStatus(assignment.getStatus())) {
+            log.warn(
+                    "Bỏ qua khởi tạo Payment vì phân công {} chưa điểm danh vào ca (status={})",
+                    assignment != null ? assignment.getAssignmentId() : null,
+                    assignment != null ? assignment.getStatus() : null
+            );
+            return null;
+        }
+        if (attendanceLogRepository != null && !hasValidCheckin(assignment.getAssignmentId())) {
+            log.warn(
+                    "Bỏ qua khởi tạo Payment vì phân công {} chưa có thời điểm điểm danh vào ca (checkinTime=null)",
+                    assignment.getAssignmentId()
+            );
+            return null;
+        }
+        if (assignment.getAssignmentId() != null) {
+            java.util.Optional<Payment> existing = paymentRepository.findByAssignmentId(assignment.getAssignmentId());
+            if (existing != null && existing.isPresent()) {
+                return existing.get();
+            }
+        }
+
         Shift shift = assignment.getShift();
         Event event = shift != null ? shift.getEvent() : null;
         EventOrganizer eo = event != null ? event.getEventOrganizer() : null;
@@ -192,11 +291,10 @@ public class DirectPaymentService {
                         "Không tìm thấy phân công công việc: " + dto.getAssignmentId()
                 ));
 
-        UUID assignmentEoId = (assignment.getShift() != null
-                && assignment.getShift().getEvent() != null
-                && assignment.getShift().getEvent().getEventOrganizer() != null)
-                ? assignment.getShift().getEvent().getEventOrganizer().getEoId()
-                : null;
+        Shift shift = assignment.getShift();
+        Event event = shift != null ? shift.getEvent() : null;
+        EventOrganizer assignmentEo = event != null ? event.getEventOrganizer() : null;
+        UUID assignmentEoId = assignmentEo != null ? assignmentEo.getEoId() : null;
         if (assignmentEoId == null || assignment.getWorker() == null) {
             throw new com.cani.exception.BadRequestException(
                     "Không đủ thông tin sự kiện/ca làm hoặc nhân sự để khởi tạo thanh toán."
@@ -208,20 +306,23 @@ public class DirectPaymentService {
                     HttpStatus.FORBIDDEN
             );
         }
-
-        boolean canDeclareByAssignmentStatus =
-                assignment.getStatus() == com.cani.entity.enums.AssignmentStatus.COMPLETED
-                || (assignment.getStatus() == com.cani.entity.enums.AssignmentStatus.CHECKED_IN
-                    && Boolean.TRUE.equals(assignment.getEoConfirmed()));
-        if (!canDeclareByAssignmentStatus) {
-            if (assignment.getStatus() == com.cani.entity.enums.AssignmentStatus.CHECKED_IN) {
-                throw new com.cani.exception.BadRequestException(
-                        "Vui lòng bấm Duyệt công (xác nhận hoàn thành công việc) "
-                                + "cho nhân sự trước khi khai báo thanh toán."
-                );
-            }
+        if (!isAttendedStatus(assignment.getStatus())) {
             throw new com.cani.exception.BadRequestException(
-                    "Ca làm việc chưa đủ điều kiện khai báo thanh toán."
+                    "Nhân sự chưa điểm danh vào ca hoặc đã hủy/vắng mặt nên chưa đủ điều kiện khai báo thanh toán."
+            );
+        }
+        AttendanceLog attLog = (attendanceLogRepository != null && assignment.getAssignmentId() != null)
+                ? attendanceLogRepository.findByShiftAssignment_AssignmentId(assignment.getAssignmentId()).orElse(null)
+                : null;
+        if (attendanceLogRepository != null && (attLog == null || attLog.getCheckinTime() == null)) {
+            throw new com.cani.exception.BadRequestException(
+                    "Nhân sự chưa điểm danh vào ca nên chưa đủ điều kiện khai báo thanh toán."
+            );
+        }
+        if (!Boolean.TRUE.equals(assignment.getEoConfirmed())) {
+            throw new com.cani.exception.BadRequestException(
+                    "Vui lòng bấm Duyệt công (xác nhận hoàn thành công việc) "
+                            + "cho nhân sự trước khi khai báo thanh toán."
             );
         }
 
@@ -268,7 +369,7 @@ public class DirectPaymentService {
                     && batchAmount.compareTo(latest.getDeclaredAmount()) == 0
                     && Objects.equals(dto.getPaymentMethod(), latest.getPaymentMethod())
                     && Objects.equals(dto.getPaymentProofUrl(), latest.getPaymentProofUrl())) {
-                return mapToDto(payment);
+                return mapToDto(payment, shift, event, assignment, attLog);
             }
             // Một khoản đang chờ xác nhận chỉ có một đợt mở để cập nhật chứng từ.
             boolean updatingPending = payment.getStatus() == PaymentStatus.DECLARED_PENDING_WORKER
@@ -321,9 +422,6 @@ public class DirectPaymentService {
         log.info("EO {} đã khai báo thanh toán {} VND cho Worker {} (Assignment {})",
                 eoId, dto.getDeclaredAmount(), payment.getWorker().getWorkerId(), dto.getAssignmentId());
 
-        Shift shift = assignment.getShift();
-        Event event = shift != null ? shift.getEvent() : null;
-
         if (notificationService != null && payment.getWorker() != null
                 && payment.getWorker().getUser() != null && payment.getWorker().getUser().getUserId() != null) {
             String shiftLabel = describeShift(shift, event);
@@ -366,7 +464,7 @@ public class DirectPaymentService {
             );
         }
 
-        return shift != null ? mapToDto(saved, shift, event) : mapToDto(saved);
+        return mapToDto(saved, shift, event, assignment, attLog);
     }
 
     private static final java.time.ZoneId VN_ZONE = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
@@ -505,17 +603,22 @@ public class DirectPaymentService {
                             + payment.getStatus() + ").");
         }
 
-        if (loadedAssignment != null && loadedAssignment.getStatus() != null) {
-            if (loadedAssignment.getStatus() != com.cani.entity.enums.AssignmentStatus.CHECKED_IN
-                    && loadedAssignment.getStatus() != com.cani.entity.enums.AssignmentStatus.COMPLETED) {
-                throw new com.cani.exception.BadRequestException(
-                        "Xác nhận thanh toán chỉ mở sau khi đã điểm danh vào ca.");
-            }
-            if (loadedAssignment.getStatus() == com.cani.entity.enums.AssignmentStatus.CHECKED_IN
-                    && !Boolean.TRUE.equals(loadedAssignment.getEoConfirmed())) {
-                throw new com.cani.exception.BadRequestException(
-                        "Ban tổ chức cần Duyệt công hoàn thành (Bước 3) trước khi xác nhận thanh toán thù lao.");
-            }
+        if (loadedAssignment == null || !isAttendedStatus(loadedAssignment.getStatus())) {
+            throw new com.cani.exception.BadRequestException(
+                    "Xác nhận thanh toán chỉ mở sau khi đã điểm danh vào ca.");
+        }
+        AttendanceLog loadedAttendance = (attendanceLogRepository != null && assignmentId != null)
+                ? attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId).orElse(null)
+                : null;
+        if (attendanceLogRepository != null
+                && (loadedAttendance == null || loadedAttendance.getCheckinTime() == null)) {
+            throw new com.cani.exception.BadRequestException(
+                    "Nhân sự chưa điểm danh vào ca nên không thể xác nhận thanh toán.");
+        }
+        if (loadedAssignment.getStatus() == AssignmentStatus.CHECKED_IN
+                && !Boolean.TRUE.equals(loadedAssignment.getEoConfirmed())) {
+            throw new com.cani.exception.BadRequestException(
+                    "Ban tổ chức cần Duyệt công hoàn thành (Bước 3) trước khi xác nhận thanh toán thù lao.");
         }
 
         WorkerConfirmStatus confirmEnum = parseWorkerConfirmStatus(dto.getConfirmStatus());
@@ -731,7 +834,7 @@ public class DirectPaymentService {
             );
         }
 
-        return loadedShift != null ? mapToDto(saved, loadedShift, loadedEvent) : mapToDto(saved);
+        return mapToDto(saved, loadedShift, loadedEvent, loadedAssignment, loadedAttendance);
     }
 
     public void updateEventTotalPaid(UUID eventId) {
@@ -752,7 +855,7 @@ public class DirectPaymentService {
                                             || p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0)) {
                                 return p.getConfirmedReceivedAmount();
                             }
-                            return p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount();
+                            return p.getDeclaredAmount() != null ? p.getDeclaredAmount() : BigDecimal.ZERO;
                         })
                         .filter(java.util.Objects::nonNull)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -793,7 +896,18 @@ public class DirectPaymentService {
     @Transactional(readOnly = true)
     public PaymentResponseDto getPaymentByAssignment(UUID assignmentId) {
         return paymentRepository.findByAssignmentId(assignmentId)
-                .map(this::mapToDto)
+                .map(payment -> {
+                    ShiftAssignment assignment = (assignmentRepository != null && assignmentId != null)
+                            ? assignmentRepository.findById(assignmentId).orElse(null)
+                            : null;
+                    AttendanceLog attLog = (attendanceLogRepository != null && assignmentId != null)
+                            ? attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId).orElse(null)
+                            : null;
+                    if (isUnpaidPhantomPayment(payment, assignment, attLog)) {
+                        return null;
+                    }
+                    return mapToDto(payment, assignment, attLog);
+                })
                 .orElse(null);
     }
 
@@ -826,16 +940,67 @@ public class DirectPaymentService {
             }
         }
 
-        return mapToDto(payment);
+        ShiftAssignment assignment = (assignmentRepository != null && assignmentId != null)
+                ? assignmentRepository.findById(assignmentId).orElse(null)
+                : null;
+        AttendanceLog attLog = (attendanceLogRepository != null && assignmentId != null)
+                ? attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId).orElse(null)
+                : null;
+        if (isUnpaidPhantomPayment(payment, assignment, attLog)) {
+            throw new ResourceNotFoundException("Không tìm thấy thông tin thanh toán của ca làm việc");
+        }
+
+        return mapToDto(payment, assignment, attLog);
     }
 
     private List<PaymentResponseDto> mapListToDtos(List<Payment> payments) {
         if (payments == null || payments.isEmpty()) {
             return List.of();
         }
+        Set<UUID> assignmentIds = payments.stream()
+                .map(Payment::getAssignmentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<UUID, ShiftAssignment> assignmentMap = new HashMap<>();
+        if (assignmentRepository != null && !assignmentIds.isEmpty()) {
+            List<ShiftAssignment> loadedAssignments = assignmentRepository.findAllById(assignmentIds);
+            if (loadedAssignments != null) {
+                loadedAssignments.forEach(a -> {
+                    if (a != null && a.getAssignmentId() != null) {
+                        assignmentMap.put(a.getAssignmentId(), a);
+                    }
+                });
+            }
+        }
+
+        Map<UUID, AttendanceLog> attendanceMap = new HashMap<>();
+        if (attendanceLogRepository != null && !assignmentIds.isEmpty()) {
+            List<AttendanceLog> loadedLogs = attendanceLogRepository.findByShiftAssignment_AssignmentIdIn(assignmentIds);
+            if (loadedLogs != null) {
+                loadedLogs.forEach(al -> {
+                    if (al != null && al.getShiftAssignment() != null
+                            && al.getShiftAssignment().getAssignmentId() != null) {
+                        attendanceMap.putIfAbsent(al.getShiftAssignment().getAssignmentId(), al);
+                    }
+                });
+            }
+        }
+
+        List<Payment> validPayments = payments.stream()
+                .filter(p -> !isUnpaidPhantomPayment(
+                        p,
+                        p.getAssignmentId() != null ? assignmentMap.get(p.getAssignmentId()) : null,
+                        p.getAssignmentId() != null ? attendanceMap.get(p.getAssignmentId()) : null
+                ))
+                .toList();
+        if (validPayments.isEmpty()) {
+            return List.of();
+        }
+
         Map<UUID, Shift> shiftMap = new HashMap<>();
         if (shiftRepository != null) {
-            Set<UUID> shiftIds = payments.stream()
+            Set<UUID> shiftIds = validPayments.stream()
                     .map(Payment::getShiftId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
@@ -846,7 +1011,7 @@ public class DirectPaymentService {
 
         Map<UUID, Event> eventMap = new HashMap<>();
         if (eventRepository != null) {
-            Set<UUID> eventIds = payments.stream()
+            Set<UUID> eventIds = validPayments.stream()
                     .map(Payment::getEventId)
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
@@ -855,29 +1020,44 @@ public class DirectPaymentService {
             }
         }
 
-        return payments.stream()
+        return validPayments.stream()
                 .map(p -> {
+                    ShiftAssignment assignment = p.getAssignmentId() != null ? assignmentMap.get(p.getAssignmentId()) : null;
+                    AttendanceLog attLog = p.getAssignmentId() != null ? attendanceMap.get(p.getAssignmentId()) : null;
                     Shift shift = p.getShiftId() != null ? shiftMap.get(p.getShiftId()) : null;
+                    if (shift == null && assignment != null) {
+                        shift = assignment.getShift();
+                    }
                     Event event = p.getEventId() != null ? eventMap.get(p.getEventId()) : null;
                     if (event == null && shift != null) {
                         event = shift.getEvent();
                     }
-                    return mapToDto(p, shift, event);
+                    return mapToDto(p, shift, event, assignment, attLog);
                 })
                 .collect(Collectors.toList());
     }
 
     private PaymentResponseDto mapToDto(Payment p) {
+        ShiftAssignment assignment = (assignmentRepository != null && p.getAssignmentId() != null)
+                ? assignmentRepository.findById(p.getAssignmentId()).orElse(null)
+                : null;
+        AttendanceLog attLog = (attendanceLogRepository != null && p.getAssignmentId() != null)
+                ? attendanceLogRepository.findByShiftAssignment_AssignmentId(p.getAssignmentId()).orElse(null)
+                : null;
+        return mapToDto(p, assignment, attLog);
+    }
+
+    private PaymentResponseDto mapToDto(Payment p, ShiftAssignment assignment, AttendanceLog attLog) {
         Shift shift = (shiftRepository != null && p.getShiftId() != null)
                 ? shiftRepository.findById(p.getShiftId()).orElse(null)
-                : null;
+                : (assignment != null ? assignment.getShift() : null);
         Event event = (eventRepository != null && p.getEventId() != null)
                 ? eventRepository.findById(p.getEventId()).orElse(null)
                 : (shift != null ? shift.getEvent() : null);
-        return mapToDto(p, shift, event);
+        return mapToDto(p, shift, event, assignment, attLog);
     }
 
-    private PaymentResponseDto mapToDto(Payment p, Shift shift, Event event) {
+    private PaymentResponseDto mapToDto(Payment p, Shift shift, Event event, ShiftAssignment assignment, AttendanceLog attLog) {
         Worker w = p.getWorker();
         String bankCode = w != null ? w.getBankCode() : null;
         String bankAccountNumber = w != null ? w.getBankAccountNumber() : null;
@@ -967,6 +1147,11 @@ public class DirectPaymentService {
                 .shiftStartTime(shift != null ? shift.getStartTime() : null)
                 .shiftEndTime(shift != null ? shift.getEndTime() : null)
                 .assignmentId(p.getAssignmentId())
+                .assignmentStatus(assignment != null && assignment.getStatus() != null
+                        ? assignment.getStatus().name() : null)
+                .checkinTime(attLog != null ? attLog.getCheckinTime() : null)
+                .checkoutTime(attLog != null ? attLog.getCheckoutTime() : null)
+                .eoConfirmed(assignment != null ? assignment.getEoConfirmed() : null)
                 .eoId(p.getEventOrganizer() != null ? p.getEventOrganizer().getEoId() : null)
                 .eoCompanyName(p.getEventOrganizer() != null ? p.getEventOrganizer().getCompanyName() : "")
                 .workerId(w != null ? w.getWorkerId() : null)
@@ -1033,11 +1218,54 @@ public class DirectPaymentService {
                         .filter(s -> s.getShiftId() != null)
                         .collect(Collectors.toMap(Shift::getShiftId, s -> s, (a, b) -> a));
 
+        Set<UUID> assignmentIds = undeclaredPayments.stream()
+                .map(Payment::getAssignmentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<UUID, ShiftAssignment> assignmentsById = new HashMap<>();
+        if (assignmentRepository != null && !assignmentIds.isEmpty()) {
+            List<ShiftAssignment> loadedAssignments = assignmentRepository.findAllById(assignmentIds);
+            if (loadedAssignments != null) {
+                loadedAssignments.forEach(a -> {
+                    if (a != null && a.getAssignmentId() != null) {
+                        assignmentsById.put(a.getAssignmentId(), a);
+                    }
+                });
+            }
+        }
+        Map<UUID, AttendanceLog> attendanceByAssignmentId = new HashMap<>();
+        if (attendanceLogRepository != null && !assignmentIds.isEmpty()) {
+            List<AttendanceLog> loadedLogs = attendanceLogRepository.findByShiftAssignment_AssignmentIdIn(assignmentIds);
+            if (loadedLogs != null) {
+                loadedLogs.forEach(al -> {
+                    if (al != null && al.getShiftAssignment() != null
+                            && al.getShiftAssignment().getAssignmentId() != null) {
+                        attendanceByAssignmentId.putIfAbsent(al.getShiftAssignment().getAssignmentId(), al);
+                    }
+                });
+            }
+        }
+
         int updatedCount = 0;
         for (Payment p : undeclaredPayments) {
             Shift shift = p.getShiftId() != null ? shiftsById.get(p.getShiftId()) : null;
             if (shift == null || shift.getEndTime() == null || shift.getEndTime().isAfter(cutoff)) {
                 continue;
+            }
+            if (p.getAgreedAmount() == null || p.getAgreedAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            ShiftAssignment assignment = p.getAssignmentId() != null
+                    ? assignmentsById.get(p.getAssignmentId())
+                    : null;
+            if (assignment == null || !isAttendedStatus(assignment.getStatus())) {
+                continue;
+            }
+            if (attendanceLogRepository != null) {
+                AttendanceLog attLog = attendanceByAssignmentId.get(p.getAssignmentId());
+                if (attLog == null || attLog.getCheckinTime() == null) {
+                    continue;
+                }
             }
             if (disputeRepository != null && p.getAssignmentId() != null
                     && disputeRepository.existsByAssignmentIdAndStatusIn(

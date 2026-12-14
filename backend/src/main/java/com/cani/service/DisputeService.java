@@ -73,6 +73,9 @@ public class DisputeService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private PaymentTransactionRepository paymentTransactionRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AttendanceLogRepository attendanceLogRepository;
+
     private static final List<DisputeStatus> OPEN_STATUSES =
             List.of(DisputeStatus.OPEN, DisputeStatus.INVESTIGATING);
 
@@ -103,6 +106,18 @@ public class DisputeService {
                     "Không thể tạo tranh chấp cho phân công ca làm việc chưa được xác nhận (PENDING)");
         }
         enforceDisputeWindow(assignment.getShift(), request.getType());
+
+        if (request.getType() == DisputeType.PAYMENT) {
+            AttendanceLog attLog = (attendanceLogRepository != null && assignment.getAssignmentId() != null)
+                    ? attendanceLogRepository.findByShiftAssignment_AssignmentId(assignment.getAssignmentId()).orElse(null)
+                    : null;
+            Payment existingPayment = paymentRepository.findByAssignmentId(assignment.getAssignmentId()).orElse(null);
+            if (!isPaymentDisputeAllowed(assignment, attLog, existingPayment)) {
+                throw new BadRequestException(
+                        "Không thể tạo khiếu nại thanh toán cho ca chưa điểm danh vào ca, đã hủy hoặc bị đánh dấu vắng mặt (No-show)."
+                );
+            }
+        }
 
         if (disputeRepository.existsByAssignmentIdAndStatusIn(assignment.getAssignmentId(), QUEUE_STATUSES)) {
             throw new BadRequestException(
@@ -164,6 +179,11 @@ public class DisputeService {
      */
     @Transactional(readOnly = true)
     public List<DisputeEligibleAssignmentDto> getEligibleAssignmentsForDispute(UUID requesterId) {
+        return getEligibleAssignmentsForDispute(requesterId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DisputeEligibleAssignmentDto> getEligibleAssignmentsForDispute(UUID requesterId, DisputeType type) {
         User user = currentUserOrThrow(requesterId);
         List<ShiftAssignment> assignments = new ArrayList<>();
 
@@ -185,23 +205,61 @@ public class DisputeService {
                 .toList();
 
         Set<UUID> busyAssignmentIds = new HashSet<>();
+        Set<UUID> assignmentIds = new HashSet<>();
         if (!candidateAssignments.isEmpty()) {
             List<UUID> candidateIds = candidateAssignments.stream()
                     .map(ShiftAssignment::getAssignmentId)
                     .filter(Objects::nonNull)
                     .toList();
+            assignmentIds.addAll(candidateIds);
             if (!candidateIds.isEmpty()) {
                 disputeRepository.findByAssignmentIdInAndStatusIn(candidateIds, QUEUE_STATUSES)
                         .forEach(d -> busyAssignmentIds.add(d.getAssignmentId()));
             }
         }
 
+        Map<UUID, AttendanceLog> attByAssignmentId = new HashMap<>();
+        if (attendanceLogRepository != null && !assignmentIds.isEmpty()) {
+            List<AttendanceLog> logs = attendanceLogRepository.findByShiftAssignment_AssignmentIdIn(assignmentIds);
+            if (logs != null) {
+                logs.forEach(al -> {
+                    if (al != null && al.getShiftAssignment() != null
+                            && al.getShiftAssignment().getAssignmentId() != null) {
+                        attByAssignmentId.putIfAbsent(al.getShiftAssignment().getAssignmentId(), al);
+                    }
+                });
+            }
+        }
+
+        Map<UUID, Payment> paymentByAssignmentId = new HashMap<>();
+        if (paymentRepository != null && !assignmentIds.isEmpty()) {
+            List<Payment> payments = paymentRepository.findByAssignmentIdIn(assignmentIds);
+            if (payments != null) {
+                payments.forEach(p -> {
+                    if (p != null && p.getAssignmentId() != null) {
+                        paymentByAssignmentId.putIfAbsent(p.getAssignmentId(), p);
+                    }
+                });
+            }
+        }
+
         return candidateAssignments.stream()
                 .filter(sa -> !busyAssignmentIds.contains(sa.getAssignmentId()))
+                .filter(sa -> {
+                    if (type == DisputeType.PAYMENT) {
+                        AttendanceLog attLog = sa.getAssignmentId() != null ? attByAssignmentId.get(sa.getAssignmentId()) : null;
+                        Payment pay = sa.getAssignmentId() != null ? paymentByAssignmentId.get(sa.getAssignmentId()) : null;
+                        return isPaymentDisputeAllowed(sa, attLog, pay);
+                    }
+                    return true;
+                })
                 .limit(50)
                 .map(sa -> {
                     Shift shift = sa.getShift();
                     Event event = shift != null ? shift.getEvent() : null;
+                    AttendanceLog attLog = sa.getAssignmentId() != null ? attByAssignmentId.get(sa.getAssignmentId()) : null;
+                    Payment pay = sa.getAssignmentId() != null ? paymentByAssignmentId.get(sa.getAssignmentId()) : null;
+                    boolean paymentEligible = isPaymentDisputeAllowed(sa, attLog, pay);
                     String counterpartyName;
                     String counterpartyPhone = null;
 
@@ -230,9 +288,47 @@ public class DisputeService {
                             .startTime(shift != null ? shift.getStartTime() : sa.getCreatedAt())
                             .endTime(shift != null ? shift.getEndTime() : null)
                             .status(sa.getStatus() != null ? sa.getStatus().name() : null)
+                            .checkinTime(attLog != null ? attLog.getCheckinTime() : null)
+                            .paymentDisputeEligible(paymentEligible)
                             .build();
                 })
                 .toList();
+    }
+
+    private boolean hasDeclaredOrPaidPayment(Payment payment) {
+        if (payment == null) {
+            return false;
+        }
+        boolean hasDeclared = payment.getDeclaredAmount() != null
+                && payment.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0;
+        boolean hasConfirmed = payment.getConfirmedReceivedAmount() != null
+                && payment.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0;
+        boolean activeStatus = payment.getStatus() != null
+                && payment.getStatus() != PaymentStatus.NOT_DECLARED
+                && payment.getStatus() != PaymentStatus.UNVERIFIED;
+        return hasDeclared || hasConfirmed || activeStatus;
+    }
+
+    private boolean isPaymentDisputeAllowed(ShiftAssignment sa, AttendanceLog attLog, Payment payment) {
+        if (hasDeclaredOrPaidPayment(payment)) {
+            return true;
+        }
+        if (sa == null || sa.getStatus() == null) {
+            return false;
+        }
+        AssignmentStatus st = sa.getStatus();
+        if (st == AssignmentStatus.PENDING
+                || st == AssignmentStatus.NO_SHOW
+                || st == AssignmentStatus.CANCELLED) {
+            return false;
+        }
+        if (st == AssignmentStatus.CONFIRMED) {
+            return attLog != null && attLog.getCheckinTime() != null;
+        }
+        if (attendanceLogRepository != null && (attLog == null || attLog.getCheckinTime() == null)) {
+            return false;
+        }
+        return st == AssignmentStatus.CHECKED_IN || st == AssignmentStatus.COMPLETED;
     }
 
     // =========================================================================
@@ -823,23 +919,35 @@ public class DisputeService {
         }
 
         if (effectiveOutcome == DisputeOutcome.WORKER_FAULT) {
+            BigDecimal declared = payment.getDeclaredAmount();
+            boolean hasPositiveDeclared = declared != null && declared.compareTo(BigDecimal.ZERO) > 0;
+            boolean hasPositiveReceived = actualWorkerReceived != null
+                    && actualWorkerReceived.compareTo(BigDecimal.ZERO) > 0;
             if (adjustedAmount != null) {
-                payment.setAgreedAmount(adjustedAmount);
-                agreed = adjustedAmount;
-            }
-            boolean hasDeclaredOrDisputed = (payment.getDeclaredAmount() != null
-                    && payment.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0)
-                    || payment.getStatus() == PaymentStatus.DISPUTED
-                    || adjustedAmount != null;
-            if (hasDeclaredOrDisputed) {
-                BigDecimal rawSettled = adjustedAmount != null
-                        ? adjustedAmount
-                        : (payment.getDeclaredAmount() != null ? payment.getDeclaredAmount() : agreed);
+                BigDecimal settled = adjustedAmount.max(actualWorkerReceived);
+                payment.setAgreedAmount(settled);
+                if (settled.compareTo(BigDecimal.ZERO) > 0) {
+                    payment.setConfirmedReceivedAmount(settled);
+                    payment.setRemainingAmount(BigDecimal.ZERO);
+                    payment.setStatus(PaymentStatus.CONFIRMED_FULL);
+                } else {
+                    payment.setConfirmedReceivedAmount(BigDecimal.ZERO);
+                    payment.setRemainingAmount(BigDecimal.ZERO);
+                    payment.setStatus(PaymentStatus.NOT_DECLARED);
+                }
+            } else if (hasPositiveDeclared || hasPositiveReceived) {
+                BigDecimal rawSettled = hasPositiveDeclared ? declared : actualWorkerReceived;
                 BigDecimal settled = rawSettled.max(actualWorkerReceived);
                 payment.setAgreedAmount(settled);
                 payment.setConfirmedReceivedAmount(settled);
                 payment.setRemainingAmount(BigDecimal.ZERO);
                 payment.setStatus(PaymentStatus.CONFIRMED_FULL);
+            } else {
+                // EO chưa khai báo thanh toán, worker chưa nhận tiền và không có mức điều chỉnh -> không ghi nhận nhận đủ agreedAmount
+                payment.setAgreedAmount(BigDecimal.ZERO);
+                payment.setConfirmedReceivedAmount(BigDecimal.ZERO);
+                payment.setRemainingAmount(BigDecimal.ZERO);
+                payment.setStatus(PaymentStatus.NOT_DECLARED);
             }
         } else if (effectiveOutcome == DisputeOutcome.PARTIAL) {
             if (adjustedAmount != null) {
@@ -925,7 +1033,7 @@ public class DisputeService {
                                         || p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0)) {
                             return p.getConfirmedReceivedAmount();
                         }
-                        return p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount();
+                        return p.getDeclaredAmount() != null ? p.getDeclaredAmount() : BigDecimal.ZERO;
                     })
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);

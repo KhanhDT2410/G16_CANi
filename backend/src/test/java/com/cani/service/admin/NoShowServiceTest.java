@@ -130,8 +130,11 @@ class NoShowServiceTest {
     }
 
     @Test
-    @DisplayName("Đánh dấu No-show thành công: trừ 25 RS, tạo log, đổi status sang NO_SHOW và kích hoạt Emergency Dispatch")
+    @DisplayName("Đánh dấu No-show thành công: trừ 25 RS, tạo log, đổi status sang NO_SHOW, xóa Payment chưa khai báo và kích hoạt Emergency Dispatch")
     void markNoShow_success() {
+        DirectPaymentService directPaymentService = mock(DirectPaymentService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(noShowService, "directPaymentService", directPaymentService);
+
         when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(testAssignment));
         when(noShowRecordRepository.existsByShiftAssignment_AssignmentId(assignmentId)).thenReturn(false);
         when(attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)).thenReturn(Optional.empty());
@@ -165,6 +168,7 @@ class NoShowServiceTest {
         verify(workerRepository).save(testWorker);
         verify(shiftRepository).save(testShift);
         verify(shiftAssignmentRepository).save(testAssignment);
+        verify(directPaymentService).deleteUndeclaredPaymentForAssignment(assignmentId);
         verify(attendanceLogRepository).save(any(AttendanceLog.class));
         verify(reliabilityLogRepository).save(any(ReliabilityLog.class));
         verify(notificationService, atLeastOnce()).sendNotification(any(User.class), anyString(), anyString(), any(), anyString(), any());

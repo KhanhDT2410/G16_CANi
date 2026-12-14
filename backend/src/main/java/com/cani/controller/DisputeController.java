@@ -93,10 +93,11 @@ public class DisputeController {
      */
     @GetMapping("/my-assignments")
     public ResponseEntity<ApiResponse<List<DisputeEligibleAssignmentDto>>> getMyEligibleAssignments(
+            @RequestParam(required = false) com.cani.entity.enums.DisputeType type,
             Authentication authentication) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         List<DisputeEligibleAssignmentDto> response =
-                disputeService.getEligibleAssignmentsForDispute(userId);
+                disputeService.getEligibleAssignmentsForDispute(userId, type);
 
         return ResponseEntity.ok(
                 ApiResponse.ok(

@@ -1262,6 +1262,9 @@ class EoEventServiceTest {
         ShiftAssignment completedSa = ShiftAssignment.builder().assignmentId(UUID.randomUUID()).status(AssignmentStatus.COMPLETED).build();
         ShiftAssignment pendingSa = ShiftAssignment.builder().assignmentId(UUID.randomUUID()).status(AssignmentStatus.PENDING).build();
 
+        com.cani.service.DirectPaymentService directPaymentService = mock(com.cani.service.DirectPaymentService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(eoEventService, "directPaymentService", directPaymentService);
+
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
         when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(mockShift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(i -> i.getArgument(0));
@@ -1271,6 +1274,8 @@ class EoEventServiceTest {
 
         assertEquals(AssignmentStatus.COMPLETED, completedSa.getStatus());
         assertEquals(AssignmentStatus.CANCELLED, pendingSa.getStatus());
+        verify(directPaymentService).deleteUndeclaredPaymentForAssignment(pendingSa.getAssignmentId());
+        verify(directPaymentService, never()).deleteUndeclaredPaymentForAssignment(completedSa.getAssignmentId());
     }
 
     @Test
@@ -1669,6 +1674,77 @@ class EoEventServiceTest {
 
         assertEquals(BigDecimal.valueOf(300000), declaredPayment.getAgreedAmount());
         verify(paymentRepository, never()).save(declaredPayment);
+    }
+
+    @Test
+    @DisplayName("Regression: verifyAttendance() chặn phân công đã NO_SHOW hoặc CANCELLED trước khi duyệt công")
+    void verifyAttendance_ThrowsBadRequest_WhenNoShowOrCancelled() {
+        UUID assignmentId = UUID.randomUUID();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+
+        ShiftAssignment noShowSa = ShiftAssignment.builder()
+                .assignmentId(assignmentId).shift(mockShift).status(AssignmentStatus.NO_SHOW).eoConfirmed(false).build();
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(noShowSa));
+        BadRequestException noShowEx = assertThrows(BadRequestException.class,
+                () -> eoEventService.verifyAttendance(userId, assignmentId));
+        assertTrue(noShowEx.getMessage().contains("đã hủy ca hoặc vắng mặt"));
+
+        ShiftAssignment cancelledSa = ShiftAssignment.builder()
+                .assignmentId(assignmentId).shift(mockShift).status(AssignmentStatus.CANCELLED).eoConfirmed(false).build();
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(cancelledSa));
+        BadRequestException cancelEx = assertThrows(BadRequestException.class,
+                () -> eoEventService.verifyAttendance(userId, assignmentId));
+        assertTrue(cancelEx.getMessage().contains("đã hủy ca hoặc vắng mặt"));
+
+        verify(attendanceLogRepository, never()).findByShiftAssignment_AssignmentId(any());
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Regression: getShiftAttendanceList() đặt agreedWage=0, vietQrUrl=null, paymentStatus=null cho NO_SHOW/CANCELLED và ẩn VietQR/paymentStatus cho CONFIRMED chưa check-in")
+    void getShiftAttendanceList_SuppressesWageAndVietQrForNonAttendedWorkers() {
+        UUID shiftId = UUID.randomUUID();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Shift mockShift = Shift.builder()
+                .shiftId(shiftId).event(mockEvent)
+                .startTime(Instant.now().minus(4, ChronoUnit.HOURS))
+                .endTime(Instant.now())
+                .hourlyWage(BigDecimal.valueOf(50000))
+                .build();
+        Worker w = Worker.builder()
+                .workerId(UUID.randomUUID())
+                .user(User.builder().userId(UUID.randomUUID()).fullName("Worker Test").build())
+                .bankCode("MB").bankAccountNumber("0912345678").bankAccountName("WORKER TEST")
+                .build();
+
+        UUID noShowId = UUID.randomUUID();
+        UUID confirmedId = UUID.randomUUID();
+        ShiftAssignment noShowSa = ShiftAssignment.builder()
+                .assignmentId(noShowId).shift(mockShift).worker(w).status(AssignmentStatus.NO_SHOW).build();
+        ShiftAssignment confirmedSa = ShiftAssignment.builder()
+                .assignmentId(confirmedId).shift(mockShift).worker(w).status(AssignmentStatus.CONFIRMED).build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(mockShift));
+        when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(noShowSa, confirmedSa));
+        when(attendanceLogRepository.findByShiftAssignment_AssignmentIdIn(any())).thenReturn(List.of());
+        when(paymentRepository.findByAssignmentIdIn(any())).thenReturn(List.of());
+        when(reviewRepository.findByAssignmentIdIn(any())).thenReturn(List.of());
+
+        List<ShiftAttendanceDto> list = eoEventService.getShiftAttendanceList(userId, shiftId);
+        assertEquals(2, list.size());
+
+        ShiftAttendanceDto noShowDto = list.get(0);
+        assertEquals(0, BigDecimal.ZERO.compareTo(noShowDto.getAgreedWage()));
+        assertNull(noShowDto.getPaymentStatus());
+        assertNull(noShowDto.getVietQrUrl());
+
+        ShiftAttendanceDto confirmedDto = list.get(1);
+        assertNull(confirmedDto.getPaymentStatus());
+        assertNull(confirmedDto.getVietQrUrl());
     }
 
 

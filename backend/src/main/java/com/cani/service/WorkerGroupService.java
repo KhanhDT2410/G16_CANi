@@ -926,7 +926,6 @@ public class WorkerGroupService {
                         .build();
                 assignment = shiftAssignmentRepository.save(assignment);
                 assignmentIds.add(assignment.getAssignmentId());
-                directPaymentService.createInitialPayment(assignment);
             }
 
             // Counter event += packSize
@@ -1431,7 +1430,6 @@ public class WorkerGroupService {
                 .emergencyBonus(emergencyBonusSnapshot)
                 .build();
         assignment = shiftAssignmentRepository.save(assignment);
-        directPaymentService.createInitialPayment(assignment);
 
         int prevConfirmed = shift.getConfirmedWorkers() != null ? shift.getConfirmedWorkers() : 0;
         int prevRemaining = shift.getRemainingWorkers() != null ? shift.getRemainingWorkers() : 1;
@@ -1662,7 +1660,6 @@ public class WorkerGroupService {
                     .build();
             assignment = shiftAssignmentRepository.save(assignment);
             assignmentIds.add(assignment.getAssignmentId());
-            directPaymentService.createInitialPayment(assignment);
         }
 
         if (event != null) {

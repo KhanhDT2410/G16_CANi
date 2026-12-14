@@ -49,6 +49,10 @@ public class AdminShiftService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.cani.repository.DispatchProposalRepository dispatchProposalRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private DirectPaymentService directPaymentService;
+
     /**
      * Lấy danh sách ca làm việc cho Admin & CSKH (hỗ trợ lọc từ khóa và trạng thái, có phân trang).
      */
@@ -270,6 +274,10 @@ public class AdminShiftService {
                 sa.setCancelledAt(now);
                 sa.setCancellationType("ADMIN_FORCE_CANCEL");
                 shiftAssignmentRepository.save(sa);
+
+                if (directPaymentService != null) {
+                    directPaymentService.deleteUndeclaredPaymentForAssignment(sa.getAssignmentId());
+                }
 
                 // Thông báo tới từng Worker
                 if (sa.getWorker() != null && sa.getWorker().getUser() != null) {

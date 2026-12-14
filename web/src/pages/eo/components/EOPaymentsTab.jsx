@@ -29,6 +29,17 @@ function PaymentStatusBadge({ payment, isDisputeActive, isDisputeResolved }) {
 function PaymentActions({
   payment, isDisputeActive, isDisputeResolved, onViewDispute, onNavigateToDisputes, onOpenDisputeModal,
 }) {
+  const assignmentStatus = String(payment.assignmentStatus || '').toUpperCase();
+  const isNoShowOrCancelled = assignmentStatus === 'NO_SHOW' || assignmentStatus === 'CANCELLED';
+  const isNotDeclaredWithoutCheckin =
+    (!payment.status || payment.status === 'NOT_DECLARED') &&
+    (
+      isNoShowOrCancelled ||
+      (assignmentStatus && assignmentStatus !== 'CHECKED_IN' && assignmentStatus !== 'COMPLETED') ||
+      (Object.prototype.hasOwnProperty.call(payment, 'checkinTime') && !payment.checkinTime)
+    );
+  const canOpenDispute = !isNoShowOrCancelled && !isNotDeclaredWithoutCheckin;
+
   return (
     <div className="eo-payments-actions-cell">
       {isDisputeActive && (
@@ -50,16 +61,17 @@ function PaymentActions({
           </button>
         </>
       )}
-      {!isDisputeActive && !isDisputeResolved && (
-        <>
-          <button
-            type="button"
-            className="eo-btn-claim-danger"
-            onClick={() => onOpenDisputeModal && onOpenDisputeModal(payment)}
-          >
-            Khiếu nại
-          </button>
-        </>
+      {!isDisputeActive && !isDisputeResolved && canOpenDispute && (
+        <button
+          type="button"
+          className="eo-btn-claim-danger"
+          onClick={() => onOpenDisputeModal && onOpenDisputeModal(payment)}
+        >
+          Khiếu nại
+        </button>
+      )}
+      {!isDisputeActive && !isDisputeResolved && !canOpenDispute && (
+        <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>—</span>
       )}
     </div>
   );
@@ -190,7 +202,7 @@ export default function EOPaymentsTab({
                   </div>
                   <div style={{ fontSize: '0.84rem' }}>
                     {payments.length === 0
-                      ? 'Khoản thanh toán sẽ tự động được tạo khi nhân sự xác nhận nhận ca hoặc điểm danh làm việc.'
+                      ? 'Khoản thanh toán sẽ tự động được tạo khi nhân sự điểm danh vào ca làm việc.'
                       : 'Thử chọn lại sự kiện hoặc trạng thái khác để xem các khoản thanh toán hiện có.'}
                   </div>
                 </td>

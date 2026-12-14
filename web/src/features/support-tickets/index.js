@@ -2,6 +2,8 @@ export { default as SupportTicketsCenterView } from './components/SupportTickets
 export { default as TicketAttachmentUpload } from './components/TicketAttachmentUpload';
 export { default as TicketAttachmentsView } from './components/TicketAttachmentsView';
 export { default as SupportChatWidget } from './components/SupportChatWidget';
+export { default as SupportChatProvider } from './context/SupportChatContext';
+export { useSupportChat } from './hooks/useSupportChat';
 export { default as StaffMessengerDock } from './components/StaffMessengerDock';
 export { default as LiveChatInboxTable } from './components/LiveChatInboxTable';
 export { default as StaffMessageBell } from './components/StaffMessageBell';

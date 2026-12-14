@@ -285,8 +285,18 @@ export default function EventDetailModal({
 
   const filteredWorkers = eventWorkers.filter((w) => {
     if (workerShiftFilter !== 'ALL' && String(w.shiftId || w.jobType || '') !== workerShiftFilter) return false;
-    if (workerStatusFilter === 'CHECKED_IN' && !w.checkinTime) return false;
-    if (workerStatusFilter === 'WAITING' && (w.checkinTime || w.assignmentStatus === 'NO_SHOW')) return false;
+    if (
+      workerStatusFilter === 'CHECKED_IN' &&
+      (!w.checkinTime || w.assignmentStatus === 'NO_SHOW' || w.assignmentStatus === 'CANCELLED')
+    ) {
+      return false;
+    }
+    if (
+      workerStatusFilter === 'WAITING' &&
+      (w.checkinTime || ['NO_SHOW', 'CANCELLED', 'REJECTED'].includes(w.assignmentStatus))
+    ) {
+      return false;
+    }
     if (workerStatusFilter === 'NO_SHOW' && w.assignmentStatus !== 'NO_SHOW') return false;
     if (!searchWorker.trim()) return true;
     const q = searchWorker.toLowerCase();

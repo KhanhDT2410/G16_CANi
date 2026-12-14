@@ -70,11 +70,24 @@ export default function SettlementVoucherModal({
 }) {
   const [selectedEventId, setSelectedEventId] = useState('ALL');
 
+  // Chỉ đưa vào phiếu chi các khoản đã khai báo hoặc đã xác nhận chi trả thực tế
+  const settledPayments = useMemo(
+    () =>
+      (Array.isArray(payments) ? payments : []).filter(
+        (p) =>
+          p &&
+          (p.status === 'CONFIRMED_FULL' ||
+            p.status === 'CONFIRMED_PARTIAL' ||
+            Number(p.declaredAmount) > 0)
+      ),
+    [payments]
+  );
+
   // Lọc thanh toán theo sự kiện được chọn (gọi hook ở cấp cao nhất)
   const filteredPayments = useMemo(() => {
-    if (selectedEventId === 'ALL') return payments;
-    return payments.filter((p) => p.eventId === selectedEventId || p.event_id === selectedEventId);
-  }, [payments, selectedEventId]);
+    if (selectedEventId === 'ALL') return settledPayments;
+    return settledPayments.filter((p) => p.eventId === selectedEventId || p.event_id === selectedEventId);
+  }, [settledPayments, selectedEventId]);
 
   // Tìm sự kiện được chọn để lấy địa chỉ và tên
   const activeEvent = useMemo(() => {
@@ -86,8 +99,18 @@ export default function SettlementVoucherModal({
 
   if (!isOpen) return null;
 
-  const totalAmount = filteredPayments.reduce((acc, p) => acc + (p.declaredAmount || p.agreedAmount || 0), 0);
-  const totalAgreed = filteredPayments.reduce((acc, p) => acc + (p.agreedAmount || 0), 0);
+  const resolveVoucherNetAmount = (p) => {
+    const declared = Number(p?.declaredAmount);
+    if (Number.isFinite(declared) && declared > 0) return declared;
+    if (p?.status === 'CONFIRMED_FULL' || p?.status === 'CONFIRMED_PARTIAL') {
+      const confirmed = Number(p?.confirmedReceivedAmount);
+      if (Number.isFinite(confirmed) && confirmed > 0) return confirmed;
+    }
+    return 0;
+  };
+
+  const totalAmount = filteredPayments.reduce((acc, p) => acc + resolveVoucherNetAmount(p), 0);
+  const totalAgreed = filteredPayments.reduce((acc, p) => acc + (Number(p?.agreedAmount) || 0), 0);
   const amountInWords = numberToVietnameseWords(totalAmount);
 
   const today = new Date();
@@ -171,7 +194,7 @@ export default function SettlementVoucherModal({
               onChange={(e) => setSelectedEventId(e.target.value)}
               style={{ minWidth: 240 }}
             >
-              <option value="ALL">Tất cả khoản thanh toán ({payments.length})</option>
+              <option value="ALL">Tất cả khoản thanh toán ({settledPayments.length})</option>
               {events.map((evt) => (
                 <option key={evt.eventId} value={evt.eventId}>
                   {evt.name}
@@ -318,7 +341,7 @@ export default function SettlementVoucherModal({
               ) : (
                 filteredPayments.map((p, idx) => {
                   const workerCccd = p.workerCccd || '—';
-                  const netAmount = p.declaredAmount > 0 ? p.declaredAmount : p.agreedAmount;
+                  const netAmount = resolveVoucherNetAmount(p);
                   return (
                     <tr key={p.paymentId || idx}>
                       <td style={{ border: '1px solid #334155', padding: '6px 8px', textAlign: 'center' }}>{idx + 1}</td>

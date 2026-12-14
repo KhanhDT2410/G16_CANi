@@ -8,6 +8,7 @@ import { useWorkerProfile } from '../hooks/useWorkerProfile';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
 import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import { formatVndWhole } from '../utils/eventHelpers';
+import { canEoDeclarePayment, hasWorkerAttended } from './shift-workspace/shiftWorkspaceHelpers';
 
 /**
  * LiveAttendanceModal
@@ -187,8 +188,12 @@ const LiveAttendanceModal = ({
                 </thead>
                 <tbody>
                   {attendanceList.map((item) => {
-                    const isCheckedIn = item.assignmentStatus === 'CHECKED_IN';
-                    const isCompleted = item.assignmentStatus === 'COMPLETED' || item.checkoutTime != null;
+                    const isNoShow = item.assignmentStatus === 'NO_SHOW';
+                    const isCancelled = item.assignmentStatus === 'CANCELLED';
+                    const hasAttended = hasWorkerAttended(item);
+                    const isCompleted = hasAttended && (item.assignmentStatus === 'COMPLETED' || item.checkoutTime != null);
+                    const isCheckedIn = hasAttended && !isCompleted;
+                    const canDeclarePay = canEoDeclarePayment(item);
 
                     return (
                       <tr key={item.assignmentId} style={{ borderBottom: '1px solid #f1f5f9' }}>
@@ -216,17 +221,23 @@ const LiveAttendanceModal = ({
 
                         {/* Trạng thái điểm danh */}
                         <td style={{ padding: '12px 14px' }}>
-                          {isCheckedIn && (
-                            <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
-                              Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ giờ)'}
+                          {isNoShow ? (
+                            <span style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
+                              Vắng mặt
                             </span>
-                          )}
-                          {isCompleted && (
+                          ) : isCancelled ? (
+                            <span style={{ background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
+                              Đã hủy
+                            </span>
+                          ) : isCompleted ? (
                             <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Đã hoàn thành
                             </span>
-                          )}
-                          {!isCheckedIn && !isCompleted && (
+                          ) : isCheckedIn ? (
+                            <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
+                              Đã vào ca {item.isOnTime ? '(Đúng giờ)' : '(Trễ giờ)'}
+                            </span>
+                          ) : (
                             <span style={{ background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', padding: '2px 8px', borderRadius: 999, fontWeight: 600, fontSize: '0.75rem' }}>
                               Chờ đến ca
                             </span>
@@ -306,7 +317,7 @@ const LiveAttendanceModal = ({
                                   <span style={{ color: '#d97706', fontWeight: 500 }}>Chờ nhân sự xác nhận</span>
                                 )}
                                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                                  {workerQrUrl && (
+                                  {workerQrUrl && hasAttended && (
                                     <button
                                       type="button"
                                       onClick={() => setPreviewImage({ url: workerQrUrl, title: `Mã VietQR của ${item.workerName}` })}
@@ -324,7 +335,7 @@ const LiveAttendanceModal = ({
                                       QR
                                     </button>
                                   )}
-                                  {(!item.paymentStatus || item.paymentStatus === 'NOT_DECLARED') && item.eoConfirmed && (
+                                  {canDeclarePay && (
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -354,76 +365,90 @@ const LiveAttendanceModal = ({
                         {/* Thao tác */}
                         <td style={{ padding: '12px 14px', textAlign: 'right' }}>
                           <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                            {/* Nút duyệt hoàn thành công */}
-                            {!item.eoConfirmed ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const preassignedSkillId = resolvePreassignedPerformedSkillId(item, shift);
-                                  if (preassignedSkillId) {
-                                    handleVerify(item.assignmentId, {
-                                      confirmedPerformedSkillId: preassignedSkillId,
-                                      confirmPerformedSkill: true,
-                                    });
-                                  } else {
-                                    setSelectedForVerify(item);
-                                  }
-                                }}
-                                disabled={verifyingId === item.assignmentId}
-                                style={{
-                                  background: '#16a34a',
-                                  color: '#fff',
-                                  border: 'none',
-                                  borderRadius: 4,
-                                  padding: '4px 10px',
-                                  fontSize: '0.75rem',
-                                  cursor: 'pointer',
-                                  fontWeight: 500,
-                                }}
-                              >
-                                {verifyingId === item.assignmentId ? 'Đang duyệt...' : 'Duyệt Công'}
-                              </button>
-                            ) : (
-                              <span style={{ color: '#16a34a', fontSize: '0.75rem', fontWeight: 600, padding: '4px 0' }}>
-                                Đã duyệt công
+                            {isNoShow || isCancelled ? (
+                              <span style={{ color: '#94a3b8', fontSize: '0.75rem', fontStyle: 'italic', padding: '4px 6px' }}>
+                                {isNoShow ? 'Vắng mặt' : 'Đã hủy'}
                               </span>
-                            )}
+                            ) : (
+                              <>
+                                {/* Nút duyệt hoàn thành công (bắt buộc đã điểm danh vào ca) */}
+                                {!item.eoConfirmed ? (
+                                  hasAttended ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const preassignedSkillId = resolvePreassignedPerformedSkillId(item, shift);
+                                        if (preassignedSkillId) {
+                                          handleVerify(item.assignmentId, {
+                                            confirmedPerformedSkillId: preassignedSkillId,
+                                            confirmPerformedSkill: true,
+                                          });
+                                        } else {
+                                          setSelectedForVerify(item);
+                                        }
+                                      }}
+                                      disabled={verifyingId === item.assignmentId}
+                                      style={{
+                                        background: '#16a34a',
+                                        color: '#fff',
+                                        border: 'none',
+                                        borderRadius: 4,
+                                        padding: '4px 10px',
+                                        fontSize: '0.75rem',
+                                        cursor: 'pointer',
+                                        fontWeight: 500,
+                                      }}
+                                    >
+                                      {verifyingId === item.assignmentId ? 'Đang duyệt...' : 'Duyệt Công'}
+                                    </button>
+                                  ) : (
+                                    <span style={{ color: '#94a3b8', fontSize: '0.75rem', fontStyle: 'italic', padding: '4px 6px' }}>
+                                      Chưa vào ca
+                                    </span>
+                                  )
+                                ) : (
+                                  <span style={{ color: '#16a34a', fontSize: '0.75rem', fontWeight: 600, padding: '4px 0' }}>
+                                    Đã duyệt công
+                                  </span>
+                                )}
 
-                            {/* Nút đánh giá Worker: Chỉ mở khi Worker đã Check-out hoặc ca đã hoàn thành */}
-                            {item.hasReviewedWorker ? (
-                              <span style={{ color: '#eab308', fontSize: '0.75rem', fontWeight: 600, padding: '4px 0' }}>
-                                Đã đánh giá
-                              </span>
-                            ) : isCompleted ? (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedForReview(item)}
-                                style={{
-                                  background: '#fef3c7',
-                                  color: '#b45309',
-                                  border: '1px solid #fde68a',
-                                  borderRadius: 4,
-                                  padding: '4px 10px',
-                                  fontSize: '0.75rem',
-                                  cursor: 'pointer',
-                                  fontWeight: 600,
-                                }}
-                                title="Đánh giá năng lực và thái độ của Nhân sự sau ca làm việc"
-                              >
-                                Đánh giá
-                              </button>
-                            ) : (
-                              <span
-                                style={{
-                                  color: '#94a3b8',
-                                  fontSize: '0.75rem',
-                                  fontStyle: 'italic',
-                                  padding: '4px 6px',
-                                }}
-                                title="Chỉ mở đánh giá sau khi Nhân sự đã điểm danh kết ca hoàn thành ca làm việc"
-                              >
-                                Chờ kết ca
-                              </span>
+                                {/* Nút đánh giá Worker: Chỉ mở khi Worker đã Check-out hoặc ca đã hoàn thành */}
+                                {item.hasReviewedWorker ? (
+                                  <span style={{ color: '#eab308', fontSize: '0.75rem', fontWeight: 600, padding: '4px 0' }}>
+                                    Đã đánh giá
+                                  </span>
+                                ) : isCompleted ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedForReview(item)}
+                                    style={{
+                                      background: '#fef3c7',
+                                      color: '#b45309',
+                                      border: '1px solid #fde68a',
+                                      borderRadius: 4,
+                                      padding: '4px 10px',
+                                      fontSize: '0.75rem',
+                                      cursor: 'pointer',
+                                      fontWeight: 600,
+                                    }}
+                                    title="Đánh giá năng lực và thái độ của Nhân sự sau ca làm việc"
+                                  >
+                                    Đánh giá
+                                  </button>
+                                ) : hasAttended ? (
+                                  <span
+                                    style={{
+                                      color: '#94a3b8',
+                                      fontSize: '0.75rem',
+                                      fontStyle: 'italic',
+                                      padding: '4px 6px',
+                                    }}
+                                    title="Chỉ mở đánh giá sau khi Nhân sự đã điểm danh kết ca hoàn thành ca làm việc"
+                                  >
+                                    Chờ kết ca
+                                  </span>
+                                ) : null}
+                              </>
                             )}
                           </div>
                         </td>

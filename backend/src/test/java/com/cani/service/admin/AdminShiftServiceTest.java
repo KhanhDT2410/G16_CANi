@@ -129,6 +129,9 @@ class AdminShiftServiceTest {
                 .status(AssignmentStatus.CONFIRMED)
                 .build();
 
+        com.cani.service.DirectPaymentService directPaymentService = mock(com.cani.service.DirectPaymentService.class);
+        ReflectionTestUtils.setField(adminShiftService, "directPaymentService", directPaymentService);
+
         when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(sa));
         when(paymentRepository.findByShiftId(shiftId)).thenReturn(Collections.emptyList());
 
@@ -140,6 +143,7 @@ class AdminShiftServiceTest {
         assertThat(testShift.getCancelledBy()).isEqualTo(adminUserId);
         assertThat(sa.getStatus()).isEqualTo(AssignmentStatus.CANCELLED);
 
+        verify(directPaymentService).deleteUndeclaredPaymentForAssignment(sa.getAssignmentId());
         verify(notificationService, atLeast(2)).createAndSend(any(), anyString(), anyString(), any(), anyString(), any(), any());
         verify(auditLogService, times(1)).logAction(any());
     }

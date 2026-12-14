@@ -431,7 +431,7 @@ class WorkerJobServiceTest {
 
         assertThat(res.getStatus()).isEqualTo(AssignmentStatus.CONFIRMED);
         assertThat(pendingProposal.getStatus()).isEqualTo(ProposalStatus.ACCEPTED);
-        verify(directPaymentService).createInitialPayment(any());
+        verify(directPaymentService, never()).createInitialPayment(any());
         verify(eventRepository).save(mockEvent);
     }
 
@@ -638,6 +638,7 @@ class WorkerJobServiceTest {
         assertThat(res.getAttendanceStatus()).isEqualTo(AttendanceStatus.ON_TIME);
         assertThat(res.getIsOnTime()).isTrue();
         assertThat(sa.getStatus()).isEqualTo(AssignmentStatus.CHECKED_IN);
+        verify(directPaymentService).createInitialPayment(sa);
     }
 
     @Test
@@ -1290,7 +1291,7 @@ class WorkerJobServiceTest {
 
         assertThat(res.getStatus()).isEqualTo(AssignmentStatus.CONFIRMED);
         assertThat(res.getSource()).isEqualTo(AssignmentSource.DIRECT);
-        verify(directPaymentService).createInitialPayment(any());
+        verify(directPaymentService, never()).createInitialPayment(any());
         verify(eventRepository).save(mockEvent);
     }
 
@@ -1525,6 +1526,7 @@ class WorkerJobServiceTest {
         assertThat(sa.getStatus()).isEqualTo(AssignmentStatus.CANCELLED);
         assertThat(worker.getReliabilityScore()).isEqualTo(85); // 90 - 5 = 85
         assertThat(activeShift.getEmergency()).isTrue();
+        verify(directPaymentService).deleteUndeclaredPaymentForAssignment(assignmentId);
         verify(shiftRepository).decrementConfirmedWorkersAtomic(eq(activeShift.getShiftId()));
         verify(matchingDispatchService).triggerEmergencyDispatchForSystem(activeShift.getShiftId(), null);
     }
@@ -2687,6 +2689,46 @@ class WorkerJobServiceTest {
 
         assertThat(summary.getTotalEarnings()).isEqualByComparingTo(new BigDecimal("150000"));
         assertThat(summary.getPendingEarnings()).isEqualByComparingTo(new BigDecimal("120000"));
+    }
+
+    @Test
+    @DisplayName("Regression: getMyAssignments() ẩn VietQR, paymentStatus=null và actualTotalPay/remainingAmount=0 cho ca NO_SHOW / CANCELLED / CONFIRMED chưa điểm danh")
+    void getMyAssignments_SuppressesUnpaidPaymentAndVietQrForNonAttendedAssignments() {
+        worker.setBankCode("MB");
+        worker.setBankAccountNumber("0912345678");
+        worker.setBankAccountName("NGUYEN VAN A");
+
+        UUID noShowId = UUID.randomUUID();
+        UUID confirmedId = UUID.randomUUID();
+
+        ShiftAssignment noShowSa = ShiftAssignment.builder()
+                .assignmentId(noShowId).shift(activeShift).worker(worker).status(AssignmentStatus.NO_SHOW).build();
+        ShiftAssignment confirmedSa = ShiftAssignment.builder()
+                .assignmentId(confirmedId).shift(activeShift).worker(worker).status(AssignmentStatus.CONFIRMED).build();
+
+        Payment phantomNoShowPay = Payment.builder()
+                .assignmentId(noShowId).agreedAmount(BigDecimal.valueOf(150000)).remainingAmount(BigDecimal.valueOf(150000))
+                .status(PaymentStatus.NOT_DECLARED).build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findByWorker_WorkerIdOrderByCreatedAtDesc(worker.getWorkerId()))
+                .thenReturn(List.of(noShowSa, confirmedSa));
+        when(attendanceLogRepository.findByShiftAssignment_AssignmentIdIn(any())).thenReturn(List.of());
+        when(paymentRepository.findByAssignmentIdIn(any())).thenReturn(List.of(phantomNoShowPay));
+        when(reviewRepository.findByAssignmentIdIn(any())).thenReturn(List.of());
+
+        List<ShiftAssignmentResponseDto> list = workerJobService.getMyAssignments(userId);
+        assertThat(list).hasSize(2);
+
+        ShiftAssignmentResponseDto noShowDto = list.get(0);
+        assertThat(noShowDto.getActualTotalPay()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(noShowDto.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(noShowDto.getVietQrUrl()).isNull();
+        assertThat(noShowDto.getPaymentStatus()).isNull();
+
+        ShiftAssignmentResponseDto confirmedDto = list.get(1);
+        assertThat(confirmedDto.getVietQrUrl()).isNull();
+        assertThat(confirmedDto.getPaymentStatus()).isNull();
     }
 
     @Test

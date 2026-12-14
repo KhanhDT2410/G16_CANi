@@ -42,8 +42,11 @@ class HistoryShiftCard extends StatelessWidget {
     final isDeclared = a.paymentStatus == 'DECLARED_PENDING_WORKER';
     final isConfirmedFull = a.paymentStatus == 'CONFIRMED_FULL';
     final isDisputed = a.paymentStatus == 'DISPUTED';
+    final isNonPayable = isCancelled || isNoShow || a.checkinTime == null;
 
-    final displayAmount = (a.declaredAmount > 0) ? a.declaredAmount : a.totalPay;
+    final displayAmount = (a.declaredAmount > 0)
+        ? a.declaredAmount
+        : (isNonPayable ? 0 : a.totalPay);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -155,7 +158,7 @@ class HistoryShiftCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          _buildPaymentBadge(a, isConfirmedFull, isDeclared, isDisputed),
+                          _buildPaymentBadge(a, isConfirmedFull, isDeclared, isDisputed, isNonPayable),
                         ],
                       ),
                       Text(
@@ -284,7 +287,13 @@ class HistoryShiftCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPaymentBadge(ShiftAssignmentItem a, bool isFull, bool isDeclared, bool isDisputed) {
+  Widget _buildPaymentBadge(
+    ShiftAssignmentItem a,
+    bool isFull,
+    bool isDeclared,
+    bool isDisputed,
+    bool isNonPayable,
+  ) {
     if (isFull) {
       return const Text('Đã nhận đủ thù lao', style: TextStyle(fontSize: 11, color: Color(0xFF059669), fontWeight: FontWeight.w600));
     }
@@ -293,6 +302,9 @@ class HistoryShiftCard extends StatelessWidget {
     }
     if (isDisputed) {
       return const Text('Đang khiếu nại thù lao', style: TextStyle(fontSize: 11, color: Color(0xFFDC2626), fontWeight: FontWeight.w600));
+    }
+    if (isNonPayable) {
+      return const Text('Không phát sinh thù lao', style: TextStyle(fontSize: 11, color: Color(0xFF64748B)));
     }
     return const Text('Chờ ban tổ chức quyết toán', style: TextStyle(fontSize: 11, color: Color(0xFF64748B)));
   }

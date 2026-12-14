@@ -3,15 +3,15 @@ package com.cani.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Giao dịch từng đợt khai báo thanh toán trực tiếp giữa EO và Worker (append-only).
- * Cho phép ghi nhận trả nhiều đợt (đặc biệt khi CONFIRMED_PARTIAL hoặc Trả Lương Bổ Sung sau EO_FAULT)
- * mà không ghi đè chứng từ và lịch sử các lần chuyển khoản trước đó.
+ * Giao dịch từng đợt khai báo thanh toán trực tiếp giữa EO và Worker.
+ * EO có thể cập nhật đợt đang chờ xác nhận và mở đợt mới khi trả bổ sung.
  */
 @Entity
 @Table(
@@ -25,7 +25,11 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@SQLRestriction("superseded_at IS NULL")
 public class PaymentTransaction {
+
+    @Column(name = "superseded_at")
+    private Instant supersededAt;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

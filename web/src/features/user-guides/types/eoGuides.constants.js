@@ -69,7 +69,7 @@ export const EO_GUIDES = [
     before: 'Kiểm tra giờ làm đã ghi nhận và số tiền cần trả cho nhân sự sau ca.',
     steps: [
       'Trong Chi tiết ca, mở thông tin nhân sự đã kết ca. Dùng mục Đánh giá sau ca làm việc để gửi đánh giá sau khi nhân sự đã kết ca.',
-      'Trả tiền cho nhân sự bằng phương thức hai bên đã thống nhất. Sau khi đã trả, mở Thanh toán & lương, tìm khoản tương ứng rồi chọn Ghi nhận đã trả.',
+      'Trong Chi tiết ca, mở thông tin nhân sự rồi chọn Thanh toán & QR để khai báo khoản lương của người đó.',
       'Chọn phương thức đã dùng, kiểm tra số tiền, điền thông tin được yêu cầu và xác nhận. Theo dõi phản hồi của nhân sự sau khi CANi gửi thông báo.',
     ],
     result: 'Khoản chi được ghi nhận trên CANi và nhân sự có thể xác nhận đã nhận tiền trên ứng dụng.',

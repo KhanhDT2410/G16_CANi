@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import { roundVndAmount } from '../utils/eventHelpers';
@@ -10,6 +10,8 @@ export function usePayments() {
   const [paymentQueueIndex, setPaymentQueueIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [savingPayment, setSavingPayment] = useState(false);
+  const paymentRequestInFlight = useRef(false);
 
   const [paymentForm, setPaymentForm] = useState({
     assignmentId: '',
@@ -65,14 +67,17 @@ export function usePayments() {
       preferredMethod === 'BANK_TRANSFER'
         ? (hasBank ? 'BANK_TRANSFER' : 'CASH')
         : preferredMethod || attendanceItem.paymentMethod || (hasBank ? 'BANK_TRANSFER' : 'CASH');
-    const isSupplemental =
-      attendanceItem.status === 'CONFIRMED_PARTIAL' || attendanceItem.status === 'DISPUTED';
-    const suggestedAmount = isSupplemental && Number(attendanceItem.remainingAmount) > 0
+    const status = attendanceItem.paymentStatus || attendanceItem.status;
+    const isSupplemental = status === 'CONFIRMED_PARTIAL' || status === 'DISPUTED';
+    const isPending = status === 'DECLARED_PENDING_WORKER';
+    const suggestedAmount = isSupplemental
       ? attendanceItem.remainingAmount
-      : (attendanceItem.declaredAmount ?? attendanceItem.agreedWage ?? attendanceItem.agreedAmount ?? 200000);
+      : isPending
+        ? (attendanceItem.latestDeclaredAmount ?? attendanceItem.declaredAmount)
+        : (attendanceItem.agreedWage ?? attendanceItem.agreedAmount);
     return {
       assignmentId: attendanceItem.assignmentId,
-      declaredAmount: roundVndAmount(suggestedAmount),
+      declaredAmount: roundVndAmount(suggestedAmount ?? 0),
       paymentMethod: resolvedMethod,
       externalRef: isSupplemental
         ? `VCB-${Date.now().toString().slice(-6)}`
@@ -98,10 +103,13 @@ export function usePayments() {
 
   const handleDeclarePayment = async (e) => {
     e.preventDefault();
+    if (paymentRequestInFlight.current) return;
     if (paymentForm.paymentMethod === 'BANK_TRANSFER' && !paymentForm.paymentProofUrl) {
       showToast('Hãy tải ảnh biên lai để nhân sự kiểm tra khoản chuyển tiền.', 'warning');
       return;
     }
+    paymentRequestInFlight.current = true;
+    setSavingPayment(true);
     try {
       const updatedPayment = await eoService.declarePayment(paymentForm);
       setPayments((prev) =>
@@ -136,14 +144,42 @@ export function usePayments() {
         error.response?.data?.message || error.userMessage || error.message || 'Không thể ghi nhận thanh toán. Vui lòng thử lại!',
         'error'
       );
+    } finally {
+      paymentRequestInFlight.current = false;
+      setSavingPayment(false);
     }
   };
 
-  const handleOpenPaymentDeclarationFromAttendance = useCallback((attendanceItem) => {
+  const handleOpenPaymentDeclarationFromAttendance = useCallback(async (attendanceItem) => {
+    if (paymentRequestInFlight.current) return;
+    const status = attendanceItem.paymentStatus || attendanceItem.status;
+    let paymentItem = attendanceItem;
+    if (status && status !== 'NOT_DECLARED') {
+      paymentRequestInFlight.current = true;
+      try {
+        const details = await eoService.getAssignmentPayment(attendanceItem.assignmentId);
+        if (details.status === 'CONFIRMED_FULL') {
+          showToast('Nhân sự đã xác nhận nhận đủ tiền lương.', 'info');
+          return;
+        }
+        if (details.status === 'DISPUTED' && (
+          !['RESOLVED', 'FINAL_RESOLVED'].includes(details.disputeStatus) || details.disputeOutcome !== 'EO_FAULT'
+        )) {
+          showToast('Khoản lương này chưa đủ điều kiện trả bổ sung. Xem kết quả trong mục Tranh chấp.', 'warning');
+          return;
+        }
+        paymentItem = { ...attendanceItem, ...details, paymentStatus: details.status };
+      } catch {
+        showToast('Không thể tải thông tin trả lương. Vui lòng thử lại.', 'error');
+        return;
+      } finally {
+        paymentRequestInFlight.current = false;
+      }
+    }
     setPaymentQueue([]);
     setPaymentQueueIndex(0);
-    setSelectedAssignment(attendanceItem);
-    setPaymentForm(buildInitialFormForAssignment(attendanceItem));
+    setSelectedAssignment(paymentItem);
+    setPaymentForm(buildInitialFormForAssignment(paymentItem));
     setShowPaymentModal(true);
   }, [buildInitialFormForAssignment]);
 
@@ -158,6 +194,7 @@ export function usePayments() {
   }, [buildInitialFormForAssignment]);
 
   const closePaymentModal = useCallback(() => {
+    if (paymentRequestInFlight.current) return;
     setShowPaymentModal(false);
     setPaymentQueue([]);
     setPaymentQueueIndex(0);
@@ -183,6 +220,7 @@ export function usePayments() {
     loadEoPayments,
     fetchShiftPayments,
     showPaymentModal,
+    savingPayment,
     setShowPaymentModal,
     closePaymentModal,
     selectedAssignment,

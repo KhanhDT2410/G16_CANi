@@ -819,7 +819,6 @@ export default function EOPage() {
                 loading={payments.loading}
                 error={payments.error}
                 onRefresh={payments.loadEoPayments}
-                onOpenPaymentModal={payments.handleOpenPaymentDeclarationFromAttendance}
                 onOpenDisputeModal={(p) => setDisputeModal({ isOpen: true, assignment: p })}
                 onNavigateToDisputes={() => handleNavClick('disputes')}
               />

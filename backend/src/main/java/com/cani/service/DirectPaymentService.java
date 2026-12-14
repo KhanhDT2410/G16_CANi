@@ -233,26 +233,33 @@ public class DirectPaymentService {
         Instant now = Instant.now();
         BigDecimal batchAmount = dto.getDeclaredAmount();
 
-        // Lưu thêm đợt thanh toán mới (append-only) nếu có repository
         BigDecimal cumulativeDeclared = batchAmount;
         if (paymentTransactionRepository != null && payment.getPaymentId() != null) {
-            int nextSeq = paymentTransactionRepository.findTopByPayment_PaymentIdOrderBySequenceNoDesc(payment.getPaymentId())
-                    .map(tx -> (tx.getSequenceNo() != null ? tx.getSequenceNo() : 0) + 1)
-                    .orElse(1);
-            UUID eoUserId = payment.getEventOrganizer().getUser() != null
-                    ? payment.getEventOrganizer().getUser().getUserId()
-                    : null;
-            PaymentTransaction tx = PaymentTransaction.builder()
+            PaymentTransaction latest = paymentTransactionRepository
+                    .findTopByPayment_PaymentIdOrderBySequenceNoDesc(payment.getPaymentId())
+                    .orElse(null);
+            if (latest != null && dto.getExternalRef() != null && !dto.getExternalRef().isBlank()
+                    && dto.getExternalRef().equals(latest.getExternalRef())
+                    && batchAmount.compareTo(latest.getDeclaredAmount()) == 0
+                    && Objects.equals(dto.getPaymentMethod(), latest.getPaymentMethod())
+                    && Objects.equals(dto.getPaymentProofUrl(), latest.getPaymentProofUrl())) {
+                return mapToDto(payment);
+            }
+            // Một khoản đang chờ xác nhận chỉ có một đợt mở để cập nhật chứng từ.
+            boolean updatingPending = payment.getStatus() == PaymentStatus.DECLARED_PENDING_WORKER
+                    && latest != null && latest.getWorkerConfirmStatus() == null;
+            PaymentTransaction tx = updatingPending ? latest : PaymentTransaction.builder()
                     .payment(payment)
                     .assignmentId(payment.getAssignmentId())
-                    .sequenceNo(nextSeq)
-                    .declaredAmount(batchAmount)
-                    .paymentMethod(dto.getPaymentMethod())
-                    .externalRef(dto.getExternalRef())
-                    .paymentProofUrl(dto.getPaymentProofUrl())
-                    .declaredBy(eoUserId)
-                    .declaredAt(now)
+                    .sequenceNo(latest == null ? 1 : latest.getSequenceNo() + 1)
+                    .declaredBy(payment.getEventOrganizer().getUser() != null
+                            ? payment.getEventOrganizer().getUser().getUserId() : null)
                     .build();
+            tx.setDeclaredAmount(batchAmount);
+            tx.setPaymentMethod(dto.getPaymentMethod());
+            tx.setExternalRef(dto.getExternalRef());
+            tx.setPaymentProofUrl(dto.getPaymentProofUrl());
+            tx.setDeclaredAt(now);
             paymentTransactionRepository.save(tx);
 
             List<PaymentTransaction> allTxs = paymentTransactionRepository

@@ -1,12 +1,9 @@
-import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLogin } from '../hooks/useLogin';
 import CaniLogo from '../../../components/common/CaniLogo';
-import ForgotPasswordModal from './ForgotPasswordModal';
 import '../auth.css';
 
 export const LoginForm = () => {
-  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const {
     formData,
     isLoading,
@@ -127,14 +124,13 @@ export const LoginForm = () => {
             />
             Ghi nhớ phiên đăng nhập
           </label>
-          <button
-            type="button"
+          <Link
+            to="/forgot-password"
+            state={{ email: formData.email }}
             className="forgot-link"
-            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}
-            onClick={() => setShowForgotPassword(true)}
           >
             Quên mật khẩu?
-          </button>
+          </Link>
         </div>
 
         <button type="submit" className="btn-submit btn-pill-primary" disabled={isLoading}>
@@ -190,15 +186,6 @@ export const LoginForm = () => {
         </div>
       </div>
 
-      <ForgotPasswordModal
-        isOpen={showForgotPassword}
-        onClose={() => setShowForgotPassword(false)}
-        onResetSuccess={(resetEmail) => {
-          if (resetEmail && handleChange) {
-            handleChange({ target: { name: 'email', value: resetEmail } });
-          }
-        }}
-      />
     </div>
   );
 };

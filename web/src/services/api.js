@@ -35,6 +35,7 @@ const handleForceLogout = () => {
     pathname === '/' ||
     pathname === '' ||
     pathname.startsWith('/login') ||
+    pathname === '/forgot-password' ||
     pathname.startsWith('/register') ||
     pathname.startsWith('/support') ||
     pathname.startsWith('/account-locked') ||

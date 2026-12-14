@@ -531,7 +531,7 @@ export default function WorkerDetailDrawer({
 
                   {item.declaredAmount != null && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ color: '#64748b' }}>Số tiền đã ghi nhận:</span>
+                      <span style={{ color: '#64748b' }}>Lương đã khai báo</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <strong style={{ color: '#047857' }}>{formatVndWhole(item.declaredAmount)}</strong>
                         {(isTransfer || isCash) && (
@@ -581,7 +581,7 @@ export default function WorkerDetailDrawer({
                       style={{ minHeight: '34px', fontSize: '0.8rem', padding: '0 0.95rem', borderRadius: 6 }}
                       onClick={() => onOpenPayment?.(item)}
                     >
-                      Cập nhật chứng từ
+                      {item.paymentStatus === 'DECLARED_PENDING_WORKER' ? 'Cập nhật khai báo' : item.paymentStatus === 'UNVERIFIED' ? 'Khai báo trả lương' : 'Trả bổ sung'}
                     </button>
                   )}
 

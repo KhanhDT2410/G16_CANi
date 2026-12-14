@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { formatVndWhole } from '../utils/eventHelpers';
 
 const OUTCOME_CONFIG = {
   EO_FAULT: {
@@ -7,7 +8,7 @@ const OUTCOME_CONFIG = {
     color: '#b91c1c',
     bg: '#fef2f2',
     border: '#fca5a5',
-    instruction: 'CSKH xác định Nhà tổ chức chưa thanh toán đủ thù lao cho Nhân sự. Bạn cần hoàn tất thanh toán thù lao bổ sung theo phán quyết.',
+    instruction: 'CSKH xác định Nhà tổ chức chưa thanh toán đủ thù lao cho Nhân sự. Bạn cần mở chi tiết ca để trả bổ sung theo phán quyết.',
   },
   WORKER_FAULT: {
     label: 'Lỗi thuộc về Nhân sự',
@@ -44,7 +45,6 @@ export default function DisputeResolutionDetailModal({
   onClose,
   payment,
   onNavigateToDisputes,
-  onOpenPaymentDeclaration,
 }) {
   useEffect(() => {
     if (!isOpen) return;
@@ -62,7 +62,6 @@ export default function DisputeResolutionDetailModal({
 
   const outcomeInfo = payment.disputeOutcome ? OUTCOME_CONFIG[payment.disputeOutcome] : null;
   const isResolved = payment.disputeStatus === 'RESOLVED' || payment.disputeStatus === 'FINAL_RESOLVED';
-  const isEoFault = payment.disputeOutcome === 'EO_FAULT';
 
   const modalContent = (
     <div
@@ -106,17 +105,13 @@ export default function DisputeResolutionDetailModal({
 
         <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '0.85rem 1rem', marginBottom: '1.25rem', fontSize: '0.85rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-            <span style={{ color: '#64748b' }}>Mã ca phân công:</span>
-            <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#0f172a' }}>{payment.assignmentId}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
             <span style={{ color: '#64748b' }}>Nhân sự liên quan:</span>
             <span style={{ fontWeight: 700, color: '#0f172a' }}>{payment.workerName} ({payment.jobType || 'Nhân sự'})</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#64748b' }}>Thù lao thỏa thuận / Đã trả:</span>
+            <span style={{ color: '#64748b' }}>Lương đã khai báo</span>
             <span style={{ fontWeight: 700, color: '#059669' }}>
-              {(payment.agreedAmount || 0).toLocaleString()} đ / {(payment.declaredAmount || 0).toLocaleString()} đ
+              {payment.declaredAmount > 0 ? formatVndWhole(payment.declaredAmount) : 'Chưa khai báo'}
             </span>
           </div>
         </div>
@@ -163,17 +158,6 @@ export default function DisputeResolutionDetailModal({
         )}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #e2e8f0', flexWrap: 'wrap' }}>
-          {isEoFault && (
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', borderRadius: 8, padding: '0.55rem 1.15rem', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}
-              onClick={() => { onClose(); if (onOpenPaymentDeclaration) onOpenPaymentDeclaration(payment); }}
-            >
-              Ghi nhận khoản trả thêm
-            </button>
-          )}
-
           <button
             type="button"
             style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 8, padding: '0.55rem 1.15rem', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}

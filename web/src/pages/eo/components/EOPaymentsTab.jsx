@@ -1,13 +1,69 @@
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, QrCode, RefreshCw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react';
 import DisputeResolutionDetailModal from './DisputeResolutionDetailModal';
-import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
+import { resolveAssetUrl } from '../utils/resolveAssetUrl';
 import { resolveMediaUrlAsync } from '../../../services/mediaService';
-import { eoService } from '../../../services/eoService';
-import { showToast } from '../../../components/common/Toast';
-import { showConfirm } from '../../../components/common/PromptModal';
-import { roundVndAmount } from '../utils/eventHelpers';
+import { formatVndWhole } from '../utils/eventHelpers';
+
+function PaymentStatusBadge({ payment, isDisputeActive, isDisputeResolved }) {
+  if (isDisputeResolved) {
+    return (
+      <div>
+        <span className="payment-status-badge badge-resolved">Đã phân xử</span>
+        {payment.disputeOutcome === 'EO_FAULT' && <div className="dispute-outcome-pill pill-eo-fault">Lỗi Nhà tổ chức</div>}
+        {payment.disputeOutcome === 'WORKER_FAULT' && <div className="dispute-outcome-pill pill-worker-fault">Lỗi Nhân sự</div>}
+        {payment.disputeOutcome === 'PARTIAL' && <div className="dispute-outcome-pill pill-partial">Chia sẻ 2 bên</div>}
+        {payment.disputeOutcome === 'UNVERIFIED' && <div className="dispute-outcome-pill pill-unverified">Không xác minh</div>}
+      </div>
+    );
+  }
+  if (isDisputeActive) return <span className="payment-status-badge badge-disputed">Đang tranh chấp</span>;
+  if (payment.status === 'CONFIRMED_FULL') return <span className="payment-status-badge badge-confirmed">Đã hoàn tất</span>;
+  if (payment.status === 'DECLARED_PENDING_WORKER') return <span className="payment-status-badge badge-pending">Chờ nhân sự xác nhận</span>;
+  if (payment.status === 'CONFIRMED_PARTIAL') return <span className="payment-status-badge badge-partial">Xác nhận một phần</span>;
+  if (payment.status === 'UNVERIFIED') return <span className="payment-status-badge badge-unverified">Chưa xác minh</span>;
+  return <span className="payment-status-badge badge-unpaid">Chưa khai báo</span>;
+}
+
+function PaymentActions({
+  payment, isDisputeActive, isDisputeResolved, onViewDispute, onNavigateToDisputes, onOpenDisputeModal,
+}) {
+  return (
+    <div className="eo-payments-actions-cell">
+      {isDisputeActive && (
+        <>
+          <button type="button" className="btn-dispute-track" onClick={() => onViewDispute(payment)}>
+            Theo dõi tranh chấp
+          </button>
+          {onNavigateToDisputes && (
+            <button type="button" className="btn-dispute-nav" onClick={() => onNavigateToDisputes(payment.disputeId || payment.assignmentId)}>
+              Nhắn hỗ trợ
+            </button>
+          )}
+        </>
+      )}
+      {isDisputeResolved && (
+        <>
+          <button type="button" className="btn-dispute-result" onClick={() => onViewDispute(payment)}>
+            Xem kết quả
+          </button>
+        </>
+      )}
+      {!isDisputeActive && !isDisputeResolved && (
+        <>
+          <button
+            type="button"
+            className="eo-btn-claim-danger"
+            onClick={() => onOpenDisputeModal && onOpenDisputeModal(payment)}
+          >
+            Khiếu nại
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function EOPaymentsTab({
   payments = [],
@@ -15,7 +71,6 @@ export default function EOPaymentsTab({
   loading = false,
   error = null,
   onRefresh,
-  onOpenPaymentModal,
   onOpenDisputeModal,
   onNavigateToDisputes,
 }) {
@@ -24,13 +79,10 @@ export default function EOPaymentsTab({
   const [eventFilter, setEventFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [bulkPaying, setBulkPaying] = useState(null);
   const pageSize = 15;
 
   useEffect(() => {
     setCurrentPage(1);
-    setSelectedIds([]);
   }, [eventFilter, statusFilter]);
 
   const filteredPayments = useMemo(() => {
@@ -48,128 +100,15 @@ export default function EOPaymentsTab({
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
   const paginatedPayments = filteredPayments.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  const selectableOnPage = paginatedPayments.filter((p) => {
-    const isDisputeActive =
-      p.status === 'DISPUTED' ||
-      (p.disputeStatus && p.disputeStatus !== 'RESOLVED' && p.disputeStatus !== 'FINAL_RESOLVED');
-    return !isDisputeActive && p.status !== 'CONFIRMED_FULL';
-  });
-
-  const allSelectableChecked =
-    selectableOnPage.length > 0 && selectableOnPage.every((p) => selectedIds.includes(p.assignmentId));
-
-  const selectedCashItems = filteredPayments.filter((p) => selectedIds.includes(p.assignmentId));
-
-  const handleBulkCashDeclare = async () => {
-    if (selectedCashItems.length === 0) return;
-    const ok = await showConfirm({
-      title: `Ghi nhận đã trả tiền mặt cho nhiều khoản (${selectedCashItems.length} khoản)`,
-      description: `Hệ thống sẽ ghi nhận đã trả tiền mặt theo mức đã thỏa thuận cho ${selectedCashItems.length} nhân sự đã chọn.`,
-      confirmText: `Xác nhận ${selectedCashItems.length} khoản`,
-    });
-    if (!ok) return;
-
-    let successCount = 0;
-    for (let i = 0; i < selectedCashItems.length; i += 1) {
-      const target = selectedCashItems[i];
-      setBulkPaying({ current: i + 1, total: selectedCashItems.length });
-      try {
-        await eoService.declarePayment({
-          assignmentId: target.assignmentId,
-          declaredAmount: roundVndAmount(target.agreedAmount ?? 200000),
-          paymentMethod: 'CASH',
-          externalRef: `CASH-BULK-${Date.now().toString().slice(-5)}-${i + 1}`,
-          paymentProofUrl: '',
-        });
-        successCount += 1;
-      } catch {
-        // continue
-      }
-    }
-    setBulkPaying(null);
-    setSelectedIds([]);
-    showToast(`Đã ghi nhận trả tiền mặt ${successCount}/${selectedCashItems.length} khoản.`, successCount > 0 ? 'success' : 'error');
-    onRefresh?.();
-  };
-
-  const renderStatusBadge = (p) => {
-    const isDisputeResolved = p.disputeStatus === 'RESOLVED' || p.disputeStatus === 'FINAL_RESOLVED';
-    const isDisputeActive = p.status === 'DISPUTED' ||
-      (p.disputeStatus && p.disputeStatus !== 'RESOLVED' && p.disputeStatus !== 'FINAL_RESOLVED');
-
-    if (isDisputeResolved) {
-      return (
-        <div>
-          <span className="payment-status-badge badge-resolved">Đã phân xử</span>
-          {p.disputeOutcome === 'EO_FAULT' && <div className="dispute-outcome-pill pill-eo-fault">Lỗi Nhà tổ chức</div>}
-          {p.disputeOutcome === 'WORKER_FAULT' && <div className="dispute-outcome-pill pill-worker-fault">Lỗi Nhân sự</div>}
-          {p.disputeOutcome === 'PARTIAL' && <div className="dispute-outcome-pill pill-partial">Chia sẻ 2 bên</div>}
-          {p.disputeOutcome === 'UNVERIFIED' && <div className="dispute-outcome-pill pill-unverified">Không xác minh</div>}
-        </div>
-      );
-    }
-    if (isDisputeActive) return <span className="payment-status-badge badge-disputed">Đang tranh chấp</span>;
-    if (p.status === 'CONFIRMED_FULL') return <span className="payment-status-badge badge-confirmed">Đã hoàn tất</span>;
-    if (p.status === 'DECLARED_PENDING_WORKER') return <span className="payment-status-badge badge-pending">Chờ nhân sự xác nhận đã nhận tiền</span>;
-    if (p.status === 'CONFIRMED_PARTIAL') return <span className="payment-status-badge badge-partial">Xác nhận một phần</span>;
-    if (p.status === 'UNVERIFIED') return <span className="payment-status-badge badge-unverified">Chưa xác minh</span>;
-    return <span className="payment-status-badge badge-unpaid">Chưa ghi nhận đã trả</span>;
-  };
-
-  const renderActions = (p, isDisputeActive, isDisputeResolved) => (
-    <div className="eo-payments-actions-cell">
-      {isDisputeActive && (
-        <>
-          <button type="button" className="btn-dispute-track" onClick={() => setSelectedDisputePayment(p)}>
-            Theo dõi tranh chấp
-          </button>
-          {onNavigateToDisputes && (
-            <button type="button" className="btn-dispute-nav" onClick={() => onNavigateToDisputes(p.disputeId || p.assignmentId)}>
-              Nhắn hỗ trợ
-            </button>
-          )}
-        </>
-      )}
-      {isDisputeResolved && (
-        <>
-          <button type="button" className="btn-dispute-result" onClick={() => setSelectedDisputePayment(p)}>
-            Xem kết quả
-          </button>
-          {p.disputeOutcome === 'EO_FAULT' && (
-            <button type="button" className="btn-declare-payment" onClick={() => onOpenPaymentModal(p)}>
-              Trả bổ sung
-            </button>
-          )}
-        </>
-      )}
-      {!isDisputeActive && !isDisputeResolved && (
-        <>
-          {p.status !== 'CONFIRMED_FULL' && (
-            <button type="button" className="btn-declare-payment" onClick={() => onOpenPaymentModal(p)}>
-              Ghi nhận đã trả
-            </button>
-          )}
-          <button
-            type="button"
-            className="eo-btn-claim-danger"
-            onClick={() => onOpenDisputeModal && onOpenDisputeModal(p)}
-          >
-            Khiếu nại
-          </button>
-        </>
-      )}
-    </div>
-  );
-
   return (
     <section className="eo-payments-section animate-fade-in-up">
       <div className="eo-payments-header-card">
         <div>
           <h3 className="eo-payments-title">
-            Thanh toán tiền công
+            Danh sách trả lương
           </h3>
           <p className="eo-payments-subtitle">
-            Kiểm tra chấm công, ghi nhận tiền công đã trả và xuất phiếu chi.
+            Trả lương trong chi tiết từng ca.
           </p>
         </div>
         <div className="eo-payments-toolbar">
@@ -179,7 +118,7 @@ export default function EOPaymentsTab({
             onChange={(e) => setEventFilter(e.target.value)}
             aria-label="Lọc theo sự kiện"
           >
-            <option value="ALL">Tất cả sự kiện ({payments.length})</option>
+            <option value="ALL">Tất cả sự kiện</option>
             {events.map((evt) => (
               <option key={evt.eventId} value={evt.eventId}>
                 {evt.name}
@@ -193,8 +132,8 @@ export default function EOPaymentsTab({
             aria-label="Lọc theo trạng thái thanh toán"
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="NOT_DECLARED">Chưa ghi nhận đã trả</option>
-            <option value="DECLARED_PENDING_WORKER">Chờ nhân sự xác nhận đã nhận tiền</option>
+            <option value="NOT_DECLARED">Chưa khai báo</option>
+            <option value="DECLARED_PENDING_WORKER">Chờ nhân sự xác nhận</option>
             <option value="CONFIRMED_FULL">Đã hoàn tất</option>
             <option value="CONFIRMED_PARTIAL">Xác nhận một phần</option>
             <option value="UNVERIFIED">Chưa xác minh (quá 7 ngày)</option>
@@ -214,53 +153,13 @@ export default function EOPaymentsTab({
         </div>
       </div>
 
-      {(selectedIds.length > 0 || bulkPaying) && (
-        <div className="eo-payments-bulk-bar">
-          {bulkPaying ? (
-            <strong className="eo-payments-bulk-label">
-              Đang ghi nhận tiền mặt đã trả: {bulkPaying.current}/{bulkPaying.total}...
-            </strong>
-          ) : (
-            <>
-              <span className="eo-payments-bulk-label">Đã chọn {selectedIds.length} khoản thanh toán</span>
-              <div className="eo-payments-actions-cell">
-                <button type="button" className="eo-btn-primary" onClick={handleBulkCashDeclare}>
-                  Ghi nhận đã trả tiền mặt ({selectedCashItems.length})
-                </button>
-                <button type="button" className="eo-btn-secondary" onClick={() => setSelectedIds([])}>
-                  Bỏ chọn
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
       <div className="eo-table-container">
         <table className="eo-table">
           <thead>
             <tr>
-              <th style={{ width: '36px', textAlign: 'center' }}>
-                <input
-                  type="checkbox"
-                  checked={allSelectableChecked}
-                  onChange={() => {
-                    const pageIds = selectableOnPage.map((p) => p.assignmentId);
-                    if (allSelectableChecked) {
-                      setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
-                    } else {
-                      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
-                    }
-                  }}
-                  aria-label="Chọn các khoản có thể ghi nhận đã trả trên trang"
-                  style={{ width: 15, height: 15, cursor: 'pointer' }}
-                />
-              </th>
-              <th>Mã phân công</th>
               <th>Nhân sự</th>
               <th>Vị trí / ca</th>
-              <th>Tiền công đã thỏa thuận</th>
-              <th>Số tiền đã ghi nhận</th>
+              <th>Lương đã khai báo</th>
               <th>Cách trả</th>
               <th>Mã giao dịch / biên lai</th>
               <th>Trạng thái</th>
@@ -269,10 +168,10 @@ export default function EOPaymentsTab({
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={10} style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#64748b' }}>Đang tải dữ liệu thanh toán...</td></tr>
+              <tr><td colSpan={7} style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#64748b' }}>Đang tải dữ liệu thanh toán...</td></tr>
             ) : error ? (
               <tr>
-                <td colSpan={10} style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#dc2626', fontWeight: 600 }}>
+                <td colSpan={7} style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#dc2626', fontWeight: 600 }}>
                   <div>{error}</div>
                   {onRefresh && (
                     <button type="button" onClick={onRefresh} style={{ marginTop: '0.6rem', background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5', borderRadius: 6, padding: '0.35rem 0.9rem', fontWeight: 700, cursor: 'pointer' }}>
@@ -283,10 +182,10 @@ export default function EOPaymentsTab({
               </tr>
             ) : filteredPayments.length === 0 ? (
               <tr>
-                <td colSpan={10} style={{ textAlign: 'center', padding: '2.75rem 1rem', color: '#64748b' }}>
+                <td colSpan={7} style={{ textAlign: 'center', padding: '2.75rem 1rem', color: '#64748b' }}>
                   <div style={{ fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
                     {payments.length === 0
-                      ? 'Chưa có khoản thanh toán nào được ghi nhận'
+                      ? 'Chưa có nhân sự trong danh sách trả lương'
                       : 'Không có khoản thanh toán phù hợp bộ lọc'}
                   </div>
                   <div style={{ fontSize: '0.84rem' }}>
@@ -301,30 +200,8 @@ export default function EOPaymentsTab({
                 const isDisputeResolved = p.disputeStatus === 'RESOLVED' || p.disputeStatus === 'FINAL_RESOLVED';
                 const isDisputeActive = p.status === 'DISPUTED' ||
                   (p.disputeStatus && p.disputeStatus !== 'RESOLVED' && p.disputeStatus !== 'FINAL_RESOLVED');
-                const canBulkSelect = !isDisputeActive && p.status !== 'CONFIRMED_FULL';
-                const isRowSelected = selectedIds.includes(p.assignmentId);
                 return (
                   <tr key={p.paymentId}>
-                    <td style={{ textAlign: 'center' }}>
-                      {canBulkSelect && (
-                        <input
-                          type="checkbox"
-                          checked={isRowSelected}
-                          onChange={() =>
-                            setSelectedIds((prev) =>
-                              prev.includes(p.assignmentId)
-                                ? prev.filter((id) => id !== p.assignmentId)
-                                : [...prev, p.assignmentId]
-                            )
-                          }
-                          aria-label={`Chọn khoản thanh toán của ${p.workerName}`}
-                          style={{ width: 15, height: 15, cursor: 'pointer' }}
-                        />
-                      )}
-                    </td>
-                    <td style={{ fontWeight: 600, fontFamily: 'monospace', fontSize: '0.85rem' }} title={p.assignmentId}>
-                      {p.assignmentId?.length > 14 ? `${p.assignmentId.substring(0, 8)}...` : p.assignmentId}
-                    </td>
                     <td>{p.workerName}</td>
                     <td>
                       <div style={{ fontWeight: 600, color: '#0f172a' }}>{p.jobType || 'Nhân sự sự kiện'}</div>
@@ -332,19 +209,8 @@ export default function EOPaymentsTab({
                         <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 2 }}>{p.eventName}</div>
                       )}
                     </td>
-                    <td style={{ fontWeight: 600 }}>{(p.agreedAmount != null ? p.agreedAmount : 0).toLocaleString()} đ</td>
-                    <td style={{ color: p.declaredAmount > 0 ? '#15803d' : '#64748b', fontWeight: 600 }}>
-                      <div>{p.declaredAmount > 0 ? `${(p.declaredAmount || 0).toLocaleString()} đ` : 'Chưa trả'}</div>
-                      {(p.status === 'CONFIRMED_PARTIAL' || Number(p.confirmedReceivedAmount) > 0) && (
-                        <div style={{ fontSize: '0.73rem', color: '#475569', fontWeight: 500, marginTop: 2 }}>
-                          Thực nhận: {(p.confirmedReceivedAmount || 0).toLocaleString()} đ
-                          {Number(p.remainingAmount) > 0 && (
-                            <span style={{ color: '#b45309', fontWeight: 700 }}>
-                              {' '}• Thiếu: {p.remainingAmount.toLocaleString()} đ
-                            </span>
-                          )}
-                        </div>
-                      )}
+                    <td>
+                      {p.declaredAmount > 0 ? formatVndWhole(p.declaredAmount) : '—'}
                     </td>
                     <td>{p.paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản' : p.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chưa xác định'}</td>
                     <td style={{ fontSize: '0.82rem', color: '#475569' }}>
@@ -365,23 +231,21 @@ export default function EOPaymentsTab({
                             Xem chứng từ
                           </button>
                         )}
-                        {buildWorkerVietQrUrl(p) && (
-                          <button
-                            type="button"
-                            className="eo-btn-mini-outline"
-                            onClick={() => setPreviewImage({
-                              url: buildWorkerVietQrUrl(p),
-                              title: `Mã VietQR nhận lương của ${p.workerName}`,
-                            })}
-                          >
-                            <QrCode size={12} />
-                            <span>QR</span>
-                          </button>
-                        )}
                       </div>
                     </td>
-                    <td>{renderStatusBadge(p)}</td>
-                    <td>{renderActions(p, isDisputeActive, isDisputeResolved)}</td>
+                    <td>
+                      <PaymentStatusBadge payment={p} isDisputeActive={isDisputeActive} isDisputeResolved={isDisputeResolved} />
+                    </td>
+                    <td>
+                      <PaymentActions
+                        payment={p}
+                        isDisputeActive={isDisputeActive}
+                        isDisputeResolved={isDisputeResolved}
+                        onViewDispute={setSelectedDisputePayment}
+                        onNavigateToDisputes={onNavigateToDisputes}
+                        onOpenDisputeModal={onOpenDisputeModal}
+                      />
+                    </td>
                   </tr>
                 );
               })
@@ -416,7 +280,6 @@ export default function EOPaymentsTab({
         payment={selectedDisputePayment}
         onClose={() => setSelectedDisputePayment(null)}
         onNavigateToDisputes={onNavigateToDisputes}
-        onOpenPaymentDeclaration={onOpenPaymentModal}
       />
 
       {previewImage && typeof document !== 'undefined' && createPortal(

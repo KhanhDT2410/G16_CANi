@@ -147,6 +147,46 @@ class DirectPaymentServiceTest {
     }
 
     @Test
+    void shouldUpdatePendingDeclarationWithoutDoublingWage() {
+        PaymentTransactionRepository txRepo = mock(PaymentTransactionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(directPaymentService, "paymentTransactionRepository", txRepo);
+        BigDecimal wage = new BigDecimal("25000");
+        initialPayment.setAgreedAmount(wage);
+        initialPayment.setDeclaredAmount(wage);
+        initialPayment.setStatus(PaymentStatus.DECLARED_PENDING_WORKER);
+        PaymentTransaction pending = PaymentTransaction.builder()
+                .transactionId(UUID.randomUUID())
+                .sequenceNo(1)
+                .declaredAmount(wage)
+                .paymentMethod("BANK_TRANSFER")
+                .externalRef("VCB-079901")
+                .build();
+        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.save(initialPayment)).thenReturn(initialPayment);
+        when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId()))
+                .thenReturn(Optional.of(pending));
+        when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId()))
+                .thenReturn(java.util.List.of(pending));
+
+        DeclarePaymentRequestDto request = DeclarePaymentRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .declaredAmount(wage)
+                .paymentMethod("BANK_TRANSFER")
+                .externalRef("VCB-079901")
+                .paymentProofUrl("https://storage.cani.vn/proofs/updated.jpg")
+                .build();
+
+        PaymentResponseDto response = directPaymentService.declarePayment(eo.getEoId(), request);
+
+        assertThat(initialPayment.getDeclaredAmount()).isEqualByComparingTo(wage);
+        assertThat(response.getDeclaredAmount()).isEqualByComparingTo(wage);
+        assertThat(response.getTransactions()).hasSize(1);
+        assertThat(pending.getPaymentProofUrl()).isEqualTo(request.getPaymentProofUrl());
+        verify(txRepo).save(same(pending));
+    }
+
+    @Test
     @DisplayName("Worker xác nhận đã nhận đủ tiền thành công")
     void shouldConfirmPaymentReceivedFull() {
         initialPayment.setStatus(PaymentStatus.DECLARED_PENDING_WORKER);
@@ -503,6 +543,11 @@ class DirectPaymentServiceTest {
         assertThat(declaredDto.getDeclaredAmount()).isEqualByComparingTo(new BigDecimal("220000"));
         assertThat(txList).hasSize(2);
         assertThat(txList.get(1).getSequenceNo()).isEqualTo(2);
+
+        PaymentResponseDto retry = directPaymentService.declarePayment(eo.getEoId(), declare2);
+        assertThat(retry.getDeclaredAmount()).isEqualByComparingTo(new BigDecimal("220000"));
+        assertThat(retry.getLatestDeclaredAmount()).isEqualByComparingTo(new BigDecimal("120000"));
+        assertThat(txList).hasSize(2);
 
         ConfirmPaymentRequestDto confirm2 = ConfirmPaymentRequestDto.builder()
                 .confirmStatus("RECEIVED_PARTIAL")

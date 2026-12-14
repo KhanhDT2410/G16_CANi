@@ -56,7 +56,7 @@ export default function EOSidebar({
       items: [
         {
           key: 'payments',
-          label: 'Thanh toán & lương',
+          label: 'Danh sách trả lương',
           icon: <CreditCard size={18} strokeWidth={2} />,
         },
         {

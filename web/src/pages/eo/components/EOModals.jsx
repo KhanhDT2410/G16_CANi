@@ -86,6 +86,7 @@ export default function EOModals({
             paymentForm={payments.paymentForm}
             setPaymentForm={payments.setPaymentForm}
             onSubmit={payments.handleDeclarePayment}
+            savingPayment={payments.savingPayment}
             queueInfo={
               Array.isArray(payments.paymentQueue) && payments.paymentQueue.length > 1
                 ? {

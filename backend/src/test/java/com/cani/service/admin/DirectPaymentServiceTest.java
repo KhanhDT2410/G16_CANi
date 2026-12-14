@@ -95,6 +95,7 @@ class DirectPaymentServiceTest {
                 .assignmentId(UUID.randomUUID())
                 .shift(shift)
                 .worker(worker)
+                .status(com.cani.entity.enums.AssignmentStatus.COMPLETED)
                 .build();
 
         initialPayment = Payment.builder()
@@ -133,8 +134,8 @@ class DirectPaymentServiceTest {
                 .paymentProofUrl("https://storage.cani.vn/proofs/bill.jpg")
                 .build();
 
-        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentResponseDto response = directPaymentService.declarePayment(eo.getEoId(), request);
@@ -161,8 +162,8 @@ class DirectPaymentServiceTest {
                 .paymentMethod("BANK_TRANSFER")
                 .externalRef("VCB-079901")
                 .build();
-        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(paymentRepository.save(initialPayment)).thenReturn(initialPayment);
         when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId()))
                 .thenReturn(Optional.of(pending));
@@ -197,7 +198,7 @@ class DirectPaymentServiceTest {
                 .comment("Đã nhận đủ tiền từ EO, cảm ơn.")
                 .build();
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentResponseDto response = directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request);
@@ -221,7 +222,7 @@ class DirectPaymentServiceTest {
                 .comment("EO chưa chuyển khoản, đã qua 24h.")
                 .build();
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentResponseDto response = directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request);
@@ -243,7 +244,7 @@ class DirectPaymentServiceTest {
                 .confirmStatus("RECEIVED_FULL")
                 .build();
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
 
         assertThatThrownBy(() -> directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request))
                 .isInstanceOf(com.cani.exception.BadRequestException.class)
@@ -261,8 +262,8 @@ class DirectPaymentServiceTest {
                 .confirmStatus("RECEIVED_FULL")
                 .build();
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
-        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
 
         assertThatThrownBy(() -> directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request))
                 .isInstanceOf(com.cani.exception.BadRequestException.class)
@@ -277,7 +278,7 @@ class DirectPaymentServiceTest {
                 .confirmStatus("RECEIVED_FULL")
                 .build();
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
 
         assertThatThrownBy(() -> directPaymentService.confirmPayment(strangerWorkerId, assignment.getAssignmentId(), request))
                 .isInstanceOf(com.cani.exception.AppException.class)
@@ -343,8 +344,8 @@ class DirectPaymentServiceTest {
                 .paymentProofUrl("/api/v1/eo/events/images/receipt_1.jpg")
                 .build();
 
-        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         directPaymentService.declarePayment(eo.getEoId(), request);
@@ -394,8 +395,8 @@ class DirectPaymentServiceTest {
                 .comment("Đã nhận đủ")
                 .build();
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
-        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request);
@@ -472,7 +473,7 @@ class DirectPaymentServiceTest {
                 .comment("Mới nhận 100.000đ tiền mặt, còn thiếu 120.000đ")
                 .build();
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
         when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId())).thenReturn(java.util.List.of(tx1));
         when(txRepo.save(any(PaymentTransaction.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -515,8 +516,8 @@ class DirectPaymentServiceTest {
         java.util.List<PaymentTransaction> txList = new java.util.ArrayList<>();
         txList.add(tx1);
 
-        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
         when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId()))
                 .thenAnswer(inv -> Optional.of(txList.get(txList.size() - 1)));
@@ -569,7 +570,7 @@ class DirectPaymentServiceTest {
                 .confirmStatus("RECEIVED_PARTIAL")
                 .comment("Thiếu tiền nhưng không nhập số tiền")
                 .build();
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
 
         assertThatThrownBy(() -> directPaymentService.confirmPayment(worker.getWorkerId(), assignment.getAssignmentId(), request))
                 .isInstanceOf(BadRequestException.class)
@@ -579,8 +580,8 @@ class DirectPaymentServiceTest {
     @Test
     @DisplayName("Chặn ghi đè CONFIRMED_FULL hoặc DISPUTED đang mở; chỉ cho Trả Lương Bổ Sung khi dispute kết luận EO_FAULT")
     void shouldEnforcePaymentDeclareStateMachineGuards() {
-        when(assignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
 
         DeclarePaymentRequestDto req = DeclarePaymentRequestDto.builder()
                 .assignmentId(assignment.getAssignmentId())
@@ -667,7 +668,7 @@ class DirectPaymentServiceTest {
         initialPayment.setConfirmedReceivedAmount(new BigDecimal("100000"));
         initialPayment.setRemainingAmount(new BigDecimal("120000"));
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
 
         ConfirmPaymentRequestDto request = ConfirmPaymentRequestDto.builder()
@@ -697,7 +698,7 @@ class DirectPaymentServiceTest {
         initialPayment.setAgreedAmount(new BigDecimal("220000"));
         initialPayment.setDeclaredAmount(new BigDecimal("100000"));
 
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
         when(txRepo.findTopByPayment_PaymentIdOrderBySequenceNoDesc(initialPayment.getPaymentId())).thenReturn(Optional.of(tx1));
         when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(initialPayment.getPaymentId())).thenReturn(java.util.List.of(tx1));
         when(txRepo.save(any(PaymentTransaction.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -713,5 +714,76 @@ class DirectPaymentServiceTest {
         assertThat(res.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("100000"));
         assertThat(res.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(tx1.getWorkerReceivedAmount()).isEqualByComparingTo(new BigDecimal("100000"));
+    }
+
+    @Test
+    @DisplayName("BUG-09: Chặn EO khai báo thanh toán khi Assignment ở trạng thái PENDING / CONFIRMED / CANCELLED / NO_SHOW")
+    void shouldRejectDeclarePaymentForIneligibleAssignmentStatuses() {
+        DeclarePaymentRequestDto req = DeclarePaymentRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .declaredAmount(new BigDecimal("220000"))
+                .paymentMethod("BANK_TRANSFER")
+                .build();
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+
+        for (com.cani.entity.enums.AssignmentStatus badStatus : java.util.List.of(
+                com.cani.entity.enums.AssignmentStatus.PENDING,
+                com.cani.entity.enums.AssignmentStatus.CONFIRMED,
+                com.cani.entity.enums.AssignmentStatus.CANCELLED,
+                com.cani.entity.enums.AssignmentStatus.NO_SHOW
+        )) {
+            assignment.setStatus(badStatus);
+            assertThatThrownBy(() -> directPaymentService.declarePayment(eo.getEoId(), req))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("chưa đủ điều kiện");
+        }
+
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("BUG-09: Chặn EO khai báo thanh toán khi CHECKED_IN nhưng chưa eoConfirmed; cho phép khi eoConfirmed = true")
+    void shouldRequireEoConfirmedForCheckedInAssignment() {
+        assignment.setStatus(com.cani.entity.enums.AssignmentStatus.CHECKED_IN);
+        assignment.setEoConfirmed(false);
+
+        DeclarePaymentRequestDto req = DeclarePaymentRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .declaredAmount(new BigDecimal("220000"))
+                .paymentMethod("BANK_TRANSFER")
+                .build();
+
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+
+        assertThatThrownBy(() -> directPaymentService.declarePayment(eo.getEoId(), req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Duyệt công");
+        verify(paymentRepository, never()).save(any());
+
+        assignment.setEoConfirmed(true);
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(initialPayment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PaymentResponseDto res = directPaymentService.declarePayment(eo.getEoId(), req);
+        assertThat(res.getStatus()).isEqualTo(PaymentStatus.DECLARED_PENDING_WORKER);
+    }
+
+    @Test
+    @DisplayName("BUG-09: Chặn EO khác khai báo thanh toán trước khi tạo Payment")
+    void shouldRejectDeclarePaymentFromAnotherEoBeforeCreatingPayment() {
+        UUID otherEoId = UUID.randomUUID();
+        DeclarePaymentRequestDto req = DeclarePaymentRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .declaredAmount(new BigDecimal("220000"))
+                .paymentMethod("BANK_TRANSFER")
+                .build();
+
+        when(assignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+
+        assertThatThrownBy(() -> directPaymentService.declarePayment(otherEoId, req))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        verify(paymentRepository, never()).save(any());
     }
 }

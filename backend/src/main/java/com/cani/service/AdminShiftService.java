@@ -231,7 +231,7 @@ public class AdminShiftService {
      */
     @Transactional
     public AdminShiftDetailDto cancelShift(UUID adminUserId, UUID shiftId, String reason) {
-        Shift shift = shiftRepository.findById(shiftId)
+        Shift shift = shiftRepository.findByIdForUpdate(shiftId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ca làm việc", "id", shiftId));
 
         if (shift.getStatus() == ShiftStatus.COMPLETED) {
@@ -396,7 +396,7 @@ public class AdminShiftService {
      */
     @Transactional
     public AdminShiftDetailDto suspendShift(UUID adminUserId, UUID shiftId, String reason) {
-        Shift shift = shiftRepository.findById(shiftId)
+        Shift shift = shiftRepository.findByIdForUpdate(shiftId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ca làm việc", "id", shiftId));
 
         if (shift.getStatus() == ShiftStatus.COMPLETED || shift.getStatus() == ShiftStatus.CANCELLED) {
@@ -474,7 +474,7 @@ public class AdminShiftService {
      */
     @Transactional
     public AdminShiftDetailDto warnEo(UUID adminUserId, UUID shiftId, String reason) {
-        Shift shift = shiftRepository.findById(shiftId)
+        Shift shift = shiftRepository.findByIdForUpdate(shiftId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ca làm việc", "id", shiftId));
 
         Event event = shift.getEvent();

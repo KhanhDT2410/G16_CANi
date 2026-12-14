@@ -1830,7 +1830,7 @@ class EoEventServiceTest {
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
         when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId)).thenReturn(Optional.of(mockEvent));
         when(eventRepository.save(any(Event.class))).thenAnswer(i -> i.getArgument(0));
-        when(shiftRepository.findByEvent_EventId(eventId)).thenReturn(List.of(mockShift));
+        when(shiftRepository.findAllForUpdateByEventId(eventId)).thenReturn(List.of(mockShift));
 
         EventResponseDto result = eoEventService.publishEvent(userId, eventId);
 
@@ -1861,7 +1861,7 @@ class EoEventServiceTest {
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
         when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId)).thenReturn(Optional.of(mockEvent));
-        when(shiftRepository.findByEvent_EventId(eventId)).thenReturn(Collections.emptyList());
+        when(shiftRepository.findAllForUpdateByEventId(eventId)).thenReturn(Collections.emptyList());
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> eoEventService.publishEvent(userId, eventId));
         assertTrue(ex.getMessage().contains("chưa có ca làm việc"));
@@ -1898,7 +1898,7 @@ class EoEventServiceTest {
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
         when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId)).thenReturn(Optional.of(mockEvent));
         when(eventRepository.save(any(Event.class))).thenAnswer(i -> i.getArgument(0));
-        when(shiftRepository.findByEvent_EventId(eventId)).thenReturn(List.of(mockShift));
+        when(shiftRepository.findAllForUpdateByEventId(eventId)).thenReturn(List.of(mockShift));
         doThrow(new RuntimeException("Quota service down")).when(subscriptionService).validateAndDeductEventQuota(any());
 
         EventResponseDto result = eoEventService.publishEvent(userId, eventId);
@@ -1916,7 +1916,7 @@ class EoEventServiceTest {
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
         when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId)).thenReturn(Optional.of(mockEvent));
-        when(shiftRepository.findByEvent_EventId(eventId)).thenReturn(List.of(mockShift));
+        when(shiftRepository.findAllForUpdateByEventId(eventId)).thenReturn(List.of(mockShift));
         doThrow(new BadRequestException("Bạn cần mua Gói dịch vụ để tạo sự kiện")).when(subscriptionService).validateAndDeductEventQuota(any());
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> eoEventService.publishEvent(userId, eventId));
@@ -1937,7 +1937,7 @@ class EoEventServiceTest {
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
         when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId)).thenReturn(Optional.of(mockEvent));
         when(eventRepository.save(any(Event.class))).thenAnswer(i -> i.getArgument(0));
-        when(shiftRepository.findByEvent_EventId(eventId)).thenReturn(List.of(s1, s2, s3));
+        when(shiftRepository.findAllForUpdateByEventId(eventId)).thenReturn(List.of(s1, s2, s3));
 
         EventResponseDto result = eoEventService.publishEvent(userId, eventId);
 
@@ -1961,7 +1961,7 @@ class EoEventServiceTest {
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).status(ShiftStatus.DRAFT).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(mockShift));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(mockShift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(i -> i.getArgument(0));
 
         ShiftResponseDto result = eoEventService.publishShift(userId, shiftId);
@@ -1976,7 +1976,7 @@ class EoEventServiceTest {
     void publishShift_ThrowsNotFound_WhenShiftNotFound() {
         UUID shiftId = UUID.randomUUID();
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.empty());
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.empty());
 
         ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class, () -> eoEventService.publishShift(userId, shiftId));
         assertTrue(ex.getMessage().contains("Không tìm thấy ca làm việc ID"));
@@ -1991,7 +1991,7 @@ class EoEventServiceTest {
         Shift mockShift = Shift.builder().shiftId(shiftId).event(otherEvent).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(mockShift));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(mockShift));
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> eoEventService.publishShift(userId, shiftId));
         assertTrue(ex.getMessage().contains("Bạn không sở hữu ca làm việc này"));
@@ -2228,7 +2228,7 @@ class EoEventServiceTest {
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
         when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId)).thenReturn(Optional.of(mockEvent));
         when(eventRepository.save(any(Event.class))).thenAnswer(i -> i.getArgument(0));
-        when(shiftRepository.findByEvent_EventId(eventId)).thenReturn(List.of(mockShift));
+        when(shiftRepository.findAllForUpdateByEventId(eventId)).thenReturn(List.of(mockShift));
 
         EventResponseDto result = eoEventService.publishEvent(userId, eventId);
 
@@ -2255,7 +2255,7 @@ class EoEventServiceTest {
         Shift draftShift = Shift.builder().shiftId(draftShiftId).event(inviteEvent).status(ShiftStatus.DRAFT).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
-        when(shiftRepository.findById(draftShiftId)).thenReturn(Optional.of(draftShift));
+        when(shiftRepository.findByIdForUpdate(draftShiftId)).thenReturn(Optional.of(draftShift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(i -> {
             Shift s = i.getArgument(0);
             if (s.getShiftId() == null) s.setShiftId(UUID.randomUUID());
@@ -2335,7 +2335,7 @@ class EoEventServiceTest {
                 .build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
-        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(inProgressEnoughTime));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(inProgressEnoughTime));
         when(matchingDispatchService.triggerEmergencyDispatch(shiftId, 25.0)).thenReturn(2);
 
         int dispatched = eoEventService.triggerEmergencyDispatch(userId, shiftId, 25.0);
@@ -2354,7 +2354,7 @@ class EoEventServiceTest {
                 .emergency(false)
                 .event(ongoingEvent)
                 .build();
-        when(shiftRepository.findByIdForUpdate(shortInProgressId)).thenReturn(Optional.of(shortInProgressShift));
+        when(shiftRepository.findById(shortInProgressId)).thenReturn(Optional.of(shortInProgressShift));
 
         BadRequestException exShort = assertThrows(BadRequestException.class,
                 () -> eoEventService.triggerEmergencyDispatch(userId, shortInProgressId, 25.0));
@@ -2370,7 +2370,7 @@ class EoEventServiceTest {
                 .confirmedWorkers(2)
                 .event(ongoingEvent)
                 .build();
-        when(shiftRepository.findByIdForUpdate(endedShiftId)).thenReturn(Optional.of(endedShift));
+        when(shiftRepository.findById(endedShiftId)).thenReturn(Optional.of(endedShift));
 
         BadRequestException exEnded = assertThrows(BadRequestException.class,
                 () -> eoEventService.triggerEmergencyDispatch(userId, endedShiftId, 25.0));
@@ -2466,8 +2466,8 @@ class EoEventServiceTest {
                 .build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
-        when(shiftRepository.findByIdForUpdate(farShiftId)).thenReturn(Optional.of(farShift));
-        when(shiftRepository.findByIdForUpdate(nearShiftId)).thenReturn(Optional.of(nearShift));
+        when(shiftRepository.findById(farShiftId)).thenReturn(Optional.of(farShift));
+        when(shiftRepository.findById(nearShiftId)).thenReturn(Optional.of(nearShift));
         when(matchingDispatchService.triggerEmergencyDispatch(nearShiftId, 25.0)).thenReturn(2);
 
         BadRequestException ex = assertThrows(BadRequestException.class,
@@ -2979,6 +2979,99 @@ class EoEventServiceTest {
         assertThrows(BadRequestException.class, () -> eoEventService.updateShift(userId, shiftId, updateDto));
         assertThrows(BadRequestException.class, () -> eoEventService.cancelShift(userId, shiftId, "Hủy ca"));
         assertThrows(BadRequestException.class, () -> eoEventService.generateShiftQr(userId, shiftId));
+    }
+
+    @Test
+    @DisplayName("BUG-05: Chặn publishShift, publishEvent, updateShift khi SUSPENDED nhưng vẫn giữ generateShiftQr cho Check-out")
+    void suspendedShift_BlocksPublishAndUpdate_PreservesQrForCheckout() {
+        UUID eventId = UUID.randomUUID();
+        UUID shiftId = UUID.randomUUID();
+        Instant futureStart = Instant.now().plus(2, ChronoUnit.HOURS);
+        Instant futureEnd = Instant.now().plus(6, ChronoUnit.HOURS);
+
+        Event activeEvent = Event.builder()
+                .eventId(eventId)
+                .eventOrganizer(mockEo)
+                .name("Sự kiện đang mở")
+                .mode(EventMode.MATCHING)
+                .status(EventStatus.ACTIVE)
+                .startTime(futureStart)
+                .endTime(futureEnd)
+                .build();
+        Shift suspendedShift = Shift.builder()
+                .shiftId(shiftId)
+                .event(activeEvent)
+                .jobType("Lễ tân")
+                .status(ShiftStatus.SUSPENDED)
+                .startTime(futureStart)
+                .endTime(futureEnd)
+                .requiredWorkers(2)
+                .hourlyWage(BigDecimal.valueOf(50000))
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(suspendedShift));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(suspendedShift));
+
+        // 1. Không cho publishShift lại ca SUSPENDED
+        assertThrows(BadRequestException.class, () -> eoEventService.publishShift(userId, shiftId));
+        verify(matchingDispatchService, never()).dispatchForShift(shiftId);
+
+        // 2. Không cho updateShift ca SUSPENDED
+        UpdateShiftRequestDto updateDto = UpdateShiftRequestDto.builder()
+                .jobType("Lễ tân")
+                .startTime(futureStart)
+                .endTime(futureEnd)
+                .requiredWorkers(3)
+                .hourlyWage(BigDecimal.valueOf(50000))
+                .build();
+        assertThrows(BadRequestException.class, () -> eoEventService.updateShift(userId, shiftId, updateDto));
+
+        // 3. generateShiftQr vẫn hoạt động để Worker đã check-in có thể check-out
+        ShiftQrCodeResponseDto qr = eoEventService.generateShiftQr(userId, shiftId);
+        assertNotNull(qr.getCheckoutQrContent());
+
+        // 4. publishEvent khi tất cả ca đều SUSPENDED -> chặn và không trừ quota
+        when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId))
+                .thenReturn(Optional.of(activeEvent));
+        when(shiftRepository.findAllForUpdateByEventId(eventId)).thenReturn(List.of(suspendedShift));
+        assertThrows(BadRequestException.class, () -> eoEventService.publishEvent(userId, eventId));
+        assertEquals(ShiftStatus.SUSPENDED, suspendedShift.getStatus());
+        verify(matchingDispatchService, never()).dispatchForShift(shiftId);
+
+        // 5. publishEvent khi có cả ca DRAFT và ca SUSPENDED -> kích hoạt ca DRAFT, giữ nguyên ca SUSPENDED
+        Shift draftShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .event(activeEvent)
+                .jobType("Hỗ trợ")
+                .startTime(futureStart)
+                .endTime(futureEnd)
+                .requiredWorkers(2)
+                .status(ShiftStatus.DRAFT)
+                .build();
+        when(shiftRepository.findAllForUpdateByEventId(eventId)).thenReturn(List.of(suspendedShift, draftShift));
+        when(eventRepository.save(any(Event.class))).thenAnswer(i -> i.getArgument(0));
+        when(shiftRepository.save(any(Shift.class))).thenAnswer(i -> i.getArgument(0));
+        eoEventService.publishEvent(userId, eventId);
+        assertEquals(ShiftStatus.SUSPENDED, suspendedShift.getStatus());
+        assertEquals(ShiftStatus.ACTIVE, draftShift.getStatus());
+        verify(matchingDispatchService, never()).dispatchForShift(shiftId);
+        verify(matchingDispatchService).dispatchForShift(draftShift.getShiftId());
+
+        // 6. addBulkShifts cũng phải chặn Event SUSPENDED
+        activeEvent.setStatus(EventStatus.SUSPENDED);
+        when(eventRepository.findByEventIdAndEventOrganizer_EoIdForUpdate(eventId, eoId))
+                .thenReturn(Optional.of(activeEvent));
+        CreateBulkShiftsRequestDto bulkDto = CreateBulkShiftsRequestDto.builder()
+                .jobType("Lễ tân")
+                .requiredWorkers(2)
+                .hourlyWage(BigDecimal.valueOf(50000))
+                .timeSlots(List.of(CreateBulkShiftsRequestDto.TimeSlotItem.builder()
+                        .startTime(futureStart)
+                        .endTime(futureEnd)
+                        .build()))
+                .build();
+        assertThrows(BadRequestException.class, () -> eoEventService.addBulkShifts(userId, eventId, bulkDto));
     }
 
 }

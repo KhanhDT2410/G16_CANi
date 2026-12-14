@@ -13,6 +13,7 @@ import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.entity.enums.UserRole;
 import com.cani.entity.enums.UserStatus;
+import com.cani.entity.enums.VerificationStatus;
 import com.cani.exception.BadRequestException;
 import com.cani.repository.EventOrganizerRepository;
 import com.cani.repository.PayOSOrderRepository;
@@ -96,6 +97,7 @@ class SubscriptionBillingSecurityTest {
                 .eoId(sampleEoId)
                 .user(sampleUser)
                 .companyName("Event Pro Vietnam")
+                .verificationStatus(VerificationStatus.APPROVED)
                 .build();
 
         ReflectionTestUtils.setField(subscriptionService, "notificationService", notificationService);
@@ -453,6 +455,53 @@ class SubscriptionBillingSecurityTest {
         assertThatThrownBy(() -> subscriptionService.simulatePurchaseDemo(sampleUserId, PlanType.MATCHING_PLUS))
                 .isInstanceOf(com.cani.exception.AppException.class)
                 .hasMessageContaining("vô hiệu hóa");
+
+        verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("BUG-12 EKYC-SEC-001: createPayOSPaymentSession chặn EO có VerificationStatus PENDING, REJECTED hoặc null, không tạo order/subscription/PayOS")
+    void createPayOSPaymentSession_BlocksNonApprovedVerificationStatuses() {
+        PurchaseSubscriptionRequestDto request = new PurchaseSubscriptionRequestDto();
+        request.setPlanType(PlanType.MATCHING_PLUS);
+
+        for (VerificationStatus status : new VerificationStatus[]{VerificationStatus.PENDING, VerificationStatus.REJECTED, null}) {
+            EventOrganizer nonApprovedEo = EventOrganizer.builder()
+                    .eoId(sampleEoId)
+                    .user(sampleUser)
+                    .companyName("Event Pro Vietnam")
+                    .verificationStatus(status)
+                    .build();
+            when(eventOrganizerRepository.findByUser_UserId(sampleUserId)).thenReturn(Optional.of(nonApprovedEo));
+
+            assertThatThrownBy(() -> subscriptionService.createPayOSPaymentSession(sampleUserId, request))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("chưa hoàn tất xác thực danh tính");
+        }
+
+        verify(subscriptionRepository, never()).save(any());
+        verify(payOSOrderRepository, never()).save(any());
+        verify(payOSService, never()).createPaymentRequest(anyLong(), anyInt(), anyString(), any(), any());
+    }
+
+    @Test
+    @DisplayName("BUG-12 EKYC-SEC-002: simulatePurchaseDemo không thể dùng để bypass eKYC khi EO chưa APPROVED")
+    void simulatePurchaseDemo_BlocksNonApprovedVerificationStatuses() {
+        ReflectionTestUtils.setField(subscriptionService, "demoEnabled", true);
+
+        for (VerificationStatus status : new VerificationStatus[]{VerificationStatus.PENDING, VerificationStatus.REJECTED, null}) {
+            EventOrganizer nonApprovedEo = EventOrganizer.builder()
+                    .eoId(sampleEoId)
+                    .user(sampleUser)
+                    .companyName("Event Pro Vietnam")
+                    .verificationStatus(status)
+                    .build();
+            when(eventOrganizerRepository.findByUser_UserId(sampleUserId)).thenReturn(Optional.of(nonApprovedEo));
+
+            assertThatThrownBy(() -> subscriptionService.simulatePurchaseDemo(sampleUserId, PlanType.MATCHING_PLUS))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("chưa hoàn tất xác thực danh tính");
+        }
 
         verify(subscriptionRepository, never()).save(any());
     }

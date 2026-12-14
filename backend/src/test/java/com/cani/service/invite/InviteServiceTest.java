@@ -144,6 +144,7 @@ class InviteServiceTest {
 
         when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
         when(inviteRepository.findByCodeAndIsActiveTrue(createdInvite.getCode())).thenReturn(Optional.of(storedInvite));
+        when(shiftRepository.findByIdForUpdate(inviteShift.getShiftId())).thenReturn(Optional.of(inviteShift));
         when(shiftAssignmentRepository.findByShift_ShiftIdAndWorker_WorkerId(inviteShift.getShiftId(), worker.getWorkerId()))
                 .thenReturn(Optional.empty());
         when(shiftAssignmentRepository.save(any(ShiftAssignment.class))).thenAnswer(i -> {
@@ -185,6 +186,7 @@ class InviteServiceTest {
         worker.setKycStatus(KycStatus.PENDING);
         when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
         when(inviteRepository.findByCodeAndIsActiveTrue("INV-SAFE")).thenReturn(Optional.of(storedInvite));
+        when(shiftRepository.findByIdForUpdate(inviteShift.getShiftId())).thenReturn(Optional.of(inviteShift));
         when(shiftAssignmentRepository.findByShift_ShiftIdAndWorker_WorkerId(inviteShift.getShiftId(), worker.getWorkerId()))
                 .thenReturn(Optional.empty());
 
@@ -245,6 +247,7 @@ class InviteServiceTest {
 
         when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
         when(inviteRepository.findByCodeAndIsActiveTrue("INV-OVR")).thenReturn(Optional.of(storedInvite));
+        when(shiftRepository.findByIdForUpdate(inviteShift.getShiftId())).thenReturn(Optional.of(inviteShift));
         when(shiftAssignmentRepository.findByShift_ShiftIdAndWorker_WorkerId(inviteShift.getShiftId(), worker.getWorkerId()))
                 .thenReturn(Optional.empty());
         when(shiftSkillReqRepo.findByShiftIdWithSkill(inviteShift.getShiftId())).thenReturn(List.of(nonCertReq));
@@ -303,5 +306,34 @@ class InviteServiceTest {
                 () -> inviteService.generateShiftInvite(eoUserId, inviteShift.getShiftId(), new CreateInviteRequestDto()));
         assertThrows(BadRequestException.class,
                 () -> inviteService.getShiftInvite(eoUserId, inviteShift.getShiftId()));
+    }
+
+    @Test
+    @DisplayName("BUG-05: Chặn tạo mã mời, lấy mã mời và joinViaInviteCode khi ca đang SUSPENDED")
+    void suspendedShift_BlocksInviteGenerationAndJoin() {
+        inviteShift.setStatus(ShiftStatus.SUSPENDED);
+        Invite activeInvite = Invite.builder()
+                .inviteId(UUID.randomUUID())
+                .event(inviteEvent)
+                .shift(inviteShift)
+                .code("INV-SUSP")
+                .maxUses(5)
+                .usedCount(0)
+                .expiresAt(Instant.now().plus(24, ChronoUnit.HOURS))
+                .isActive(true)
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(eoUserId)).thenReturn(Optional.of(eo));
+        when(shiftRepository.findById(inviteShift.getShiftId())).thenReturn(Optional.of(inviteShift));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+        when(inviteRepository.findByCodeAndIsActiveTrue("INV-SUSP")).thenReturn(Optional.of(activeInvite));
+        when(shiftRepository.findByIdForUpdate(inviteShift.getShiftId())).thenReturn(Optional.of(inviteShift));
+
+        assertThrows(BadRequestException.class,
+                () -> inviteService.generateShiftInvite(eoUserId, inviteShift.getShiftId(), new CreateInviteRequestDto()));
+        assertThrows(BadRequestException.class,
+                () -> inviteService.getShiftInvite(eoUserId, inviteShift.getShiftId()));
+        assertThrows(BadRequestException.class,
+                () -> inviteService.joinViaInviteCode(workerUserId, "INV-SUSP"));
     }
 }

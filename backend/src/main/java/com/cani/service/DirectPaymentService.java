@@ -187,10 +187,43 @@ public class DirectPaymentService {
 
     @Transactional
     public PaymentResponseDto declarePayment(UUID eoId, DeclarePaymentRequestDto dto) {
-        ShiftAssignment assignment = assignmentRepository.findById(dto.getAssignmentId())
+        ShiftAssignment assignment = assignmentRepository.findByIdForUpdate(dto.getAssignmentId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Không tìm thấy phân công công việc: " + dto.getAssignmentId()
                 ));
+
+        UUID assignmentEoId = (assignment.getShift() != null
+                && assignment.getShift().getEvent() != null
+                && assignment.getShift().getEvent().getEventOrganizer() != null)
+                ? assignment.getShift().getEvent().getEventOrganizer().getEoId()
+                : null;
+        if (assignmentEoId == null || assignment.getWorker() == null) {
+            throw new com.cani.exception.BadRequestException(
+                    "Không đủ thông tin sự kiện/ca làm hoặc nhân sự để khởi tạo thanh toán."
+            );
+        }
+        if (!assignmentEoId.equals(eoId)) {
+            throw new com.cani.exception.AppException(
+                    "Bạn không có quyền khai báo thanh toán cho phân công này.",
+                    HttpStatus.FORBIDDEN
+            );
+        }
+
+        boolean canDeclareByAssignmentStatus =
+                assignment.getStatus() == com.cani.entity.enums.AssignmentStatus.COMPLETED
+                || (assignment.getStatus() == com.cani.entity.enums.AssignmentStatus.CHECKED_IN
+                    && Boolean.TRUE.equals(assignment.getEoConfirmed()));
+        if (!canDeclareByAssignmentStatus) {
+            if (assignment.getStatus() == com.cani.entity.enums.AssignmentStatus.CHECKED_IN) {
+                throw new com.cani.exception.BadRequestException(
+                        "Vui lòng bấm Duyệt công (xác nhận hoàn thành công việc) "
+                                + "cho nhân sự trước khi khai báo thanh toán."
+                );
+            }
+            throw new com.cani.exception.BadRequestException(
+                    "Ca làm việc chưa đủ điều kiện khai báo thanh toán."
+            );
+        }
 
         Payment payment = findPaymentForUpdate(dto.getAssignmentId())
                 .orElseGet(() -> {
@@ -212,14 +245,6 @@ public class DirectPaymentService {
             throw new com.cani.exception.AppException(
                     "Bạn không có quyền khai báo thanh toán cho phân công này.",
                     HttpStatus.FORBIDDEN
-            );
-        }
-
-        if (assignment.getStatus() == com.cani.entity.enums.AssignmentStatus.CHECKED_IN
-                && !Boolean.TRUE.equals(assignment.getEoConfirmed())) {
-            throw new com.cani.exception.BadRequestException(
-                    "Vui lòng bấm Duyệt công (xác nhận hoàn thành công việc) "
-                            + "cho nhân sự trước khi khai báo thanh toán."
             );
         }
 
@@ -450,6 +475,9 @@ public class DirectPaymentService {
             UUID assignmentId,
             ConfirmPaymentRequestDto dto
     ) {
+        ShiftAssignment loadedAssignment = assignmentRepository != null
+                ? assignmentRepository.findByIdForUpdate(assignmentId).orElse(null)
+                : null;
         Payment payment = findPaymentForUpdate(assignmentId)
                 .orElseThrow(() -> new com.cani.exception.ResourceNotFoundException(
                         "Không tìm thấy thông tin thanh toán cho ca làm này."
@@ -477,9 +505,6 @@ public class DirectPaymentService {
                             + payment.getStatus() + ").");
         }
 
-        ShiftAssignment loadedAssignment = assignmentRepository != null
-                ? assignmentRepository.findById(assignmentId).orElse(null)
-                : null;
         if (loadedAssignment != null && loadedAssignment.getStatus() != null) {
             if (loadedAssignment.getStatus() != com.cani.entity.enums.AssignmentStatus.CHECKED_IN
                     && loadedAssignment.getStatus() != com.cani.entity.enums.AssignmentStatus.COMPLETED) {
@@ -600,13 +625,17 @@ public class DirectPaymentService {
         updateEventTotalPaid(saved.getEventId());
 
         if ("NOT_RECEIVED".equals(normalizedConfirmStatus) && disputeService != null) {
-            UUID workerUserId = (payment.getWorker() != null && payment.getWorker().getUser() != null)
-                    ? payment.getWorker().getUser().getUserId()
-                    : workerId;
-            String description = (dto.getComment() != null && !dto.getComment().isBlank())
-                    ? dto.getComment().trim()
-                    : "Nhân sự xác nhận chưa nhận được thù lao khi kết thúc ca làm việc.";
-            try {
+            boolean alreadyHasActiveDispute = disputeRepository != null
+                    && disputeRepository.existsByAssignmentIdAndStatusIn(
+                            assignmentId,
+                            List.of(DisputeStatus.OPEN, DisputeStatus.INVESTIGATING, DisputeStatus.ESCALATED));
+            if (!alreadyHasActiveDispute) {
+                UUID workerUserId = (payment.getWorker() != null && payment.getWorker().getUser() != null)
+                        ? payment.getWorker().getUser().getUserId()
+                        : workerId;
+                String description = (dto.getComment() != null && !dto.getComment().isBlank())
+                        ? dto.getComment().trim()
+                        : "Nhân sự xác nhận chưa nhận được thù lao khi kết thúc ca làm việc.";
                 com.cani.dto.dispute.CreateDisputeRequestDto disputeReq =
                         com.cani.dto.dispute.CreateDisputeRequestDto.builder()
                                 .assignmentId(assignmentId)
@@ -616,12 +645,6 @@ public class DirectPaymentService {
                                 .build();
                 disputeService.createDispute(workerUserId, disputeReq);
                 log.info("Đã tự động tạo Dispute thanh toán cho Assignment {}", assignmentId);
-            } catch (Exception ex) {
-                log.warn(
-                        "Không tạo thêm Dispute mới cho Assignment {} (có thể đã tồn tại tranh chấp mở): {}",
-                        assignmentId,
-                        ex.getMessage()
-                );
             }
         }
 
@@ -715,7 +738,7 @@ public class DirectPaymentService {
         if (eventId == null || eventRepository == null) {
             return;
         }
-        eventRepository.findById(eventId).ifPresent(event -> {
+        eventRepository.findByIdForUpdate(eventId).ifPresent(event -> {
             List<Payment> payments = paymentRepository.findByEventId(eventId);
             if (payments != null) {
                 BigDecimal sum = payments.stream()
@@ -725,7 +748,8 @@ public class DirectPaymentService {
                                         && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0))
                         .map(p -> {
                             if (p.getConfirmedReceivedAmount() != null
-                                    && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0) {
+                                    && (p.getStatus() == PaymentStatus.CONFIRMED_FULL
+                                            || p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0)) {
                                 return p.getConfirmedReceivedAmount();
                             }
                             return p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount();
@@ -1064,6 +1088,15 @@ public class DirectPaymentService {
             throw new com.cani.exception.BadRequestException(
                     "Khoản thanh toán này đã được xác nhận nhận đủ (CONFIRMED_FULL), không thể khai báo lại.");
         }
+        if (disputeRepository != null && payment.getAssignmentId() != null) {
+            boolean hasActiveDispute = disputeRepository.existsByAssignmentIdAndStatusIn(
+                    payment.getAssignmentId(),
+                    List.of(DisputeStatus.OPEN, DisputeStatus.INVESTIGATING, DisputeStatus.ESCALATED));
+            if (hasActiveDispute) {
+                throw new com.cani.exception.BadRequestException(
+                        "Khoản thanh toán đang có tranh chấp chưa phân xử xong, không thể khai báo đè.");
+            }
+        }
         if (status == PaymentStatus.DISPUTED) {
             if (disputeRepository != null && payment.getAssignmentId() != null) {
                 List<Dispute> disputes = disputeRepository.findByAssignmentIdOrderByCreatedAtDesc(payment.getAssignmentId());
@@ -1091,11 +1124,7 @@ public class DirectPaymentService {
     }
 
     private java.util.Optional<Payment> findPaymentForUpdate(UUID assignmentId) {
-        java.util.Optional<Payment> locked = paymentRepository.findByAssignmentIdForUpdate(assignmentId);
-        if (locked != null && locked.isPresent()) {
-            return locked;
-        }
-        return paymentRepository.findByAssignmentId(assignmentId);
+        return paymentRepository.findByAssignmentIdForUpdate(assignmentId);
     }
 
     private WorkerConfirmStatus parseWorkerConfirmStatus(String raw) {

@@ -641,6 +641,81 @@ class WorkerJobServiceTest {
     }
 
     @Test
+    @DisplayName("BUG-07: checkinAssignment() - UC-77 AF-01: GPS null (không bắt được tín hiệu) vẫn điểm danh thành công")
+    void checkinAssignment_GpsNull_AllowedPerAf01() {
+        activeShift.setStartTime(Instant.now().minus(5, ChronoUnit.MINUTES));
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(activeShift).worker(worker).status(AssignmentStatus.CONFIRMED).build();
+        AttendanceCheckRequestDto req = AttendanceCheckRequestDto.builder()
+                .qrContent(makeValidQr("CANI_CHECKIN:", activeShift.getShiftId())).lat(null).lng(null).build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(sa));
+        when(attendanceLogRepository.findByShiftAssignment_AssignmentId(assignmentId)).thenReturn(Optional.empty());
+        when(attendanceLogRepository.save(any(AttendanceLog.class))).thenAnswer(i -> {
+            AttendanceLog log = i.getArgument(0);
+            log.setAttendanceId(UUID.randomUUID());
+            return log;
+        });
+
+        AttendanceCheckResponseDto res = workerJobService.checkinAssignment(userId, assignmentId, req);
+
+        assertThat(res.getAssignmentStatus()).isEqualTo("CHECKED_IN");
+        assertThat(sa.getStatus()).isEqualTo(AssignmentStatus.CHECKED_IN);
+    }
+
+    @Test
+    @DisplayName("BUG-07: checkinAssignment() - Thiếu một phần tọa độ (lat != null, lng == null) bị chặn")
+    void checkinAssignment_PartialGps_ThrowsBadRequestException() {
+        activeShift.setStartTime(Instant.now().minus(5, ChronoUnit.MINUTES));
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(activeShift).worker(worker).status(AssignmentStatus.CONFIRMED).build();
+        AttendanceCheckRequestDto req = AttendanceCheckRequestDto.builder()
+                .qrContent(makeValidQr("CANI_CHECKIN:", activeShift.getShiftId())).lat(10.7769).lng(null).build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(sa));
+
+        assertThatThrownBy(() -> workerJobService.checkinAssignment(userId, assignmentId, req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Tọa độ GPS điểm danh không hợp lệ");
+    }
+
+    @Test
+    @DisplayName("BUG-07: checkinAssignment() - Tọa độ NaN hoặc ngoài phạm vi bị chặn")
+    void checkinAssignment_InvalidGps_ThrowsBadRequestException() {
+        activeShift.setStartTime(Instant.now().minus(5, ChronoUnit.MINUTES));
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(activeShift).worker(worker).status(AssignmentStatus.CONFIRMED).build();
+        AttendanceCheckRequestDto reqNan = AttendanceCheckRequestDto.builder()
+                .qrContent(makeValidQr("CANI_CHECKIN:", activeShift.getShiftId())).lat(Double.NaN).lng(106.7009).build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(sa));
+
+        assertThatThrownBy(() -> workerJobService.checkinAssignment(userId, assignmentId, reqNan))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Tọa độ GPS điểm danh không hợp lệ");
+    }
+
+    @Test
+    @DisplayName("BUG-07: checkinAssignment() - Ngoài bán kính 200m bị chặn (BR-35)")
+    void checkinAssignment_Outside200m_ThrowsBadRequestException() {
+        activeShift.setStartTime(Instant.now().minus(5, ChronoUnit.MINUTES));
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(activeShift).worker(worker).status(AssignmentStatus.CONFIRMED).build();
+        AttendanceCheckRequestDto req = AttendanceCheckRequestDto.builder()
+                .qrContent(makeValidQr("CANI_CHECKIN:", activeShift.getShiftId())).lat(10.7850).lng(106.7009).build();
+
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(shiftAssignmentRepository.findById(assignmentId)).thenReturn(Optional.of(sa));
+
+        assertThatThrownBy(() -> workerJobService.checkinAssignment(userId, assignmentId, req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("vượt quá bán kính điểm danh 200m");
+    }
+
+    @Test
     @DisplayName("UTC017 - checkinAssignment() - Abnormal: Quét nhầm mã QR Check-out ném BadRequestException")
     void checkinAssignment_Abnormal_ScannedCheckoutQrThrowsBadRequestException() {
         UUID assignmentId = UUID.randomUUID();

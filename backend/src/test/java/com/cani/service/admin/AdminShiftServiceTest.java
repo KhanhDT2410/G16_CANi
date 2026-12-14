@@ -115,7 +115,8 @@ class AdminShiftServiceTest {
     @Test
     @DisplayName("Hủy ca cưỡng chế thành công khi ca đang ACTIVE")
     void testCancelShift_Success() {
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(testShift));
+        lenient().when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(inv -> inv.getArgument(0));
 
         UUID workerUserId = UUID.randomUUID();
@@ -184,7 +185,8 @@ class AdminShiftServiceTest {
                 .status(ProposalStatus.PENDING)
                 .build();
 
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(testShift));
+        lenient().when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(inv -> inv.getArgument(0));
         when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(confirmedSa));
         when(dispatchProposalRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(pendingProposal));
@@ -211,7 +213,8 @@ class AdminShiftServiceTest {
     @DisplayName("Hủy ca thất bại khi ca đã hoàn thành (COMPLETED)")
     void testCancelShift_AlreadyCompleted() {
         testShift.setStatus(ShiftStatus.COMPLETED);
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(testShift));
+        lenient().when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
 
         assertThatThrownBy(() -> adminShiftService.cancelShift(adminUserId, shiftId, "Lý do hủy"))
                 .isInstanceOf(BadRequestException.class)
@@ -221,7 +224,8 @@ class AdminShiftServiceTest {
     @Test
     @DisplayName("Tạm đình chỉ ca thành công khi ca đang ACTIVE")
     void testSuspendShift_Success() {
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(testShift));
+        lenient().when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(inv -> inv.getArgument(0));
         when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(Collections.emptyList());
         when(paymentRepository.findByShiftId(shiftId)).thenReturn(Collections.emptyList());
@@ -241,7 +245,8 @@ class AdminShiftServiceTest {
     @DisplayName("Tạm đình chỉ ca thất bại khi ca đã hủy (CANCELLED)")
     void testSuspendShift_AlreadyCancelled() {
         testShift.setStatus(ShiftStatus.CANCELLED);
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(testShift));
+        lenient().when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
 
         assertThatThrownBy(() -> adminShiftService.suspendShift(adminUserId, shiftId, "Lý do"))
                 .isInstanceOf(BadRequestException.class)
@@ -251,7 +256,8 @@ class AdminShiftServiceTest {
     @Test
     @DisplayName("Gửi cảnh báo tới EO thành công")
     void testWarnEo_Success() {
-        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(testShift));
+        lenient().when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(testShift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(inv -> inv.getArgument(0));
         when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(Collections.emptyList());
         when(paymentRepository.findByShiftId(shiftId)).thenReturn(Collections.emptyList());

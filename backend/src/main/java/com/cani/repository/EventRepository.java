@@ -27,6 +27,10 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
     Optional<Event> findByEventIdAndEventOrganizer_EoId(UUID eventId, UUID eoId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM Event e WHERE e.eventId = :eventId")
+    Optional<Event> findByIdForUpdate(@Param("eventId") UUID eventId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Event e WHERE e.eventId = :eventId AND e.eventOrganizer.eoId = :eoId")
     Optional<Event> findByEventIdAndEventOrganizer_EoIdForUpdate(@Param("eventId") UUID eventId, @Param("eoId") UUID eoId);
 

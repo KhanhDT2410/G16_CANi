@@ -52,9 +52,11 @@ public class SupportChatController {
      */
     @GetMapping("/shift/{shiftId}")
     public ResponseEntity<ApiResponse<List<ChatMessageResponseDto>>> getShiftMessages(
-            @PathVariable UUID shiftId
+            @PathVariable UUID shiftId,
+            Authentication authentication
     ) {
-        List<ChatMessageResponseDto> list = supportChatService.getShiftMessages(shiftId);
+        UUID userId = currentUserId(authentication);
+        List<ChatMessageResponseDto> list = supportChatService.getShiftMessages(shiftId, userId);
 
         return ResponseEntity.ok(
                 ApiResponse.ok(

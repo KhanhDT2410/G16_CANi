@@ -229,6 +229,9 @@ public class EoEventService {
         if (isEventEndedOrCancelledForOperationalChanges(event)) {
             throw new BadRequestException("Không thể chỉnh sửa sự kiện đã hoàn thành hoặc đã bị hủy.");
         }
+        if (event.getStatus() == EventStatus.SUSPENDED) {
+            throw new BadRequestException("Không thể chỉnh sửa sự kiện đang bị Ban quản trị tạm đình chỉ.");
+        }
 
         validateEventDetails(dto.getName(), dto.getDescription(), dto.getVenueAddress(), dto.getStartTime(),
                 dto.getEndTime());
@@ -333,7 +336,9 @@ public class EoEventService {
     public ShiftResponseDto addShiftToEvent(UUID userId, UUID eventId, CreateShiftRequestDto dto) {
         EventOrganizer eo = getEoOrThrow(userId);
         Event event = getOwnedEventForUpdateOrThrow(eventId, eo.getEoId());
+        ensureNotSuspended(event, null, "Không thể thêm ca cho sự kiện đang bị Ban quản trị tạm đình chỉ.");
         ensureEventAndShiftMutable(event, null, "Không thể thêm ca cho sự kiện đã kết thúc hoặc đã bị hủy.");
+        ensureNotSuspended(event, null, "Không thể thêm ca cho sự kiện đang bị Ban quản trị tạm đình chỉ.");
         validateFutureStartTime(dto.getStartTime(), "Thời gian bắt đầu ca làm việc không được nằm trong quá khứ.");
         validateShiftWithinEvent(event, dto.getStartTime(), dto.getEndTime());
         validateShiftArrivalTime(dto.getStartTime(), dto.getArrivalTime());
@@ -420,6 +425,7 @@ public class EoEventService {
     public List<ShiftResponseDto> addBulkShifts(UUID userId, UUID eventId, CreateBulkShiftsRequestDto dto) {
         EventOrganizer eo = getEoOrThrow(userId);
         Event event = getOwnedEventForUpdateOrThrow(eventId, eo.getEoId());
+        ensureNotSuspended(event, null, "Không thể thêm ca cho sự kiện đang bị Ban quản trị tạm đình chỉ.");
 
         int workers = dto.getRequiredWorkers();
         BigDecimal allowance = dto.getAllowance() != null ? dto.getAllowance() : BigDecimal.ZERO;
@@ -519,6 +525,7 @@ public class EoEventService {
             eventRepository.findByEventIdAndEventOrganizer_EoIdForUpdate(shift.getEvent().getEventId(), eo.getEoId());
         }
         ensureEventAndShiftMutable(shift.getEvent(), shift, "Không thể chỉnh sửa ca làm việc đã kết thúc hoặc đã bị hủy.");
+        ensureNotSuspended(shift.getEvent(), shift, "Không thể chỉnh sửa ca làm việc hoặc sự kiện đang bị Ban quản trị tạm đình chỉ.");
 
         int workers = dto.getRequiredWorkers();
         BigDecimal allowance = dto.getAllowance() != null ? dto.getAllowance() : BigDecimal.ZERO;
@@ -726,6 +733,13 @@ public class EoEventService {
         return event.getStatus() != EventStatus.DRAFT
                 && event.getEndTime() != null
                 && Instant.now().isAfter(event.getEndTime());
+    }
+
+    private void ensureNotSuspended(Event event, Shift shift, String errorMessage) {
+        if ((event != null && event.getStatus() == EventStatus.SUSPENDED)
+                || (shift != null && shift.getStatus() == ShiftStatus.SUSPENDED)) {
+            throw new BadRequestException(errorMessage);
+        }
     }
 
     private void ensureEventAndShiftMutable(Event event, Shift shift, String errorMessage) {
@@ -1287,15 +1301,25 @@ public class EoEventService {
         EventOrganizer eo = getEoOrThrow(userId);
         Event event = getOwnedEventOrThrow(eventId, eo.getEoId());
 
+        if (event.getStatus() == EventStatus.SUSPENDED) {
+            throw new BadRequestException("Sự kiện đang bị Ban quản trị tạm đình chỉ, không thể đăng tuyển.");
+        }
+
         if (event.getEndTime() != null && Instant.now().isAfter(event.getEndTime())) {
             throw new BadRequestException(
                     "Thời gian tổ chức sự kiện đã trôi qua. Vui lòng chỉnh sửa lại thời gian sự kiện trước khi đăng tuyển.");
         }
 
-        List<Shift> shifts = shiftRepository.findByEvent_EventId(eventId);
+        List<Shift> shifts = shiftRepository.findAllForUpdateByEventId(eventId);
         if (shifts == null || shifts.isEmpty()) {
             throw new BadRequestException(
                     "Sự kiện chưa có ca làm việc nào. Vui lòng thêm ít nhất 1 ca trước khi đăng tuyển.");
+        }
+
+        boolean hasNonSuspendedShift = shifts.stream().anyMatch(s -> s.getStatus() != ShiftStatus.SUSPENDED);
+        if (!hasNonSuspendedShift) {
+            throw new BadRequestException(
+                    "Tất cả các ca làm việc của sự kiện đang bị Ban quản trị tạm đình chỉ, không thể đăng tuyển.");
         }
 
         // BR-08: Chỉ khấu trừ hạn mức Quota từ Gói cước khi sự kiện kích hoạt Matching
@@ -1325,6 +1349,10 @@ public class EoEventService {
         event = eventRepository.save(event);
 
         for (Shift s : shifts) {
+            if (s.getStatus() == ShiftStatus.SUSPENDED) {
+                log.info("Bỏ qua publish ca {} vì đang ở trạng thái SUSPENDED", s.getShiftId());
+                continue;
+            }
             s.setStatus(ShiftStatus.ACTIVE);
             shiftRepository.save(s);
             if (!isInviteMode(event)) {
@@ -1349,7 +1377,15 @@ public class EoEventService {
     @Transactional
     public ShiftResponseDto publishShift(UUID userId, UUID shiftId) {
         EventOrganizer eo = getEoOrThrow(userId);
-        Shift shift = getOwnedShiftOrThrow(shiftId, eo.getEoId());
+        Shift shift = shiftRepository.findByIdForUpdate(shiftId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ca làm việc ID: " + shiftId));
+        if (shift.getEvent() == null || shift.getEvent().getEventOrganizer() == null
+                || !shift.getEvent().getEventOrganizer().getEoId().equals(eo.getEoId())) {
+            throw new BadRequestException("Bạn không sở hữu ca làm việc này.");
+        }
+
+        ensureNotSuspended(shift.getEvent(), shift,
+                "Ca làm việc hoặc sự kiện đang bị Ban quản trị tạm đình chỉ, không thể đăng tuyển.");
 
         if (shift.getEndTime() != null && Instant.now().isAfter(shift.getEndTime())) {
             throw new BadRequestException("Thời gian ca làm việc đã trôi qua, không thể đăng tuyển.");
@@ -1401,7 +1437,7 @@ public class EoEventService {
 
         if (shift.getEvent() == null || shift.getEvent().getEventOrganizer() == null
                 || !shift.getEvent().getEventOrganizer().getEoId().equals(eo.getEoId())) {
-            throw new BadRequestException("Bạn không có quyền thao tác trên ca làm việc này");
+            throw new BadRequestException("Bạn không sở hữu ca làm việc này.");
         }
 
         validateEmergencyRequest(request);
@@ -1443,7 +1479,7 @@ public class EoEventService {
 
         if (shift.getEvent() == null || shift.getEvent().getEventOrganizer() == null
                 || !shift.getEvent().getEventOrganizer().getEoId().equals(eo.getEoId())) {
-            throw new BadRequestException("Bạn không có quyền thao tác trên ca làm việc này");
+            throw new BadRequestException("Bạn không sở hữu ca làm việc này.");
         }
 
         validateEmergencyRequest(request);

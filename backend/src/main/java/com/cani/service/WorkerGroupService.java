@@ -1378,6 +1378,12 @@ public class WorkerGroupService {
                 && Duration.between(now, shift.getEndTime()).toMinutes() < ShiftStaffingPolicy.MIN_REMAINING_MINUTES_FOR_AUTO_EMERGENCY) {
             throw new BadRequestException("Ca làm việc còn dưới 30 phút, không thể cử người thay thế");
         }
+        Event substituteEvent = shift.getEvent();
+        if (substituteEvent != null && (substituteEvent.getStatus() == com.cani.entity.enums.EventStatus.CANCELLED
+                || substituteEvent.getStatus() == com.cani.entity.enums.EventStatus.COMPLETED
+                || substituteEvent.getStatus() == com.cani.entity.enums.EventStatus.SUSPENDED)) {
+            throw new BadRequestException("Sự kiện của ca làm việc này không còn hoạt động");
+        }
         if (shift.getStatus() != ShiftStatus.ACTIVE && shift.getStatus() != ShiftStatus.IN_PROGRESS) {
             throw new BadRequestException("Ca làm việc không còn mở để thế chỗ");
         }
@@ -1546,6 +1552,12 @@ public class WorkerGroupService {
         }
         if (shift.getEndTime() != null && !now.isBefore(shift.getEndTime())) {
             throw new BadRequestException("Ca làm việc đã kết thúc");
+        }
+        Event emergencyEvent = shift.getEvent();
+        if (emergencyEvent != null && (emergencyEvent.getStatus() == com.cani.entity.enums.EventStatus.CANCELLED
+                || emergencyEvent.getStatus() == com.cani.entity.enums.EventStatus.COMPLETED
+                || emergencyEvent.getStatus() == com.cani.entity.enums.EventStatus.SUSPENDED)) {
+            throw new BadRequestException("Sự kiện của ca làm việc này không còn hoạt động");
         }
         if (shift.getStatus() != ShiftStatus.ACTIVE && shift.getStatus() != ShiftStatus.IN_PROGRESS) {
             throw new BadRequestException("Ca làm việc không còn mở tuyển nhân sự");

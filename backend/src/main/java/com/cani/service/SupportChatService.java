@@ -9,17 +9,21 @@ import com.cani.entity.Shift;
 import com.cani.entity.SupportConversation;
 import com.cani.entity.SupportMessage;
 import com.cani.entity.User;
+import com.cani.entity.Worker;
 import com.cani.entity.enums.UserRole;
 import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
+import com.cani.repository.ShiftAssignmentRepository;
 import com.cani.repository.ShiftRepository;
 import com.cani.repository.SupportConversationRepository;
 import com.cani.repository.SupportMessageRepository;
 import com.cani.repository.UserRepository;
+import com.cani.repository.WorkerRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -47,6 +51,8 @@ public class SupportChatService {
     private final SupportMessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ShiftRepository shiftRepository;
+    private final WorkerRepository workerRepository;
+    private final ShiftAssignmentRepository shiftAssignmentRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.cani.repository.SupportTicketRepository supportTicketRepository;
@@ -94,10 +100,49 @@ public class SupportChatService {
     }
 
     /**
-     * Lấy danh sách toàn bộ tin nhắn trao đổi trực tiếp trong một Ca làm việc (giữa EO, Worker và CSKH).
+     * Lấy danh sách tin nhắn hỗ trợ gắn với một Ca làm việc theo đúng quyền truy cập.
+     * - ADMIN / CUSTOMER_CARE: xem toàn bộ tin nhắn Support Chat của ca (loại trừ Dispute Dual Chat).
+     * - EVENT_ORGANIZER / WORKER: phải thuộc phạm vi ca làm việc và chỉ xem hội thoại Support Chat của chính mình.
      */
-    public List<ChatMessageResponseDto> getShiftMessages(UUID shiftId) {
-        return messageRepository.findByShiftIdOrderByCreatedAtAsc(shiftId)
+    public List<ChatMessageResponseDto> getShiftMessages(UUID shiftId, UUID currentUserId) {
+        User currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", currentUserId));
+
+        UserRole role = currentUser.getRole();
+        if (role == UserRole.ADMIN || role == UserRole.CUSTOMER_CARE) {
+            return messageRepository.findSupportMessagesByShiftId(shiftId)
+                    .stream()
+                    .map(this::toMessageDto)
+                    .toList();
+        }
+
+        Shift shift = shiftRepository.findById(shiftId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ca làm việc", "id", shiftId));
+
+        if (role == UserRole.EVENT_ORGANIZER) {
+            UUID eoUserId = (shift.getEvent() != null
+                    && shift.getEvent().getEventOrganizer() != null
+                    && shift.getEvent().getEventOrganizer().getUser() != null)
+                    ? shift.getEvent().getEventOrganizer().getUser().getUserId()
+                    : null;
+            if (!currentUserId.equals(eoUserId)) {
+                throw new AccessDeniedException("Bạn không có quyền truy cập hội thoại của ca làm việc này");
+            }
+        } else if (role == UserRole.WORKER) {
+            Worker worker = workerRepository != null
+                    ? workerRepository.findByUser_UserId(currentUserId).orElse(null)
+                    : null;
+            boolean assigned = worker != null
+                    && shiftAssignmentRepository != null
+                    && shiftAssignmentRepository.existsByShift_ShiftIdAndWorker_WorkerId(shiftId, worker.getWorkerId());
+            if (!assigned) {
+                throw new AccessDeniedException("Bạn không có quyền truy cập hội thoại của ca làm việc này");
+            }
+        } else {
+            throw new AccessDeniedException("Bạn không có quyền truy cập hội thoại của ca làm việc này");
+        }
+
+        return messageRepository.findSupportMessagesByShiftIdAndUserId(shiftId, currentUserId)
                 .stream()
                 .map(this::toMessageDto)
                 .toList();

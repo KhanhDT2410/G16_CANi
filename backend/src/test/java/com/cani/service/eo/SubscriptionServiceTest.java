@@ -12,6 +12,7 @@ import com.cani.entity.enums.PlanType;
 import com.cani.entity.enums.SubscriptionStatus;
 import com.cani.entity.enums.UserRole;
 import com.cani.entity.enums.UserStatus;
+import com.cani.entity.enums.VerificationStatus;
 import com.cani.exception.AppException;
 import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
@@ -97,6 +98,7 @@ class SubscriptionServiceTest {
                 .eoId(sampleEoId)
                 .user(sampleUser)
                 .companyName("Event Pro Vietnam")
+                .verificationStatus(VerificationStatus.APPROVED)
                 .build();
 
         ReflectionTestUtils.setField(subscriptionService, "notificationService", notificationService);

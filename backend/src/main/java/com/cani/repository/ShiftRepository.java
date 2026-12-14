@@ -25,6 +25,10 @@ public interface ShiftRepository extends JpaRepository<Shift, UUID> {
     @Query("SELECT s FROM Shift s WHERE s.shiftId = :shiftId")
     Optional<Shift> findByIdForUpdate(@Param("shiftId") UUID shiftId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM Shift s WHERE s.event.eventId = :eventId ORDER BY s.shiftId ASC")
+    List<Shift> findAllForUpdateByEventId(@Param("eventId") UUID eventId);
+
     @EntityGraph(attributePaths = {"event", "event.eventOrganizer", "event.eventOrganizer.user"})
     Optional<Shift> findWithEventDetailsByShiftId(UUID shiftId);
 

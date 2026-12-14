@@ -625,19 +625,24 @@ public class WorkerJobService {
             throw new BadRequestException("Ca làm việc đã kết thúc, không thể quét QR điểm danh vào ca.");
         }
 
-        // 2. Kiểm tra khoảng cách Geofence nếu có tọa độ
-        if (request != null && request.getLat() != null && request.getLng() != null && shift != null) {
-            Double targetLat = shift.getLocationLat() != null ? shift.getLocationLat()
-                    : (shift.getEvent() != null ? shift.getEvent().getVenueLat() : null);
-            Double targetLng = shift.getLocationLng() != null ? shift.getLocationLng()
-                    : (shift.getEvent() != null ? shift.getEvent().getVenueLng() : null);
-            if (targetLat != null && targetLng != null) {
-                double distanceKm = MatchingDispatchService.calculateDistance(
-                        request.getLat(), request.getLng(), targetLat, targetLng);
-                if (distanceKm > 0.2) {
-                    throw new BadRequestException(String.format(
-                            "Vị trí hiện tại của bạn cách điểm sự kiện %.2f km (vượt quá bán kính điểm danh 200m). Vui lòng đến đúng điểm sự kiện để điểm danh vào ca.",
-                            distanceKm));
+        // 2. Kiểm tra tính hợp lệ của tọa độ (nếu có gửi lên) & khoảng cách Geofence (UC-77 AF-01 cho phép bỏ qua nếu cả lat & lng đều null)
+        if (request != null && (request.getLat() != null || request.getLng() != null)) {
+            if (!MatchingDispatchService.isValidCoordinate(request.getLat(), request.getLng())) {
+                throw new BadRequestException("Tọa độ GPS điểm danh không hợp lệ hoặc bị thiếu một phần.");
+            }
+            if (shift != null) {
+                Double targetLat = shift.getLocationLat() != null ? shift.getLocationLat()
+                        : (shift.getEvent() != null ? shift.getEvent().getVenueLat() : null);
+                Double targetLng = shift.getLocationLng() != null ? shift.getLocationLng()
+                        : (shift.getEvent() != null ? shift.getEvent().getVenueLng() : null);
+                if (targetLat != null && targetLng != null) {
+                    double distanceKm = MatchingDispatchService.calculateDistance(
+                            request.getLat(), request.getLng(), targetLat, targetLng);
+                    if (distanceKm > 0.2) {
+                        throw new BadRequestException(String.format(
+                                "Vị trí hiện tại của bạn cách điểm sự kiện %.2f km (vượt quá bán kính điểm danh 200m). Vui lòng đến đúng điểm sự kiện để điểm danh vào ca.",
+                                distanceKm));
+                    }
                 }
             }
         }

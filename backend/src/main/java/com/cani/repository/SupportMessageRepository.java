@@ -28,6 +28,28 @@ public interface SupportMessageRepository extends JpaRepository<SupportMessage, 
 
     List<SupportMessage> findByShiftIdOrderByCreatedAtAsc(UUID shiftId);
 
+    @Query("""
+            SELECT m FROM SupportMessage m, SupportConversation c
+            WHERE m.conversationId = c.id
+              AND m.shiftId = :shiftId
+              AND c.disputeId IS NULL
+            ORDER BY m.createdAt ASC
+            """)
+    List<SupportMessage> findSupportMessagesByShiftId(@Param("shiftId") UUID shiftId);
+
+    @Query("""
+            SELECT m FROM SupportMessage m, SupportConversation c
+            WHERE m.conversationId = c.id
+              AND m.shiftId = :shiftId
+              AND c.disputeId IS NULL
+              AND c.userId = :userId
+            ORDER BY m.createdAt ASC
+            """)
+    List<SupportMessage> findSupportMessagesByShiftIdAndUserId(
+            @Param("shiftId") UUID shiftId,
+            @Param("userId") UUID userId
+    );
+
     @Query("SELECT m "
             + "FROM SupportMessage m "
             + "WHERE m.shiftId IS NOT NULL "

@@ -242,7 +242,7 @@ public class WorkerShiftEligibilityService {
         // 2. Trạng thái Ca & Sự kiện
         if (channel == MatchingChannel.INVITE_MODE) {
             if (shift.getStatus() == ShiftStatus.CANCELLED || shift.getStatus() == ShiftStatus.COMPLETED
-                    || shift.getStatus() == ShiftStatus.DRAFT) {
+                    || shift.getStatus() == ShiftStatus.DRAFT || shift.getStatus() == ShiftStatus.SUSPENDED) {
                 return EligibilityResult.fail("SHIFT_NOT_AVAILABLE",
                         "Ca làm việc này hiện không còn mở đăng ký qua mã mời.");
             }

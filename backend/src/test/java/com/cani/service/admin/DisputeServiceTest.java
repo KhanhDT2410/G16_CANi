@@ -75,7 +75,12 @@ class DisputeServiceTest {
                 .startTime(Instant.now().minus(1, ChronoUnit.DAYS))
                 .endTime(Instant.now()) // vừa kết thúc → nằm trong cửa sổ 14 ngày (BR-52)
                 .build();
-        assignment = ShiftAssignment.builder().assignmentId(UUID.randomUUID()).shift(shift).worker(worker).build();
+        assignment = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(shift)
+                .worker(worker)
+                .status(AssignmentStatus.COMPLETED)
+                .build();
         payment = Payment.builder().paymentId(UUID.randomUUID()).assignmentId(assignment.getAssignmentId())
                 .status(PaymentStatus.NOT_DECLARED).build();
     }
@@ -92,11 +97,11 @@ class DisputeServiceTest {
     @Test
     @DisplayName("UC-96: Worker nộp tranh chấp loại PAYMENT → dispute OPEN, payment chuyển DISPUTED")
     void shouldCreateDisputeAndMarkPaymentDisputed() {
-        when(shiftAssignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(shiftAssignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
         when(disputeRepository.existsByAssignmentIdAndStatusIn(eq(assignment.getAssignmentId()), anyList()))
                 .thenReturn(false);
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
         when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userRepository.findById(workerUserId)).thenReturn(Optional.of(User.builder().userId(workerUserId).build()));
         when(userRepository.findById(eoUserId)).thenReturn(Optional.of(User.builder().userId(eoUserId).build()));
@@ -115,7 +120,7 @@ class DisputeServiceTest {
     @Test
     @DisplayName("UC-96: Tranh chấp trùng lặp chưa xử lý → 400")
     void shouldRejectDuplicateOpenDispute() {
-        when(shiftAssignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(shiftAssignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
         when(disputeRepository.existsByAssignmentIdAndStatusIn(eq(assignment.getAssignmentId()), anyList()))
                 .thenReturn(true);
@@ -129,7 +134,7 @@ class DisputeServiceTest {
     @DisplayName("BR-52: Quá cửa sổ 14 ngày kể từ ca kết thúc → 400")
     void shouldRejectDisputeOutsideWindow() {
         shift.setEndTime(Instant.now().minus(20, ChronoUnit.DAYS));
-        when(shiftAssignmentRepository.findById(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(shiftAssignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
         when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
 
         assertThatThrownBy(() -> disputeService.createDispute(workerUserId, paymentDisputeRequest()))
@@ -160,7 +165,7 @@ class DisputeServiceTest {
         Dispute dispute = openDispute();
         dispute.setStatus(DisputeStatus.INVESTIGATING);
         dispute.setAssignedTo(ccUserId);
-        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
         when(userRepository.findById(ccUserId)).thenReturn(
                 Optional.of(User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build()));
         when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
@@ -200,12 +205,12 @@ class DisputeServiceTest {
                 .status(PaymentStatus.DISPUTED)
                 .build();
 
-        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
         when(userRepository.findById(ccUserId)).thenReturn(
                 Optional.of(User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build()));
         when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
         when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(disputedPayment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(disputedPayment));
 
         IssueDecisionRequestDto request = IssueDecisionRequestDto.builder()
                 .outcome(DisputeOutcome.WORKER_FAULT)
@@ -224,7 +229,7 @@ class DisputeServiceTest {
         UUID adminUserId = UUID.randomUUID();
         Dispute dispute = openDispute();
         dispute.setStatus(DisputeStatus.ESCALATED);
-        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
         when(userRepository.findById(adminUserId)).thenReturn(
                 Optional.of(User.builder().userId(adminUserId).role(UserRole.ADMIN).build()));
         when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -246,7 +251,7 @@ class DisputeServiceTest {
     void shouldRejectDecisionAtWrongStatus() {
         UUID ccUserId = UUID.randomUUID();
         Dispute dispute = openDispute(); // vẫn OPEN
-        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
         when(userRepository.findById(ccUserId)).thenReturn(
                 Optional.of(User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build()));
 
@@ -265,7 +270,7 @@ class DisputeServiceTest {
         Dispute dispute = openDispute();
         dispute.setStatus(DisputeStatus.RESOLVED);
         dispute.setResolvedAt(Instant.now().minus(2, ChronoUnit.DAYS));
-        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
         when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
 
         EscalateDisputeRequestDto escalate = EscalateDisputeRequestDto.builder()
@@ -280,7 +285,7 @@ class DisputeServiceTest {
         Dispute expired = openDispute();
         expired.setStatus(DisputeStatus.RESOLVED);
         expired.setResolvedAt(Instant.now().minus(8, ChronoUnit.DAYS));
-        when(disputeRepository.findById(expired.getDisputeId())).thenReturn(Optional.of(expired));
+        when(disputeRepository.findByIdForUpdate(expired.getDisputeId())).thenReturn(Optional.of(expired));
 
         assertThatThrownBy(() -> disputeService.escalateDispute(expired.getDisputeId(), workerUserId, escalate))
                 .isInstanceOf(BadRequestException.class)
@@ -365,7 +370,7 @@ class DisputeServiceTest {
     void testIssueDecision_EoFault_RecordsStrike() {
         Dispute dispute = openDispute();
         dispute.setStatus(DisputeStatus.INVESTIGATING);
-        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
 
         UUID ccUserId = UUID.randomUUID();
         User cc = User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build();
@@ -470,12 +475,13 @@ class DisputeServiceTest {
         payment.setStatus(PaymentStatus.DISPUTED);
         payment.setAgreedAmount(new java.math.BigDecimal("200000"));
         payment.setConfirmedReceivedAmount(new java.math.BigDecimal("100000"));
+        payment.setWorkerConfirmedAt(Instant.now().minus(1, ChronoUnit.DAYS));
 
-        when(disputeRepository.findById(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
         when(userRepository.findById(adminUserId)).thenReturn(
                 Optional.of(User.builder().userId(adminUserId).role(UserRole.ADMIN).fullName("Admin Root").build()));
         when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
         when(decisionRepo.save(any(DisputeDecision.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -519,8 +525,8 @@ class DisputeServiceTest {
         Dispute payDispute = openDispute();
         payDispute.setStatus(DisputeStatus.INVESTIGATING);
         payment.setStatus(PaymentStatus.DISPUTED);
-        when(disputeRepository.findById(payDispute.getDisputeId())).thenReturn(Optional.of(payDispute));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
+        when(disputeRepository.findByIdForUpdate(payDispute.getDisputeId())).thenReturn(Optional.of(payDispute));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
 
         disputeService.issueDecision(ccUserId, payDispute.getDisputeId(), IssueDecisionRequestDto.builder()
                 .outcome(DisputeOutcome.UNVERIFIED)
@@ -534,7 +540,7 @@ class DisputeServiceTest {
         conductDispute.setType(DisputeType.CONDUCT);
         conductDispute.setStatus(DisputeStatus.INVESTIGATING);
         payment.setStatus(PaymentStatus.CONFIRMED_FULL);
-        when(disputeRepository.findById(conductDispute.getDisputeId())).thenReturn(Optional.of(conductDispute));
+        when(disputeRepository.findByIdForUpdate(conductDispute.getDisputeId())).thenReturn(Optional.of(conductDispute));
         when(eventOrganizerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.empty());
         when(eventOrganizerRepository.findByUser_UserId(eoUserId)).thenReturn(Optional.of(eo));
 
@@ -569,12 +575,12 @@ class DisputeServiceTest {
         payment.setAgreedAmount(new BigDecimal("220000"));
         payment.setDeclaredAmount(new BigDecimal("220000"));
 
-        when(disputeRepository.findById(payDispute.getDisputeId())).thenReturn(Optional.of(payDispute));
+        when(disputeRepository.findByIdForUpdate(payDispute.getDisputeId())).thenReturn(Optional.of(payDispute));
         when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(paymentRepository.findByAssignmentId(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(payment));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
         when(paymentRepository.findByEventId(evId)).thenReturn(List.of(payment));
-        when(eventRepo.findById(evId)).thenReturn(Optional.of(event));
+        when(eventRepo.findByIdForUpdate(evId)).thenReturn(Optional.of(event));
         when(eventRepo.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
         disputeService.issueDecision(adminId, payDispute.getDisputeId(), IssueDecisionRequestDto.builder()
@@ -591,7 +597,413 @@ class DisputeServiceTest {
         assertThat(event.getTotalPaid()).isEqualByComparingTo(new BigDecimal("180000"));
     }
 
+    @Test
+    @DisplayName("BUG-02: Kháng nghị lên Level 2 gửi thông báo cho Admin ACTIVE và không gửi trùng khi gửi lại")
+    void shouldNotifyActiveAdminsOnEscalationAndNotDuplicateOnRetry() {
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.RESOLVED);
+        dispute.setResolvedAt(Instant.now().minus(1, ChronoUnit.DAYS));
+
+        User activeAdmin = User.builder()
+                .userId(UUID.randomUUID())
+                .role(UserRole.ADMIN)
+                .status(com.cani.entity.enums.UserStatus.ACTIVE)
+                .build();
+        User lockedAdmin = User.builder()
+                .userId(UUID.randomUUID())
+                .role(UserRole.ADMIN)
+                .status(com.cani.entity.enums.UserStatus.LOCKED)
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findByRole(UserRole.ADMIN)).thenReturn(List.of(activeAdmin, lockedAdmin));
+
+        EscalateDisputeRequestDto escalate = EscalateDisputeRequestDto.builder()
+                .reason("Đề nghị Quản trị viên xem xét lại bằng chứng thanh toán.")
+                .build();
+
+        disputeService.escalateDispute(dispute.getDisputeId(), eoUserId, escalate);
+
+        verify(notificationRepository, times(1)).save(argThat(n ->
+                n.getUser() != null
+                        && n.getUser().getUserId().equals(activeAdmin.getUserId())
+                        && n.getType() == NotificationType.DISPUTE
+                        && dispute.getDisputeId().equals(n.getReferenceId())
+        ));
+        verify(notificationRepository, never()).save(argThat(n ->
+                n.getUser() != null && n.getUser().getUserId().equals(lockedAdmin.getUserId())
+        ));
+
+        // Gửi lại lần 2 khi đã ESCALATED -> bị chặn trước khi gửi thông báo
+        assertThatThrownBy(() -> disputeService.escalateDispute(dispute.getDisputeId(), eoUserId, escalate))
+                .isInstanceOf(BadRequestException.class);
+        verify(userRepository, times(1)).findByRole(UserRole.ADMIN);
+    }
+
+    @Test
+    @DisplayName("BUG-03: getEligibleAssignmentsForDispute lọc bỏ ca quá 14 ngày, không thuộc user, đang có Dispute (kể cả ESCALATED)")
+    void shouldFilterEligibleAssignmentsConsistentlyWithCreateDispute() {
+        User workerUser = User.builder().userId(workerUserId).role(UserRole.WORKER).build();
+        when(userRepository.findById(workerUserId)).thenReturn(Optional.of(workerUser));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+
+        // 1. Hợp lệ (hoàn thành hôm qua)
+        ShiftAssignment validSa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(shift)
+                .worker(worker)
+                .status(AssignmentStatus.COMPLETED)
+                .build();
+
+        // 2. Quá hạn 14 ngày
+        Shift expiredShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .event(event)
+                .endTime(Instant.now().minus(15, ChronoUnit.DAYS))
+                .build();
+        ShiftAssignment expiredSa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(expiredShift)
+                .worker(worker)
+                .status(AssignmentStatus.COMPLETED)
+                .build();
+
+        // 3. Không thuộc Worker hiện tại
+        Worker otherWorker = Worker.builder()
+                .workerId(UUID.randomUUID())
+                .user(User.builder().userId(UUID.randomUUID()).role(UserRole.WORKER).build())
+                .build();
+        ShiftAssignment otherUserSa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(shift)
+                .worker(otherWorker)
+                .status(AssignmentStatus.COMPLETED)
+                .build();
+
+        // 4. Đang có Dispute ở trạng thái ESCALATED
+        ShiftAssignment busyEscalatedSa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(shift)
+                .worker(worker)
+                .status(AssignmentStatus.COMPLETED)
+                .build();
+
+        when(shiftAssignmentRepository.findAllWithDetailsByWorkerId(worker.getWorkerId()))
+                .thenReturn(List.of(validSa, expiredSa, otherUserSa, busyEscalatedSa));
+        when(disputeRepository.findByAssignmentIdInAndStatusIn(anyList(), anyList()))
+                .thenReturn(List.of(Dispute.builder()
+                        .assignmentId(busyEscalatedSa.getAssignmentId())
+                        .status(DisputeStatus.ESCALATED)
+                        .build()));
+
+        List<DisputeEligibleAssignmentDto> eligible = disputeService.getEligibleAssignmentsForDispute(workerUserId);
+
+        assertThat(eligible).hasSize(1);
+        assertThat(eligible.get(0).getAssignmentId()).isEqualTo(validSa.getAssignmentId());
+
+        // createDispute cũng phải chặn nếu có Dispute đang ESCALATED
+        when(shiftAssignmentRepository.findByIdForUpdate(busyEscalatedSa.getAssignmentId()))
+                .thenReturn(Optional.of(busyEscalatedSa));
+        when(disputeRepository.existsByAssignmentIdAndStatusIn(eq(busyEscalatedSa.getAssignmentId()), anyList()))
+                .thenReturn(true);
+
+        CreateDisputeRequestDto dupReq = CreateDisputeRequestDto.builder()
+                .assignmentId(busyEscalatedSa.getAssignmentId())
+                .type(DisputeType.PAYMENT)
+                .title("Tranh chấp trùng lặp")
+                .description("Mô tả chi tiết tranh chấp (đủ 50 ký tự cho kiểm thử tạo trùng).")
+                .build();
+
+        assertThatThrownBy(() -> disputeService.createDispute(workerUserId, dupReq))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("tranh chấp đang được xử lý");
+    }
+
+    @Test
+    @DisplayName("BUG-03: createDispute chặn AssignmentStatus.PENDING và không tạo Dispute/Payment/Notification/AuditLog")
+    void shouldRejectCreateDisputeForPendingAssignment() {
+        assignment.setStatus(AssignmentStatus.PENDING);
+        when(shiftAssignmentRepository.findByIdForUpdate(assignment.getAssignmentId()))
+                .thenReturn(Optional.of(assignment));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+
+        assertThatThrownBy(() -> disputeService.createDispute(workerUserId, paymentDisputeRequest()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("PENDING");
+
+        verify(disputeRepository, never()).save(any());
+        verify(paymentRepository, never()).save(any());
+        verify(notificationRepository, never()).save(any());
+        verify(auditLogService, never()).logAction(any());
+    }
+
     // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("BUG-10: WORKER_FAULT với Declared < Agreed & adjustedAmount=null đồng bộ Agreed = ConfirmedReceived = Declared, Remaining = 0")
+    void bug10_WorkerFaultAlignsAgreedAndConfirmedWhenDeclaredLessThanAgreed() {
+        UUID ccUserId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.INVESTIGATING);
+        Payment disputedPayment = Payment.builder()
+                .paymentId(UUID.randomUUID())
+                .assignmentId(assignment.getAssignmentId())
+                .agreedAmount(new BigDecimal("500000"))
+                .declaredAmount(new BigDecimal("300000"))
+                .confirmedReceivedAmount(BigDecimal.ZERO)
+                .remainingAmount(new BigDecimal("500000"))
+                .status(PaymentStatus.DISPUTED)
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(ccUserId)).thenReturn(
+                Optional.of(User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build()));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId()))
+                .thenReturn(Optional.of(disputedPayment));
+
+        disputeService.issueDecision(ccUserId, dispute.getDisputeId(), IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.WORKER_FAULT)
+                .rationale("Đối chiếu lịch sử điểm danh và chứng từ cho thấy mức công thực tế tương ứng 300.000đ đã khai báo, chốt đủ công.")
+                .build());
+
+        assertThat(disputedPayment.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_FULL);
+        assertThat(disputedPayment.getAgreedAmount()).isEqualByComparingTo(new BigDecimal("300000"));
+        assertThat(disputedPayment.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("300000"));
+        assertThat(disputedPayment.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    @DisplayName("BUG-10: adjustedAmount nhỏ hơn số tiền Worker đã xác nhận thực nhận -> chặn BadRequestException")
+    void bug10_AdjustedAmountLessThanConfirmed_ThrowsBadRequest() {
+        UUID ccUserId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.INVESTIGATING);
+        Payment disputedPayment = Payment.builder()
+                .paymentId(UUID.randomUUID())
+                .assignmentId(assignment.getAssignmentId())
+                .agreedAmount(new BigDecimal("500000"))
+                .declaredAmount(new BigDecimal("300000"))
+                .confirmedReceivedAmount(new BigDecimal("300000"))
+                .remainingAmount(new BigDecimal("200000"))
+                .workerConfirmedAt(Instant.now().minus(1, ChronoUnit.HOURS))
+                .status(PaymentStatus.DISPUTED)
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(ccUserId)).thenReturn(
+                Optional.of(User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build()));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId()))
+                .thenReturn(Optional.of(disputedPayment));
+
+        assertThatThrownBy(() -> disputeService.issueDecision(ccUserId, dispute.getDisputeId(),
+                IssueDecisionRequestDto.builder()
+                        .outcome(DisputeOutcome.WORKER_FAULT)
+                        .adjustedAmount(new BigDecimal("200000"))
+                        .rationale("Thử điều chỉnh giảm xuống thấp hơn số tiền worker đã xác nhận nhận trước đó trong hệ thống.")
+                        .build()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("nhỏ hơn số tiền nhân sự đã xác nhận thực nhận");
+        assertThat(disputedPayment.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("300000"));
+    }
+
+    @Test
+    @DisplayName("BUG-10: adjustedAmount âm -> chặn BadRequestException")
+    void bug10_NegativeAdjustedAmount_ThrowsBadRequest() {
+        UUID ccUserId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.INVESTIGATING);
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(ccUserId)).thenReturn(
+                Optional.of(User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build()));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThatThrownBy(() -> disputeService.issueDecision(ccUserId, dispute.getDisputeId(),
+                IssueDecisionRequestDto.builder()
+                        .outcome(DisputeOutcome.WORKER_FAULT)
+                        .adjustedAmount(new BigDecimal("-1000"))
+                        .rationale("Kiểm thử từ chối số tiền điều chỉnh âm ở tầng service khi gọi trực tiếp không qua DTO validation.")
+                        .build()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("không được âm");
+    }
+
+    @Test
+    @DisplayName("BUG-10: PARTIAL với remaining=0 và confirmed>0 (không có adjustedAmount) chuyển sang CONFIRMED_FULL")
+    void bug10_PartialWithZeroRemainingAndNullAdjustedAmount_MarksConfirmedFull() {
+        UUID ccUserId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.INVESTIGATING);
+        Payment disputedPayment = Payment.builder()
+                .paymentId(UUID.randomUUID())
+                .assignmentId(assignment.getAssignmentId())
+                .agreedAmount(new BigDecimal("300000"))
+                .declaredAmount(new BigDecimal("300000"))
+                .confirmedReceivedAmount(new BigDecimal("300000"))
+                .remainingAmount(BigDecimal.ZERO)
+                .workerConfirmedAt(Instant.now().minus(1, ChronoUnit.HOURS))
+                .status(PaymentStatus.DISPUTED)
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(ccUserId)).thenReturn(
+                Optional.of(User.builder().userId(ccUserId).role(UserRole.CUSTOMER_CARE).build()));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId()))
+                .thenReturn(Optional.of(disputedPayment));
+
+        disputeService.issueDecision(ccUserId, dispute.getDisputeId(), IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.PARTIAL)
+                .rationale("Hai bên cùng có phần thiếu sót, tuy nhiên toàn bộ 300.000đ thù lao đã được chi trả và xác nhận đủ.")
+                .build());
+
+        assertThat(disputedPayment.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_FULL);
+        assertThat(disputedPayment.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    @DisplayName("BUG-10: Admin UPHOLD không nhập adjustedAmount phải bảo toàn số tiền Level 1 (200k), không tính lại theo declaredAmount (300k)")
+    void bug10_AdminUpholdWithoutAdjustedAmount_PreservesLevel1PaymentAmount() {
+        UUID adminId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.ESCALATED);
+        dispute.setOutcome(DisputeOutcome.WORKER_FAULT);
+        dispute.setAdjustedAmount(new BigDecimal("200000"));
+        dispute.setRsPenaltyApplied(true);
+
+        Payment settledAtLevel1 = Payment.builder()
+                .paymentId(UUID.randomUUID())
+                .assignmentId(assignment.getAssignmentId())
+                .agreedAmount(new BigDecimal("200000"))
+                .declaredAmount(new BigDecimal("300000"))
+                .confirmedReceivedAmount(new BigDecimal("200000"))
+                .remainingAmount(BigDecimal.ZERO)
+                .status(PaymentStatus.CONFIRMED_FULL)
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(adminId)).thenReturn(
+                Optional.of(User.builder().userId(adminId).role(UserRole.ADMIN).build()));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId()))
+                .thenReturn(Optional.of(settledAtLevel1));
+
+        disputeService.issueDecision(adminId, dispute.getDisputeId(), IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.UPHOLD)
+                .rationale("Giữ nguyên phán quyết Level 1 của bộ phận Chăm sóc khách hàng sau khi xem xét đầy đủ bằng chứng kháng nghị.")
+                .build());
+
+        assertThat(settledAtLevel1.getAgreedAmount()).isEqualByComparingTo(new BigDecimal("200000"));
+        assertThat(settledAtLevel1.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("200000"));
+        assertThat(settledAtLevel1.getRemainingAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(settledAtLevel1.getStatus()).isEqualTo(PaymentStatus.CONFIRMED_FULL);
+    }
+
+    @Test
+    @DisplayName("BUG-10: Level 2 điều chỉnh giảm từ mức Level 1 (300k) xuống 200k vẫn hợp lệ khi Worker thực nhận 100k qua PaymentTransaction")
+    void bug10_Level2AdjustsDownBelowDisputeConfirmedButAboveActualTxReceived_Allowed() {
+        com.cani.repository.PaymentTransactionRepository txRepo =
+                mock(com.cani.repository.PaymentTransactionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                disputeService, "paymentTransactionRepository", txRepo);
+
+        UUID adminId = UUID.randomUUID();
+        UUID paymentId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.ESCALATED);
+        dispute.setOutcome(DisputeOutcome.WORKER_FAULT);
+
+        Payment p = Payment.builder()
+                .paymentId(paymentId)
+                .assignmentId(assignment.getAssignmentId())
+                .agreedAmount(new BigDecimal("300000"))
+                .declaredAmount(new BigDecimal("300000"))
+                .confirmedReceivedAmount(new BigDecimal("300000"))
+                .remainingAmount(BigDecimal.ZERO)
+                .status(PaymentStatus.CONFIRMED_FULL)
+                .build();
+
+        com.cani.entity.PaymentTransaction tx1 = com.cani.entity.PaymentTransaction.builder()
+                .payment(p)
+                .sequenceNo(1)
+                .declaredAmount(new BigDecimal("100000"))
+                .workerConfirmStatus("RECEIVED_PARTIAL")
+                .workerReceivedAmount(new BigDecimal("100000"))
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(adminId)).thenReturn(
+                Optional.of(User.builder().userId(adminId).role(UserRole.ADMIN).build()));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId()))
+                .thenReturn(Optional.of(p));
+        when(txRepo.findByPayment_PaymentIdOrderBySequenceNoAsc(paymentId)).thenReturn(List.of(tx1));
+
+        disputeService.issueDecision(adminId, dispute.getDisputeId(), IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.EO_FAULT)
+                .adjustedAmount(new BigDecimal("200000"))
+                .rationale("Worker thực nhận 100.000đ qua chứng từ ngân hàng, phán quyết cuối chốt mức công 200.000đ nên EO còn thiếu 100.000đ.")
+                .build());
+
+        assertThat(p.getAgreedAmount()).isEqualByComparingTo(new BigDecimal("200000"));
+        assertThat(p.getConfirmedReceivedAmount()).isEqualByComparingTo(new BigDecimal("100000"));
+        assertThat(p.getRemainingAmount()).isEqualByComparingTo(new BigDecimal("100000"));
+        assertThat(p.getStatus()).isEqualTo(PaymentStatus.DISPUTED);
+    }
+
+    @Test
+    @DisplayName("BUG-11: Admin UPHOLD phán quyết Level 1 đã miễn phạt (kể cả khi gửi whitespace) không NPE, không trừ lại RS, bảo toàn lý do miễn phạt")
+    void bug11_AdminUpholdPreservesLevel1PenaltyWaiver() {
+        DisputeDecisionRepository decisionRepo = mock(DisputeDecisionRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(disputeService, "disputeDecisionRepository", decisionRepo);
+
+        UUID adminId = UUID.randomUUID();
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.ESCALATED);
+        dispute.setOutcome(DisputeOutcome.WORKER_FAULT);
+        dispute.setRsPenaltyApplied(false);
+        dispute.setResolution("Miễn trừ phạt điểm uy tín: Worker đã bị trừ phạt No-show trước đó");
+
+        DisputeDecision level1Decision = DisputeDecision.builder()
+                .decisionId(UUID.randomUUID())
+                .disputeId(dispute.getDisputeId())
+                .decisionLevel(DisputeDecisionLevel.LEVEL_1)
+                .outcome(DisputeOutcome.WORKER_FAULT)
+                .effectiveOutcome(DisputeOutcome.WORKER_FAULT)
+                .penaltyWaiverReason("Worker đã bị trừ phạt No-show trước đó")
+                .rationale("Phán quyết Level 1 giữ nguyên miễn trừ phạt để tránh phạt kép No-show.")
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(adminId)).thenReturn(
+                Optional.of(User.builder().userId(adminId).role(UserRole.ADMIN).build()));
+        when(decisionRepo.findByDisputeIdOrderByCreatedAtAsc(dispute.getDisputeId()))
+                .thenReturn(List.of(level1Decision));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(decisionRepo.save(any(DisputeDecision.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        disputeService.issueDecision(adminId, dispute.getDisputeId(), IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.UPHOLD)
+                .penaltyWaiverReason("   ")
+                .rationale("Giữ nguyên phán quyết Level 1 của bộ phận Chăm sóc khách hàng bao gồm việc miễn trừ phạt điểm uy tín.")
+                .build());
+
+        verify(reliabilityLogRepository, never()).save(any());
+        assertThat(dispute.getStatus()).isEqualTo(DisputeStatus.FINAL_RESOLVED);
+        assertThat(dispute.getRsPenaltyApplied()).isFalse();
+        assertThat(dispute.getResolution()).contains("Worker đã bị trừ phạt No-show trước đó");
+        assertThat(dispute.getResolution()).doesNotContain("null");
+        assertThat(level1Decision.getPenaltyWaiverReason()).isEqualTo("Worker đã bị trừ phạt No-show trước đó");
+        verify(decisionRepo).save(argThat(saved ->
+                saved.getDecisionLevel() == DisputeDecisionLevel.LEVEL_2_FINAL
+                        && "Worker đã bị trừ phạt No-show trước đó".equals(saved.getPenaltyWaiverReason())));
+    }
 
     private Dispute openDispute() {
         return Dispute.builder()

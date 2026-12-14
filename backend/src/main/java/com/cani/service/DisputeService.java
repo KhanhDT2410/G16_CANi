@@ -70,6 +70,9 @@ public class DisputeService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EventRepository eventRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PaymentTransactionRepository paymentTransactionRepository;
+
     private static final List<DisputeStatus> OPEN_STATUSES =
             List.of(DisputeStatus.OPEN, DisputeStatus.INVESTIGATING);
 
@@ -91,13 +94,17 @@ public class DisputeService {
 
     @Transactional
     public DisputeDetailResponseDto createDispute(UUID requesterId, CreateDisputeRequestDto request) {
-        ShiftAssignment assignment = shiftAssignmentRepository.findById(request.getAssignmentId())
+        ShiftAssignment assignment = shiftAssignmentRepository.findByIdForUpdate(request.getAssignmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Ca làm việc", "id", request.getAssignmentId()));
 
         PartyRef parties = resolveParties(requesterId, assignment);
+        if (assignment.getStatus() == AssignmentStatus.PENDING) {
+            throw new BadRequestException(
+                    "Không thể tạo tranh chấp cho phân công ca làm việc chưa được xác nhận (PENDING)");
+        }
         enforceDisputeWindow(assignment.getShift(), request.getType());
 
-        if (disputeRepository.existsByAssignmentIdAndStatusIn(assignment.getAssignmentId(), OPEN_STATUSES)) {
+        if (disputeRepository.existsByAssignmentIdAndStatusIn(assignment.getAssignmentId(), QUEUE_STATUSES)) {
             throw new BadRequestException(
                     "Đã có hồ sơ tranh chấp đang được xử lý cho phân công ca làm việc này (BR-52: không cho phép trùng lặp hồ sơ đang mở)");
         }
@@ -166,10 +173,31 @@ public class DisputeService {
         } else if (user.getRole() == UserRole.WORKER) {
             workerRepository.findByUser_UserId(requesterId)
                     .ifPresent(w -> assignments.addAll(shiftAssignmentRepository.findAllWithDetailsByWorkerId(w.getWorkerId())));
+        } else {
+            return List.of();
         }
 
-        return assignments.stream()
+        Instant now = Instant.now();
+        List<ShiftAssignment> candidateAssignments = assignments.stream()
                 .filter(sa -> sa.getStatus() != AssignmentStatus.PENDING)
+                .filter(sa -> belongsToRequester(sa, requesterId, user.getRole()))
+                .filter(sa -> isWithinDisputeWindow(sa.getShift(), now))
+                .toList();
+
+        Set<UUID> busyAssignmentIds = new HashSet<>();
+        if (!candidateAssignments.isEmpty()) {
+            List<UUID> candidateIds = candidateAssignments.stream()
+                    .map(ShiftAssignment::getAssignmentId)
+                    .filter(Objects::nonNull)
+                    .toList();
+            if (!candidateIds.isEmpty()) {
+                disputeRepository.findByAssignmentIdInAndStatusIn(candidateIds, QUEUE_STATUSES)
+                        .forEach(d -> busyAssignmentIds.add(d.getAssignmentId()));
+            }
+        }
+
+        return candidateAssignments.stream()
+                .filter(sa -> !busyAssignmentIds.contains(sa.getAssignmentId()))
                 .limit(50)
                 .map(sa -> {
                     Shift shift = sa.getShift();
@@ -286,7 +314,8 @@ public class DisputeService {
 
     @Transactional
     public DisputeDetailResponseDto escalateDispute(UUID disputeId, UUID partyId, EscalateDisputeRequestDto request) {
-        Dispute dispute = getDisputeOrThrow(disputeId);
+        Dispute dispute = disputeRepository.findByIdForUpdate(disputeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tranh chấp", "id", disputeId));
 
         if (!RESOLVED_STATUSES.contains(dispute.getStatus())) {
             throw new BadRequestException(
@@ -313,6 +342,7 @@ public class DisputeService {
         notifyDisputeParties(dispute, null, "Tranh chấp được kháng nghị lên quản trị viên",
                 "Bên liên quan đã kháng nghị quyết định đối với tranh chấp " + dispute.getDisputeId()
                         + ". Quản trị viên sẽ ra quyết định cuối cùng trong thời gian sớm nhất.");
+        notifyAdminsOnEscalation(dispute);
         recordAudit(partyId, "ESCALATE_DISPUTE", dispute,
                 Map.of("status", oldStatus.name()), Map.of("status", dispute.getStatus().name()));
 
@@ -459,7 +489,8 @@ public class DisputeService {
 
     @Transactional
     public DisputeDetailResponseDto issueDecision(UUID actorId, UUID disputeId, IssueDecisionRequestDto request) {
-        Dispute dispute = getDisputeOrThrow(disputeId);
+        Dispute dispute = disputeRepository.findByIdForUpdate(disputeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tranh chấp", "id", disputeId));
         User actor = currentUserOrThrow(actorId);
 
         boolean isAdminFinal = actor.getRole() == UserRole.ADMIN && dispute.getStatus() == DisputeStatus.ESCALATED;
@@ -487,13 +518,16 @@ public class DisputeService {
                 : (request.getOutcome() == DisputeOutcome.UNVERIFIED ? DisputeStatus.UNVERIFIED
                         : DisputeStatus.RESOLVED);
 
-        // BR-55: tự động trừ −10 RS nếu kết quả tìm thấy lỗi thuộc về Worker (trừ khi được miễn)
-        boolean penaltyWaived = request.getPenaltyWaiverReason() != null
-                && !request.getPenaltyWaiverReason().isBlank();
+        // BR-55: tự động trừ −10 RS nếu kết quả tìm thấy lỗi thuộc về Worker (trừ khi được miễn, kể cả khi Admin UPHOLD phán quyết Level-1 đã miễn phạt)
+        String effectivePenaltyWaiverReason = resolveEffectivePenaltyWaiverReason(
+                dispute, request.getPenaltyWaiverReason(), isAdminFinal, request.getOutcome());
+        boolean penaltyWaived = effectivePenaltyWaiverReason != null;
         boolean penaltyApplied = false;
         if (effectiveOutcome == DisputeOutcome.WORKER_FAULT && !penaltyWaived && !Boolean.TRUE.equals(dispute.getRsPenaltyApplied())) {
             penaltyApplied = applyWorkerRsPenalty(dispute, actorId, request.getRationale());
-            dispute.setRsPenaltyApplied(true);
+            if (penaltyApplied) {
+                dispute.setRsPenaltyApplied(true);
+            }
         }
         if (effectiveOutcome == DisputeOutcome.EO_FAULT) {
             recordEoStrikeIfAbsent(dispute, request.getRationale());
@@ -504,7 +538,7 @@ public class DisputeService {
             dispute.setAdjustedAmount(request.getAdjustedAmount());
         }
         if (penaltyWaived) {
-            dispute.setResolution("Miễn trừ phạt điểm uy tín: " + request.getPenaltyWaiverReason());
+            dispute.setResolution("Miễn trừ phạt điểm uy tín: " + effectivePenaltyWaiverReason);
         }
         if (isAdminFinal) {
             // Giữ nguyên outcome & decisionRationale của Level-1 CC; ghi tách sang cột final_*
@@ -521,10 +555,14 @@ public class DisputeService {
         dispute = disputeRepository.save(dispute);
 
         // SRS FE-09 ↔ FE-11 (UC-87 / UC-100 / UC-102): Đồng bộ kết quả phân xử về bản ghi Payment
+        boolean preserveLevel1Payment = isAdminFinal
+                && request.getOutcome() == DisputeOutcome.UPHOLD
+                && request.getAdjustedAmount() == null;
         PaymentSyncResult paymentSync = syncPaymentAfterDisputeDecision(
                 dispute,
                 effectiveOutcome,
-                request.getAdjustedAmount()
+                request.getAdjustedAmount(),
+                preserveLevel1Payment
         );
 
         // Lưu lịch sử phán quyết append-only (không ghi đè quyết định trước đó)
@@ -538,7 +576,7 @@ public class DisputeService {
                     .effectiveOutcome(effectiveOutcome != null ? effectiveOutcome : DisputeOutcome.UNVERIFIED)
                     .adjustedAmount(request.getAdjustedAmount())
                     .rationale(request.getRationale())
-                    .penaltyWaiverReason(penaltyWaived ? request.getPenaltyWaiverReason().trim() : null)
+                    .penaltyWaiverReason(effectivePenaltyWaiverReason)
                     .paymentStatusBefore(paymentSync != null ? paymentSync.before() : null)
                     .paymentStatusAfter(paymentSync != null ? paymentSync.after() : null)
                     .build();
@@ -558,6 +596,43 @@ public class DisputeService {
         log.info("User {} (role {}) ra quyết định cho tranh chấp {}: outcome={}, effectiveOutcome={}, status={}, penalty={}",
                 actorId, actor.getRole(), disputeId, request.getOutcome(), effectiveOutcome, newStatus, penaltyApplied);
         return toDetailDto(dispute);
+    }
+
+    /**
+     * Xác định lý do miễn phạt hiệu lực (ưu tiên input mới; nếu Admin UPHOLD không nhập lý do mới,
+     * lấy từ DisputeDecision Level 1 có cấu trúc, fallback sang dispute.resolution cho dữ liệu legacy).
+     */
+    private String resolveEffectivePenaltyWaiverReason(
+            Dispute dispute,
+            String requestWaiverReason,
+            boolean isAdminFinal,
+            DisputeOutcome requestOutcome
+    ) {
+        if (requestWaiverReason != null && !requestWaiverReason.isBlank()) {
+            return requestWaiverReason.trim();
+        }
+        if (!(isAdminFinal && requestOutcome == DisputeOutcome.UPHOLD)) {
+            return null;
+        }
+        if (disputeDecisionRepository != null && dispute.getDisputeId() != null) {
+            List<DisputeDecision> history = disputeDecisionRepository
+                    .findByDisputeIdOrderByCreatedAtAsc(dispute.getDisputeId());
+            if (history != null) {
+                for (DisputeDecision decision : history) {
+                    if (decision.getDecisionLevel() == DisputeDecisionLevel.LEVEL_1
+                            && decision.getPenaltyWaiverReason() != null
+                            && !decision.getPenaltyWaiverReason().isBlank()) {
+                        return decision.getPenaltyWaiverReason().trim();
+                    }
+                }
+            }
+        }
+        String legacyPrefix = "Miễn trừ phạt điểm uy tín:";
+        if (dispute.getResolution() != null && dispute.getResolution().startsWith(legacyPrefix)) {
+            String extracted = dispute.getResolution().substring(legacyPrefix.length()).trim();
+            return extracted.isEmpty() ? null : extracted;
+        }
+        return null;
     }
 
     // =========================================================================
@@ -590,7 +665,7 @@ public class DisputeService {
 
         ReliabilityLog logEntry = ReliabilityLog.builder()
                 .worker(worker)
-                .changeAmount(-DISPUTE_RS_PENALTY)
+                .changeAmount(after - before)
                 .reason("Bị kết tội trong tranh chấp (DISPUTE): " + rationale)
                 .referenceType("DISPUTE")
                 .referenceId(dispute.getDisputeId())
@@ -690,7 +765,7 @@ public class DisputeService {
     }
 
     private void markPaymentDisputed(UUID assignmentId) {
-        paymentRepository.findByAssignmentId(assignmentId).ifPresent(payment -> {
+        paymentRepository.findByAssignmentIdForUpdate(assignmentId).ifPresent(payment -> {
             if (payment.getStatus() != PaymentStatus.DISPUTED) {
                 PaymentStatus oldStatus = payment.getStatus();
                 payment.setStatus(PaymentStatus.DISPUTED);
@@ -710,13 +785,17 @@ public class DisputeService {
     private PaymentSyncResult syncPaymentAfterDisputeDecision(
             Dispute dispute,
             DisputeOutcome effectiveOutcome,
-            BigDecimal adjustedAmount
+            BigDecimal adjustedAmount,
+            boolean preserveLevel1Payment
     ) {
         UUID assignmentId = dispute.getAssignmentId();
         if (assignmentId == null || paymentRepository == null || effectiveOutcome == null) {
             return null;
         }
-        Payment payment = paymentRepository.findByAssignmentId(assignmentId).orElse(null);
+        if (adjustedAmount != null && adjustedAmount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("Số tiền điều chỉnh không được âm.");
+        }
+        Payment payment = paymentRepository.findByAssignmentIdForUpdate(assignmentId).orElse(null);
         if (payment == null) {
             return null;
         }
@@ -727,10 +806,21 @@ public class DisputeService {
         }
 
         PaymentStatus oldStatus = payment.getStatus();
+        if (preserveLevel1Payment) {
+            syncEventTotalPaid(payment.getEventId());
+            return new PaymentSyncResult(oldStatus, payment.getStatus());
+        }
+
         BigDecimal agreed = payment.getAgreedAmount() != null ? payment.getAgreedAmount() : BigDecimal.ZERO;
         BigDecimal confirmed = payment.getConfirmedReceivedAmount() != null
                 ? payment.getConfirmedReceivedAmount()
                 : BigDecimal.ZERO;
+        BigDecimal actualWorkerReceived = resolveActualWorkerReceivedAmount(payment, confirmed);
+
+        if (adjustedAmount != null && adjustedAmount.compareTo(actualWorkerReceived) < 0) {
+            throw new BadRequestException(
+                    "Số tiền điều chỉnh không được nhỏ hơn số tiền nhân sự đã xác nhận thực nhận (" + actualWorkerReceived + ").");
+        }
 
         if (effectiveOutcome == DisputeOutcome.WORKER_FAULT) {
             if (adjustedAmount != null) {
@@ -742,9 +832,11 @@ public class DisputeService {
                     || payment.getStatus() == PaymentStatus.DISPUTED
                     || adjustedAmount != null;
             if (hasDeclaredOrDisputed) {
-                BigDecimal settled = adjustedAmount != null
+                BigDecimal rawSettled = adjustedAmount != null
                         ? adjustedAmount
                         : (payment.getDeclaredAmount() != null ? payment.getDeclaredAmount() : agreed);
+                BigDecimal settled = rawSettled.max(actualWorkerReceived);
+                payment.setAgreedAmount(settled);
                 payment.setConfirmedReceivedAmount(settled);
                 payment.setRemainingAmount(BigDecimal.ZERO);
                 payment.setStatus(PaymentStatus.CONFIRMED_FULL);
@@ -754,10 +846,10 @@ public class DisputeService {
                 payment.setAgreedAmount(adjustedAmount);
                 agreed = adjustedAmount;
             }
-            BigDecimal remaining = agreed.subtract(confirmed).max(BigDecimal.ZERO);
+            payment.setConfirmedReceivedAmount(actualWorkerReceived);
+            BigDecimal remaining = agreed.subtract(actualWorkerReceived).max(BigDecimal.ZERO);
             payment.setRemainingAmount(remaining);
-            if (adjustedAmount != null && remaining.compareTo(BigDecimal.ZERO) == 0
-                    && confirmed.compareTo(BigDecimal.ZERO) > 0) {
+            if (remaining.compareTo(BigDecimal.ZERO) == 0 && actualWorkerReceived.compareTo(BigDecimal.ZERO) > 0) {
                 payment.setStatus(PaymentStatus.CONFIRMED_FULL);
             } else {
                 payment.setStatus(PaymentStatus.CONFIRMED_PARTIAL);
@@ -767,9 +859,10 @@ public class DisputeService {
                 payment.setAgreedAmount(adjustedAmount);
                 agreed = adjustedAmount;
             }
-            BigDecimal remaining = agreed.subtract(confirmed).max(BigDecimal.ZERO);
+            payment.setConfirmedReceivedAmount(actualWorkerReceived);
+            BigDecimal remaining = agreed.subtract(actualWorkerReceived).max(BigDecimal.ZERO);
             payment.setRemainingAmount(remaining);
-            if (remaining.compareTo(BigDecimal.ZERO) == 0 && confirmed.compareTo(BigDecimal.ZERO) > 0) {
+            if (remaining.compareTo(BigDecimal.ZERO) == 0 && actualWorkerReceived.compareTo(BigDecimal.ZERO) > 0) {
                 payment.setStatus(PaymentStatus.CONFIRMED_FULL);
             } else {
                 payment.setStatus(PaymentStatus.DISPUTED);
@@ -785,11 +878,38 @@ public class DisputeService {
         return new PaymentSyncResult(oldStatus, payment.getStatus());
     }
 
+    /**
+     * Phân biệt số tiền Worker thực sự đã xác nhận nhận (qua PaymentTransaction hoặc WorkerConfirmAt)
+     * với số tiền được xác lập qua phán quyết Dispute trước đó.
+     */
+    private BigDecimal resolveActualWorkerReceivedAmount(Payment payment, BigDecimal fallbackConfirmed) {
+        if (paymentTransactionRepository != null && payment.getPaymentId() != null) {
+            List<PaymentTransaction> txs = paymentTransactionRepository
+                    .findByPayment_PaymentIdOrderBySequenceNoAsc(payment.getPaymentId());
+            if (txs != null && !txs.isEmpty()) {
+                return txs.stream()
+                        .filter(tx -> tx.getSupersededAt() == null)
+                        .filter(tx -> "RECEIVED_FULL".equals(tx.getWorkerConfirmStatus())
+                                || "RECEIVED_PARTIAL".equals(tx.getWorkerConfirmStatus()))
+                        .map(PaymentTransaction::getWorkerReceivedAmount)
+                        .filter(Objects::nonNull)
+                        .filter(amt -> amt.compareTo(BigDecimal.ZERO) > 0)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+            }
+        }
+        if (payment.getWorkerConfirmedAt() != null
+                || (payment.getWorkerConfirmStatus() != null
+                        && !"NOT_RECEIVED".equals(payment.getWorkerConfirmStatus()))) {
+            return fallbackConfirmed;
+        }
+        return BigDecimal.ZERO;
+    }
+
     private void syncEventTotalPaid(UUID eventId) {
         if (eventId == null || eventRepository == null || paymentRepository == null) {
             return;
         }
-        eventRepository.findById(eventId).ifPresent(ev -> {
+        eventRepository.findByIdForUpdate(eventId).ifPresent(ev -> {
             List<Payment> list = paymentRepository.findByEventId(eventId);
             if (list == null) {
                 return;
@@ -801,7 +921,8 @@ public class DisputeService {
                                     && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0))
                     .map(p -> {
                         if (p.getConfirmedReceivedAmount() != null
-                                && p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0) {
+                                && (p.getStatus() == PaymentStatus.CONFIRMED_FULL
+                                        || p.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0)) {
                             return p.getConfirmedReceivedAmount();
                         }
                         return p.getDeclaredAmount() != null ? p.getDeclaredAmount() : p.getAgreedAmount();
@@ -813,12 +934,38 @@ public class DisputeService {
         });
     }
 
-    private void enforceDisputeWindow(Shift shift, DisputeType type) {
+    private boolean isWithinDisputeWindow(Shift shift, Instant now) {
         if (shift == null || shift.getEndTime() == null) {
-            return;
+            return true;
         }
         Instant windowEnd = shift.getEndTime().plus(Duration.ofDays(DISPUTE_WINDOW_DAYS));
-        if (Instant.now().isAfter(windowEnd)) {
+        return !now.isAfter(windowEnd);
+    }
+
+    private boolean belongsToRequester(ShiftAssignment sa, UUID requesterId, UserRole role) {
+        if (sa == null || requesterId == null) {
+            return false;
+        }
+        if (role == UserRole.WORKER) {
+            UUID workerUId = (sa.getWorker() != null && sa.getWorker().getUser() != null)
+                    ? sa.getWorker().getUser().getUserId()
+                    : null;
+            return Objects.equals(requesterId, workerUId);
+        }
+        if (role == UserRole.EVENT_ORGANIZER) {
+            UUID eoUId = (sa.getShift() != null
+                    && sa.getShift().getEvent() != null
+                    && sa.getShift().getEvent().getEventOrganizer() != null
+                    && sa.getShift().getEvent().getEventOrganizer().getUser() != null)
+                    ? sa.getShift().getEvent().getEventOrganizer().getUser().getUserId()
+                    : null;
+            return Objects.equals(requesterId, eoUId);
+        }
+        return false;
+    }
+
+    private void enforceDisputeWindow(Shift shift, DisputeType type) {
+        if (!isWithinDisputeWindow(shift, Instant.now())) {
             throw new BadRequestException(
                     String.format("Đã quá thời hạn tranh chấp 14 ngày kể từ khi ca kết thúc (ca kết thúc lúc %s)",
                             fmt(shift.getEndTime())));
@@ -941,6 +1088,23 @@ public class DisputeService {
                             dispute));
         } catch (Exception ex) {
             log.warn("Không thể thông báo đội CSKH về tranh chấp {}: {}",
+                    dispute != null ? dispute.getDisputeId() : null, ex.getMessage());
+        }
+    }
+
+    private void notifyAdminsOnEscalation(Dispute dispute) {
+        try {
+            userRepository.findByRole(UserRole.ADMIN).stream()
+                    .filter(admin -> admin.getStatus() == null
+                            || admin.getStatus() == com.cani.entity.enums.UserStatus.ACTIVE)
+                    .forEach(admin -> saveNotification(
+                            admin,
+                            "Tranh chấp được kháng nghị lên Level 2",
+                            "Tranh chấp " + dispute.getDisputeId() + " (" + dispute.getType()
+                                    + ") đã được kháng nghị và đang chờ Quản trị viên ra quyết định cuối.",
+                            dispute));
+        } catch (Exception ex) {
+            log.warn("Không thể thông báo Quản trị viên về tranh chấp kháng nghị {}: {}",
                     dispute != null ? dispute.getDisputeId() : null, ex.getMessage());
         }
     }

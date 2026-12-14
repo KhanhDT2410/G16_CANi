@@ -45,6 +45,9 @@ public class InviteService {
     private WorkerGroupRepository workerGroupRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private jakarta.persistence.EntityManager entityManager;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NotificationService notificationService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -246,6 +249,9 @@ public class InviteService {
             if (event.getStatus() == com.cani.entity.enums.EventStatus.DRAFT) {
                 throw new BadRequestException("Không thể tạo hoặc lấy mã mời khi sự kiện đang ở trạng thái Bản nháp");
             }
+            if (event.getStatus() == com.cani.entity.enums.EventStatus.SUSPENDED) {
+                throw new BadRequestException("Không thể tạo hoặc lấy mã mời khi sự kiện đang bị tạm đình chỉ");
+            }
             if (event.getStatus() == com.cani.entity.enums.EventStatus.CANCELLED
                     || event.getStatus() == com.cani.entity.enums.EventStatus.COMPLETED
                     || (event.getEndTime() != null && Instant.now().isAfter(event.getEndTime()))) {
@@ -254,6 +260,9 @@ public class InviteService {
         }
         if (shift.getStatus() == ShiftStatus.DRAFT) {
             throw new BadRequestException("Không thể tạo hoặc lấy mã mời khi ca làm việc đang ở trạng thái Bản nháp");
+        }
+        if (shift.getStatus() == ShiftStatus.SUSPENDED) {
+            throw new BadRequestException("Không thể tạo hoặc lấy mã mời khi ca làm việc đang bị tạm đình chỉ");
         }
         if (shift.getStatus() == ShiftStatus.CANCELLED
                 || shift.getStatus() == ShiftStatus.COMPLETED
@@ -310,9 +319,30 @@ public class InviteService {
             throw new BadRequestException("Ca làm việc đã đủ số lượng nhân sự đăng ký qua mã mời này");
         }
 
-        Shift shift = invite.getShift();
-        if (shift == null) {
+        Shift rawShift = invite.getShift();
+        if (rawShift == null) {
             throw new BadRequestException("Mã mời không gắn với ca làm việc cụ thể nào");
+        }
+        final Shift shift = shiftRepository.findByIdForUpdate(rawShift.getShiftId())
+                .orElseThrow(() -> new ResourceNotFoundException("Ca làm việc", "id", rawShift.getShiftId()));
+        if (entityManager != null && entityManager.contains(shift)) {
+            entityManager.refresh(shift);
+        }
+        if (entityManager != null && entityManager.contains(invite)) {
+            entityManager.refresh(invite);
+        }
+        if (!Boolean.TRUE.equals(invite.getIsActive())) {
+            throw new BadRequestException("Mã mời không hợp lệ hoặc đã bị vô hiệu hóa");
+        }
+        if (invite.getExpiresAt() != null && invite.getExpiresAt().isBefore(Instant.now())) {
+            throw new BadRequestException("Mã mời này đã hết hạn hiệu lực");
+        }
+        if (invite.getUsedCount() >= invite.getMaxUses()) {
+            throw new BadRequestException("Ca làm việc đã đủ số lượng nhân sự đăng ký qua mã mời này");
+        }
+        if (shift.getStatus() == ShiftStatus.SUSPENDED
+                || (shift.getEvent() != null && shift.getEvent().getStatus() == com.cani.entity.enums.EventStatus.SUSPENDED)) {
+            throw new BadRequestException("Ca làm việc hoặc sự kiện này đang bị tạm đình chỉ, không thể đăng ký tham gia");
         }
 
         // Kiểm tra xem worker đã tham gia ca này chưa

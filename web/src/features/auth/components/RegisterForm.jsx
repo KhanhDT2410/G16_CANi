@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useRegister } from '../hooks/useRegister';
 import CaniLogo from '../../../components/common/CaniLogo';
+import AuthStepper from './AuthStepper';
 import '../auth.css';
 
 export const RegisterForm = () => {
@@ -36,18 +37,7 @@ export const RegisterForm = () => {
         </p>
       </div>
 
-      {/* Thanh chỉ báo quy trình 2 bước */}
-      <div className="register-stepper">
-        <div className={`register-step ${step === 1 ? 'active' : 'done'}`}>
-          <span className="register-step-badge">{step > 1 ? '✓' : '1'}</span>
-          <span className="register-step-label">Điền thông tin</span>
-        </div>
-        <div className={`register-step-line ${step === 2 ? 'done' : ''}`} />
-        <div className={`register-step ${step === 2 ? 'active' : ''}`}>
-          <span className="register-step-badge">2</span>
-          <span className="register-step-label">Xác minh email</span>
-        </div>
-      </div>
+      <AuthStepper labels={['Điền thông tin', 'Xác minh email']} step={step} />
 
       {errorMessage && (
         <div className="auth-error-banner" role="alert" style={{ marginBottom: '1rem' }}>

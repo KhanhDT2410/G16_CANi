@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi } from '../api/authApi';
 import { useAuth } from './useAuth';
 
 export const useLogin = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { login } = useAuth();
 
   const [formData, setFormData] = useState({
-    email: '',
+    email: state?.email ?? '',
     password: '',
     rememberMe: false,
   });

@@ -130,6 +130,9 @@ public class EoEkycVerification {
     @Column(name = "processing_started_at")
     private Instant processingStartedAt;
 
+    @Column(name = "background_queued_at")
+    private Instant backgroundQueuedAt;
+
     @Column(name = "attempt_token", length = 64)
     private String attemptToken;
 

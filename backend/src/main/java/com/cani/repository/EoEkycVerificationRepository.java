@@ -52,9 +52,20 @@ public interface EoEkycVerificationRepository extends JpaRepository<EoEkycVerifi
     @org.springframework.data.jpa.repository.Query("""
             select v.id from EoEkycVerification v
             where v.status = 'PROCESSING'
+              and v.backgroundQueuedAt is null
               and coalesce(v.processingStartedAt, v.updatedAt, v.createdAt) < :cutoff
             """)
     List<UUID> findExpiredProcessingIds(@org.springframework.data.repository.query.Param("cutoff") Instant cutoff);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select v.id from EoEkycVerification v
+            where v.status = 'PROCESSING' and v.legalHold = false and v.backgroundQueuedAt is not null
+              and (v.processingStartedAt is null or v.processingStartedAt <= :leaseCutoff)
+            order by v.backgroundQueuedAt, v.id
+            """)
+    List<UUID> findQueuedBackgroundIds(
+            @org.springframework.data.repository.query.Param("leaseCutoff") Instant leaseCutoff,
+            org.springframework.data.domain.Pageable page);
 
     /**
      * Đếm số lượng hồ sơ eKYC theo trạng thái

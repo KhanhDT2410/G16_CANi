@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Locale;
@@ -71,6 +73,15 @@ public class EkycImageValidator {
             throw new BadRequestException("Không thể đọc dữ liệu " + fieldLabel + ".");
         }
 
+        return validateBytes(bytes, file.getOriginalFilename(), file.getContentType(), fieldLabel);
+    }
+
+    public ValidatedEkycImage validate(InputStream input, String filename, String fieldLabel) throws IOException {
+        int readLimit = (int) Math.min(maxFileSizeBytes, Integer.MAX_VALUE - 1L) + 1;
+        return validateBytes(input.readNBytes(readLimit), filename, null, fieldLabel);
+    }
+
+    private ValidatedEkycImage validateBytes(byte[] bytes, String filename, String declaredMime, String fieldLabel) {
         if (bytes.length == 0) {
             throw new BadRequestException(fieldLabel + " rỗng.");
         }
@@ -87,7 +98,6 @@ public class EkycImageValidator {
         }
 
         // Kiểm tra Content-Type khai báo (nếu khác octet-stream thì phải thuộc nhóm ảnh hỗ trợ)
-        String declaredMime = file.getContentType();
         if (declaredMime != null && !declaredMime.isBlank()) {
             String normalizedDeclared = declaredMime.toLowerCase(Locale.ROOT).split(";")[0].trim();
             if (!"application/octet-stream".equals(normalizedDeclared)
@@ -96,7 +106,7 @@ public class EkycImageValidator {
             }
         }
 
-        validateExtensionConsistency(file.getOriginalFilename(), detectedMime, fieldLabel);
+        validateExtensionConsistency(filename, detectedMime, fieldLabel);
 
         return ValidatedEkycImage.builder()
                 .bytes(bytes)

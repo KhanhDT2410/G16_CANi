@@ -393,6 +393,19 @@
   transform: none;
 }
 
+.ekyc-upload-status {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+  color: var(--color-text-muted, #475569);
+  font-size: 0.875rem;
+}
+
+.ekyc-upload-status progress {
+  width: min(100%, 24rem);
+  accent-color: var(--color-primary, #2563eb);
+}
+
 .profile-btn-secondary {
   display: inline-flex;
   align-items: center;

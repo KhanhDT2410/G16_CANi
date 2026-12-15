@@ -37,6 +37,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
@@ -54,6 +57,10 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class EventOrganizerEkycService {
+
+    // A claim covers storage reads and all sequential VNPT calls. An expired claim can be recovered after a restart.
+    private static final Duration BACKGROUND_LEASE = Duration.ofMinutes(15);
+    private static final Duration BACKGROUND_QUEUE_LIMIT = Duration.ofMinutes(45);
 
     private static final List<String> ACTIVE_DUPLICATE_STATUSES = List.of(
             EkycVerificationStatus.APPROVED.name()
@@ -154,6 +161,22 @@ public class EventOrganizerEkycService {
             String confirmedCccd,
             Boolean consentAccepted,
             String submittedConsentNoticeVersion) {
+        return submitEkyc(userId, frontFile, backFile, selfieFile, confirmedCccd, consentAccepted,
+                submittedConsentNoticeVersion, false);
+    }
+
+    public EoEkycVerificationResultDto submitEkyc(
+            UUID userId,
+            MultipartFile frontFile,
+            MultipartFile backFile,
+            MultipartFile selfieFile,
+            String confirmedCccd,
+            Boolean consentAccepted,
+            String submittedConsentNoticeVersion,
+            boolean background) {
+        if (background && confirmedCccd != null && !confirmedCccd.isBlank()) {
+            throw new BadRequestException("Không thể gửi số CCCD nhập tay trong yêu cầu xử lý nền.");
+        }
 
         String effectiveConsentVersion = EkycConsentAndAgeHelper.validateConsent(
                 consentRequired, consentNoticeVersion, consentAccepted, submittedConsentNoticeVersion);
@@ -180,6 +203,7 @@ public class EventOrganizerEkycService {
         EkycImageStorage.StoredObject storedFront = null;
         EkycImageStorage.StoredObject storedBack = null;
         EkycImageStorage.StoredObject storedSelfie = null;
+        long storageStarted = System.nanoTime();
         try {
             storedFront = imageStorage.store("eo", prepared.eoId(), "front",
                     validatedFront.getBytes(), validatedFront.getSafeExtension(), validatedFront.getDetectedMimeType());
@@ -198,14 +222,40 @@ public class EventOrganizerEkycService {
             throw storageEx;
         }
 
+        log.info("EO eKYC image storage completed in {} ms", Duration.ofNanos(System.nanoTime() - storageStarted).toMillis());
+        StoredImages stored = new StoredImages(storedFront.getObjectKey(), storedBack.getObjectKey(), storedSelfie.getObjectKey());
+        if (background) {
+            EoEkycVerificationResultDto queued;
+            try {
+                queued = executeInTransaction(() -> enqueueSubmission(prepared, stored));
+            } catch (RuntimeException failure) {
+                imageRetentionService.deleteStoredImagesQuietly(stored.front(), stored.back(), stored.selfie());
+                executeInTransaction(() -> markTechnicalFailure(
+                        prepared.verificationId(), prepared.attempt(), prepared.attemptToken(), "QUEUE_WRITE_FAILED"));
+                throw failure;
+            }
+            deletePreviousImages(prepared);
+            return queued;
+        }
+
+        EoEkycVerificationResultDto result = completeSubmission(
+                userId, prepared, userInput, stored, new VerificationImages(validatedFront, validatedBack, validatedSelfie), true);
+        deletePreviousImages(prepared);
+        return result;
+    }
+
+    private EoEkycVerificationResultDto completeSubmission(
+            UUID userId, PreparedEoSubmission prepared, EkycUserSubmittedInput userInput, StoredImages stored,
+            VerificationImages images, boolean synchronous) {
         boolean finalizationStarted = false;
         try {
-            // 4. Gọi VNPT eKYC thực tế (ngoài DB transaction)
+            long providerStarted = System.nanoTime();
             EkycIdentityResultDto providerResult = ekycProvider.verifyIdentity(
-                    validatedFront.getBytes(), validatedFront.getDetectedMimeType(),
-                    validatedBack.getBytes(), validatedBack.getDetectedMimeType(),
-                    validatedSelfie.getBytes(), validatedSelfie.getDetectedMimeType()
+                    images.front().getBytes(), images.front().getDetectedMimeType(),
+                    images.back().getBytes(), images.back().getDetectedMimeType(),
+                    images.selfie().getBytes(), images.selfie().getDetectedMimeType()
             );
+            log.info("EO eKYC provider call completed in {} ms", Duration.ofNanos(System.nanoTime() - providerStarted).toMillis());
 
             String verifiedRawCccd = (providerResult != null && !providerResult.isTechnicalFailure())
                     ? cryptoService.normalizeCccd(providerResult.getIdNumber())
@@ -213,16 +263,12 @@ public class EventOrganizerEkycService {
             String primaryHash = cryptoService.hashCccd(verifiedRawCccd);
             Set<String> lookupHashes = cryptoService.computeLookupHashes(verifiedRawCccd);
 
-            final EkycImageStorage.StoredObject finalFront = storedFront;
-            final EkycImageStorage.StoredObject finalBack = storedBack;
-            final EkycImageStorage.StoredObject finalSelfie = storedSelfie;
-
-            // 5. Transaction ngắn 2 (khóa đồng bộ theo hash CCCD): Check trùng Worker+EO, chấm quyết định & lưu kết quả
             finalizationStarted = true;
-            EoEkycVerificationResultDto result = cccdLockManager.executeWithCccdLock(primaryHash, () ->
+            return cccdLockManager.executeWithCccdLock(primaryHash, () ->
                     executeInTransaction(() -> {
-                        imageRetentionService.deleteAfterRollback(finalFront.getObjectKey(),
-                                finalBack.getObjectKey(), finalSelfie.getObjectKey());
+                        if (synchronous) {
+                            imageRetentionService.deleteAfterRollback(stored.front(), stored.back(), stored.selfie());
+                        }
                         return finalizeSubmission(
                             userId,
                             prepared.eoId(),
@@ -234,23 +280,12 @@ public class EventOrganizerEkycService {
                             verifiedRawCccd,
                             primaryHash,
                             lookupHashes,
-                            finalFront.getObjectKey(),
-                            finalBack.getObjectKey(),
-                            finalSelfie.getObjectKey());
+                            stored.front(), stored.back(), stored.selfie());
                     })
             );
-            if (prepared.isRetry()) {
-                imageRetentionService.deleteStoredImagesQuietly(
-                        prepared.previousFrontKey(),
-                        prepared.previousBackKey(),
-                        prepared.previousSelfieKey()
-                );
-            }
-            return result;
         } catch (RuntimeException failure) {
-            if (!finalizationStarted) {
-                imageRetentionService.deleteStoredImagesQuietly(storedFront.getObjectKey(),
-                        storedBack.getObjectKey(), storedSelfie.getObjectKey());
+            if (synchronous && !finalizationStarted) {
+                imageRetentionService.deleteStoredImagesQuietly(stored.front(), stored.back(), stored.selfie());
             }
             try {
                 executeInTransaction(() -> markTechnicalFailure(
@@ -259,6 +294,91 @@ public class EventOrganizerEkycService {
                 failure.addSuppressed(statusUpdateFailure);
             }
             throw failure;
+        }
+    }
+
+    private void deletePreviousImages(PreparedEoSubmission prepared) {
+        if (prepared.isRetry()) {
+            imageRetentionService.deleteStoredImagesQuietly(
+                    prepared.previousFrontKey(), prepared.previousBackKey(), prepared.previousSelfieKey());
+        }
+    }
+
+    private EoEkycVerificationResultDto enqueueSubmission(PreparedEoSubmission prepared, StoredImages stored) {
+        EoEkycVerification record = eoEkycVerificationRepository.findByIdForUpdate(prepared.verificationId())
+                .filter(current -> !current.isLegalHold()
+                        && EkycVerificationStatus.PROCESSING.name().equals(current.getStatus())
+                        && Objects.equals(current.getAttemptToken(), prepared.attemptToken()))
+                .orElseThrow(() -> new BadRequestException("Hồ sơ xác minh đã thay đổi."));
+        record.setFrontImageUrl(stored.front());
+        record.setBackImageUrl(stored.back());
+        record.setSelfieImageUrl(stored.selfie());
+        record.setImagesPurgedAt(null);
+        record.setProcessingStartedAt(null);
+        record.setBackgroundQueuedAt(Instant.now());
+        record.setRoutingReason("Đã nhận hồ sơ. Hệ thống sẽ tự cập nhật kết quả xác thực tại đây.");
+        return backgroundStatus(eoEkycVerificationRepository.save(record));
+    }
+
+    public void processNextBackgroundSubmission() {
+        Instant leaseCutoff = Instant.now().minus(BACKGROUND_LEASE);
+        List<UUID> ready = eoEkycVerificationRepository.findQueuedBackgroundIds(leaseCutoff, PageRequest.of(0, 1));
+        if (ready.isEmpty()) {
+            return;
+        }
+        BackgroundSubmission job = executeInTransaction(() -> claimBackgroundSubmission(ready.get(0)));
+        if (job == null) {
+            return;
+        }
+        PreparedEoSubmission prepared = job.prepared();
+        StoredImages stored = job.images();
+        VerificationImages images;
+        try {
+            images = new VerificationImages(loadBackgroundImage(stored.front()),
+                    loadBackgroundImage(stored.back()), loadBackgroundImage(stored.selfie()));
+        } catch (RuntimeException failure) {
+            executeInTransaction(() -> markTechnicalFailure(
+                    prepared.verificationId(), prepared.attempt(), prepared.attemptToken(), "STORAGE_READ_FAILED"));
+            log.warn("EO eKYC background image read failed for {}", prepared.verificationId());
+            return;
+        }
+        try {
+            completeSubmission(job.userId(), prepared, EkycUserSubmittedInput.builder().build(), stored, images, false);
+        } catch (RuntimeException failure) {
+            log.warn("EO eKYC background processing failed for {} ({})",
+                    prepared.verificationId(), failure.getClass().getSimpleName());
+        }
+    }
+
+    private BackgroundSubmission claimBackgroundSubmission(UUID id) {
+        EoEkycVerification record = eoEkycVerificationRepository.findByIdForUpdate(id).orElse(null);
+        Instant now = Instant.now();
+        if (record == null || record.isLegalHold() || record.getBackgroundQueuedAt() == null
+                || !EkycVerificationStatus.PROCESSING.name().equals(record.getStatus())
+                || (record.getProcessingStartedAt() != null
+                && record.getProcessingStartedAt().isAfter(now.minus(BACKGROUND_LEASE)))) {
+            return null;
+        }
+        if (!now.isBefore(record.getBackgroundQueuedAt().plus(BACKGROUND_QUEUE_LIMIT))) {
+            markStaleProcessingAsTechnicalFailure(record);
+            eoEkycVerificationRepository.save(record);
+            return null;
+        }
+        String token = UUID.randomUUID().toString();
+        record.setAttemptToken(token);
+        record.setProcessingStartedAt(now);
+        eoEkycVerificationRepository.save(record);
+        EventOrganizer eo = record.getEventOrganizer();
+        return new BackgroundSubmission(eo.getUser().getUserId(),
+                new PreparedEoSubmission(eo.getEoId(), id, record.getRetryCount(), token, false, null, null, null),
+                new StoredImages(record.getFrontImageUrl(), record.getBackImageUrl(), record.getSelfieImageUrl()));
+    }
+
+    private EkycImageValidator.ValidatedEkycImage loadBackgroundImage(String key) {
+        try (var input = imageStorage.loadAsResource(key).getInputStream()) {
+            return imageValidator.validate(input, key, "Ảnh xác thực danh tính");
+        } catch (IOException failure) {
+            throw new IllegalStateException("Không thể đọc ảnh xác thực đã lưu.", failure);
         }
     }
 
@@ -316,6 +436,7 @@ public class EventOrganizerEkycService {
             record.setRoutingReason("Đang thử lại xác thực danh tính...");
             record.setFailureCode(null);
             record.setProvider(ekycProvider.getProviderName());
+            record.setBackgroundQueuedAt(null);
             record.setProcessingStartedAt(now);
             record.setAttemptToken(attemptToken);
             record.setConsentNoticeVersion(consentVersion);
@@ -355,6 +476,7 @@ public class EventOrganizerEkycService {
                         && EkycVerificationStatus.PROCESSING.name().equals(record.getStatus()))
                 .ifPresent(record -> {
             record.setStatus(EkycVerificationStatus.TECHNICAL_FAILURE.name());
+            record.setBackgroundQueuedAt(null);
             record.setRoutingDecision(EkycRoutingDecision.TECHNICAL_FAILURE.name());
             record.setFailureCode(code);
             record.setImageRetentionUntil(imageRetentionService.calculateRetentionDeadline(EkycVerificationStatus.TECHNICAL_FAILURE));
@@ -416,6 +538,7 @@ public class EventOrganizerEkycService {
         record.setImagesPurgedAt(null);
         record.setImageRetentionUntil(imageRetentionService.calculateRetentionDeadline(outcome.getStatus()));
         record.setStatus(outcome.getStatus().name());
+        record.setBackgroundQueuedAt(null);
         record.setRoutingDecision(outcome.getRoutingDecision().name());
         record.setRoutingReason(outcome.getRoutingReason());
         record.setFailureCode(outcome.getFailureCode());
@@ -556,6 +679,10 @@ public class EventOrganizerEkycService {
                     .build();
         }
         EoEkycVerification latest = latestOpt.get();
+        if (latest.getBackgroundQueuedAt() != null
+                && EkycVerificationStatus.PROCESSING.name().equals(latest.getStatus())) {
+            return backgroundStatus(latest);
+        }
         if (EkycVerificationStatus.PROCESSING.name().equals(latest.getStatus())
                 && !latest.isLegalHold()
                 && isProcessingExpired(latest, Instant.now())) {
@@ -589,7 +716,7 @@ public class EventOrganizerEkycService {
         EoEkycVerification record = eoEkycVerificationRepository.findByIdForUpdate(id)
                 .or(() -> eoEkycVerificationRepository.findById(id))
                 .orElse(null);
-        if (record == null || record.isLegalHold()
+        if (record == null || record.isLegalHold() || record.getBackgroundQueuedAt() != null
                 || !EkycVerificationStatus.PROCESSING.name().equals(record.getStatus())) {
             return false;
         }
@@ -604,6 +731,7 @@ public class EventOrganizerEkycService {
 
     private void markStaleProcessingAsTechnicalFailure(EoEkycVerification record) {
         record.setStatus(EkycVerificationStatus.TECHNICAL_FAILURE.name());
+        record.setBackgroundQueuedAt(null);
         record.setRoutingDecision(EkycRoutingDecision.TECHNICAL_FAILURE.name());
         record.setFailureCode("PROCESSING_TIMEOUT");
         record.setImageRetentionUntil(imageRetentionService.calculateRetentionDeadline(EkycVerificationStatus.TECHNICAL_FAILURE));
@@ -611,6 +739,9 @@ public class EventOrganizerEkycService {
     }
 
     private boolean isProcessingExpired(EoEkycVerification record, Instant now) {
+        if (record.getBackgroundQueuedAt() != null) {
+            return false;
+        }
         Instant startedAt = resolveProcessingStartedAt(record);
         if (startedAt == null) {
             return true;
@@ -867,6 +998,19 @@ public class EventOrganizerEkycService {
         return mapToDto(record, false);
     }
 
+    private EoEkycVerificationResultDto backgroundStatus(EoEkycVerification record) {
+        return EoEkycVerificationResultDto.builder()
+                .verificationId(record.getId())
+                .eoId(record.getEventOrganizer().getEoId())
+                .companyName(record.getEventOrganizer().getCompanyName())
+                .status(record.getStatus())
+                .routingReason(record.getRoutingReason())
+                .retryCount(record.getRetryCount())
+                .createdAt(record.getCreatedAt())
+                .updatedAt(record.getUpdatedAt())
+                .build();
+    }
+
     private EoEkycVerificationResultDto mapToDto(EoEkycVerification record) {
         return mapToDto(record, true);
     }
@@ -979,4 +1123,12 @@ public class EventOrganizerEkycService {
             String previousBackKey,
             String previousSelfieKey
     ) {}
+
+    private record StoredImages(String front, String back, String selfie) {}
+
+    private record VerificationImages(EkycImageValidator.ValidatedEkycImage front,
+                                      EkycImageValidator.ValidatedEkycImage back,
+                                      EkycImageValidator.ValidatedEkycImage selfie) {}
+
+    private record BackgroundSubmission(UUID userId, PreparedEoSubmission prepared, StoredImages images) {}
 }

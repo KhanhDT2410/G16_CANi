@@ -128,13 +128,15 @@ export const eoService = {
   },
 
   // EO Lấy trạng thái hồ sơ định danh doanh nghiệp eKYC
-  getEkycStatus: async () => {
+  getEkycStatus: async ({ signal } = {}) => {
     try {
       const response = await apiClient.get('/v1/eo/ekyc/status', {
         timeout: EKYC_STATUS_TIMEOUT_MS,
+        signal,
       });
       return response.data?.data;
     } catch (error) {
+      if (signal?.aborted) return null;
       console.warn('Lỗi getEkycStatus:', error);
       return null;
     }
@@ -153,9 +155,10 @@ export const eoService = {
   },
 
   // EO Nộp hồ sơ định danh eKYC doanh nghiệp (CCCD trước, sau, selfie, GPKD)
-  submitEkyc: async (formData) => {
+  submitEkyc: async (formData, { onUploadProgress } = {}) => {
     const response = await apiClient.post('/v1/eo/ekyc/submit', formData, {
       timeout: EKYC_SUBMIT_TIMEOUT_MS,
+      onUploadProgress,
       headers: {
         'Content-Type': undefined,
       },

@@ -630,6 +630,7 @@ public class VnptEkycClient implements EkycProvider {
         body.add("title", title);
         body.add("description", title);
 
+        long started = System.nanoTime();
         try {
             String rawResponse = restClient.post()
                     .uri(properties.getUploadFilePath())
@@ -656,6 +657,9 @@ public class VnptEkycClient implements EkycProvider {
             throw e;
         } catch (Exception e) {
             throw translateHttpException(e, "VNPT_UPLOAD");
+        } finally {
+            log.debug("VNPT eKYC upload completed in {} ms",
+                    java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
         }
     }
 
@@ -664,6 +668,7 @@ public class VnptEkycClient implements EkycProvider {
             String path,
             Map<String, Object> payload,
             String stepPrefix) {
+        long started = System.nanoTime();
         try {
             String rawResponse = restClient.post()
                     .uri(path)
@@ -681,6 +686,9 @@ public class VnptEkycClient implements EkycProvider {
             throw e;
         } catch (Exception e) {
             throw translateHttpException(e, stepPrefix);
+        } finally {
+            log.debug("VNPT eKYC step {} completed in {} ms", stepPrefix,
+                    java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
         }
     }
 

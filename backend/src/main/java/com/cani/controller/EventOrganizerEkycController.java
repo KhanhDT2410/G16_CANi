@@ -52,9 +52,15 @@ public class EventOrganizerEkycController {
             @RequestParam(value = "cccdNumber", required = false) String cccdNumber,
             @RequestParam(value = "consentAccepted", required = false) Boolean consentAccepted,
             @RequestParam(value = "consentNoticeVersion", required = false) String consentNoticeVersion,
+            @RequestParam(value = "background", defaultValue = "false") boolean background,
             Authentication authentication) {
 
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        if (background) {
+            EoEkycVerificationResultDto queued = eoEkycService.submitEkyc(userId, frontImage, backImage, selfieImage,
+                    cccdNumber, consentAccepted, consentNoticeVersion, true);
+            return ResponseEntity.accepted().body(ApiResponse.ok(queued, queued.getRoutingReason()));
+        }
         EoEkycVerificationResultDto result = eoEkycService.submitEkyc(
                 userId,
                 frontImage,

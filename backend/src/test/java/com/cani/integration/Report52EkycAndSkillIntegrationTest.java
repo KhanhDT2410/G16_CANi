@@ -33,10 +33,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -80,6 +84,59 @@ class Report52EkycAndSkillIntegrationTest {
 
     @MockitoBean private EkycProvider ekycProvider;
     @MockitoBean private CertificateLookupSource certificateLookupSource;
+
+    @Test
+    void organizerBackgroundSubmissionReturnsAcceptedAndPersistsFinalResult() throws Exception {
+        String tag = shortTag();
+        EventOrganizer organizer = createEo("eo-bg-" + tag, VerificationStatus.PENDING);
+        CountDownLatch providerStarted = new CountDownLatch(1);
+        CountDownLatch releaseProvider = new CountDownLatch(1);
+        when(ekycProvider.verifyIdentity(any(), any(), any(), any(), any(), any())).thenAnswer(call -> {
+            providerStarted.countDown();
+            if (!releaseProvider.await(20, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Background provider did not receive the test release signal");
+            }
+            return validMatchResult(uniqueCccd(tag), "SYNTHETIC ORGANIZER");
+        });
+        String auth = tokenFor(organizer.getUser());
+        UUID id;
+        try {
+            MvcResult response = mockMvc.perform(multipart("/api/v1/eo/ekyc/submit")
+                            .file(jpegFile("frontImage", (byte) 0x31))
+                            .file(jpegFile("backImage", (byte) 0x32))
+                            .file(jpegFile("selfieImage", (byte) 0x33))
+                            .param("background", "true")
+                            .param("consentAccepted", "true")
+                            .param("consentNoticeVersion", CONSENT_VERSION)
+                            .header("Authorization", auth))
+                    .andExpect(status().isAccepted())
+                    .andExpect(jsonPath("$.data.status").value("PROCESSING"))
+                    .andReturn();
+            id = UUID.fromString(objectMapper.readTree(response.getResponse().getContentAsString())
+                    .path("data").path("verificationId").asText());
+            var queued = eoEkycRepository.findById(id).orElseThrow();
+            assertThat(queued.getBackgroundQueuedAt()).isNotNull();
+            assertThat(List.of(queued.getFrontImageUrl(), queued.getBackImageUrl(), queued.getSelfieImageUrl()))
+                    .allMatch(key -> key.startsWith("eo/"));
+            assertThat(queued.getConsentNoticeVersion()).isEqualTo(CONSENT_VERSION);
+            assertThat(providerStarted.await(10, TimeUnit.SECONDS)).isTrue();
+            mockMvc.perform(get("/api/v1/eo/ekyc/status").header("Authorization", auth))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.verificationId").value(id.toString()))
+                    .andExpect(jsonPath("$.data.status").value("PROCESSING"));
+        } finally {
+            releaseProvider.countDown();
+        }
+        await().atMost(java.time.Duration.ofSeconds(10)).untilAsserted(() -> {
+            var completed = eoEkycRepository.findById(id).orElseThrow();
+            assertThat(completed.getStatus()).isEqualTo("APPROVED");
+            assertThat(completed.getBackgroundQueuedAt()).isNull();
+        });
+        mockMvc.perform(get("/api/v1/eo/ekyc/status").header("Authorization", auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.verificationId").value(id.toString()))
+                .andExpect(jsonPath("$.data.status").value("APPROVED"));
+    }
 
     @Test
     @DisplayName("UC05-1 & UC05-3: Approve eligible Worker eKYC and reject reused citizen ID across EO role")
@@ -132,8 +189,8 @@ class Report52EkycAndSkillIntegrationTest {
         String tag = shortTag();
         EventOrganizer eo = createEo("eo052-" + tag, VerificationStatus.PENDING);
         String eventPayload = objectMapper.writeValueAsString(Map.of(
-                "name", "UC05-2 Unlock Event " + tag,
-                "description", "Testing unverified EO lock vs verified unlock",
+                "name", "Hội thảo kỹ năng tổ chức sự kiện",
+                "description", "Chia sẻ kinh nghiệm điều phối nhân sự tại hội thảo.",
                 "venueAddress", "1 Trang Tien, Ha Noi",
                 "venueLat", 21.0245,
                 "venueLng", 105.8574,

@@ -7,8 +7,12 @@ import { showToast } from '../../../components/common/Toast';
 import { resolveAssetUrl } from '../../../utils/assetUrl';
 import EOSettingsTab from './EOSettingsTab';
 import EoReviewsSection from './EoReviewsSection';
+import { prepareEkycImage } from '../utils/prepareEkycImage';
 import './EoProfileTab.css';
 import '../EoEkycTab.css';
+
+const EKYC_IMAGE_FIELDS = ['frontImage', 'backImage', 'selfieImage'];
+const isEkycProcessing = (status) => status === 'PROCESSING';
 
 // Hàm che thông tin nhạy cảm
 const maskEmail = (email) => {
@@ -49,7 +53,10 @@ export default function EoProfileTab({
   }, [requestedSection]);
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
-  const [submittingEkyc, setSubmittingEkyc] = useState(false);
+  const [ekycUpload, setEkycUpload] = useState(null);
+  const [showEkycStatusCheck, setShowEkycStatusCheck] = useState(false);
+  const ekycSubmitLock = useRef(false);
+  const submittingEkyc = ekycUpload !== null;
 
   // Ẩn / Hiện thông tin nhạy cảm trên thẻ Header
   const [showSensitive, setShowSensitive] = useState({
@@ -112,11 +119,14 @@ export default function EoProfileTab({
     selfieImage: null,
   });
 
-  const [previews, setPreviews] = useState({
-    frontImage: null,
-    backImage: null,
-    selfieImage: null,
-  });
+  const [previews, setPreviews] = useState({});
+  useEffect(() => {
+    const urls = Object.fromEntries(EKYC_IMAGE_FIELDS.map((field) => [
+      field, files[field] ? URL.createObjectURL(files[field]) : null,
+    ]));
+    setPreviews(urls);
+    return () => Object.values(urls).filter(Boolean).forEach((url) => URL.revokeObjectURL(url));
+  }, [files]);
 
   // Tải dữ liệu từ Backend (tái sử dụng events đã load ở EOPage để tránh gọi trùng getMyEvents)
   const loadData = async () => {
@@ -286,12 +296,47 @@ export default function EoProfileTab({
     const file = e.target.files?.[0];
     if (file) {
       setFiles((prev) => ({ ...prev, [field]: file }));
-      setPreviews((prev) => ({ ...prev, [field]: URL.createObjectURL(file) }));
     }
   };
 
+  useEffect(() => {
+    if (activeSection !== 'EKYC' || !isEkycProcessing(ekycData?.status)) return;
+    const controller = new AbortController();
+    let timer;
+    let delay = 4000;
+    const poll = async () => {
+      if (navigator.onLine && !document.hidden) {
+        const result = await eoService.getEkycStatus({ signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (result?.verificationId) {
+          setEkycData(result);
+          if (!isEkycProcessing(result.status)) {
+            window.dispatchEvent(new CustomEvent('cani_ekyc_updated'));
+            if (result.status === 'APPROVED') {
+              showToast('Xác thực danh tính thành công!', 'success');
+              if (returnTo === 'subscription') onReturnAfterEkyc?.('subscription');
+            }
+            return;
+          }
+        }
+        delay = result ? 4000 : Math.min(delay * 2, 30000);
+      }
+      if (!controller.signal.aborted) timer = setTimeout(poll, delay);
+    };
+    timer = setTimeout(poll, delay);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [activeSection, ekycData?.status, ekycData?.verificationId, onReturnAfterEkyc, returnTo]);
+
   const applyEkycSubmitOutcome = async (result) => {
     setEkycData(result);
+    if (isEkycProcessing(result?.status)) {
+      setFiles({ frontImage: null, backImage: null, selfieImage: null });
+      showToast('Đã nhận hồ sơ. Kết quả sẽ tự cập nhật tại đây.', 'info');
+      return;
+    }
     if (result?.status === 'APPROVED') {
       showToast(
         returnTo === 'subscription'
@@ -299,8 +344,10 @@ export default function EoProfileTab({
           : 'Xác thực danh tính thành công!',
         'success'
       );
-    } else if (result?.status === 'PROCESSING' || result?.status === 'PENDING' || result?.status === 'PENDING_REVIEW') {
+    } else if (result?.status === 'PENDING_REVIEW') {
       showToast(result.routingReason || 'Hồ sơ xác thực danh tính đang được xử lý.', 'info');
+    } else if (result?.status === 'PENDING') {
+      showToast(result.routingReason || 'Hồ sơ đang chờ xác thực.', 'info');
     } else if (result?.status === 'TECHNICAL_FAILURE') {
       showToast(result.routingReason || 'Lỗi kết nối hệ thống xác thực danh tính tạm thời. Hồ sơ chưa bị từ chối, vui lòng thử lại.', 'error');
     } else {
@@ -319,6 +366,7 @@ export default function EoProfileTab({
 
   const handleSubmitEkyc = async (e) => {
     e.preventDefault();
+    if (ekycSubmitLock.current || isEkycProcessing(ekycData?.status)) return;
     if (!files.frontImage || !files.backImage || !files.selfieImage) {
       showToast('Vui lòng tải lên đầy đủ ảnh mặt trước, mặt sau CCCD và ảnh chân dung đại diện', 'error');
       return;
@@ -328,12 +376,15 @@ export default function EoProfileTab({
       return;
     }
 
-    setSubmittingEkyc(true);
+    ekycSubmitLock.current = true;
+    setShowEkycStatusCheck(false);
+    setEkycUpload({ phase: 'prepare' });
     try {
       const formData = new FormData();
-      formData.append('frontImage', files.frontImage);
-      formData.append('backImage', files.backImage);
-      formData.append('selfieImage', files.selfieImage);
+      for (const field of EKYC_IMAGE_FIELDS) {
+        formData.append(field, await prepareEkycImage(files[field]));
+      }
+      formData.append('background', 'true');
       formData.append('consentAccepted', String(Boolean(consentAccepted)));
       if (consentPolicy?.noticeVersion) {
         formData.append('consentNoticeVersion', consentPolicy.noticeVersion);
@@ -342,7 +393,14 @@ export default function EoProfileTab({
         formData.append('representativeName', profile.fullName.trim());
       }
 
-      const result = await eoService.submitEkyc(formData);
+      setEkycUpload({ phase: 'upload' });
+      const result = await eoService.submitEkyc(formData, {
+        onUploadProgress: ({ loaded, total }) => {
+          if (!ekycSubmitLock.current) return;
+          const percent = total > 0 ? Math.min(100, Math.floor(loaded * 100 / total)) : undefined;
+          setEkycUpload(percent === 100 ? { phase: 'receive' } : { phase: 'upload', percent });
+        },
+      });
       await applyEkycSubmitOutcome(result);
     } catch (err) {
       const httpStatus = err?.response?.status;
@@ -352,16 +410,36 @@ export default function EoProfileTab({
         httpStatus === 502 ||
         httpStatus === 504 ||
         /timeout|thời gian chờ|kết nối đến máy chủ/i.test(err?.message || '');
-      if (isTransientTimeout) {
+      if (isTransientTimeout || httpStatus === 409) {
         const latestStatus = await eoService.getEkycStatus();
-        if (latestStatus && ['APPROVED', 'PENDING_REVIEW', 'PROCESSING', 'PENDING'].includes(latestStatus.status)) {
+        const changedAttempt = latestStatus?.verificationId && (
+          latestStatus.verificationId !== ekycData?.verificationId ||
+          latestStatus.retryCount !== ekycData?.retryCount
+        );
+        if (changedAttempt && latestStatus.status !== 'NOT_SUBMITTED') {
           await applyEkycSubmitOutcome(latestStatus);
+          return;
+        }
+        if (isTransientTimeout) {
+          setShowEkycStatusCheck(true);
+          showToast('Kết nối bị gián đoạn. Kiểm tra trạng thái hồ sơ trước khi nộp lại.', 'warning');
           return;
         }
       }
       showToast(err.response?.data?.message || err.message || 'Lỗi nộp hồ sơ xác thực danh tính', 'error');
     } finally {
-      setSubmittingEkyc(false);
+      ekycSubmitLock.current = false;
+      setEkycUpload(null);
+    }
+  };
+
+  const checkEkycStatus = async () => {
+    const result = await eoService.getEkycStatus();
+    if (result) {
+      setEkycData(result);
+      setShowEkycStatusCheck(false);
+    } else {
+      showToast('Chưa thể kiểm tra trạng thái. Vui lòng thử lại khi có kết nối.', 'warning');
     }
   };
 
@@ -859,6 +937,12 @@ export default function EoProfileTab({
                 )}
               </div>
             </div>
+          ) : isEkycProcessing(ekycStatus) ? (
+            <div className="profile-card" role="status">
+              <strong>Đang xử lý hồ sơ xác thực</strong>
+              <p>{ekycData?.routingReason || 'Kết quả sẽ tự cập nhật tại đây.'}</p>
+              <p>Bạn có thể rời trang và quay lại xem kết quả sau.</p>
+            </div>
           ) : (
             <div>
               {ekycStatus === 'PENDING_REVIEW' && (
@@ -991,13 +1075,32 @@ export default function EoProfileTab({
                   </label>
                 </div>
 
+                {ekycUpload && (
+                  <div role="status" className="ekyc-upload-status">
+                    <span>
+                      {ekycUpload.phase === 'prepare' && 'Đang chuẩn bị ảnh…'}
+                      {ekycUpload.phase === 'upload' && (
+                        ekycUpload.percent == null ? 'Đang tải ảnh…' : `Đang tải ảnh · ${ekycUpload.percent}%`
+                      )}
+                      {ekycUpload.phase === 'receive' && 'Đang chờ hệ thống xác nhận đã nhận hồ sơ…'}
+                    </span>
+                    {ekycUpload.phase === 'upload' && (
+                      <progress aria-label="Tiến độ tải ảnh xác thực" max="100" value={ekycUpload.percent} />
+                    )}
+                  </div>
+                )}
                 <div className="profile-actions-bar">
+                  {showEkycStatusCheck && !submittingEkyc && (
+                    <button type="button" className="profile-btn-secondary" onClick={checkEkycStatus}>
+                      Kiểm tra trạng thái hồ sơ
+                    </button>
+                  )}
                   <button
                     type="submit"
                     disabled={submittingEkyc || (consentPolicy?.required !== false && !consentAccepted)}
                     className="profile-btn-primary"
                   >
-                    {submittingEkyc ? 'Đang xác thực danh tính...' : 'Nộp Hồ Sơ Xác Thực Danh Tính'}
+                    {submittingEkyc ? 'Đang gửi hồ sơ…' : 'Nộp hồ sơ xác thực danh tính'}
                   </button>
                 </div>
               </form>

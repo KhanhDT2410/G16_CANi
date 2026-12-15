@@ -33,7 +33,7 @@ import static org.mockito.Mockito.*;
 
 @org.springframework.boot.autoconfigure.ImportAutoConfiguration(org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration.class)
 @DataJpaTest(showSql = false, properties = {"spring.jpa.hibernate.ddl-auto=none",
-        "spring.flyway.enabled=true", "spring.flyway.target=58", "cani.security.ekyc-hash-pepper=synthetic-test-only",
+        "spring.flyway.enabled=true", "spring.flyway.target=80", "cani.security.ekyc-hash-pepper=synthetic-test-only",
         "spring.datasource.driver-class-name=org.postgresql.Driver", "cani.ekyc.strict=false",
         "cani.ekyc.vnpt.require-liveness-for-auto-approve=true",
         "cani.ekyc.retention.approved-image-days=30"})

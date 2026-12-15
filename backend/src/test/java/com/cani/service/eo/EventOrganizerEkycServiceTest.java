@@ -182,6 +182,37 @@ class EventOrganizerEkycServiceTest {
     }
 
     @Test
+    void backgroundSubmissionPersistsImagesBeforeCallingProviderAndRecoversExpiredClaim() {
+        stubHappyEoFlow();
+        when(ekycProvider.verifyIdentity(any(), any(), any(), any(), any(), any()))
+                .thenReturn(validVnptResult("001201012345", "NGUYỄN VĂN EO"));
+
+        var accepted = eventOrganizerEkycService.submitEkyc(
+                user.getUserId(), frontFile, backFile, selfieFile, null, true, CONSENT_VERSION, true);
+        var record = eoEkycVerificationRepository.findById(accepted.getVerificationId()).orElseThrow();
+        assertEquals("PROCESSING", accepted.getStatus());
+        assertNotNull(record.getBackgroundQueuedAt());
+        assertNull(record.getProcessingStartedAt());
+        assertTrue(imageStorage.exists(record.getFrontImageUrl()));
+        assertTrue(imageStorage.exists(record.getBackImageUrl()));
+        assertTrue(imageStorage.exists(record.getSelfieImageUrl()));
+        verify(ekycProvider, never()).verifyIdentity(any(), any(), any(), any(), any(), any());
+
+        String expiredClaim = record.getAttemptToken();
+        record.setProcessingStartedAt(java.time.Instant.now().minusSeconds(20 * 60));
+        when(eoEkycVerificationRepository.findQueuedBackgroundIds(any(), any()))
+                .thenReturn(java.util.List.of(record.getId()));
+        eventOrganizerEkycService.processNextBackgroundSubmission();
+        eventOrganizerEkycService.processNextBackgroundSubmission();
+
+        assertEquals("APPROVED", record.getStatus());
+        assertNotEquals(expiredClaim, record.getAttemptToken());
+        assertNull(record.getBackgroundQueuedAt());
+        assertEquals(CONSENT_VERSION, record.getConsentNoticeVersion());
+        verify(ekycProvider, times(1)).verifyIdentity(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
     @DisplayName("Ảnh mờ hoặc chế độ strict -> không chuyển hàng đợi Admin; ảnh mờ trả REJECTED kèm lý do chụp lại")
     void submitEkyc_BlurryRejectedWithReasonAndNoAdminQueue() {
         ReflectionTestUtils.setField(eventOrganizerEkycService, "ekycStrict", true);

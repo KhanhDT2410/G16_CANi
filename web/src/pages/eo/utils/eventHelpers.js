@@ -30,8 +30,14 @@ export function createDefaultNewEvent() {
     startTime: toDateTimeLocalInput(tomorrowStart),
     endTime: toDateTimeLocalInput(tomorrowEnd),
     imageUrl: '',
-    mode: 'MATCHING',
+    mode: 'INVITE',
   };
+}
+
+export function hasActiveMatchingQuota(subscription) {
+  if (!subscription || !subscription.subscriptionId) return false;
+  const remaining = Number(subscription.remainingEvents ?? 0);
+  return subscription.status === 'ACTIVE' && !subscription.isExpired && remaining > 0;
 }
 
 /**
@@ -759,4 +765,18 @@ export function getShiftEditRestrictions(shift = {}, event = null, now = new Dat
     minRequiredWorkers: hasStarted ? Math.max(1, confirmedWorkers) : 1,
     confirmedWorkers,
   };
+}
+
+/**
+ * Kiểm tra quyền hủy ca của EO:
+ * Không cho phép hủy khi ca đã kết thúc/hủy, đã bắt đầu (trừ DRAFT) hoặc đã có nhân sự check-in.
+ */
+export function canEoCancelShift(shift = {}, event = null, now = new Date()) {
+  if (!shift || shift.canCancel === false) return false;
+  const restrictions = getShiftEditRestrictions(shift, event, now);
+  if (restrictions.isCancelled || restrictions.isCompleted) return false;
+  if (restrictions.isDraft) return true;
+  if (restrictions.hasStarted) return false;
+  if (Number(shift.checkedInWorkers || shift.checkedInCount || 0) > 0) return false;
+  return true;
 }

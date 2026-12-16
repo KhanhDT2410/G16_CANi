@@ -1,10 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  canEoCancelShift,
+  createDefaultNewEvent,
   getActiveEmergencyAlerts,
   getShiftStaffingSummary,
   getShiftStaffingAlerts,
   getEventUnderstaffedSummary,
+  hasActiveMatchingQuota,
 } from '../src/pages/eo/utils/eventHelpers.js';
 
 describe('Shift Understaffed Alerts & Emergency Eligibility Helpers', () => {
@@ -263,5 +266,50 @@ describe('Shift Understaffed Alerts & Emergency Eligibility Helpers', () => {
     assert.equal(summaryActive.emergencySkillRelaxation, 'LOWER_TIER');
     assert.equal(summaryActive.emergencyBonus, 50000);
     assert.equal(summaryActive.canRedispatchEmergency, true);
+  });
+
+  it('Chặn EO hủy ca khi ca đã bắt đầu hoặc đã có nhân sự check-in', () => {
+    const futureShift = {
+      shiftId: 's-future',
+      status: 'ACTIVE',
+      startTime: new Date(now.getTime() + 60 * 60 * 1000).toISOString(),
+      endTime: new Date(now.getTime() + 4 * 60 * 60 * 1000).toISOString(),
+      checkedInWorkers: 0,
+      canCancel: true,
+    };
+    const activeEvent = { eventId: 'e1', status: 'ACTIVE' };
+    assert.equal(canEoCancelShift(futureShift, activeEvent, now), true);
+
+    const startedShift = {
+      ...futureShift,
+      startTime: new Date(now.getTime() - 10 * 60 * 1000).toISOString(),
+      endTime: new Date(now.getTime() + 50 * 60 * 1000).toISOString(),
+    };
+    assert.equal(canEoCancelShift(startedShift, activeEvent, now), false);
+
+    const checkedInEarlyShift = {
+      ...futureShift,
+      checkedInWorkers: 1,
+      canCancel: false,
+    };
+    assert.equal(canEoCancelShift(checkedInEarlyShift, activeEvent, now), false);
+
+    const draftShift = {
+      ...startedShift,
+      status: 'DRAFT',
+      canCancel: undefined,
+    };
+    assert.equal(canEoCancelShift(draftShift, { eventId: 'e2', status: 'DRAFT' }, now), true);
+  });
+
+  it('Mặc định tạo sự kiện ở chế độ INVITE miễn phí và chỉ mở MATCHING khi có gói còn lượt', () => {
+    const defaultEvt = createDefaultNewEvent();
+    assert.equal(defaultEvt.mode, 'INVITE');
+
+    assert.equal(hasActiveMatchingQuota(null), false);
+    assert.equal(hasActiveMatchingQuota({ status: 'EXPIRED', subscriptionId: null, remainingEvents: 0 }), false);
+    assert.equal(hasActiveMatchingQuota({ subscriptionId: 'sub-1', status: 'ACTIVE', isExpired: false, remainingEvents: 0 }), false);
+    assert.equal(hasActiveMatchingQuota({ subscriptionId: 'sub-2', status: 'EXPIRED', isExpired: true, remainingEvents: 3 }), false);
+    assert.equal(hasActiveMatchingQuota({ subscriptionId: 'sub-3', status: 'ACTIVE', isExpired: false, remainingEvents: 2 }), true);
   });
 });

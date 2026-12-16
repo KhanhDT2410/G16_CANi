@@ -2032,6 +2032,168 @@
   line-height: 1.5;
 }
 
+.ecw-mode-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ecw-mode-subnote {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.ecw-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.ecw-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ecw-mode-card:hover:not(.is-locked) {
+  border-color: #93c5fd;
+  background: #f8fafc;
+}
+
+.ecw-mode-card.is-selected.is-free {
+  border-color: #16a34a;
+  background: #f0fdf4;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.12);
+}
+
+.ecw-mode-card.is-selected.is-matching {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.ecw-mode-card.is-locked {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  opacity: 0.82;
+  cursor: not-allowed;
+}
+
+.ecw-mode-card-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.ecw-mode-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.ecw-mode-icon.is-free {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.ecw-mode-icon.is-matching {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.ecw-mode-icon.is-locked {
+  background: #e2e8f0;
+  color: #64748b;
+}
+
+.ecw-mode-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ecw-mode-badge.is-free {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ecw-mode-badge.is-matching {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.ecw-mode-badge.is-locked {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.ecw-mode-title {
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.ecw-mode-desc {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: #475569;
+}
+
+.ecw-mode-upsell-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  font-size: 0.77rem;
+  color: #475569;
+}
+
+.ecw-mode-upsell-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.ecw-mode-upsell-link:hover {
+  text-decoration: underline;
+}
+
+.ecw-policy-banner.is-warning {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+@media (max-width: 640px) {
+  .ecw-mode-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */

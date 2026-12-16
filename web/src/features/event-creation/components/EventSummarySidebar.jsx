@@ -8,6 +8,7 @@ export default function EventSummarySidebar({
   currentStep,
   posterUrl,
   eventName,
+  eventMode = 'INVITE',
   startTime,
   endTime,
   activeAddress,
@@ -16,6 +17,7 @@ export default function EventSummarySidebar({
   totalWorkers,
   totalEstimatedCost,
 }) {
+  const isInviteMode = String(eventMode || 'INVITE').toUpperCase() === 'INVITE';
   return (
     <aside className="ecw-summary-card" aria-label="Tóm tắt sự kiện">
       <h2 className="ecw-summary-title">
@@ -33,6 +35,12 @@ export default function EventSummarySidebar({
         <div className="ecw-summary-row">
           <span className="ecw-summary-label">Tên sự kiện</span>
           <span className="ecw-summary-val">{eventName || 'Chưa đặt tên'}</span>
+        </div>
+        <div className="ecw-summary-row">
+          <span className="ecw-summary-label">Hình thức tuyển dụng</span>
+          <span className="ecw-summary-val">
+            {isInviteMode ? 'Mời trực tiếp (Miễn phí)' : 'Tìm nhân sự tự động (Matching)'}
+          </span>
         </div>
         <div className="ecw-summary-row">
           <span className="ecw-summary-label">Thời gian</span>

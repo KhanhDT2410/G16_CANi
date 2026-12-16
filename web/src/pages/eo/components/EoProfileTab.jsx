@@ -645,11 +645,6 @@ export default function EoProfileTab({
             )}
           </div>
 
-          <div className="profile-stat-box">
-            <div className="profile-stat-value">{profile.totalConfirmedWorkers ?? 0}</div>
-            <div className="profile-stat-label">Nhân sự đã chốt ca</div>
-          </div>
-
           <div
             className="profile-stat-box"
             onClick={() => setActiveSection('REVIEWS')}

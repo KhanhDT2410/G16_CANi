@@ -108,6 +108,7 @@ export default function EOModals({
             payMethod={events.publishPayMethod}
             setPayMethod={events.setPublishPayMethod}
             onExecutePublish={events.handleExecutePublish}
+            onSwitchToInvitePublish={events.handleSwitchToInvitePublish}
           />
         </Suspense>
       )}

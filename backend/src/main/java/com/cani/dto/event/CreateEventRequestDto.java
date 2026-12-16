@@ -36,5 +36,5 @@ public class CreateEventRequestDto {
     private String imageUrl;
 
     @Builder.Default
-    private EventMode mode = EventMode.MATCHING;
+    private EventMode mode = EventMode.INVITE;
 }

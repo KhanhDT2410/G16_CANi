@@ -48,6 +48,7 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
         UUID getShiftId();
         long getTotalCount();
         long getConfirmedCount();
+        long getCheckedInCount();
     }
 
     interface WorkerLastActivityProjection {
@@ -121,7 +122,8 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     @Query("SELECT sa.shift.shiftId AS shiftId, " +
            "COUNT(sa) AS totalCount, " +
-           "COUNT(CASE WHEN sa.status IN :validStatuses THEN sa.assignmentId END) AS confirmedCount " +
+           "COUNT(CASE WHEN sa.status IN :validStatuses THEN sa.assignmentId END) AS confirmedCount, " +
+           "COUNT(CASE WHEN CAST(sa.status AS string) = 'CHECKED_IN' THEN sa.assignmentId END) AS checkedInCount " +
            "FROM ShiftAssignment sa " +
            "WHERE sa.shift.shiftId IN :shiftIds " +
            "GROUP BY sa.shift.shiftId")

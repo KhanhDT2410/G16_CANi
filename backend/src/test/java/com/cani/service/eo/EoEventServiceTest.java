@@ -1117,7 +1117,7 @@ class EoEventServiceTest {
     @DisplayName("UTC026 - updateShift() - Boundary: User authenticated as EO; Shift has confirmedWorkers=4")
     void updateShift_Success_BoundaryRequiredWorkersLessThanConfirmed_ClampRemainingToZero() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
         Instant end = start.plus(2, ChronoUnit.HOURS);
         Shift mockShift = Shift.builder()
@@ -1155,7 +1155,7 @@ class EoEventServiceTest {
     @DisplayName("UTC028 - updateShift() - Abnormal: User authenticated as EO; Shift exists")
     void updateShift_ThrowsBadRequest_WhenEndTimeBeforeStartTime() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
@@ -1207,7 +1207,7 @@ class EoEventServiceTest {
     @DisplayName("UTC030 - cancelShift() - Normal: User authenticated as EO; Shift status=DRAFT exists")
     void cancelShift_Success_CancelsShiftAndAssignments() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).jobType("Bảo vệ").status(ShiftStatus.DRAFT).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
@@ -1237,7 +1237,7 @@ class EoEventServiceTest {
     @DisplayName("UTC032 - cancelShift() - Boundary: User authenticated as EO; Shift status=ACTIVE with 1 Assignment")
     void cancelShift_Success_BoundaryNullReason_UsesDefaultReason() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).status(ShiftStatus.ACTIVE).build();
         ShiftAssignment sa = ShiftAssignment.builder().assignmentId(UUID.randomUUID()).status(AssignmentStatus.PENDING).build();
 
@@ -1257,7 +1257,7 @@ class EoEventServiceTest {
     @DisplayName("UTC033 - cancelShift() - Normal: User authenticated as EO; Shift has 1 COMPLETED and 1 PENDING assignment")
     void cancelShift_Success_PreservesCompletedAssignments() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).status(ShiftStatus.ACTIVE).build();
         ShiftAssignment completedSa = ShiftAssignment.builder().assignmentId(UUID.randomUUID()).status(AssignmentStatus.COMPLETED).build();
         ShiftAssignment pendingSa = ShiftAssignment.builder().assignmentId(UUID.randomUUID()).status(AssignmentStatus.PENDING).build();
@@ -1421,7 +1421,7 @@ class EoEventServiceTest {
     @DisplayName("UTC037 - getShiftAttendanceList() - Normal: User authenticated as EO; Shift has 1 completed Assignment")
     void getShiftAttendanceList_Success_ReturnsMappedAttendance() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).hourlyWage(BigDecimal.valueOf(50000)).build();
         UUID assignmentId = UUID.randomUUID();
         Worker mockWorker = Worker.builder()
@@ -1461,7 +1461,7 @@ class EoEventServiceTest {
     @DisplayName("UTC039 - getShiftAttendanceList() - Normal: User authenticated as EO; Shift has assignment with AttendanceLog & Payment")
     void getShiftAttendanceList_Success_WithFullAttendanceLogAndPayment() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).build();
         UUID assignmentId = UUID.randomUUID();
         ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(mockShift).status(AssignmentStatus.COMPLETED).build();
@@ -1491,7 +1491,7 @@ class EoEventServiceTest {
     @DisplayName("UTC040 - getShiftAttendanceList() - Normal: User authenticated as EO; Shift has checklist template & progress JSON object")
     void getShiftAttendanceList_Success_CalculatesChecklistSummaryObject() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         String tpl = "[{\"id\":\"c1\",\"title\":\"Task 1\"},{\"id\":\"c2\",\"title\":\"Task 2\"}]";
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).checklist(tpl).build();
         UUID assignmentId = UUID.randomUUID();
@@ -1515,7 +1515,7 @@ class EoEventServiceTest {
     @DisplayName("UTC041 - getShiftAttendanceList() - Boundary: User authenticated as EO; Shift checklist is null or blank")
     void getShiftAttendanceList_Success_BoundaryNullChecklist_ReturnsEmptyString() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).checklist(null).build();
         UUID assignmentId = UUID.randomUUID();
         ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(mockShift).status(AssignmentStatus.COMPLETED).build();
@@ -1542,7 +1542,7 @@ class EoEventServiceTest {
     @DisplayName("UTC042 - verifyAttendance() - Normal: User authenticated as EO; Assignment status=CONFIRMED; Worker totalShiftsCompleted=5")
     void verifyAttendance_Success_ConfirmsAndIncrementsWorkerCompletedShifts() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         Worker mockWorker = Worker.builder()
                 .workerId(UUID.randomUUID()).user(User.builder().userId(UUID.randomUUID()).fullName("Worker 1").build())
@@ -1573,7 +1573,7 @@ class EoEventServiceTest {
     @DisplayName("UTC043 - verifyAttendance() - Abnormal: User authenticated as EO; Assignment already eoConfirmed=true")
     void verifyAttendance_ThrowsBadRequest_WhenAlreadyConfirmed() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(mockShift).eoConfirmed(true).build();
 
@@ -1589,7 +1589,7 @@ class EoEventServiceTest {
     @DisplayName("UTC044 - verifyAttendance() - Boundary: User authenticated as EO; Assignment status=COMPLETED (auto checkout); Worker totalShiftsCompleted=10")
     void verifyAttendance_Success_BoundaryAlreadyCompleted_DoesNotDoubleIncrementWorkerShifts() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         Worker mockWorker = Worker.builder()
                 .workerId(UUID.randomUUID()).user(User.builder().userId(UUID.randomUUID()).fullName("Worker 1").build())
@@ -1645,7 +1645,7 @@ class EoEventServiceTest {
     @DisplayName("UTC046b - verifyAttendance() - Data Integrity: Does not overwrite agreedAmount if payment is already CONFIRMED")
     void verifyAttendance_PreservesPaymentAmount_WhenAlreadyConfirmed() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).hourlyWage(BigDecimal.valueOf(50000)).event(mockEvent).build();
         Worker mockWorker = Worker.builder()
                 .workerId(UUID.randomUUID()).user(User.builder().userId(UUID.randomUUID()).fullName("Worker 1").build())
@@ -1680,7 +1680,7 @@ class EoEventServiceTest {
     @DisplayName("Regression: verifyAttendance() chặn phân công đã NO_SHOW hoặc CANCELLED trước khi duyệt công")
     void verifyAttendance_ThrowsBadRequest_WhenNoShowOrCancelled() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
@@ -1707,7 +1707,7 @@ class EoEventServiceTest {
     @DisplayName("Regression: getShiftAttendanceList() đặt agreedWage=0, vietQrUrl=null, paymentStatus=null cho NO_SHOW/CANCELLED và ẩn VietQR/paymentStatus cho CONFIRMED chưa check-in")
     void getShiftAttendanceList_SuppressesWageAndVietQrForNonAttendedWorkers() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder()
                 .shiftId(shiftId).event(mockEvent)
                 .startTime(Instant.now().minus(4, ChronoUnit.HOURS))
@@ -1756,7 +1756,7 @@ class EoEventServiceTest {
     @DisplayName("UTC047 - rateWorker() - Normal: User authenticated as EO; Worker ratingAvg=4.0, count=1, reliability=90")
     void rateWorker_Success_FiveStars_IncreasesReliabilityScore() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         Worker mockWorker = Worker.builder()
                 .workerId(UUID.randomUUID()).user(User.builder().userId(UUID.randomUUID()).build())
@@ -1785,7 +1785,7 @@ class EoEventServiceTest {
     @DisplayName("UTC048 - rateWorker() - Abnormal: User authenticated as EO; EO already reviewed worker in assignment")
     void rateWorker_ThrowsBadRequest_WhenAlreadyReviewedInAssignment() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(mockShift).status(AssignmentStatus.COMPLETED).build();
 
@@ -1804,7 +1804,7 @@ class EoEventServiceTest {
     @DisplayName("UTC049 - rateWorker() - Boundary: User authenticated as EO; Worker reliabilityScore=1")
     void rateWorker_Success_BoundaryOneStar_DecreasesReliabilityScoreBoundedByZero() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         Worker mockWorker = Worker.builder()
                 .workerId(UUID.randomUUID()).user(User.builder().userId(UUID.randomUUID()).build())
@@ -1829,7 +1829,7 @@ class EoEventServiceTest {
     @DisplayName("UTC050 - rateWorker() - Normal: User authenticated as EO; Worker reliabilityScore=100 (Max)")
     void rateWorker_Success_FourStars_CappedAtMaxReliability100() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         Worker mockWorker = Worker.builder()
                 .workerId(UUID.randomUUID()).user(User.builder().userId(UUID.randomUUID()).build())
@@ -1853,7 +1853,7 @@ class EoEventServiceTest {
     @DisplayName("UTC051 - rateWorker() - Normal: User authenticated as EO; Worker reliabilityScore=80")
     void rateWorker_Success_ThreeStars_ReliabilityScoreUnchanged() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         Worker mockWorker = Worker.builder()
                 .workerId(UUID.randomUUID()).user(User.builder().userId(UUID.randomUUID()).build())
@@ -1877,7 +1877,7 @@ class EoEventServiceTest {
     @DisplayName("UTC052 - rateWorker() - Abnormal: User authenticated as EO; Worker or User entity is null")
     void rateWorker_ThrowsBadRequest_WhenWorkerOrUserNull() {
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).event(mockEvent).build();
         ShiftAssignment sa = ShiftAssignment.builder().assignmentId(assignmentId).shift(mockShift).worker(null).status(AssignmentStatus.COMPLETED).build();
 
@@ -1899,7 +1899,7 @@ class EoEventServiceTest {
     @DisplayName("UTC053 - publishEvent() - Normal: User authenticated as EO; Event status=DRAFT with 1 draft Shift")
     void publishEvent_Success_ConsumesQuotaAndDispatchesShifts() {
         UUID eventId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).name("Sự kiện cần kích hoạt").status(EventStatus.DRAFT).build();
+        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).name("Sự kiện cần kích hoạt").mode(EventMode.MATCHING).status(EventStatus.DRAFT).build();
         UUID shiftId = UUID.randomUUID();
         Shift mockShift = Shift.builder().shiftId(shiftId).status(ShiftStatus.DRAFT).build();
 
@@ -1968,7 +1968,7 @@ class EoEventServiceTest {
     @DisplayName("UTC056 - publishEvent() - Normal: User authenticated as EO; Subscription service throws quota exception")
     void publishEvent_Success_FaultTolerant_WhenSubscriptionThrowsException() {
         UUID eventId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).status(EventStatus.DRAFT).build();
+        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.DRAFT).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).status(ShiftStatus.DRAFT).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
@@ -1987,7 +1987,7 @@ class EoEventServiceTest {
     @DisplayName("UTC056b - publishEvent() - Abnormal: Subscription quota exceeded; Throws BadRequestException")
     void publishEvent_ThrowsBadRequest_WhenSubscriptionQuotaExceeded() {
         UUID eventId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).status(EventStatus.DRAFT).build();
+        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.DRAFT).build();
         Shift mockShift = Shift.builder().shiftId(UUID.randomUUID()).status(ShiftStatus.DRAFT).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
@@ -2005,7 +2005,7 @@ class EoEventServiceTest {
     @DisplayName("UTC057 - publishEvent() - Normal: User authenticated as EO; Event has 3 draft shifts")
     void publishEvent_Success_DispatchesMultipleShifts() {
         UUID eventId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).status(EventStatus.DRAFT).build();
+        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.DRAFT).build();
         Shift s1 = Shift.builder().shiftId(UUID.randomUUID()).status(ShiftStatus.DRAFT).build();
         Shift s2 = Shift.builder().shiftId(UUID.randomUUID()).status(ShiftStatus.DRAFT).build();
         Shift s3 = Shift.builder().shiftId(UUID.randomUUID()).status(ShiftStatus.DRAFT).build();
@@ -2033,7 +2033,7 @@ class EoEventServiceTest {
     @DisplayName("UTC058 - publishShift() - Normal: User authenticated as EO; Shift status=DRAFT")
     void publishShift_Success_SetsActiveAndDispatches() {
         UUID shiftId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Shift mockShift = Shift.builder().shiftId(shiftId).event(mockEvent).status(ShiftStatus.DRAFT).build();
 
         when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
@@ -2972,7 +2972,7 @@ class EoEventServiceTest {
     void getShiftAttendanceList_Uc85_ReturnsWageBreakdownAndPrefersPaymentAgreedAmount() {
         UUID shiftId = UUID.randomUUID();
         UUID assignmentId = UUID.randomUUID();
-        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).build();
+        Event mockEvent = Event.builder().eventId(UUID.randomUUID()).eventOrganizer(mockEo).mode(EventMode.MATCHING).status(EventStatus.ACTIVE).build();
         Instant start = Instant.now().minus(4, ChronoUnit.HOURS);
         Instant end = Instant.now();
         Shift mockShift = Shift.builder()
@@ -3188,6 +3188,147 @@ class EoEventServiceTest {
 
         assertNotNull(qr);
         assertTrue(qr.getCheckoutQrContent().startsWith("CANI_CHECKOUT:" + shiftId));
+    }
+
+    @Test
+    @DisplayName("Chặn cancelShift khi ca làm việc đã đến giờ bắt đầu hoặc đang diễn ra")
+    void cancelShift_ThrowsBadRequest_WhenShiftAlreadyStarted() {
+        UUID shiftId = UUID.randomUUID();
+        Instant pastStart = Instant.now().minus(10, ChronoUnit.MINUTES);
+        Instant futureEnd = Instant.now().plus(2, ChronoUnit.HOURS);
+        Event activeEvent = Event.builder()
+                .eventId(UUID.randomUUID())
+                .eventOrganizer(mockEo)
+                .status(EventStatus.ACTIVE)
+                .startTime(pastStart)
+                .endTime(futureEnd)
+                .build();
+        Shift startedShift = Shift.builder()
+                .shiftId(shiftId)
+                .event(activeEvent)
+                .jobType("Lễ tân / Check-in")
+                .status(ShiftStatus.ACTIVE)
+                .startTime(pastStart)
+                .endTime(futureEnd)
+                .requiredWorkers(1)
+                .confirmedWorkers(1)
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(startedShift));
+        when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(Collections.emptyList());
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> eoEventService.cancelShift(userId, shiftId, "Hủy ca đang diễn ra"));
+        assertTrue(ex.getMessage().contains("đã đến giờ bắt đầu hoặc đang diễn ra"));
+        verify(shiftRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Chặn cancelShift khi đã có nhân sự điểm danh CHECKED_IN vào ca (kể cả check-in sớm)")
+    void cancelShift_ThrowsBadRequest_WhenWorkerCheckedIn() {
+        UUID shiftId = UUID.randomUUID();
+        Instant futureStart = Instant.now().plus(15, ChronoUnit.MINUTES);
+        Instant futureEnd = Instant.now().plus(3, ChronoUnit.HOURS);
+        Event activeEvent = Event.builder()
+                .eventId(UUID.randomUUID())
+                .eventOrganizer(mockEo)
+                .status(EventStatus.ACTIVE)
+                .startTime(futureStart)
+                .endTime(futureEnd)
+                .build();
+        Shift shift = Shift.builder()
+                .shiftId(shiftId)
+                .event(activeEvent)
+                .jobType("Lễ tân / Check-in")
+                .status(ShiftStatus.FULLY_STAFFED)
+                .startTime(futureStart)
+                .endTime(futureEnd)
+                .requiredWorkers(1)
+                .confirmedWorkers(1)
+                .build();
+        ShiftAssignment checkedIn = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(shift)
+                .status(AssignmentStatus.CHECKED_IN)
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(shift));
+        when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(checkedIn));
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> eoEventService.cancelShift(userId, shiftId, "Hủy ca dù đã check-in"));
+        assertTrue(ex.getMessage().contains("đã có nhân sự điểm danh vào ca"));
+        verify(shiftRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("createEvent() - Mặc định EventMode.INVITE miễn phí khi không truyền mode")
+    void createEvent_DefaultsToInviteMode_WhenModeOmitted() {
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(eventRepository.save(any(Event.class))).thenAnswer(i -> {
+            Event e = i.getArgument(0);
+            e.setEventId(UUID.randomUUID());
+            return e;
+        });
+
+        CreateEventRequestDto dto = CreateEventRequestDto.builder()
+                .name("Sự kiện Mặc Định Invite")
+                .venueAddress("Hà Nội")
+                .build();
+
+        EventResponseDto result = eoEventService.createEvent(userId, dto);
+
+        assertEquals(EventMode.INVITE, result.getMode());
+        verify(subscriptionService, never()).validateAndDeductEventQuota(any());
+    }
+
+    @Test
+    @DisplayName("updateEvent() - Chặn đổi chế độ INVITE -> MATCHING sau khi sự kiện đã ACTIVE")
+    void updateEvent_ThrowsBadRequest_WhenSwitchingModeOnActiveEvent() {
+        UUID eventId = UUID.randomUUID();
+        Event activeInviteEvent = Event.builder()
+                .eventId(eventId)
+                .eventOrganizer(mockEo)
+                .name("Sự kiện đang mở")
+                .mode(EventMode.INVITE)
+                .status(EventStatus.ACTIVE)
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId)).thenReturn(Optional.of(activeInviteEvent));
+
+        UpdateEventRequestDto dto = UpdateEventRequestDto.builder()
+                .name("Sự kiện đang mở")
+                .mode(EventMode.MATCHING)
+                .build();
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> eoEventService.updateEvent(userId, eventId, dto));
+        assertTrue(ex.getMessage().contains("Chỉ có thể thay đổi chế độ tuyển dụng"));
+        verify(eventRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("publishShift() - Chặn mở ca lẻ khi sự kiện cha vẫn đang ở trạng thái Bản nháp (DRAFT)")
+    void publishShift_ThrowsBadRequest_WhenParentEventIsDraft() {
+        UUID shiftId = UUID.randomUUID();
+        Event draftEvent = Event.builder()
+                .eventId(UUID.randomUUID())
+                .eventOrganizer(mockEo)
+                .mode(EventMode.MATCHING)
+                .status(EventStatus.DRAFT)
+                .build();
+        Shift draftShift = Shift.builder().shiftId(shiftId).event(draftEvent).status(ShiftStatus.DRAFT).build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findByIdForUpdate(shiftId)).thenReturn(Optional.of(draftShift));
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> eoEventService.publishShift(userId, shiftId));
+        assertTrue(ex.getMessage().contains("Bản nháp"));
+        verify(matchingDispatchService, never()).dispatchForShift(any());
     }
 
 }

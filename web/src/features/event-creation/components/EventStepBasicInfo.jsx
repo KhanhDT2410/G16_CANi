@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ArrowRight, MapPin, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
+import { ArrowRight, Lock, MapPin, ShieldCheck, Sparkles, Trash2, UploadCloud, UserPlus } from 'lucide-react';
 import VenueLocationPicker from '../../../pages/eo/components/VenueLocationPicker';
 import { isGibberishOrSpam } from '../../../pages/eo/utils/shiftValidation';
 import { toDateTimeLocalInput, validateEventTimeRange } from '../../../pages/eo/utils/eventHelpers';
@@ -19,10 +19,17 @@ export default function EventStepBasicInfo({
   regionInfo,
   submitting,
   hasCreatedEvent,
+  hasMatchingQuota = false,
+  subscriptionInfo = null,
+  loadingSubscription = false,
+  onSelectMode,
+  onGoToSubscription,
   onCancel,
   onSubmit,
 }) {
   const fileInputRef = useRef(null);
+  const currentMode = String(newEvent.mode || 'INVITE').toUpperCase() === 'MATCHING' ? 'MATCHING' : 'INVITE';
+  const remainingEvents = Number(subscriptionInfo?.remainingEvents ?? 0);
 
   const handleTimeChange = (field, value) => {
     const nextData = { ...newEvent, [field]: value };
@@ -126,6 +133,78 @@ export default function EventStepBasicInfo({
                   }}
                 />
                 {step1Errors.description && <div className="ecw-field-error">{step1Errors.description}</div>}
+              </div>
+
+              <div className="ecw-mode-picker" role="radiogroup" aria-label="Hình thức tuyển dụng">
+                <div className="ecw-field-label-row">
+                  <span>Hình thức tuyển dụng *</span>
+                  <span className="ecw-mode-subnote">
+                    {loadingSubscription
+                      ? 'Đang kiểm tra gói...'
+                      : hasMatchingQuota
+                        ? `Còn ${remainingEvents} lượt ghép ca tự động`
+                        : 'Chưa có gói · Miễn phí mời trực tiếp'}
+                  </span>
+                </div>
+                <div className="ecw-mode-grid">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={currentMode === 'INVITE'}
+                    className={`ecw-mode-card ${currentMode === 'INVITE' ? 'is-selected is-free' : ''}`}
+                    onClick={() => (onSelectMode ? onSelectMode('INVITE') : setNewEvent({ ...newEvent, mode: 'INVITE' }))}
+                  >
+                    <div className="ecw-mode-card-head">
+                      <span className="ecw-mode-icon is-free">
+                        <UserPlus size={15} aria-hidden="true" />
+                      </span>
+                      <span className="ecw-mode-badge is-free">Miễn phí · Mặc định</span>
+                    </div>
+                    <strong className="ecw-mode-title">Mời trực tiếp</strong>
+                    <span className="ecw-mode-desc">
+                      Tự tạo mã mời / QR / gửi link cho nhân sự hoặc đội quen. Không cần mua gói.
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={currentMode === 'MATCHING'}
+                    aria-disabled={!hasMatchingQuota}
+                    className={`ecw-mode-card ${currentMode === 'MATCHING' ? 'is-selected is-matching' : ''} ${!hasMatchingQuota ? 'is-locked' : ''}`}
+                    onClick={() => (onSelectMode ? onSelectMode('MATCHING') : setNewEvent({ ...newEvent, mode: 'MATCHING' }))}
+                  >
+                    <div className="ecw-mode-card-head">
+                      <span className={`ecw-mode-icon ${hasMatchingQuota ? 'is-matching' : 'is-locked'}`}>
+                        {hasMatchingQuota ? <Sparkles size={15} aria-hidden="true" /> : <Lock size={15} aria-hidden="true" />}
+                      </span>
+                      <span className={`ecw-mode-badge ${hasMatchingQuota ? 'is-matching' : 'is-locked'}`}>
+                        {hasMatchingQuota ? 'Trừ 1 lượt gói' : 'Cần mua gói'}
+                      </span>
+                    </div>
+                    <strong className="ecw-mode-title">Tìm nhân sự tự động</strong>
+                    <span className="ecw-mode-desc">
+                      {hasMatchingQuota
+                        ? 'Hệ thống tự đề xuất, điều phối nhân sự phù hợp và hỗ trợ khẩn cấp.'
+                        : 'Mua gói dịch vụ để mở khóa ghép ca tự động & điều phối khẩn cấp.'}
+                    </span>
+                  </button>
+                </div>
+
+                {!hasMatchingQuota && (
+                  <div className="ecw-mode-upsell-note">
+                    <span>
+                      {currentMode === 'MATCHING'
+                        ? 'Bản nháp đang chọn Tìm nhân sự tự động nhưng bạn chưa có gói còn lượt. Chuyển sang Mời trực tiếp (Miễn phí) hoặc mua gói để đăng tuyển.'
+                        : 'Bạn đang dùng chế độ Mời trực tiếp miễn phí. Muốn dùng ghép ca tự động?'}
+                    </span>
+                    {onGoToSubscription && (
+                      <button type="button" className="ecw-mode-upsell-link" onClick={onGoToSubscription}>
+                        Xem gói dịch vụ →
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="ecw-step1-poster-col">

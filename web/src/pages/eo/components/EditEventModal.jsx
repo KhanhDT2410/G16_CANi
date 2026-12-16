@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import DateTime24hInput from '../../../components/common/DateTime24hInput';
-import { toDateTimeLocalInput, validateEventTimeRange } from '../utils/eventHelpers';
+import { hasActiveMatchingQuota, toDateTimeLocalInput, validateEventTimeRange } from '../utils/eventHelpers';
 import { getCoordinatesFromAddress } from '../utils/geoUtils';
 
 /**
@@ -29,6 +29,7 @@ const EditEventModal = ({
     mode: 'MATCHING',
   });
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [hasMatchingQuota, setHasMatchingQuota] = useState(false);
   const fileInputRef = useRef(null);
 
   const toDateTimeInputVal = (date) => {
@@ -55,12 +56,29 @@ const EditEventModal = ({
         startTime: event.startTime ? toDateTimeInputVal(event.startTime) : '',
         endTime: event.endTime ? toDateTimeInputVal(event.endTime) : '',
         imageUrl: event.imageUrl || '',
-        mode: event.mode || 'MATCHING',
+        mode: event.mode || 'INVITE',
       });
     }
   }, [event]);
 
+  useEffect(() => {
+    if (!isOpen || !event || event.status !== 'DRAFT') return undefined;
+    let cancelled = false;
+    eoService
+      .getCurrentSubscription()
+      .then((sub) => {
+        if (!cancelled) setHasMatchingQuota(hasActiveMatchingQuota(sub));
+      })
+      .catch(() => {
+        if (!cancelled) setHasMatchingQuota(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, event]);
+
   if (!isOpen || !event) return null;
+  const isDraftEvent = event.status === 'DRAFT';
 
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -306,11 +324,21 @@ const EditEventModal = ({
               <select
                 className="eo-form-input"
                 value={formData.mode}
+                disabled={!isDraftEvent}
                 onChange={(e) => setFormData({ ...formData, mode: e.target.value })}
               >
-                <option value="MATCHING">Tìm nhân sự tự động</option>
                 <option value="INVITE">Mời trực tiếp (Miễn phí)</option>
+                <option value="MATCHING" disabled={!hasMatchingQuota && event.mode !== 'MATCHING'}>
+                  {hasMatchingQuota || event.mode === 'MATCHING'
+                    ? 'Tìm nhân sự tự động (Matching)'
+                    : 'Tìm nhân sự tự động (Cần mua gói còn lượt)'}
+                </option>
               </select>
+              {!isDraftEvent && (
+                <small style={{ display: 'block', marginTop: 4, color: '#64748b', fontSize: '0.75rem' }}>
+                  Chỉ có thể đổi chế độ tuyển dụng khi sự kiện còn ở trạng thái Bản nháp.
+                </small>
+              )}
             </div>
           </div>
 

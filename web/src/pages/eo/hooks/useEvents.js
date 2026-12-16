@@ -300,6 +300,31 @@ export function useEvents() {
     }
   };
 
+  const handleSwitchToInvitePublish = async (targetEvent) => {
+    const eventId = targetEvent?.eventId;
+    if (!eventId) return;
+    try {
+      await eoService.updateEvent(eventId, {
+        name: targetEvent.name,
+        description: targetEvent.description ?? '',
+        venueAddress: targetEvent.venueAddress,
+        venueLat: targetEvent.venueLat,
+        venueLng: targetEvent.venueLng,
+        eventDate: targetEvent.eventDate,
+        startTime: targetEvent.startTime,
+        endTime: targetEvent.endTime,
+        imageUrl: targetEvent.imageUrl ?? null,
+        mode: 'INVITE',
+      });
+      await eoService.publishEvent(eventId);
+      setConfirmPublish({ isOpen: false, event: null });
+      loadEvents();
+      showToast('Đã chuyển sang Mời trực tiếp (Miễn phí) và đăng tuyển sự kiện thành công!', 'success');
+    } catch (err) {
+      showToast('Lỗi: ' + (err.response?.data?.message || err.message), 'error');
+    }
+  };
+
   const filteredEvents = useMemo(
     () => filterAndSortEvents(events, searchQuery, statusFilter, sortBy),
     [events, searchQuery, statusFilter, sortBy]
@@ -367,6 +392,7 @@ export function useEvents() {
     setPublishPayMethod,
     openConfirmPublish,
     handleExecutePublish,
+    handleSwitchToInvitePublish,
   };
 }
 

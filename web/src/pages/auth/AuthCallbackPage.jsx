@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../features/auth/api/supabaseClient';
 import { authApi } from '../../features/auth/api/authApi';
@@ -15,6 +15,7 @@ const AuthCallbackPage = () => {
   const [status, setStatus] = useState('Đang hoàn tất xác thực với Google...');
   const [errorMessage, setErrorMessage] = useState('');
   const [isProcessing, setIsProcessing] = useState(true);
+  const hasProcessedRef = useRef(false);
 
   useEffect(() => {
     // 0. Phòng vệ an toàn: Nếu bằng cách nào đó URL thanh toán PayOS (?orderCode=...) bị lạc vào trang này,
@@ -32,11 +33,9 @@ const AuthCallbackPage = () => {
       return;
     }
 
-    let isHandled = false;
-
     const processSession = async (session) => {
-      if (isHandled || !session?.access_token) return;
-      isHandled = true;
+      if (hasProcessedRef.current || !session?.access_token) return;
+      hasProcessedRef.current = true;
 
       try {
         setStatus('Đang đồng bộ tài khoản với hệ thống CANi...');
@@ -84,9 +83,7 @@ const AuthCallbackPage = () => {
         }
 
         setStatus('Đăng nhập thành công! Đang chuyển hướng...');
-        setTimeout(() => {
-          navigate(nextPath, { replace: true });
-        }, 400);
+        navigate(nextPath, { replace: true });
       } catch (err) {
         console.error('Lỗi đồng bộ Google Auth:', err);
         const errData = err.response?.data?.data;
@@ -119,24 +116,29 @@ const AuthCallbackPage = () => {
       supabase.auth.exchangeCodeForSession(authCode).then(({ data, error }) => {
         if (error) {
           console.warn('[AuthCallback] Lỗi exchangeCodeForSession:', error.message);
+          supabase.auth.getSession().then(({ data: sessionData }) => {
+            if (sessionData?.session) {
+              processSession(sessionData.session);
+            }
+          });
         } else if (data?.session) {
           processSession(data.session);
         }
       });
+    } else {
+      // 2. Kiểm tra session hiện có (implicit flow hoặc session đã lưu)
+      supabase.auth.getSession().then(({ data: { session }, error }) => {
+        if (error) {
+          console.error('[AuthCallback] Lỗi xác thực Supabase:', error);
+          setErrorMessage('Xác thực tài khoản Google thất bại. Vui lòng thử lại.');
+          setIsProcessing(false);
+          return;
+        }
+        if (session) {
+          processSession(session);
+        }
+      });
     }
-
-    // 2. Kiểm tra session hiện có
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (error) {
-        console.error('[AuthCallback] Lỗi xác thực Supabase:', error);
-        setErrorMessage('Xác thực tài khoản Google thất bại. Vui lòng thử lại.');
-        setIsProcessing(false);
-        return;
-      }
-      if (session) {
-        processSession(session);
-      }
-    });
 
     // 3. Lắng nghe sự kiện AuthStateChange (khi Supabase bóc tách hash #access_token=... từ Google)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -145,9 +147,9 @@ const AuthCallbackPage = () => {
       }
     });
 
-    // 3. Fallback timeout nếu sau 8s không nhận được token
+    // 4. Fallback timeout nếu sau 8s không nhận được token
     const timer = setTimeout(() => {
-      if (!isHandled) {
+      if (!hasProcessedRef.current) {
         setErrorMessage('Không nhận được phản hồi đăng nhập từ Google hoặc phiên đã hết hạn.');
         setIsProcessing(false);
       }

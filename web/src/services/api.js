@@ -102,9 +102,11 @@ apiClient.interceptors.response.use(
 
     try {
       // Dùng axios cơ bản độc lập (không qua interceptor của apiClient) để gọi API refresh
-      const res = await axios.post(`${API_BASE_URL}/api/auth/refresh`, {
-        refreshToken,
-      });
+      const res = await axios.post(
+        `${API_BASE_URL}/api/auth/refresh`,
+        { refreshToken },
+        { timeout: 15000 }
+      );
 
       const { token: newToken, refreshToken: newRefreshToken, user } = res.data?.data || {};
 
@@ -127,7 +129,10 @@ apiClient.interceptors.response.use(
       return apiClient(originalRequest);
     } catch (refreshErr) {
       processQueue(refreshErr, null);
-      handleForceLogout();
+      const refreshStatus = refreshErr?.response?.status;
+      if (refreshStatus === 401 || refreshStatus === 403) {
+        handleForceLogout();
+      }
       return Promise.reject(normalizeAxiosError(refreshErr));
     } finally {
       isRefreshing = false;

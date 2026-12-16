@@ -121,7 +121,7 @@ public class DisputeService {
 
         if (disputeRepository.existsByAssignmentIdAndStatusIn(assignment.getAssignmentId(), QUEUE_STATUSES)) {
             throw new BadRequestException(
-                    "Đã có hồ sơ tranh chấp đang được xử lý cho phân công ca làm việc này (BR-52: không cho phép trùng lặp hồ sơ đang mở)");
+                    "Đã có hồ sơ tranh chấp đang được xử lý cho phân công ca làm việc này.");
         }
 
         if (com.cani.service.media.MediaValidationHelper.isBase64DataUri(request.getEvidence())) {

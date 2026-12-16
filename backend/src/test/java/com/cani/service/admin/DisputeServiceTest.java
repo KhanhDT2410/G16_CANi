@@ -127,7 +127,7 @@ class DisputeServiceTest {
 
         assertThatThrownBy(() -> disputeService.createDispute(workerUserId, paymentDisputeRequest()))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("trùng lặp");
+                .hasMessageContaining("hồ sơ tranh chấp đang được xử lý");
     }
 
     @Test

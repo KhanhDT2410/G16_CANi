@@ -39,8 +39,18 @@ const STEPS = [
  * Form tạo đơn tranh chấp & khiếu nại dạng Step-by-Step nhúng trực tiếp trong trang.
  * Giao diện tối giản, sạch sẽ, không dùng icon emoji.
  */
-const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
+const CreateDisputeWizard = ({ onCancel, onSubmit, existingDisputes = [] }) => {
   const [step, setStep] = useState(1);
+
+  const disputedAssignmentIds = useMemo(
+    () =>
+      new Set(
+        (existingDisputes || [])
+          .map((d) => String(d?.assignmentId || '').trim().toLowerCase())
+          .filter(Boolean)
+      ),
+    [existingDisputes]
+  );
 
   // Step 1 state
   const [assignments, setAssignments] = useState([]);
@@ -150,6 +160,10 @@ const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
       }
       if (!UUID_REGEX.test(trimmedId)) {
         showToast('Mã Ca Làm Việc phải là chuỗi UUID hợp lệ hoặc chọn từ danh sách', 'warning');
+        return;
+      }
+      if (disputedAssignmentIds.has(trimmedId.toLowerCase())) {
+        showToast('Nhân sự / phân công ca làm việc này đã có hồ sơ tranh chấp trước đó, không thể tạo thêm.', 'warning');
         return;
       }
       setStep(2);

@@ -102,7 +102,11 @@ export const DisputeCenterView = ({ initialDisputeId = null }) => {
   if (modalType === 'create') {
     return (
       <div className="disputes-container">
-        <CreateDisputeWizard onCancel={closeModal} onSubmit={createDispute} />
+        <CreateDisputeWizard
+          onCancel={closeModal}
+          onSubmit={createDispute}
+          existingDisputes={myDisputes}
+        />
       </div>
     );
   }

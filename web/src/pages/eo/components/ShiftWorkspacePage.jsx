@@ -599,6 +599,20 @@ export default function ShiftWorkspacePage({
             </>
           )}
 
+          {isShiftClosed &&
+            !cancelledShift &&
+            attendanceList.some(
+              (w) => hasWorkerAttended(w) && w.assignmentStatus !== 'COMPLETED' && !w.checkoutTime
+            ) && (
+              <button
+                type="button"
+                className="eo-btn-secondary"
+                onClick={() => setQrMode('CHECKOUT')}
+              >
+                Mở QR kết ca
+              </button>
+            )}
+
           {isShiftClosed && !cancelledShift && workerFilterCounts.NEED_VERIFY > 0 && (
             <button type="button" className="eo-btn-primary" onClick={() => openWorkerFilter('NEED_VERIFY')}>
               Duyệt công ({workerFilterCounts.NEED_VERIFY})

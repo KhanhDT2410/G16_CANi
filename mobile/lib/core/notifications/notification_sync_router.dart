@@ -4,6 +4,7 @@ import 'package:cani/features/ekyc/providers/ekyc_provider.dart';
 import 'package:cani/features/help_center/providers/help_center_providers.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
+import 'package:cani/features/notifications/providers/worker_notifications_provider.dart';
 import 'package:cani/features/profile/providers/worker_experience_provider.dart';
 import 'package:cani/features/skill_verification/providers/skill_verification_provider.dart';
 import 'package:cani/features/worker_groups/providers/worker_group_provider.dart';
@@ -137,6 +138,10 @@ class NotificationSyncRouter {
         invalidate(ticketDetailProvider(id));
       }
     }
+    if (events.isNotEmpty) {
+      read(workerNotificationsProvider.notifier).refreshUnreadCount();
+    }
+
     if ((refreshRadar || isNotificationTap) &&
         isOnline &&
         read(ekycProvider).result?.isApproved == true) {

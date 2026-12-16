@@ -3,18 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/app/cani_tokens.dart';
 import 'package:cani/core/utils/app_error_formatter.dart';
+import 'package:cani/features/notifications/widgets/worker_notification_bell_button.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
 import '../data/proposal_repository.dart';
 import '../models/proposal_models.dart';
+import '../providers/assignment_schedule_provider.dart';
 import '../widgets/cancel_assignment_dialog.dart';
 import '../widgets/history_kpi_bar.dart';
 import '../widgets/history_shift_card.dart';
 import '../widgets/invite_code_dialog.dart';
 import '../widgets/shift_assignment_card.dart';
 import '../widgets/shift_navigation_sheet.dart';
-import '../widgets/shift_workflow_stepper.dart';
 import 'attendance_qr_scanner_screen.dart';
-import 'invite_qr_scanner_screen.dart';
 import 'rate_eo_screen.dart';
 import 'shift_detail_execution_screen.dart';
 import 'shift_payment_screen.dart';
@@ -30,6 +30,7 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
   String _historyFilter = 'ALL'; // ALL, COMPLETED, PENDING_PAYMENT, CONFIRMED_PAYMENT, CANCELLED
 
   Future<void> _openPaymentScreen(ShiftAssignmentItem a) async {
+    if (!a.hasPayableAttendance) return;
     final updated = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => ShiftPaymentScreen(assignment: a)),
@@ -108,62 +109,6 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
     }
   }
 
-  Future<void> _openInviteQrScanner() async {
-    final joined = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => InviteQrScannerScreen(
-          onManualEntryRequested: () {
-            if (mounted) {
-              _openInviteCodeDialog();
-            }
-          },
-        ),
-      ),
-    );
-    if (joined == true && mounted) {
-      CaniSnackBar.show(
-        context,
-        message: 'Tham gia ca làm việc thành công!',
-        tone: CaniNoticeTone.success,
-      );
-      ref.invalidate(assignmentsListProvider);
-      ref.invalidate(incomeSummaryProvider);
-      ref.read(assignmentsSubTabProvider.notifier).state = 0;
-    }
-  }
-
-  void _handleHeaderQrScan(List<ShiftAssignmentItem> activeAssignments) {
-    final now = DateTime.now();
-    final scannable = activeAssignments.where((a) {
-      if (a.status == 'CHECKED_IN') return true;
-      if (a.status == 'CONFIRMED') return !now.isAfter(a.endTime);
-      return false;
-    }).toList();
-    if (scannable.isEmpty) {
-      _openInviteQrScanner();
-      return;
-    }
-    final active = scannable.first;
-    final isCheckedIn = active.status == 'CHECKED_IN';
-    if (isCheckedIn) {
-      if (!active.eoConfirmed) {
-        CaniSnackBar.show(
-          context,
-          message: 'Cần hoàn tất đầu việc & chờ Ban tổ chức duyệt công (Bước 3) trước khi điểm danh kết ca.',
-          tone: CaniNoticeTone.warning,
-        );
-        _openExecutionScreen(active);
-        return;
-      }
-      if (!isAssignmentPaymentConfirmed(active)) {
-        _openPaymentScreen(active);
-        return;
-      }
-    }
-    _openQrScanner(active, !isCheckedIn);
-  }
-
   Future<void> _openExecutionScreen(ShiftAssignmentItem a) async {
     final updated = await Navigator.push<bool>(
       context,
@@ -208,18 +153,17 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
       case 'PENDING_PAYMENT':
         return history
             .where((a) =>
-                a.status != 'CANCELLED' &&
-                a.status != 'NO_SHOW' &&
-                a.attendanceStatus != 'NO_SHOW' &&
-                a.checkinTime != null &&
+                a.hasPayableAttendance &&
                 (a.paymentStatus == 'DECLARED_PENDING_WORKER' ||
                     a.paymentStatus == 'NOT_DECLARED'))
             .toList();
       case 'CONFIRMED_PAYMENT':
-        return history.where((a) => a.paymentStatus == 'CONFIRMED_FULL').toList();
+        return history
+            .where((a) => a.hasPayableAttendance && a.paymentStatus == 'CONFIRMED_FULL')
+            .toList();
       case 'CANCELLED':
         return history
-            .where((a) => a.status == 'CANCELLED' || a.status == 'NO_SHOW' || a.attendanceStatus == 'NO_SHOW')
+            .where((a) => a.isCancelled || a.isNoShow)
             .toList();
       default:
         return history;
@@ -238,24 +182,8 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
     final isLoading = data.isLoading && !data.hasValue;
     final allList = data.valueOrNull ?? const <ShiftAssignmentItem>[];
 
-    // 1. Phân loại ca làm việc: Đang hoạt động vs Lịch sử quá khứ
-    final activeList = allList
-        .where((a) =>
-            a.status != 'COMPLETED' &&
-            a.status != 'CANCELLED' &&
-            a.status != 'NO_SHOW' &&
-            a.checkoutTime == null)
-        .toList()
-      ..sort((a, b) => a.startTime.compareTo(b.startTime));
-
-    final historyList = allList
-        .where((a) =>
-            a.status == 'COMPLETED' ||
-            a.status == 'CANCELLED' ||
-            a.status == 'NO_SHOW' ||
-            a.checkoutTime != null)
-        .toList()
-      ..sort((a, b) => b.startTime.compareTo(a.startTime)); // Mới nhất lên đầu
+    final (active: activeList, history: historyList) =
+        ref.watch(assignmentScheduleProvider);
 
     final filteredHistory = _applyHistoryFilter(historyList);
 
@@ -267,10 +195,10 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
               .where((a) => a.hoursWorked != null)
               .fold(0.0, (sum, a) => sum + (a.hoursWorked ?? 0)),
           totalEarnings: historyList
-              .where((a) => a.paymentStatus == 'CONFIRMED_FULL')
+              .where((a) => a.hasPayableAttendance && a.paymentStatus == 'CONFIRMED_FULL')
               .fold(0.0, (sum, a) => sum + (a.declaredAmount > 0 ? a.declaredAmount : a.totalPay)),
           pendingEarnings: historyList
-              .where((a) => a.paymentStatus == 'DECLARED_PENDING_WORKER')
+              .where((a) => a.hasPayableAttendance && a.paymentStatus == 'DECLARED_PENDING_WORKER')
               .fold(0.0, (sum, a) => sum + (a.declaredAmount > 0 ? a.declaredAmount : a.totalPay)),
         );
 
@@ -280,7 +208,7 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
         child: Column(
           children: [
             // Header Top Bar
-            _buildHeader(t, activeList),
+            _buildHeader(t),
 
             // Sub-tab Navigation (Đang làm & Sắp tới vs Lịch sử ca làm)
             _buildSubTabs(t, isDark, currentSubTab, activeList.length, historyList.length),
@@ -376,63 +304,37 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
     );
   }
 
-  Widget _buildHeader(CaniTokens t, List<ShiftAssignmentItem> activeList) {
+  Widget _buildHeader(CaniTokens t) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
       color: t.surface,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'Ca Làm',
-            style: TextStyle(
-              fontFamily: 'Be Vietnam Pro',
-              fontWeight: FontWeight.w800,
-              fontSize: 20,
-              color: t.textMain,
-              letterSpacing: -0.2,
+          Expanded(
+            child: Text(
+              'Ca Làm',
+              style: TextStyle(
+                fontFamily: 'Be Vietnam Pro',
+                fontWeight: FontWeight.w800,
+                fontSize: 20,
+                color: t.textMain,
+                letterSpacing: -0.2,
+              ),
             ),
           ),
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                icon: Icon(Icons.confirmation_number_outlined, color: t.brand, size: 22),
-                tooltip: 'Nhập mã mời ca làm',
-                onPressed: _openInviteCodeDialog,
-              ),
-              const SizedBox(width: 4),
-              InkWell(
-                onTap: () => _handleHeaderQrScan(activeList),
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: t.brand,
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                        color: t.brand.withValues(alpha: 0.28),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.qr_code_scanner_rounded, size: 15, color: Colors.white),
-                      SizedBox(width: 5),
-                      Text(
-                        'Quét QR',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                    ],
-                  ),
+              const WorkerNotificationBellButton(),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'Nhập mã mời ca làm',
+                child: FilledButton.icon(
+                  onPressed: _openInviteCodeDialog,
+                  icon: const Icon(Icons.confirmation_number_outlined, size: 18),
+                  label: const Text('Nhập mã mời'),
+                  style: FilledButton.styleFrom(backgroundColor: t.brand),
                 ),
               ),
             ],

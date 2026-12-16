@@ -12,6 +12,7 @@ import 'package:cani/features/job_proposals/screens/invite_qr_scanner_screen.dar
 import 'package:cani/features/job_proposals/screens/my_assignments_screen.dart';
 import 'package:cani/features/job_proposals/screens/my_disputes_screen.dart';
 import 'package:cani/features/job_proposals/screens/shift_payment_screen.dart';
+import 'package:cani/features/job_proposals/widgets/history_shift_card.dart';
 import 'package:cani/features/job_proposals/widgets/shift_assignment_card.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposals_sheet.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
@@ -137,6 +138,7 @@ ShiftAssignmentItem _buildAssignment({
   String status = 'CHECKED_IN',
   bool eoConfirmed = false,
   String paymentStatus = 'NOT_DECLARED',
+  DateTime? checkinTime,
 }) {
   return ShiftAssignmentItem(
     assignmentId: assignmentId,
@@ -154,6 +156,7 @@ ShiftAssignmentItem _buildAssignment({
     paymentStatus: paymentStatus,
     declaredAmount: 450000,
     paymentMethod: 'CASH',
+    checkinTime: checkinTime,
   );
 }
 
@@ -573,7 +576,7 @@ void main() {
     expect(find.text('Khiếu nại của ca A2'), findsNothing);
   });
 
-  testWidgets('MyAssignmentsScreen invite code button opens dialog cleanly & Quét QR opens QR scanner', (tester) async {
+  testWidgets('MyAssignmentsScreen uses a labeled invite-code button in the header', (tester) async {
     final repo = _FakeProposalRepository();
     await tester.pumpWidget(
       ProviderScope(
@@ -586,6 +589,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Nhập mã mời'), findsOneWidget);
+    expect(find.text('Quét QR'), findsNothing);
     await tester.tap(find.byTooltip('Nhập mã mời ca làm'));
     await tester.pumpAndSettle();
 
@@ -595,12 +600,80 @@ void main() {
 
     expect(repo.lastJoinedInviteCode, 'CANI-8XK2PW');
     expect(find.text('Tham gia ca làm việc thành công!'), findsOneWidget);
+  });
 
-    await tester.tap(find.text('Quét QR'));
+  testWidgets('History hides stale payment actions for canceled shifts and keeps eligible ones', (tester) async {
+    final repo = _FakeProposalRepository();
+    final checkin = DateTime(2026, 11, 24, 8);
+    final assignments = [
+      _buildAssignment(
+        assignmentId: 'cancelled-with-stale-payment',
+        status: 'CANCELLED',
+        eoConfirmed: true,
+        paymentStatus: 'DECLARED_PENDING_WORKER',
+        checkinTime: checkin,
+      ),
+      _buildAssignment(
+        assignmentId: 'completed',
+        status: 'COMPLETED',
+        paymentStatus: 'DECLARED_PENDING_WORKER',
+        checkinTime: checkin,
+      ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          proposalRepositoryProvider.overrideWithValue(repo),
+          assignmentsListProvider.overrideWith((_) async => assignments),
+          assignmentsSubTabProvider.overrideWith((_) => 1),
+        ],
+        child: MaterialApp(theme: AppTheme.dark, home: const MyAssignmentsScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('Quét QR Tham Gia Ca'), findsOneWidget);
-    expect(find.text('Nhập mã thủ công'), findsOneWidget);
+    Finder card(String id) => find.byWidgetPredicate(
+      (widget) => widget is HistoryShiftCard && widget.assignment.assignmentId == id,
+    );
+    final cancelled = card('cancelled-with-stale-payment');
+    final completed = card('completed');
+    expect(cancelled, findsOneWidget);
+    expect(find.descendant(of: cancelled, matching: find.text('Không phát sinh thù lao')), findsOneWidget);
+    expect(find.descendant(of: cancelled, matching: find.text('Chi tiết')), findsOneWidget);
+    expect(find.descendant(of: cancelled, matching: find.text('Xác nhận tiền')), findsNothing);
+    expect(find.descendant(of: cancelled, matching: find.text('450.000 đ')), findsNothing);
+    expect(find.descendant(of: completed, matching: find.text('Xác nhận tiền')), findsOneWidget);
+
+    final details = find.descendant(of: cancelled, matching: find.text('Chi tiết'));
+    await tester.ensureVisible(details);
+    await tester.tap(details);
+    await tester.pumpAndSettle();
+    expect(find.text('CA LÀM VIỆC ĐÃ BỊ HỦY'), findsOneWidget);
+    expect(find.text('Mở trang'), findsNothing);
+  });
+
+  testWidgets('A canceled shift cannot present confirmation in ShiftPaymentScreen', (tester) async {
+    final repo = _FakeProposalRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [proposalRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          home: ShiftPaymentScreen(
+            assignment: _buildAssignment(
+              status: 'CANCELLED',
+              eoConfirmed: true,
+              paymentStatus: 'DECLARED_PENDING_WORKER',
+              checkinTime: DateTime(2026, 11, 24, 8),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ca đã bị hủy. Không phát sinh thù lao.'), findsOneWidget);
+    expect(find.text('Đã nhận đủ'), findsNothing);
+    expect(find.text('Chưa nhận'), findsNothing);
   });
 
   test('parseInviteCodeFromQr extracts code from CANI_INVITE, URL, and raw code while rejecting checkin/checkout', () {

@@ -9,6 +9,7 @@ import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_ekyc_banners.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposals_sheet.dart';
+import 'package:cani/features/notifications/widgets/worker_notification_bell_button.dart';
 
 void retryAllJobRadarData(WidgetRef ref) {
   ref.invalidate(proposalsListProvider);
@@ -96,6 +97,8 @@ class JobRadarCompactHeader extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          const SizedBox(width: 8),
+          const WorkerNotificationBellButton(),
           const SizedBox(width: 8),
           Semantics(
             button: true,

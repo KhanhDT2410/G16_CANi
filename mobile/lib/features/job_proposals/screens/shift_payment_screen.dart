@@ -47,6 +47,8 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
 
   bool get _isCompleted => _assignment.checkoutTime != null || _assignment.status == 'COMPLETED';
 
+  bool get _isClosedWithoutPayment => _assignment.isCancelled || _assignment.isNoShow;
+
   bool get _isPaymentConfirmed => isAssignmentPaymentConfirmed(_assignment);
 
   bool get _isEoDeclared {
@@ -112,6 +114,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
   }
 
   Future<void> _handleConfirmPayment(String status) async {
+    if (_isClosedWithoutPayment) return;
     if (!_assignment.eoConfirmed && !_isCompleted) {
       CaniSnackBar.show(
         context,
@@ -135,6 +138,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
       }
     }
 
+    if (!mounted || _isClosedWithoutPayment) return;
     try {
       setState(() => _isConfirming = true);
       await ref.read(proposalRepositoryProvider).confirmPayment(
@@ -228,6 +232,19 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
     final cani = Theme.of(context).cani;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final a = _assignment;
+    if (_isClosedWithoutPayment) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Thanh toán thù lao')),
+        body: Center(
+          child: Text(
+            a.isCancelled
+                ? 'Ca đã bị hủy. Không phát sinh thù lao.'
+                : 'Ca đã ghi nhận vắng mặt. Không phát sinh thù lao.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     final dateStr =
         '${a.startTime.day.toString().padLeft(2, '0')}/${a.startTime.month.toString().padLeft(2, '0')}/${a.startTime.year}';
     final timeStr =

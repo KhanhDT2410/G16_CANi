@@ -35,18 +35,27 @@ class HistoryShiftCard extends StatelessWidget {
     final cani = Theme.of(context).cani;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final isCompleted = a.status == 'COMPLETED';
-    final isCancelled = a.status == 'CANCELLED';
-    final isNoShow = a.status == 'NO_SHOW' || a.attendanceStatus == 'NO_SHOW';
+    final isCancelled = a.isCancelled;
+    final isNoShow = a.isNoShow;
+    final isCompleted = a.status == 'COMPLETED' && !isCancelled && !isNoShow;
+    final attendanceLabel = switch ((isCompleted, isCancelled, isNoShow, a.hasCheckedOut)) {
+      (true, _, _, _) => a.hoursWorked != null && a.hoursWorked! > 0
+          ? 'Thực làm: ${a.hoursWorked!.toStringAsFixed(1)} giờ'
+          : 'Đã hoàn thành ca',
+      (_, true, _, _) => 'Ca đã bị hủy',
+      (_, _, true, _) => 'Vắng mặt',
+      (_, _, _, true) => 'Đã điểm danh ra',
+      _ => 'Hết giờ điểm danh',
+    };
 
-    final isDeclared = a.paymentStatus == 'DECLARED_PENDING_WORKER';
-    final isConfirmedFull = a.paymentStatus == 'CONFIRMED_FULL';
-    final isDisputed = a.paymentStatus == 'DISPUTED';
-    final isNonPayable = isCancelled || isNoShow || a.checkinTime == null;
+    final isPayable = a.hasPayableAttendance;
+    final isDeclared = isPayable && a.paymentStatus == 'DECLARED_PENDING_WORKER';
+    final isConfirmedFull = isPayable && a.paymentStatus == 'CONFIRMED_FULL';
+    final isDisputed = isPayable && a.paymentStatus == 'DISPUTED';
 
-    final displayAmount = (a.declaredAmount > 0)
-        ? a.declaredAmount
-        : (isNonPayable ? 0 : a.totalPay);
+    final displayAmount = !isPayable
+        ? 0.0
+        : (a.declaredAmount > 0 ? a.declaredAmount : a.totalPay);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -146,11 +155,7 @@ class HistoryShiftCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isCompleted
-                                ? (a.hoursWorked != null && a.hoursWorked! > 0
-                                    ? 'Thực làm: ${a.hoursWorked!.toStringAsFixed(1)} giờ'
-                                    : 'Đã hoàn thành ca')
-                                : (isCancelled ? 'Ca đã bị hủy' : 'Vắng mặt'),
+                            attendanceLabel,
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,
@@ -158,7 +163,7 @@ class HistoryShiftCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          _buildPaymentBadge(a, isConfirmedFull, isDeclared, isDisputed, isNonPayable),
+                          _buildPaymentBadge(isConfirmedFull, isDeclared, isDisputed, !isPayable),
                         ],
                       ),
                       Text(
@@ -213,7 +218,7 @@ class HistoryShiftCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    if (isDeclared) ...[
+                    if (isDeclared && (isCompleted || a.eoConfirmed)) ...[
                       OutlinedButton(
                         onPressed: onConfirmPayment,
                         style: OutlinedButton.styleFrom(
@@ -288,7 +293,6 @@ class HistoryShiftCard extends StatelessWidget {
   }
 
   Widget _buildPaymentBadge(
-    ShiftAssignmentItem a,
     bool isFull,
     bool isDeclared,
     bool isDisputed,

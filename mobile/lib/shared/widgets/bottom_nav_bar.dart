@@ -9,12 +9,16 @@ class BottomNavItem {
   final IconData selectedIcon;
   final String label;
   final int badgeCount;
+  final String? badgeUnit;
+  final String? tooltip;
 
   const BottomNavItem({
     required this.icon,
     required this.selectedIcon,
     required this.label,
     this.badgeCount = 0,
+    this.badgeUnit,
+    this.tooltip,
   });
 }
 
@@ -56,15 +60,10 @@ class BottomNavBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: effectiveBgColor,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: tokens.border,
-            width: 1.2,
-          ),
+          border: Border.all(color: tokens.border, width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: isDark
-                  ? const Color(0x66000000)
-                  : const Color(0x1F0F172A),
+              color: isDark ? const Color(0x66000000) : const Color(0x1F0F172A),
               blurRadius: 20,
               offset: Offset(0, isDark ? 8 : 6),
             ),
@@ -109,66 +108,74 @@ class _PillNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-        padding: EdgeInsets.symmetric(
-          horizontal: isSelected ? 16 : 14,
-          vertical: 9,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected ? activeColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildIcon(context),
-            if (isSelected)
-              Padding(
-                padding: const EdgeInsets.only(left: 7),
-                child: Text(
-                  item.label,
-                  style: const TextStyle(
-                    fontFamily: 'Be Vietnam Pro',
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    letterSpacing: -0.2,
+    return Tooltip(
+      message: item.tooltip ?? item.label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.symmetric(
+            horizontal: isSelected ? 16 : 14,
+            vertical: 9,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected ? activeColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildIcon(context),
+              if (isSelected)
+                Padding(
+                  padding: const EdgeInsets.only(left: 7),
+                  child: Text(
+                    item.label,
+                    style: const TextStyle(
+                      fontFamily: 'Be Vietnam Pro',
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildIcon(BuildContext context) {
-    final inactiveColor = Theme.of(context).cani.textMuted;
+    final tokens = Theme.of(context).cani;
 
     final iconWidget = Icon(
       isSelected ? item.selectedIcon : item.icon,
       size: isSelected ? 20 : 21,
-      color: isSelected ? Colors.white : inactiveColor,
+      color: isSelected ? Colors.white : tokens.textMuted,
     );
 
     if (item.badgeCount > 0 && !isSelected) {
+      final count = item.badgeCount > 99 ? '99+' : '${item.badgeCount}';
+      final unit = item.badgeUnit;
       return Badge(
-        label: Text(
-          '${item.badgeCount}',
-          style: const TextStyle(
-            fontSize: 9.5,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
+        label: ExcludeSemantics(
+          excluding: item.tooltip != null,
+          child: Text(
+            unit == null ? count : '$count $unit',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: tokens.textMain,
+            ),
           ),
         ),
-        backgroundColor: const Color(0xFFEF4444),
+        backgroundColor: tokens.brandSoft,
         child: iconWidget,
       );
     }

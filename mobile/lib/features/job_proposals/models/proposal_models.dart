@@ -302,6 +302,29 @@ class ShiftAssignmentItem {
     );
   }
 
+  bool get isCancelled => status == 'CANCELLED' || shiftStatus == 'CANCELLED';
+
+  bool get isNoShow => status == 'NO_SHOW' || attendanceStatus == 'NO_SHOW';
+
+  bool get hasPayableAttendance =>
+      !isCancelled &&
+      !isNoShow &&
+      checkinTime != null &&
+      (status == 'CHECKED_IN' || status == 'COMPLETED');
+
+  bool get hasCheckedOut =>
+      status == 'COMPLETED' ||
+      checkoutTime != null ||
+      attendanceStatus == 'CHECKED_OUT';
+
+  bool get hasCheckedIn => status == 'CHECKED_IN' || checkinTime != null;
+
+  bool isUpcomingOrInProgressAt(DateTime now) =>
+      !isCancelled &&
+      !isNoShow &&
+      !hasCheckedOut &&
+      (hasCheckedIn || (shiftStatus != 'COMPLETED' && endTime.isAfter(now)));
+
   /// Số giờ dự kiến theo khung giờ ca làm (tối thiểu 1 giờ).
   double get plannedHours => math.max(1.0, endTime.difference(startTime).inMinutes / 60.0);
 

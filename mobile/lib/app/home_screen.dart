@@ -12,11 +12,12 @@ import 'package:cani/features/auth/screens/complete_profile_screen.dart';
 import 'package:cani/features/auth/widgets/terms_of_service_dialog.dart';
 import 'package:cani/features/ekyc/providers/ekyc_provider.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
-import 'package:cani/features/job_proposals/models/proposal_models.dart';
+import 'package:cani/features/job_proposals/providers/assignment_schedule_provider.dart';
 import 'package:cani/features/job_proposals/screens/my_assignments_screen.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
 import 'package:cani/features/job_radar/screens/job_radar_screen.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposal_presenter.dart';
+import 'package:cani/features/notifications/providers/worker_notifications_provider.dart';
 import 'package:cani/features/profile/profile.dart';
 import 'package:cani/shared/widgets/bottom_nav_bar.dart';
 
@@ -77,6 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       if (user != null) {
         TermsOfServiceDialog.checkAndShow(context, user.id);
         _syncDeviceNotifications();
+        ref.read(workerNotificationsProvider.notifier).refreshUnreadCount();
       }
     });
     _startNotifSyncTimer();
@@ -151,6 +153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         }
         _lastSyncedCreatedAt = newestCreatedAt;
         _hasInitialNotifSync = true;
+        unawaited(ref.read(workerNotificationsProvider.notifier).refreshUnreadCount());
         return;
       }
 
@@ -227,8 +230,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         _notifiedIds.clear();
         _lastSyncedCreatedAt = null;
         _hasInitialNotifSync = false;
+        ref.read(workerNotificationsProvider.notifier).reset();
       }
       if (next.isAuthenticated && next.user != null && previous?.user?.id != next.user!.id) {
+        ref.read(workerNotificationsProvider.notifier).refreshUnreadCount();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             TermsOfServiceDialog.checkAndShow(context, next.user!.id);
@@ -258,15 +263,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       return const CompleteProfileScreen();
     }
 
+    ref.listen<bool>(jobRadarProvider.select((s) => s.isOnline), (previous, next) {
+      if (previous != null && previous != next && ref.read(authStateProvider).isAuthenticated) {
+        ref.read(workerNotificationsProvider.notifier).refreshUnreadCount();
+      }
+    });
+
     _visitedTabs.add(currentIndex);
 
     final activeAssignmentsCount = ref.watch(
-      assignmentsListProvider.select(
-        (asyncVal) =>
-            (asyncVal.asData?.value ?? const <ShiftAssignmentItem>[])
-                .where((a) => a.status != 'COMPLETED' && a.checkoutTime == null)
-                .length,
-      ),
+      assignmentScheduleProvider.select((schedule) => schedule.active.length),
     );
 
     return Scaffold(
@@ -312,6 +318,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
             selectedIcon: Icons.assignment_rounded,
             label: 'Ca làm',
             badgeCount: activeAssignmentsCount,
+            badgeUnit: 'ca',
+            tooltip: activeAssignmentsCount > 0
+                ? 'Ca làm · $activeAssignmentsCount ca sắp tới hoặc đang làm'
+                : 'Ca làm',
           ),
           const BottomNavItem(
             icon: Icons.person_outline_rounded,

@@ -5,7 +5,11 @@ import 'package:cani/app/cani_tokens.dart';
 import 'package:cani/shared/widgets/bottom_nav_bar.dart';
 
 void main() {
-  Future<void> pumpNavBar(WidgetTester tester, {int currentIndex = 0, int badgeCount = 0}) {
+  Future<void> pumpNavBar(
+    WidgetTester tester, {
+    int currentIndex = 0,
+    int badgeCount = 0,
+  }) {
     return tester.pumpWidget(
       MaterialApp(
         theme: ThemeData.light(),
@@ -24,6 +28,8 @@ void main() {
                 selectedIcon: Icons.assignment_rounded,
                 label: 'Ca làm',
                 badgeCount: badgeCount,
+                badgeUnit: 'ca',
+                tooltip: 'Ca làm · $badgeCount ca sắp tới hoặc đang làm',
               ),
             ],
           ),
@@ -36,7 +42,9 @@ void main() {
     await pumpNavBar(tester, currentIndex: 0);
     await tester.pumpAndSettle();
 
-    final brand = Theme.of(tester.element(find.byType(BottomNavBar))).cani.brand;
+    final brand = Theme.of(
+      tester.element(find.byType(BottomNavBar)),
+    ).cani.brand;
     expect(brand, const Color(0xFF5B86E5));
 
     final pills = tester
@@ -45,14 +53,31 @@ void main() {
           final d = c.decoration;
           return d is BoxDecoration && d.color == brand;
         });
-    expect(pills.isNotEmpty, isTrue, reason: 'selected pill must be filled with Theme brand');
+    expect(
+      pills.isNotEmpty,
+      isTrue,
+      reason: 'selected pill must be filled with Theme brand',
+    );
   });
 
   testWidgets('badge renders on unselected item with count', (tester) async {
     await pumpNavBar(tester, currentIndex: 0, badgeCount: 3);
     await tester.pumpAndSettle();
 
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('3 ca'), findsOneWidget);
+    expect(
+      find.byTooltip('Ca làm · 3 ca sắp tới hoặc đang làm'),
+      findsOneWidget,
+    );
     expect(find.byType(Badge), findsOneWidget);
+  });
+
+  testWidgets('zero upcoming assignments leave the tab without a badge', (
+    tester,
+  ) async {
+    await pumpNavBar(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Badge), findsNothing);
   });
 }

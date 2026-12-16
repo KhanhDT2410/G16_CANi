@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cani/app/theme_provider.dart';
 import 'package:cani/features/auth/providers/auth_provider.dart';
 import 'package:cani/features/ekyc/providers/ekyc_provider.dart';
+import 'package:cani/features/notifications/widgets/worker_notification_bell_button.dart';
 import 'package:cani/features/profile/providers/profile_providers.dart';
 import 'package:cani/features/profile/providers/worker_bank_provider.dart';
 import 'package:cani/features/profile/providers/worker_experience_provider.dart';
@@ -136,6 +137,8 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
       elevation: 0,
       centerTitle: false,
       actions: [
+        const Center(child: WorkerNotificationBellButton()),
+        const SizedBox(width: 4),
         IconButton(
           icon: Icon(
             isDark ? Icons.light_mode_rounded : Icons.dark_mode_outlined,

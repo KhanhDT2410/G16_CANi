@@ -62,20 +62,16 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
   // Overall proof URL synced from checklist task photos if needed at checkout
   String? _uploadedProofUrl;
 
-  bool get _isCompleted =>
-      _assignment.checkoutTime != null ||
-      _assignment.status == 'COMPLETED';
+  bool get _isClosedWithoutPayment => _assignment.isCancelled || _assignment.isNoShow;
+
+  bool get _isCompleted => !_isClosedWithoutPayment && _assignment.hasCheckedOut;
 
   bool get _isCheckedIn =>
-      !_isCompleted &&
-      (_assignment.status == 'CHECKED_IN' || _assignment.checkinTime != null);
+      !_isClosedWithoutPayment && !_isCompleted && _assignment.hasCheckedIn;
 
   bool get _isExpired =>
-      !_isCheckedIn &&
-      !_isCompleted &&
-      (_assignment.status == 'NO_SHOW' ||
-          _assignment.status == 'CANCELLED' ||
-          DateTime.now().isAfter(_assignment.endTime));
+      _isClosedWithoutPayment ||
+      (!_isCheckedIn && !_isCompleted && DateTime.now().isAfter(_assignment.endTime));
 
   DateTime get _earliestCheckinTime => _assignment.arrivalTime ?? _assignment.startTime;
 
@@ -123,9 +119,9 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
     if (_isExpired) {
       if (mounted) {
         setState(() {
-          _countdownText = _assignment.status == 'CANCELLED'
+          _countdownText = _assignment.isCancelled
               ? 'Ca làm việc đã bị hủy'
-              : (_assignment.status == 'NO_SHOW'
+              : (_assignment.isNoShow
                   ? 'Đã ghi nhận vắng mặt'
                   : 'Ca làm việc đã quá hạn điểm danh');
         });
@@ -544,6 +540,7 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
   }
 
   Future<void> _openPaymentScreen() async {
+    if (_isClosedWithoutPayment) return;
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -832,9 +829,9 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
                                   const SizedBox(width: 6),
                                   Text(
                                     _isExpired
-                                        ? (_assignment.status == 'CANCELLED'
+                                        ? (_assignment.isCancelled
                                             ? 'Ca đã bị hủy'
-                                            : (_assignment.status == 'NO_SHOW'
+                                            : (_assignment.isNoShow
                                                 ? 'Vắng mặt'
                                                 : 'Quá hạn điểm danh'))
                                         : (isCompleted
@@ -1082,7 +1079,11 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
                           ),
                           child: Text(
                             _isExpired
-                                ? 'Đã qua thời gian kết thúc ca mà chưa điểm danh vào ca. Bạn vẫn có thể xem thông tin ca, danh sách đầu việc hoặc gửi khiếu nại nếu có vấn đề.'
+                                ? (_assignment.isCancelled
+                                    ? 'Ca đã bị hủy. Bạn vẫn có thể xem chi tiết ca.'
+                                    : (_assignment.isNoShow
+                                        ? 'Ca đã ghi nhận vắng mặt.'
+                                        : 'Đã qua thời gian kết thúc ca mà chưa điểm danh vào ca. Bạn vẫn có thể xem thông tin ca, danh sách đầu việc hoặc gửi khiếu nại nếu có vấn đề.'))
                                 : (isCompleted
                                     ? (isReviewed
                                         ? 'Cảm ơn bạn đã hoàn thành ca và gửi đánh giá Ban tổ chức.'
@@ -1344,9 +1345,9 @@ class _ShiftDetailExecutionScreenState extends ConsumerState<ShiftDetailExecutio
     if (isExpired) {
       solidColor = const Color(0xFF64748B);
       iconData = Icons.event_busy_rounded;
-      label = _assignment.status == 'CANCELLED'
+      label = _assignment.isCancelled
           ? 'CA LÀM VIỆC ĐÃ BỊ HỦY'
-          : (_assignment.status == 'NO_SHOW'
+          : (_assignment.isNoShow
               ? 'ĐÃ GHI NHẬN VẮNG MẶT'
               : 'ĐÃ HẾT HẠN ĐIỂM DANH VÀO CA');
       isActionDisabled = true;

@@ -1,4 +1,6 @@
 import 'package:cani/app/home_screen.dart';
+import 'package:cani/app/cani_tokens.dart';
+import 'package:cani/app/theme.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
 import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/job_proposals/screens/rate_eo_screen.dart';
@@ -268,6 +270,49 @@ void main() {
     expect(find.text('Chờ Ban tổ chức đánh giá'), findsOneWidget);
     expect(find.text('Phụ cấp / Thưởng khẩn cấp'), findsNothing);
   });
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('Optional organizer rating stays legible and opens in ${mode.name} mode', (tester) async {
+      final item = _buildAssignment(hasWorkerReviewed: false);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            proposalRepositoryProvider.overrideWithValue(_FakeProposalRepository([item])),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: mode,
+            home: ShiftCompletionSummaryScreen(assignment: item),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final buttonFinder = find.widgetWithText(
+        OutlinedButton,
+        'Đánh giá Ban tổ chức (Không bắt buộc)',
+      );
+      final button = tester.widget<OutlinedButton>(buttonFinder);
+      final cani = Theme.of(tester.element(buttonFinder)).cani;
+      final text = tester.widget<Text>(find.descendant(
+        of: buttonFinder,
+        matching: find.text('Đánh giá Ban tổ chức (Không bắt buộc)'),
+      ));
+      final foreground = text.style?.color ?? button.style!.foregroundColor!.resolve({})!;
+      final background = Color.alphaBlend(
+        button.style!.backgroundColor!.resolve({})!,
+        cani.surface,
+      );
+      final contrast = (foreground.computeLuminance() + 0.05) /
+          (background.computeLuminance() + 0.05);
+      expect(contrast > 1 ? contrast : 1 / contrast, greaterThanOrEqualTo(4.5));
+
+      await tester.tap(buttonFinder);
+      await tester.pumpAndSettle();
+      expect(find.byType(RateEoScreen), findsOneWidget);
+    });
+  }
 
   testWidgets('RateEoScreen navigates via pushReplacement to ShiftCompletionSummaryScreen on submit', (tester) async {
     final item = _buildAssignment(hasWorkerReviewed: false, eoRating: null, eoReviewComment: null);

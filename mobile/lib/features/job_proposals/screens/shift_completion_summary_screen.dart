@@ -439,19 +439,20 @@ class _ShiftCompletionSummaryScreenState
               if (!isReviewed) ...[
                 OutlinedButton.icon(
                   onPressed: () => _openOptionalRating(a),
-                  icon: const Icon(Icons.star_outline_rounded, size: 18, color: Color(0xFFF59E0B)),
-                  label: Text(
+                  icon: const Icon(Icons.star_outline_rounded, size: 18),
+                  label: const Text(
                     'Đánh giá Ban tổ chức (Không bắt buộc)',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: cani.textMain,
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFFBEB),
+                    backgroundColor: cani.warningBg,
+                    foregroundColor: cani.textMain,
+                    iconColor: isDark ? cani.warning : cani.textBody,
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: const BorderSide(color: Color(0xFFFDE68A)),
+                    side: BorderSide(color: cani.warning.withValues(alpha: 0.55)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),

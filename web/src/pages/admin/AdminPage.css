@@ -482,3 +482,39 @@
     gap: 0.5rem;
   }
 }
+
+/* Toàn bộ badge trạng thái, role và button đóng khung trong Admin/CC dùng nền trong suốt, giữ màu chữ & viền */
+.admin-layout .status-badge,
+.admin-layout .badge-status-active,
+.admin-layout .badge-status-locked,
+.admin-layout .badge-status-pending,
+.admin-layout .role-badge,
+.admin-layout .appeal-badge,
+.admin-layout .btn-action-lock,
+.admin-layout .btn-action-unlock,
+.admin-layout .btn-action-view,
+.admin-layout .btn-action-footer,
+.user-modal-box .btn-action-lock,
+.user-modal-box .btn-action-unlock,
+.user-modal-box .badge-status-active,
+.user-modal-box .badge-status-locked,
+.user-modal-box .badge-status-pending {
+  background: transparent;
+}
+
+/* Chỉ đổi sang nền trong suốt cho các badge/pill/tag trạng thái và nút viền phụ trong Admin/CC; giữ nguyên nền của toàn bộ nút chữ trắng/nút chính */
+.admin-layout [class*="badge"],
+.admin-layout [class*="pill"],
+.admin-layout [class*="tag"],
+.cc-layout [class*="badge"],
+.cc-layout [class*="pill"],
+.cc-layout [class*="tag"],
+.disputes-container [class*="badge"],
+.disputes-container [class*="pill"],
+.disputes-container [class*="tag"],
+.user-modal-box [class*="badge"],
+.user-modal-box [class*="pill"],
+.dispute-modal-box [class*="badge"],
+.dispute-modal-box [class*="pill"] {
+  background-color: transparent;
+}

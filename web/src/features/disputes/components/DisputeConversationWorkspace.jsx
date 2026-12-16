@@ -81,24 +81,29 @@ export const DisputeConversationWorkspace = ({
           <div className="workspace-main-title">
             <h2>{dispute.title}</h2>
             <div className="workspace-tags-row">
-              <span className={`dispute-badge ${statusConfig.badgeClass}`}>{statusConfig.label}</span>
               <span className="workspace-type-tag">Phân loại: {typeLabel}</span>
               {dispute.slaDeadline && (
                 <span className="workspace-sla-tag">
                   Thời hạn xử lý: {new Date(dispute.slaDeadline).toLocaleString('vi-VN')}
                 </span>
               )}
-              {!showCaseInfo && (dispute.complainantName || dispute.respondentName) && (
-                <span className="workspace-parties-summary">
-                  {dispute.complainantName || 'Người gửi'} · {dispute.respondentName || 'Đối tác'}
-                </span>
+              {(dispute.complainantName || dispute.respondentName) && (
+                <>
+                  <span className="workspace-parties-summary">
+                    Bên khiếu nại: <strong>{dispute.complainantName || 'Người gửi'}</strong>
+                  </span>
+                  <span className="workspace-parties-summary">
+                    Bên bị khiếu nại: <strong>{dispute.respondentName || 'Đối tác'}</strong>
+                  </span>
+                </>
               )}
             </div>
           </div>
         </div>
 
-        {/* Action buttons */}
-        <div className="workspace-actions">
+        {/* Action buttons + Status ở góc dưới bên phải */}
+        <div className="dispute-workspace-topbar-right">
+          <div className="workspace-actions">
           <button
             type="button"
             className={`btn-ws-action btn-ws-info-toggle ${showCaseInfo ? 'active' : ''}`}
@@ -131,6 +136,8 @@ export const DisputeConversationWorkspace = ({
               Chuyển CSKH
             </button>
           )}
+        </div>
+        <span className={`dispute-badge ${statusConfig.badgeClass}`}>{statusConfig.label}</span>
         </div>
       </div>
 

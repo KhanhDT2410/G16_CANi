@@ -67,14 +67,14 @@ public class DisputeChatService {
             );
         }
 
-        // Khởi tạo hoặc lấy sẵn cuộc hội thoại riêng biệt cho từng bên (Worker / EO)
+        // Khởi tạo hoặc lấy sẵn cuộc hội thoại riêng biệt theo quyền truy cập (BR-53)
         SupportConversation workerConv = null;
-        if (parties.workerUser != null) {
+        if ((isArbitrator || isWorker) && parties.workerUser != null) {
             workerConv = getOrCreateConversation(disputeId, parties.workerUser.getUserId(), "WORKER");
         }
 
         SupportConversation eoConv = null;
-        if (parties.eoUser != null) {
+        if ((isArbitrator || isEo) && parties.eoUser != null) {
             eoConv = getOrCreateConversation(disputeId, parties.eoUser.getUserId(), "EO");
         }
 
@@ -85,14 +85,14 @@ public class DisputeChatService {
         if ((isArbitrator || isWorker) && workerConv != null && parties.workerUser != null) {
             List<SupportMessage> messages =
                     supportMessageRepository.findByConversationIdOrderByCreatedAtAsc(workerConv.getId());
-            workerDto = toPartyChatDto(workerConv, parties.workerUser, messages, currentUserId);
+            workerDto = toPartyChatDto(workerConv, parties.workerUser, messages, currentUserId, isArbitrator);
         }
 
         DisputePartyChatDto eoDto = null;
         if ((isArbitrator || isEo) && eoConv != null && parties.eoUser != null) {
             List<SupportMessage> messages =
                     supportMessageRepository.findByConversationIdOrderByCreatedAtAsc(eoConv.getId());
-            eoDto = toPartyChatDto(eoConv, parties.eoUser, messages, currentUserId);
+            eoDto = toPartyChatDto(eoConv, parties.eoUser, messages, currentUserId, isArbitrator);
         }
 
         return DisputeDualChatDto.builder()
@@ -312,7 +312,8 @@ public class DisputeChatService {
             SupportConversation conv,
             User user,
             List<SupportMessage> messages,
-            UUID currentUserId
+            UUID currentUserId,
+            boolean isArbitrator
     ) {
         List<DisputeChatMessageDto> msgDtos = messages.stream().map(m -> DisputeChatMessageDto.builder()
                 .id(m.getId())
@@ -329,6 +330,10 @@ public class DisputeChatService {
                 .build()
         ).toList();
 
+        Integer unreadCount = isArbitrator
+                ? (conv.getUnreadStaffCount() != null ? conv.getUnreadStaffCount() : 0)
+                : (conv.getUnreadUserCount() != null ? conv.getUnreadUserCount() : 0);
+
         return DisputePartyChatDto.builder()
                 .conversationId(conv.getId())
                 .party(conv.getDisputeParty())
@@ -337,7 +342,7 @@ public class DisputeChatService {
                 .userPhone(user.getPhone())
                 .userAvatar(user.getAvatarUrl())
                 .status(conv.getStatus())
-                .unreadCount(conv.getUnreadStaffCount())
+                .unreadCount(unreadCount)
                 .lastMessageAt(conv.getLastMessageAt())
                 .messages(msgDtos)
                 .build();

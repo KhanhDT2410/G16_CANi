@@ -26,10 +26,18 @@ export const DisputeDualChatModal = ({
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       if (dispute?.id) {
-        disputeApi.markDisputeChatRead(dispute.id).catch(() => {});
-        if (workerChat) workerChat.unreadCount = 0;
-        if (eoChat) eoChat.unreadCount = 0;
-        window.dispatchEvent(new Event('cani:dispute_chat_updated'));
+        let active = true;
+        disputeApi.markDisputeChatRead(dispute.id)
+          .catch(() => {})
+          .finally(() => {
+            if (workerChat) workerChat.unreadCount = 0;
+            if (eoChat) eoChat.unreadCount = 0;
+            if (active) window.dispatchEvent(new Event('cani:dispute_chat_updated'));
+          });
+        return () => {
+          active = false;
+          document.body.style.overflow = prevOverflow;
+        };
       }
       return () => {
         document.body.style.overflow = prevOverflow;

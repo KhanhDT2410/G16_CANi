@@ -124,6 +124,10 @@ public class DisputeService {
                     "Đã có hồ sơ tranh chấp đang được xử lý cho phân công ca làm việc này (BR-52: không cho phép trùng lặp hồ sơ đang mở)");
         }
 
+        if (com.cani.service.media.MediaValidationHelper.isBase64DataUri(request.getEvidence())) {
+            throw new BadRequestException("Không hỗ trợ lưu bằng chứng dạng Base64. Vui lòng tải tệp lên máy chủ.");
+        }
+
         Dispute dispute = Dispute.builder()
                 .assignmentId(assignment.getAssignmentId())
                 .complainantId(requesterId)
@@ -145,12 +149,19 @@ public class DisputeService {
                     : List.of(request.getEvidence().trim());
             for (String url : urls) {
                 if (url == null || url.isBlank()) continue;
+                String trimmedUrl = url.trim();
+                if (com.cani.service.media.MediaValidationHelper.isBase64DataUri(trimmedUrl)) {
+                    throw new BadRequestException("Không hỗ trợ lưu bằng chứng dạng Base64. Vui lòng tải tệp lên máy chủ.");
+                }
+                DisputeEvidenceType evType = inferEvidenceTypeFromUrl(trimmedUrl);
                 DisputeEvidence initialEvidence = DisputeEvidence.builder()
                         .disputeId(dispute.getDisputeId())
                         .party(requesterId)
-                        .fileType(DisputeEvidenceType.IMAGE)
-                        .fileUrl(url.trim())
-                        .label("Ảnh minh chứng kèm theo đơn")
+                        .fileType(evType)
+                        .fileUrl(trimmedUrl)
+                        .label(evType == DisputeEvidenceType.IMAGE
+                                ? "Ảnh minh chứng kèm theo đơn"
+                                : "Tệp minh chứng kèm theo đơn")
                         .build();
                 evidenceRepository.save(initialEvidence);
             }
@@ -171,7 +182,7 @@ public class DisputeService {
 
         log.info("User {} tạo tranh chấp {} (loại {}, ca {})", requesterId, dispute.getDisputeId(),
                 request.getType(), assignment.getAssignmentId());
-        return toDetailDto(dispute);
+        return toDetailDto(dispute, requesterId);
     }
 
     /**
@@ -342,14 +353,14 @@ public class DisputeService {
         boolean isParty = Objects.equals(dispute.getComplainantId(), requesterId)
                 || Objects.equals(dispute.getRespondentId(), requesterId);
         if (isParty) {
-            return toDetailDto(dispute);
+            return toDetailDto(dispute, requesterId);
         }
         User requester = userRepository.findById(requesterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng", "id", requesterId));
         if (requester.getRole() != UserRole.CUSTOMER_CARE && requester.getRole() != UserRole.ADMIN) {
             throw new BadRequestException("Bạn không có quyền xem tranh chấp này");
         }
-        return toDetailDto(dispute);
+        return toDetailDto(dispute, requesterId);
     }
 
     @Transactional(readOnly = true)
@@ -416,7 +427,7 @@ public class DisputeService {
         recordAudit(partyId, "ADD_DISPUTE_EVIDENCE", dispute, null,
                 Map.of("evidenceType", String.valueOf(request.getFileType())));
 
-        return toDetailDto(dispute);
+        return toDetailDto(dispute, partyId);
     }
 
     // =========================================================================
@@ -458,7 +469,7 @@ public class DisputeService {
                 Map.of("status", oldStatus.name()), Map.of("status", dispute.getStatus().name()));
 
         log.info("Tranh chấp {} được kháng nghị bởi user {} sau quyết định CC", dispute.getDisputeId(), partyId);
-        return toDetailDto(dispute);
+        return toDetailDto(dispute, partyId);
     }
 
     // =========================================================================
@@ -507,7 +518,7 @@ public class DisputeService {
                 Map.of("status", dispute.getStatus().name(), "assignedTo", String.valueOf(assigneeId)));
 
         log.info("CC {} phân công tranh chấp {} cho user {}", actorId, disputeId, assigneeId);
-        return toDetailDto(dispute);
+        return toDetailDto(dispute, actorId);
     }
 
     // =========================================================================
@@ -771,7 +782,7 @@ public class DisputeService {
 
         log.info("User {} (role {}) ra quyết định cho tranh chấp {}: outcome={}, effectiveOutcome={}, status={}, penalty={}",
                 actorId, actor.getRole(), disputeId, request.getOutcome(), effectiveOutcome, newStatus, penaltyApplied);
-        return toDetailDto(dispute);
+        return toDetailDto(dispute, actorId);
     }
 
     /**
@@ -1425,6 +1436,10 @@ public class DisputeService {
     }
 
     private DisputeDetailResponseDto toDetailDto(Dispute dispute) {
+        return toDetailDto(dispute, null);
+    }
+
+    private DisputeDetailResponseDto toDetailDto(Dispute dispute, UUID viewerUserId) {
         List<DisputeEvidence> rawEvidences = evidenceRepository.findByDisputeIdOrderByCreatedAtAsc(dispute.getDisputeId());
         ShiftAssignment assignment = dispute.getAssignmentId() != null
                 ? shiftAssignmentRepository.findWithDetailsByAssignmentId(dispute.getAssignmentId()).orElse(null)
@@ -1474,7 +1489,7 @@ public class DisputeService {
                 ? shiftProofCollector.collect(dispute, assignment, usersById)
                 : List.of();
 
-        return buildDetailResponseDto(dispute, rawEvidences, assignment, usersById, convs, eoStrikeCount90d, null, shiftProofs, rawDecisions);
+        return buildDetailResponseDto(dispute, rawEvidences, assignment, usersById, convs, eoStrikeCount90d, viewerUserId, shiftProofs, rawDecisions);
     }
 
     private DisputeDetailResponseDto buildDetailResponseDto(
@@ -1567,12 +1582,17 @@ public class DisputeService {
         User assignedUser = dispute.getAssignedTo() != null ? usersById.get(dispute.getAssignedTo()) : null;
         String assignedToName = resolveUserDisplayName(assignedUser);
 
+        boolean viewerIsParty = currentUserIdForUnread != null
+                && (Objects.equals(currentUserIdForUnread, dispute.getComplainantId())
+                        || Objects.equals(currentUserIdForUnread, dispute.getRespondentId()));
+
         int unreadStaff = 0;
         int workerUnread = 0;
         int eoUnread = 0;
         String lastSender = null;
         Instant lastMsgAt = null;
-        Integer userUnreadOverride = null;
+        Instant partyOwnLastMsgAt = null;
+        Integer userUnreadOverride = viewerIsParty ? 0 : null;
 
         if (convs != null) {
             for (SupportConversation c : convs) {
@@ -1588,6 +1608,10 @@ public class DisputeService {
                         && Objects.equals(c.getUserId(), currentUserIdForUnread)
                         && ("EO".equalsIgnoreCase(c.getDisputeParty()) || "WORKER".equalsIgnoreCase(c.getDisputeParty()))) {
                     userUnreadOverride = c.getUnreadUserCount() != null ? c.getUnreadUserCount() : 0;
+                    if (c.getLastMessageAt() != null
+                            && (partyOwnLastMsgAt == null || c.getLastMessageAt().isAfter(partyOwnLastMsgAt))) {
+                        partyOwnLastMsgAt = c.getLastMessageAt();
+                    }
                 }
                 if (c.getLastMessageAt() != null) {
                     if (lastMsgAt == null || c.getLastMessageAt().isAfter(lastMsgAt)) {
@@ -1599,6 +1623,11 @@ public class DisputeService {
         }
 
         int finalUnreadCount = userUnreadOverride != null ? userUnreadOverride : unreadStaff;
+        // BR-53: Ẩn toàn bộ trạng thái hội thoại đối phương khỏi bên liên quan (EO/Worker)
+        Integer exposedWorkerUnread = viewerIsParty ? null : workerUnread;
+        Integer exposedEoUnread = viewerIsParty ? null : eoUnread;
+        String exposedLastSender = viewerIsParty ? null : lastSender;
+        Instant exposedLastMsgAt = viewerIsParty ? partyOwnLastMsgAt : lastMsgAt;
 
         return DisputeDetailResponseDto.builder()
                 .id(dispute.getDisputeId())
@@ -1636,15 +1665,34 @@ public class DisputeService {
                 .eoStrikeCount90d(eoStrikeCount90d)
                 .createdAt(dispute.getCreatedAt())
                 .updatedAt(dispute.getUpdatedAt())
+                .resolvedAt(dispute.getResolvedAt())
                 .unreadCount(finalUnreadCount)
-                .workerUnreadCount(workerUnread)
-                .eoUnreadCount(eoUnread)
-                .lastMessageSenderParty(lastSender)
-                .lastMessageAt(lastMsgAt)
+                .workerUnreadCount(exposedWorkerUnread)
+                .eoUnreadCount(exposedEoUnread)
+                .lastMessageSenderParty(exposedLastSender)
+                .lastMessageAt(exposedLastMsgAt)
                 .evidences(evidences)
                 .shiftProofs(shiftProofs != null ? shiftProofs : List.of())
                 .decisions(mapDecisions(rawDecisions, usersById))
                 .build();
+    }
+
+    private DisputeEvidenceType inferEvidenceTypeFromUrl(String url) {
+        if (url == null) {
+            return DisputeEvidenceType.IMAGE;
+        }
+        String clean = url.trim().toLowerCase(Locale.ROOT);
+        int qIdx = clean.indexOf('?');
+        if (qIdx >= 0) {
+            clean = clean.substring(0, qIdx);
+        }
+        if (clean.endsWith(".mp4") || clean.endsWith(".mov") || clean.endsWith(".webm")) {
+            return DisputeEvidenceType.VIDEO;
+        }
+        if (clean.endsWith(".pdf") || clean.endsWith(".doc") || clean.endsWith(".docx")) {
+            return DisputeEvidenceType.DOCUMENT;
+        }
+        return DisputeEvidenceType.IMAGE;
     }
 
     private List<DisputeDetailResponseDto.DecisionDto> mapDecisions(

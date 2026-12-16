@@ -20,6 +20,8 @@ export const DisputeQueueSidebar = ({
   searchTerm,
   setSearchTerm,
   showScopeSwitcher = true,
+  error = null,
+  onRetry,
 }) => {
   return (
     <div className="dispute-queue-sidebar">
@@ -74,76 +76,76 @@ export const DisputeQueueSidebar = ({
         </button>
         {queueScope === 'RESOLVED' ? (
           <>
-            <button
-              type="button"
-              className={`pill-btn ${queueFilter === 'RESOLVED' ? 'active' : ''}`}
-              onClick={() => setQueueFilter('RESOLVED')}
-            >
+            <button type="button" className={`pill-btn ${queueFilter === 'RESOLVED' ? 'active' : ''}`} onClick={() => setQueueFilter('RESOLVED')}>
               Hòa giải thành
             </button>
-            <button
-              type="button"
-              className={`pill-btn ${queueFilter === 'FINAL_RESOLVED' ? 'active' : ''}`}
-              onClick={() => setQueueFilter('FINAL_RESOLVED')}
-            >
+            <button type="button" className={`pill-btn ${queueFilter === 'FINAL_RESOLVED' ? 'active' : ''}`} onClick={() => setQueueFilter('FINAL_RESOLVED')}>
               Phán quyết Quản trị viên
             </button>
-            <button
-              type="button"
-              className={`pill-btn ${queueFilter === 'UNVERIFIED' ? 'active' : ''}`}
-              onClick={() => setQueueFilter('UNVERIFIED')}
-            >
+            <button type="button" className={`pill-btn ${queueFilter === 'UNVERIFIED' ? 'active' : ''}`} onClick={() => setQueueFilter('UNVERIFIED')}>
               Không xác minh
             </button>
+          </>
+        ) : showScopeSwitcher ? (
+          <>
+            {unreadCount > 0 && (
+              <button type="button" className={`pill-btn unread ${queueFilter === 'UNREAD' ? 'active' : ''}`} onClick={() => setQueueFilter('UNREAD')}>
+                Chưa đọc ({unreadCount})
+              </button>
+            )}
+            <button type="button" className={`pill-btn ${queueFilter === 'OPEN' ? 'active' : ''}`} onClick={() => setQueueFilter('OPEN')}>
+              Chờ nhận
+            </button>
+            <button type="button" className={`pill-btn ${queueFilter === 'INVESTIGATING' ? 'active' : ''}`} onClick={() => setQueueFilter('INVESTIGATING')}>
+              Đang điều tra
+            </button>
+            <button type="button" className={`pill-btn ${queueFilter === 'ESCALATED' ? 'active' : ''}`} onClick={() => setQueueFilter('ESCALATED')}>
+              Kháng nghị
+            </button>
+            {riskCount > 0 && (
+              <button type="button" className={`pill-btn risk ${queueFilter === 'SLA_RISK' ? 'active' : ''}`} onClick={() => setQueueFilter('SLA_RISK')}>
+                Sắp hết hạn / Quá hạn ({riskCount})
+              </button>
+            )}
           </>
         ) : (
           <>
             {unreadCount > 0 && (
-              <button
-                type="button"
-                className={`pill-btn unread ${queueFilter === 'UNREAD' ? 'active' : ''}`}
-                onClick={() => setQueueFilter('UNREAD')}
-              >
+              <button type="button" className={`pill-btn unread ${queueFilter === 'UNREAD' ? 'active' : ''}`} onClick={() => setQueueFilter('UNREAD')}>
                 Chưa đọc ({unreadCount})
               </button>
             )}
-            <button
-              type="button"
-              className={`pill-btn ${queueFilter === 'OPEN' ? 'active' : ''}`}
-              onClick={() => setQueueFilter('OPEN')}
-            >
-              Chờ nhận
+            <button type="button" className={`pill-btn ${queueFilter === 'IN_PROGRESS' ? 'active' : ''}`} onClick={() => setQueueFilter('IN_PROGRESS')}>
+              Đang xử lý
             </button>
-            <button
-              type="button"
-              className={`pill-btn ${queueFilter === 'INVESTIGATING' ? 'active' : ''}`}
-              onClick={() => setQueueFilter('INVESTIGATING')}
-            >
-              Đang điều tra
-            </button>
-            <button
-              type="button"
-              className={`pill-btn ${queueFilter === 'ESCALATED' ? 'active' : ''}`}
-              onClick={() => setQueueFilter('ESCALATED')}
-            >
+            <button type="button" className={`pill-btn ${queueFilter === 'ESCALATED' ? 'active' : ''}`} onClick={() => setQueueFilter('ESCALATED')}>
               Kháng nghị
             </button>
-            {riskCount > 0 && (
-              <button
-                type="button"
-                className={`pill-btn risk ${queueFilter === 'SLA_RISK' ? 'active' : ''}`}
-                onClick={() => setQueueFilter('SLA_RISK')}
-              >
-                Sắp hết hạn / Quá hạn ({riskCount})
-              </button>
-            )}
+            <button type="button" className={`pill-btn ${queueFilter === 'RESOLVED' ? 'active' : ''}`} onClick={() => setQueueFilter('RESOLVED')}>
+              Đã giải quyết
+            </button>
+            <button type="button" className={`pill-btn ${queueFilter === 'UNVERIFIED' ? 'active' : ''}`} onClick={() => setQueueFilter('UNVERIFIED')}>
+              Không xác minh
+            </button>
+            <button type="button" className={`pill-btn ${queueFilter === 'FINAL_RESOLVED' ? 'active' : ''}`} onClick={() => setQueueFilter('FINAL_RESOLVED')}>
+              Phán quyết cuối
+            </button>
           </>
         )}
       </div>
 
       {/* Cards List */}
       <div className="sidebar-items-list">
-        {queue.length === 0 ? (
+        {error && queue.length === 0 ? (
+          <div className="sidebar-empty">
+            <div>{error}</div>
+            {onRetry && (
+              <button type="button" className="btn-quick-fill" style={{ marginTop: '0.5rem' }} onClick={onRetry}>
+                Thử lại
+              </button>
+            )}
+          </div>
+        ) : queue.length === 0 ? (
           <div className="sidebar-empty">Không có đơn khiếu nại nào phù hợp</div>
         ) : (
           queue.map((item) => (
@@ -152,6 +154,7 @@ export const DisputeQueueSidebar = ({
               item={item}
               isSelected={item.id === selectedId}
               onSelect={onSelect}
+              isArbitrator={showScopeSwitcher}
             />
           ))
         )}

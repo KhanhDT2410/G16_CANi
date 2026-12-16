@@ -1,11 +1,11 @@
-import { DISPUTE_STATUS_CONFIG, DISPUTE_TYPE_LABELS } from '../types/dispute.constants';
+import { DISPUTE_STATUS_CONFIG, DISPUTE_TYPE_LABELS, hasDisputeUnread } from '../types/dispute.constants';
 
 /**
  * Thẻ hiển thị một tranh chấp trong hàng đợi sidebar.
  * Tiêu chuẩn < 200 dòng theo AGENTS.md.
  */
-export const DisputeQueueCard = ({ item, isSelected, onSelect }) => {
-  const hasUnread = (item.unreadCount || 0) > 0 || (item.workerUnreadCount || 0) > 0 || (item.eoUnreadCount || 0) > 0;
+export const DisputeQueueCard = ({ item, isSelected, onSelect, isArbitrator = true }) => {
+  const hasUnread = hasDisputeUnread(item, isArbitrator);
   const statusCfg = DISPUTE_STATUS_CONFIG[item.status] || {
     label: item.status,
     badgeClass: 'badge-status-open',
@@ -38,19 +38,19 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect }) => {
 
       {hasUnread && (
         <div className="item-card-unread-row">
-          {item.workerUnreadCount > 0 && (
+          {isArbitrator && item.workerUnreadCount > 0 && (
             <span className="unread-sender-pill worker" title={`Nhân sự ${item.workerName || ''} đã gửi tin nhắn`}>
               Nhân sự: {item.workerName ? item.workerName : 'Nhân sự'} ({item.workerUnreadCount} tin mới)
             </span>
           )}
-          {item.eoUnreadCount > 0 && (
+          {isArbitrator && item.eoUnreadCount > 0 && (
             <span className="unread-sender-pill eo" title={`Ban tổ chức ${item.eoName || ''} đã gửi tin nhắn`}>
               Ban tổ chức: {item.eoName ? item.eoName : 'Ban tổ chức'} ({item.eoUnreadCount} tin mới)
             </span>
           )}
-          {!item.workerUnreadCount && !item.eoUnreadCount && item.unreadCount > 0 && (
+          {(!isArbitrator || (!item.workerUnreadCount && !item.eoUnreadCount)) && item.unreadCount > 0 && (
             <span className="unread-sender-pill default">
-              {item.lastMessageSenderName ? `${item.lastMessageSenderName}: ` : ''}{item.unreadCount} tin mới
+              {isArbitrator && item.lastMessageSenderName ? `${item.lastMessageSenderName}: ` : ''}{item.unreadCount} tin mới
             </span>
           )}
         </div>

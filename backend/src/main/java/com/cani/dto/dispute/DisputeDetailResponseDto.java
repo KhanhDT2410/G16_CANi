@@ -60,6 +60,7 @@ public class DisputeDetailResponseDto {
     private Long eoStrikeCount90d;
     private Instant createdAt;
     private Instant updatedAt;
+    private Instant resolvedAt;
 
     private Integer unreadCount;
     private Integer workerUnreadCount;

@@ -1,5 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { disputeApi } from '../api/disputeApi';
+import { showToast } from '../../../components/common/Toast';
+
+const isConversationEqual = (a, b) => {
+  const aMsgs = a?.messages || [];
+  const bMsgs = b?.messages || [];
+  if (aMsgs.length !== bMsgs.length) return false;
+  const aLast = aMsgs[aMsgs.length - 1];
+  const bLast = bMsgs[bMsgs.length - 1];
+  return aLast?.id === bLast?.id && (a?.unreadCount || 0) === (b?.unreadCount || 0);
+};
 
 /**
  * Custom hook quản lý trạng thái tải & gửi tin nhắn đối chất thời gian thực cho một tranh chấp.
@@ -17,11 +27,13 @@ export const useDisputeChat = (disputeId, isArbitrator) => {
       if (data) {
         setChatData((prev) => {
           if (!prev) return data;
-          const oldW = prev.workerConversation?.messages?.length || 0;
-          const newW = data.workerConversation?.messages?.length || 0;
-          const oldE = prev.eoConversation?.messages?.length || 0;
-          const newE = data.eoConversation?.messages?.length || 0;
-          if (oldW === newW && oldE === newE && prev.disputeStatus === data.disputeStatus) return prev;
+          if (
+            isConversationEqual(prev.workerConversation, data.workerConversation) &&
+            isConversationEqual(prev.eoConversation, data.eoConversation) &&
+            prev.disputeStatus === data.disputeStatus
+          ) {
+            return prev;
+          }
           return data;
         });
       }
@@ -104,8 +116,24 @@ export const useDisputeChat = (disputeId, isArbitrator) => {
           };
         });
       }
+      return sentMsg;
     } catch (err) {
-      console.error('Lỗi gửi tin nhắn phân xử:', err);
+      setChatData((prev) => {
+        if (!prev) return prev;
+        const key = target === 'WORKER' ? 'workerConversation' : 'eoConversation';
+        const conv = prev[key];
+        if (!conv) return prev;
+        return {
+          ...prev,
+          [key]: {
+            ...conv,
+            messages: (conv.messages || []).filter((m) => m.id !== tempId),
+          },
+        };
+      });
+      const msg = err?.response?.data?.message || err?.userMessage || 'Không thể gửi tin nhắn đối chất.';
+      showToast(msg, 'error');
+      throw err;
     } finally {
       setIsSending(false);
     }

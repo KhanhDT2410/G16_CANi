@@ -1,11 +1,41 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useSignedMediaUrl } from '../../../hooks/useSignedMediaUrl';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import {
   DISPUTE_STATUS_CONFIG,
   DISPUTE_TYPE_LABELS,
   DISPUTE_OUTCOME_LABELS,
   DISPUTE_EVIDENCE_LABELS,
+  getEscalationEligibility,
 } from '../types/dispute.constants';
+
+const EvidenceRowCard = ({ ev }) => {
+  const signedUrl = useSignedMediaUrl(ev.fileUrl);
+  const isImg = !ev.fileType || ev.fileType === 'IMAGE' || (typeof ev.fileUrl === 'string' && (ev.fileUrl.match(/\.(jpeg|jpg|png|webp|gif|svg)/i) || ev.fileUrl.includes('image') || ev.fileUrl.startsWith('data:image')));
+  return (
+    <div className="evidence-chip" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.4rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'flex-start' }}>
+        <div>
+          <strong>[{DISPUTE_EVIDENCE_LABELS[ev.fileType] || ev.fileType}]</strong> {ev.label || 'Bằng chứng'}
+          <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+            Nộp lúc {new Date(ev.createdAt).toLocaleString('vi-VN')}
+          </div>
+        </div>
+        {signedUrl && (
+          <a href={signedUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', textDecoration: 'underline', fontSize: '0.8rem' }}>
+            {isImg ? 'Mở ảnh gốc' : 'Mở tài liệu'}
+          </a>
+        )}
+      </div>
+      {isImg && ev.fileUrl && (
+        <a href={signedUrl || '#'} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: '0.25rem' }}>
+          <PrivateMediaImage src={ev.fileUrl} alt={ev.label || 'Bằng chứng'} style={{ maxHeight: 120, maxWidth: '100%', borderRadius: 6, border: '1px solid #e2e8f0', objectFit: 'contain' }} />
+        </a>
+      )}
+    </div>
+  );
+};
 
 const DisputeDetailModal = ({
   dispute,
@@ -34,7 +64,7 @@ const DisputeDetailModal = ({
   const outcomeLabel = DISPUTE_OUTCOME_LABELS[dispute.outcome] || dispute.outcome || 'Chưa có kết luận';
 
   const canAddEvidence = dispute.status === 'OPEN' || dispute.status === 'INVESTIGATING';
-  const canEscalate = dispute.status === 'RESOLVED' || dispute.status === 'UNVERIFIED';
+  const { canEscalate, isExpired: isEscalateExpired } = getEscalationEligibility(dispute);
   const canDecide = Boolean(onDecide) && (dispute.status === 'INVESTIGATING' || (isAdmin && dispute.status === 'ESCALATED'));
   const canTransfer = dispute.status === 'OPEN' || dispute.status === 'INVESTIGATING';
 
@@ -107,29 +137,9 @@ const DisputeDetailModal = ({
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                {dispute.evidences.map((ev) => {
-                  const isImg = !ev.fileType || ev.fileType === 'IMAGE' || (typeof ev.fileUrl === 'string' && (ev.fileUrl.match(/\.(jpeg|jpg|png|webp|gif|svg)/i) || ev.fileUrl.includes('image') || ev.fileUrl.includes('storage') || ev.fileUrl.startsWith('data:image')));
-                  return (
-                    <div key={ev.id} className="evidence-chip" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.4rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'flex-start' }}>
-                        <div>
-                          <strong>[{DISPUTE_EVIDENCE_LABELS[ev.fileType] || ev.fileType}]</strong> {ev.label || 'Bằng chứng'}
-                          <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
-                            Nộp bởi: <code>{ev.party?.substring(0, 8)}...</code> lúc {new Date(ev.createdAt).toLocaleString('vi-VN')}
-                          </div>
-                        </div>
-                        <a href={ev.fileUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', textDecoration: 'underline', fontSize: '0.8rem' }}>
-                          Mở ảnh gốc
-                        </a>
-                      </div>
-                      {isImg && (
-                        <a href={ev.fileUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: '0.25rem' }}>
-                          <img src={ev.fileUrl} alt={ev.label || 'Bằng chứng'} style={{ maxHeight: 120, maxWidth: '100%', borderRadius: 6, border: '1px solid #e2e8f0', objectFit: 'contain' }} />
-                        </a>
-                      )}
-                    </div>
-                  );
-                })}
+                {dispute.evidences.map((ev, idx) => (
+                  <EvidenceRowCard key={ev.id || `${ev.fileUrl}-${idx}`} ev={ev} />
+                ))}
               </div>
             )}
           </div>
@@ -203,6 +213,11 @@ const DisputeDetailModal = ({
             <button type="button" className="btn-quick-fill" style={{ color: '#86198f', borderColor: '#86198f', padding: '0.5rem 1rem' }} onClick={() => onEscalate(dispute)}>
               Kháng nghị lên Quản trị viên
             </button>
+          )}
+          {isEscalateExpired && (
+            <span style={{ fontSize: '0.78rem', color: '#64748b', marginRight: 'auto' }}>
+              Đã quá thời hạn 7 ngày kháng nghị lên Quản trị viên.
+            </span>
           )}
           {canTransfer && onTransfer && (
             <button type="button" className="btn-quick-fill" style={{ color: 'var(--color-warning)', borderColor: 'var(--color-warning)', padding: '0.5rem 1rem' }} onClick={() => onTransfer(dispute)}>

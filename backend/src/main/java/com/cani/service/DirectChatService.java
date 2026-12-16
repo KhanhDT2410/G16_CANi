@@ -41,6 +41,9 @@ public class DirectChatService {
     @Autowired(required = false)
     private FcmService fcmService;
 
+    @Autowired(required = false)
+    private NotificationService notificationService;
+
     /**
      * Mở hoặc tạo mới phòng chat 1-1 tự do giữa 2 người dùng (EO - Worker).
      */
@@ -373,7 +376,7 @@ public class DirectChatService {
             ChatConversation conv,
             ChatMessage msg
     ) {
-        if (fcmService == null || recipients == null || recipients.isEmpty()) {
+        if (recipients == null || recipients.isEmpty()) {
             return;
         }
         String senderName = sender.getFullName() != null && !sender.getFullName().isBlank()
@@ -387,6 +390,10 @@ public class DirectChatService {
         Map<String, String> payload = new HashMap<>();
         payload.put("type", "CHAT_MESSAGE");
         payload.put("conversationId", conv.getId().toString());
+        if (sender.getUserId() != null) {
+            payload.put("senderUserId", sender.getUserId().toString());
+        }
+        payload.put("senderName", senderName);
         if (conv.getShiftId() != null) {
             payload.put("shiftId", conv.getShiftId().toString());
         }
@@ -396,6 +403,33 @@ public class DirectChatService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
+
+        if (notificationService != null) {
+            com.cani.entity.enums.NotificationType notifType = conv.getShiftId() != null
+                    ? com.cani.entity.enums.NotificationType.ASSIGNMENT
+                    : com.cani.entity.enums.NotificationType.SYSTEM;
+            for (UUID targetUserId : recipientIds) {
+                try {
+                    notificationService.createAndSend(
+                            targetUserId,
+                            title,
+                            body,
+                            notifType,
+                            "CHAT_MESSAGE",
+                            conv.getId(),
+                            payload
+                    );
+                } catch (Exception ex) {
+                    log.warn("[DirectChatService] Không thể lưu/gửi thông báo tin nhắn tới user {}: {}",
+                            targetUserId, ex.getMessage());
+                }
+            }
+            return;
+        }
+
+        if (fcmService == null) {
+            return;
+        }
 
         Runnable sendTask = () -> {
             for (UUID targetUserId : recipientIds) {

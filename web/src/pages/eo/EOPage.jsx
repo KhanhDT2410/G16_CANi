@@ -253,6 +253,11 @@ export default function EOPage() {
     const stepParam = Number(searchParams.get('step'));
     const eventIdParam = searchParams.get('eventId');
     const shiftIdParam = searchParams.get('shiftId');
+    const disputeIdParam = searchParams.get('disputeId');
+
+    if (disputeIdParam) {
+      setFocusedDisputeId(disputeIdParam);
+    }
 
     if (returnToParam) {
       setEkycReturnTab(returnToParam);
@@ -361,6 +366,7 @@ export default function EOPage() {
     isOpen: false,
     assignment: null,
   });
+  const [focusedDisputeId, setFocusedDisputeId] = useState(null);
 
   const [detailEvent, setDetailEvent] = useState(null);
   const [detailInitialTab, setDetailInitialTab] = useState('SHIFTS');
@@ -818,7 +824,13 @@ export default function EOPage() {
                 error={payments.error}
                 onRefresh={payments.loadEoPayments}
                 onOpenDisputeModal={(p) => setDisputeModal({ isOpen: true, assignment: p })}
-                onNavigateToDisputes={() => handleNavClick('disputes')}
+                onNavigateToDisputes={(disputeId) => {
+                  setFocusedDisputeId(disputeId || null);
+                  setActiveTab('disputes');
+                  setActiveNav('disputes');
+                  syncUrlRoute(disputeId ? { tab: 'disputes', disputeId } : { tab: 'disputes' });
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
               />
             </Suspense>
           )}
@@ -840,7 +852,7 @@ export default function EOPage() {
           {activeTab === 'disputes' && (
             <Suspense fallback={<EOTabFallback />}>
               <div className="animate-fade-in-up" style={{ marginTop: '0.5rem' }}>
-                <DisputeCenterView />
+                <DisputeCenterView initialDisputeId={focusedDisputeId} />
               </div>
             </Suspense>
           )}

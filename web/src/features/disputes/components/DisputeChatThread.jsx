@@ -16,6 +16,7 @@ export const DisputeChatThread = ({
   isSending = false,
   isArbitrator = false,
   onOpenDualModal,
+  onOpenDetail,
 }) => {
   const [activeTab, setActiveTab] = useState('WORKER');
   const [isEvidencesOpen, setIsEvidencesOpen] = useState(false);
@@ -25,37 +26,77 @@ export const DisputeChatThread = ({
   const isClosed =
     dispute?.status === 'FINAL_RESOLVED' ||
     chatData?.disputeStatus === 'FINAL_RESOLVED';
+  const totalProofCount = (dispute?.shiftProofs?.length || 0) + (dispute?.evidences?.length || 0);
 
   // Tự động đánh dấu đọc tin khi người dùng hoặc trọng tài mở hội thoại
   useEffect(() => {
-    if (!dispute?.id) return;
-    if (!isArbitrator) {
-      disputeApi.markDisputeChatRead(dispute.id).catch(() => {});
-      window.dispatchEvent(new Event('cani:dispute_chat_updated'));
-    } else {
-      disputeApi.markDisputeChatRead(dispute.id, activeTab).catch(() => {});
-      if (activeTab === 'WORKER' && workerChat) workerChat.unreadCount = 0;
-      if (activeTab === 'EO' && eoChat) eoChat.unreadCount = 0;
-      window.dispatchEvent(new Event('cani:dispute_chat_updated'));
-    }
+    if (!dispute?.id) return undefined;
+    let active = true;
+    const markReadAndNotify = async () => {
+      try {
+        if (!isArbitrator) {
+          await disputeApi.markDisputeChatRead(dispute.id);
+        } else {
+          await disputeApi.markDisputeChatRead(dispute.id, activeTab);
+          if (activeTab === 'WORKER' && workerChat) workerChat.unreadCount = 0;
+          if (activeTab === 'EO' && eoChat) eoChat.unreadCount = 0;
+        }
+      } catch {
+        // Bỏ qua lỗi đọc ngầm
+      } finally {
+        if (active) window.dispatchEvent(new Event('cani:dispute_chat_updated'));
+      }
+    };
+    markReadAndNotify();
+    return () => { active = false; };
   }, [dispute?.id, activeTab, isArbitrator]);
 
   if (!dispute) return null;
 
-  // Đối với bên tham gia (Worker hoặc EO): Chỉ hiển thị hội thoại 1-1 với Admin
+  // Đối với bên tham gia (Worker hoặc EO): Chỉ hiển thị hội thoại 1-1 với CSKH/Admin
   if (!isArbitrator) {
     const singleChat = workerChat || eoChat;
     return (
       <div className="dispute-chat-thread-container">
-        <DisputeSingleChatPane
-          partyChat={singleChat}
-          partyTitle="Trọng tài CSKH & Quản trị viên"
-          partyRoleLabel="Ban Quản Trị"
-          onSendMessage={onSendMessage}
-          isSending={isSending}
-          isArbitrator={false}
-          isClosed={isClosed}
-          placeholder="Nhập ý kiến giải trình hoặc phản hồi gửi Ban Quản Trị..."
+        <div className="dispute-thread-top-nav" style={{ justifyContent: 'space-between', padding: '0.55rem 0.9rem' }}>
+          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+            Kênh đối chất với CSKH &amp; Quản trị viên
+          </span>
+          <div className="thread-nav-side-actions">
+            {onOpenDetail && (
+              <button
+                type="button"
+                className="thread-side-action-btn"
+                onClick={() => onOpenDetail(dispute)}
+              >
+                Chi tiết &amp; Phán quyết
+              </button>
+            )}
+            <button
+              type="button"
+              className={`thread-side-action-btn btn-evidences-compact ${totalProofCount > 0 ? 'has-items' : ''}`}
+              onClick={() => setIsEvidencesOpen(true)}
+            >
+              Xem bằng chứng ({totalProofCount})
+            </button>
+          </div>
+        </div>
+        <div className="dispute-thread-active-content">
+          <DisputeSingleChatPane
+            partyChat={singleChat}
+            partyTitle="CSKH & Quản trị viên"
+            partyRoleLabel="Trọng tài"
+            onSendMessage={onSendMessage}
+            isSending={isSending}
+            isArbitrator={false}
+            isClosed={isClosed}
+            placeholder="Nhập ý kiến giải trình hoặc phản hồi gửi CSKH & Quản trị viên..."
+          />
+        </div>
+        <DisputeEvidencesModal
+          isOpen={isEvidencesOpen}
+          onClose={() => setIsEvidencesOpen(false)}
+          dispute={dispute}
         />
       </div>
     );
@@ -67,12 +108,15 @@ export const DisputeChatThread = ({
 
   const workerUnread = workerChat?.unreadCount || 0;
   const eoUnread = eoChat?.unreadCount || 0;
-  const totalProofCount = (dispute.shiftProofs?.length || 0) + (dispute.evidences?.length || 0);
 
-  const handleSelectTab = (tab) => {
+  const handleSelectTab = async (tab) => {
     setActiveTab(tab);
     if (dispute?.id) {
-      disputeApi.markDisputeChatRead(dispute.id, tab).catch(() => {});
+      try {
+        await disputeApi.markDisputeChatRead(dispute.id, tab);
+      } catch {
+        // Bỏ qua lỗi đọc ngầm
+      }
       if (tab === 'WORKER' && workerChat) workerChat.unreadCount = 0;
       if (tab === 'EO' && eoChat) eoChat.unreadCount = 0;
       window.dispatchEvent(new Event('cani:dispute_chat_updated'));

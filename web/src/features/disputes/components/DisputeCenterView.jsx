@@ -1,34 +1,31 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useAuth } from '../../auth';
 import { useDisputes } from '../hooks/useDisputes';
-import { filterAndSortDisputes } from '../types/dispute.constants';
+import { filterAndSortDisputes, hasDisputeUnread } from '../types/dispute.constants';
 import DisputeQueueSidebar from './DisputeQueueSidebar';
 import DisputeConversationWorkspace from './DisputeConversationWorkspace';
 import DisputeQueueTable from './DisputeQueueTable';
 import DisputeTopHeader from './DisputeTopHeader';
 import CreateDisputeWizard from './CreateDisputeWizard';
 import DisputeDecisionModal from './DisputeDecisionModal';
+import DisputeDetailModal from './DisputeDetailModal';
+import AddEvidenceModal from './AddEvidenceModal';
 import EscalateModal from './EscalateModal';
 import TransferDisputeModal from './TransferDisputeModal';
 import './Disputes.css';
 
-/**
- * Màn hình Trung tâm Xử lý Tranh chấp & Khiếu nại (ADM-03).
- * Mặc định hiển thị giao diện đối thoại trực tiếp kết nối cơ sở dữ liệu thật.
- * Tiêu chuẩn < 200 dòng theo AGENTS.md.
- */
-export const DisputeCenterView = () => {
+export const DisputeCenterView = ({ initialDisputeId = null }) => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const isArbitrator = isAdmin || user?.role === 'CUSTOMER_CARE';
 
   const {
-    queue, myQueue, resolvedQueue, myDisputes, ccStaff, selectedDispute, loading,
+    queue, myQueue, resolvedQueue, myDisputes, ccStaff, selectedDispute, loading, listError,
     loadQueue, loadMyQueue, loadResolvedQueue, loadMyDisputes, loadCcStaff, loadDisputeDetail,
     createDispute, addEvidence, assignDispute, issueDecision, escalateDispute,
   } = useDisputes(isArbitrator ? 'queue' : 'my');
 
-  const [activeDisputeId, setActiveDisputeId] = useState(null);
+  const [activeDisputeId, setActiveDisputeId] = useState(initialDisputeId);
   const [viewMode, setViewMode] = useState('SPLIT');
   const [modalType, setModalType] = useState(null);
   const [modalDispute, setModalDispute] = useState(null);
@@ -39,9 +36,10 @@ export const DisputeCenterView = () => {
   const scopedList = !isArbitrator ? myDisputes : queueScope === 'MINE' ? myQueue : queueScope === 'RESOLVED' ? resolvedQueue : queue;
   const riskCount = useMemo(() => scopedList.filter((item) => item.slaAtRisk).length, [scopedList]);
   const unreadTotalCount = useMemo(
-    () => scopedList.filter((i) => (i.unreadCount || 0) > 0 || (i.workerUnreadCount || 0) > 0 || (i.eoUnreadCount || 0) > 0).length,
-    [scopedList]
+    () => scopedList.filter((i) => hasDisputeUnread(i, isArbitrator)).length,
+    [scopedList, isArbitrator]
   );
+
   const handleRefreshDisputes = () => {
     if (!isArbitrator) return loadMyDisputes();
     if (queueScope === 'MINE') return loadMyQueue();
@@ -51,23 +49,25 @@ export const DisputeCenterView = () => {
   };
 
   const filteredQueue = useMemo(
-    () => filterAndSortDisputes(scopedList, queueFilter, searchTerm),
-    [scopedList, queueFilter, searchTerm]
+    () => filterAndSortDisputes(scopedList, queueFilter, searchTerm, isArbitrator),
+    [scopedList, queueFilter, searchTerm, isArbitrator]
   );
+
+  useEffect(() => {
+    if (initialDisputeId) {
+      setActiveDisputeId(initialDisputeId);
+      setViewMode('SPLIT');
+    }
+  }, [initialDisputeId]);
 
   useEffect(() => {
     if (modalType === 'create') return undefined;
     const pollActiveScope = () => {
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-      if (!isArbitrator) {
-        loadMyDisputes({ silent: true });
-      } else if (queueScope === 'MINE') {
-        loadMyQueue({ silent: true });
-      } else if (queueScope === 'RESOLVED') {
-        loadResolvedQueue({ silent: true });
-      } else {
-        loadQueue({ silent: true });
-      }
+      if (!isArbitrator) loadMyDisputes({ silent: true });
+      else if (queueScope === 'MINE') loadMyQueue({ silent: true });
+      else if (queueScope === 'RESOLVED') loadResolvedQueue({ silent: true });
+      else loadQueue({ silent: true });
     };
     const timer = setInterval(pollActiveScope, 15000);
     return () => clearInterval(timer);
@@ -75,13 +75,13 @@ export const DisputeCenterView = () => {
 
   useEffect(() => {
     if (filteredQueue.length === 0) {
-      if (activeDisputeId) setActiveDisputeId(null);
+      if (activeDisputeId && !initialDisputeId) setActiveDisputeId(null);
       return;
     }
     if (!activeDisputeId || !filteredQueue.some((i) => i.id === activeDisputeId)) {
       setActiveDisputeId(filteredQueue[0].id);
     }
-  }, [filteredQueue, activeDisputeId]);
+  }, [filteredQueue, activeDisputeId, initialDisputeId]);
 
   useEffect(() => {
     if (viewMode === 'SPLIT' && activeDisputeId) {
@@ -96,18 +96,13 @@ export const DisputeCenterView = () => {
       : (filteredQueue.find((i) => i.id === activeDisputeId) || null);
   }, [selectedDispute, activeDisputeId, filteredQueue]);
 
-  const handleSelectDispute = (id) => {
-    setActiveDisputeId(id);
-  };
-
-  const openDecision = (d) => { setModalDispute(d); setModalType('decision'); };
-  const openEscalate = (d) => { setModalDispute(d); setModalType('escalate'); };
-  const openTransfer = (d) => { setModalDispute(d); setModalType('transfer'); loadCcStaff(); };
+  const openModal = (type, d) => { setModalDispute(d); setModalType(type); };
+  const closeModal = () => { setModalType(null); setModalDispute(null); };
 
   if (modalType === 'create') {
     return (
       <div className="disputes-container">
-        <CreateDisputeWizard onCancel={() => setModalType(null)} onSubmit={createDispute} />
+        <CreateDisputeWizard onCancel={closeModal} onSubmit={createDispute} />
       </div>
     );
   }
@@ -127,7 +122,7 @@ export const DisputeCenterView = () => {
           <DisputeQueueSidebar
             queue={filteredQueue}
             selectedId={currentDispute?.id}
-            onSelect={handleSelectDispute}
+            onSelect={setActiveDisputeId}
             queueFilter={queueFilter}
             setQueueFilter={setQueueFilter}
             queueScope={queueScope}
@@ -140,6 +135,8 @@ export const DisputeCenterView = () => {
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}
             showScopeSwitcher={isArbitrator}
+            error={listError}
+            onRetry={handleRefreshDisputes}
           />
           <div className="dispute-split-workspace">
             {currentDispute ? (
@@ -147,9 +144,11 @@ export const DisputeCenterView = () => {
                 dispute={currentDispute}
                 onBack={() => setViewMode('TABLE')}
                 onAssign={assignDispute}
-                onDecide={openDecision}
-                onEscalate={openEscalate}
-                onTransfer={openTransfer}
+                onDecide={(d) => openModal('decision', d)}
+                onEscalate={(d) => openModal('escalate', d)}
+                onTransfer={(d) => { openModal('transfer', d); loadCcStaff(); }}
+                onAddEvidence={(d) => openModal('evidence', d)}
+                onOpenDetail={(d) => openModal('detail', d)}
                 isArbitrator={isArbitrator}
                 isAdmin={isAdmin}
               />
@@ -164,23 +163,40 @@ export const DisputeCenterView = () => {
         <DisputeQueueTable
           queue={filteredQueue}
           loading={loading}
+          error={listError}
+          onRetry={handleRefreshDisputes}
           isArbitrator={isArbitrator}
           isAdmin={isAdmin}
-          onSelect={(id) => { handleSelectDispute(id); setViewMode('SPLIT'); }}
+          onSelect={(id) => { setActiveDisputeId(id); setViewMode('SPLIT'); }}
           onAssign={assignDispute}
-          onDecide={openDecision}
-          onTransfer={openTransfer}
+          onDecide={(d) => openModal('decision', d)}
+          onTransfer={(d) => { openModal('transfer', d); loadCcStaff(); }}
+          onAddEvidence={(d) => openModal('evidence', d)}
+          onEscalate={(d) => openModal('escalate', d)}
+          onViewDetail={(d) => { loadDisputeDetail(d.id); openModal('detail', d); }}
         />
       )}
 
       {modalType === 'decision' && modalDispute && (
-        <DisputeDecisionModal dispute={modalDispute} onClose={() => setModalType(null)} onSubmit={issueDecision} />
+        <DisputeDecisionModal dispute={modalDispute} onClose={closeModal} onSubmit={issueDecision} />
       )}
       {modalType === 'escalate' && modalDispute && (
-        <EscalateModal dispute={modalDispute} onClose={() => setModalType(null)} onSubmit={escalateDispute} />
+        <EscalateModal dispute={modalDispute} onClose={closeModal} onSubmit={escalateDispute} />
+      )}
+      {modalType === 'evidence' && modalDispute && (
+        <AddEvidenceModal dispute={modalDispute} onClose={closeModal} onSubmit={addEvidence} />
+      )}
+      {modalType === 'detail' && modalDispute && (
+        <DisputeDetailModal
+          dispute={selectedDispute?.id === modalDispute.id ? selectedDispute : modalDispute}
+          isAdmin={isAdmin}
+          onClose={closeModal}
+          onAddEvidence={!isArbitrator ? (d) => openModal('evidence', d) : undefined}
+          onEscalate={!isArbitrator ? (d) => openModal('escalate', d) : undefined}
+        />
       )}
       {modalType === 'transfer' && modalDispute && (
-        <TransferDisputeModal dispute={modalDispute} staff={ccStaff} onClose={() => setModalType(null)} onSubmit={assignDispute} />
+        <TransferDisputeModal dispute={modalDispute} staff={ccStaff} onClose={closeModal} onSubmit={assignDispute} />
       )}
     </div>
   );

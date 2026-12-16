@@ -3,11 +3,18 @@ import { createPortal } from 'react-dom';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
+import {
+  DISPUTE_STATUS_CONFIG,
+  DISPUTE_TYPE_LABELS,
+  getEscalationEligibility,
+} from '../../../features/disputes/types/dispute.constants';
+
 const DISPUTE_TYPES = [
   { value: 'PAYMENT', label: 'Tranh chấp về tiền công' },
   { value: 'WORK_QUALITY', label: 'Chất lượng công việc không đạt yêu cầu' },
-  { value: 'NO_SHOW', label: 'Nhân sự vắng mặt không lý do' },
-  { value: 'HARASSMENT', label: 'Thái độ / Vi phạm quy tắc ứng xử' },
+  { value: 'ATTENDANCE', label: 'Điểm danh / Vắng mặt / Đi trễ' },
+  { value: 'CONDUCT', label: 'Thái độ / Vi phạm quy tắc ứng xử' },
   { value: 'OTHER', label: 'Lý do khác' },
 ];
 
@@ -16,6 +23,7 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
   const [disputes, setDisputes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const [form, setForm] = useState({
     type: 'PAYMENT',
@@ -50,10 +58,47 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
     }
   };
 
+  const handleUploadEvidence = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Dung lượng tệp tối đa là 10MB', 'warning');
+      return;
+    }
+    setUploading(true);
+    try {
+      const url = await eoService.uploadDisputeEvidence(file);
+      if (url) {
+        setForm((prev) => ({ ...prev, evidence: url }));
+        showToast('Đã tải tệp minh chứng lên thành công', 'success');
+      }
+    } catch (err) {
+      showToast('Lỗi tải tệp: ' + (err.response?.data?.message || err.message), 'error');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!assignment?.assignmentId) {
       showToast('Không xác định được mã ca phân công để khiếu nại', 'error');
+      return;
+    }
+    const trimmedTitle = form.title.trim();
+    const trimmedDesc = form.description.trim();
+    const trimmedEvidence = form.evidence.trim();
+    if (!trimmedTitle || trimmedTitle.length > 200) {
+      showToast('Tiêu đề khiếu nại không được trống và tối đa 200 ký tự', 'warning');
+      return;
+    }
+    if (trimmedDesc.length < 50 || trimmedDesc.length > 3000) {
+      showToast('Mô tả chi tiết tình huống phải có từ 50 đến 3000 ký tự', 'warning');
+      return;
+    }
+    if (trimmedEvidence.toLowerCase().startsWith('data:')) {
+      showToast('Vui lòng tải tệp minh chứng lên máy chủ thay vì dán Base64.', 'warning');
       return;
     }
 
@@ -62,9 +107,9 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
       await eoService.submitDispute({
         assignmentId: assignment.assignmentId,
         type: form.type,
-        title: form.title,
-        description: form.description,
-        evidence: form.evidence,
+        title: trimmedTitle,
+        description: trimmedDesc,
+        evidence: trimmedEvidence || undefined,
       });
 
       showToast('Đã gửi khiếu nại thành công! Ban Chăm Sóc Khách Hàng sẽ xử lý trong 24h.', 'success');
@@ -189,10 +234,11 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
             </div>
 
             <div className="eo-form-group">
-              <label>Tiêu đề khiếu nại *</label>
+              <label>Tiêu đề khiếu nại (tối đa 200 ký tự) *</label>
               <input
                 type="text"
                 required
+                maxLength={200}
                 className="eo-form-input"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -201,26 +247,48 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
             </div>
 
             <div className="eo-form-group">
-              <label>Nội dung chi tiết & Lý do khiếu nại *</label>
+              <label>Nội dung chi tiết & Lý do khiếu nại (50 – 3.000 ký tự) *</label>
               <textarea
                 rows="4"
                 required
+                minLength={50}
+                maxLength={3000}
                 className="eo-form-textarea"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder="Mô tả cụ thể sự việc, thời gian diễn ra, thiệt hại và yêu cầu mong muốn..."
               />
+              <span className="eo-field-helper" style={{ color: form.description.trim().length >= 50 ? '#059669' : '#64748b' }}>
+                {form.description.trim().length} / 3.000 ký tự (tối thiểu 50 ký tự)
+              </span>
             </div>
 
             <div className="eo-form-group">
-              <label>Bằng chứng kèm theo (Đường dẫn ảnh/biên lai/video)</label>
-              <input
-                type="text"
-                className="eo-form-input"
-                value={form.evidence}
-                onChange={(e) => setForm({ ...form, evidence: e.target.value })}
-                placeholder="Dán link ảnh bằng chứng, mã giao dịch, ảnh chụp tin nhắn..."
-              />
+              <label>Bằng chứng kèm theo (tùy chọn, tối đa 10 MB)</label>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+                <label className="eo-btn-secondary" style={{ margin: 0, cursor: 'pointer', fontSize: '0.8rem', padding: '0.4rem 0.85rem' }}>
+                  {uploading ? 'Đang tải...' : form.evidence ? 'Chọn tệp khác' : 'Chọn tệp từ máy tính'}
+                  <input type="file" accept="image/*,video/*,.pdf,.doc,.docx" style={{ display: 'none' }} onChange={handleUploadEvidence} disabled={uploading} />
+                </label>
+                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Hỗ trợ ảnh, video, PDF, Word (tối đa 10 MB)</span>
+              </div>
+              {form.evidence && (
+                !/\.(pdf|doc|docx|mp4|mov|webm)$/i.test(form.evidence.split('?')[0]) ? (
+                  <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                    <PrivateMediaImage src={form.evidence} alt="Xem trước minh chứng" style={{ maxHeight: 110, borderRadius: 6, border: '1px solid #cbd5e1' }} />
+                    <button type="button" className="eo-btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.65rem', color: '#dc2626', borderColor: '#fecaca' }} onClick={() => setForm((prev) => ({ ...prev, evidence: '' }))}>
+                      Xóa tệp
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.45rem 0.75rem', background: '#f8fafc', borderRadius: 6, border: '1px solid #e2e8f0', fontSize: '0.8rem' }}>
+                    <span>Đã đính kèm: <code>{form.evidence.split('/').pop()}</code></span>
+                    <button type="button" className="eo-btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem', color: '#dc2626' }} onClick={() => setForm((prev) => ({ ...prev, evidence: '' }))}>
+                      Xóa
+                    </button>
+                  </div>
+                )
+              )}
               <span className="eo-field-helper">
                 Bằng chứng xác thực giúp Bộ phận CSKH đưa ra phán quyết công bằng và nhanh chóng hơn.
               </span>
@@ -234,7 +302,7 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
                 type="submit"
                 className="eo-btn-primary"
                 style={{ background: '#dc2626' }}
-                disabled={submitting}
+                disabled={submitting || uploading}
               >
                 {submitting ? 'Đang gửi...' : 'Gửi Đơn Khiếu Nại'}
               </button>
@@ -252,53 +320,47 @@ export default function DisputeModal({ isOpen, onClose, assignment, onSuccess })
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {disputes.map((d) => (
-                  <div
-                    key={d.disputeId}
-                    style={{
-                      border: '1px solid #e2e8f0',
-                      borderRadius: 8,
-                      padding: '1rem',
-                      background: '#ffffff',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{d.title}</strong>
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: 9999,
-                          background: d.status === 'RESOLVED' ? '#dcfce7' : d.status === 'SUBMITTED' ? '#fee2e2' : '#fef3c7',
-                          color: d.status === 'RESOLVED' ? '#15803d' : d.status === 'SUBMITTED' ? '#b91c1c' : '#b45309',
-                        }}
-                      >
-                        {{
-                          SUBMITTED: 'Đã gửi (Chờ xử lý)',
-                          OPEN: 'Mới mở',
-                          INVESTIGATING: 'Đang điều tra',
-                          IN_REVIEW: 'Đang điều tra',
-                          ESCALATED: 'Đã chuyển cấp cao',
-                          RESOLVED: 'Đã giải quyết',
-                          FINAL_RESOLVED: 'Đã chốt phán quyết',
-                          CLOSED: 'Đã đóng',
-                        }[d.status] || 'Đang xử lý'}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: '#64748b', margin: '4px 0' }}>
-                      Phân loại: <strong>{DISPUTE_TYPES.find((t) => t.value === d.type)?.label || 'Tranh chấp khác'}</strong> • Ngày gửi: {formatDate(d.createdAt)}
-                    </div>
-                    <p style={{ fontSize: '0.85rem', color: '#334155', margin: '6px 0', lineHeight: 1.4 }}>
-                      {d.description}
-                    </p>
-                    {d.resolution && (
-                      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '6px 10px', borderRadius: 6, fontSize: '0.8rem', color: '#166534', marginTop: 6 }}>
-                        <strong>Phán quyết CSKH:</strong> {d.resolution}
+                {disputes.map((d) => {
+                  const statusCfg = DISPUTE_STATUS_CONFIG[d.status] || { label: d.status || 'Đang xử lý', badgeClass: 'badge-status-open' };
+                  const escalationInfo = getEscalationEligibility(d);
+                  return (
+                    <div
+                      key={d.id || d.disputeId}
+                      style={{
+                        border: '1px solid #e2e8f0',
+                        borderRadius: 8,
+                        padding: '1rem',
+                        background: '#ffffff',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                        <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{d.title}</strong>
+                        <span className={`dispute-badge ${statusCfg.badgeClass}`}>{statusCfg.label}</span>
                       </div>
-                    )}
-                  </div>
-                ))}
+                      <div style={{ fontSize: '0.8rem', color: '#64748b', margin: '4px 0' }}>
+                        Phân loại: <strong>{DISPUTE_TYPE_LABELS[d.type] || 'Tranh chấp khác'}</strong> • Ngày gửi: {formatDate(d.createdAt)}
+                      </div>
+                      <p style={{ fontSize: '0.85rem', color: '#334155', margin: '6px 0', lineHeight: 1.4 }}>
+                        {d.description}
+                      </p>
+                      {(d.decisionRationale || d.resolution) && (
+                        <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '6px 10px', borderRadius: 6, fontSize: '0.8rem', color: '#166534', marginTop: 6 }}>
+                          <strong>Phán quyết CSKH:</strong> {d.decisionRationale || d.resolution}
+                        </div>
+                      )}
+                      {d.finalDecisionRationale && (
+                        <div style={{ background: '#fae8ff', border: '1px solid #f0abfc', padding: '6px 10px', borderRadius: 6, fontSize: '0.8rem', color: '#86198f', marginTop: 6 }}>
+                          <strong>Phán quyết cuối Quản trị viên:</strong> {d.finalDecisionRationale}
+                        </div>
+                      )}
+                      {escalationInfo.canEscalate && (
+                        <div style={{ fontSize: '0.75rem', color: '#86198f', marginTop: 6 }}>
+                          Bạn có thể kháng nghị phán quyết này trong vòng 7 ngày tại mục Tranh chấp &amp; Khiếu nại.
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 

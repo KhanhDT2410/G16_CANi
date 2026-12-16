@@ -179,11 +179,12 @@ export function usePayments() {
       showToast('Nhân sự chưa điểm danh vào ca nên chưa đủ điều kiện thanh toán.', 'warning');
       return;
     }
-    if (!attendanceItem.eoConfirmed) {
+    const status = attendanceItem.paymentStatus || attendanceItem.status;
+    const isPostDisputePossible = status === 'DISPUTED' || status === 'CONFIRMED_PARTIAL';
+    if (!attendanceItem.eoConfirmed && !isPostDisputePossible) {
       showToast('Cần duyệt công cho nhân sự trước khi khai báo trả lương.', 'warning');
       return;
     }
-    const status = attendanceItem.paymentStatus || attendanceItem.status;
     let paymentItem = attendanceItem;
     if (status && status !== 'NOT_DECLARED') {
       paymentRequestInFlight.current = true;
@@ -194,9 +195,13 @@ export function usePayments() {
           return;
         }
         if (details.status === 'DISPUTED' && (
-          !['RESOLVED', 'FINAL_RESOLVED'].includes(details.disputeStatus) || details.disputeOutcome !== 'EO_FAULT'
+          !['RESOLVED', 'UNVERIFIED', 'FINAL_RESOLVED'].includes(details.disputeStatus) || details.disputeOutcome !== 'EO_FAULT'
         )) {
           showToast('Khoản lương này chưa đủ điều kiện trả bổ sung. Xem kết quả trong mục Tranh chấp.', 'warning');
+          return;
+        }
+        if (!attendanceItem.eoConfirmed && details.status !== 'DISPUTED' && details.status !== 'CONFIRMED_PARTIAL') {
+          showToast('Cần duyệt công cho nhân sự trước khi khai báo trả lương.', 'warning');
           return;
         }
         paymentItem = { ...attendanceItem, ...details, paymentStatus: details.status };

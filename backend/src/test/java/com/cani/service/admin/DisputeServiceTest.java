@@ -1143,6 +1143,98 @@ class DisputeServiceTest {
         verify(userRepository, never()).findById(any());
     }
 
+    @Test
+    @DisplayName("BR-53 & BR-54: EO xem danh sách/chi tiết chỉ thấy unread của riêng EO, ẩn kênh Worker và trả resolvedAt")
+    void shouldIsolateChatUnreadMetricsAndExposeResolvedAtForEo() {
+        Dispute resolved = openDispute();
+        resolved.setStatus(DisputeStatus.RESOLVED);
+        Instant resolvedAt = Instant.now().minus(2, ChronoUnit.DAYS);
+        resolved.setResolvedAt(resolvedAt);
+
+        SupportConversation workerConv = SupportConversation.builder()
+                .id(UUID.randomUUID())
+                .disputeId(resolved.getDisputeId())
+                .userId(workerUserId)
+                .disputeParty("WORKER")
+                .unreadStaffCount(4)
+                .unreadUserCount(2)
+                .lastMessageAt(Instant.now())
+                .build();
+        SupportConversation eoConv = SupportConversation.builder()
+                .id(UUID.randomUUID())
+                .disputeId(resolved.getDisputeId())
+                .userId(eoUserId)
+                .disputeParty("EO")
+                .unreadStaffCount(3)
+                .unreadUserCount(1)
+                .lastMessageAt(Instant.now().minus(1, ChronoUnit.HOURS))
+                .build();
+
+        when(disputeRepository.findByComplainantIdOrRespondentIdOrderByCreatedAtDesc(eoUserId, eoUserId))
+                .thenReturn(List.of(resolved));
+        when(supportConversationRepository.findByDisputeIdIn(List.of(resolved.getDisputeId())))
+                .thenReturn(List.of(workerConv, eoConv));
+        when(shiftAssignmentRepository.findByAssignmentIdIn(any())).thenReturn(List.of(assignment));
+        when(userRepository.findAllById(any())).thenReturn(List.of(
+                User.builder().userId(workerUserId).fullName("Worker").role(UserRole.WORKER).build(),
+                User.builder().userId(eoUserId).fullName("EO").role(UserRole.EVENT_ORGANIZER).build()
+        ));
+
+        List<DisputeDetailResponseDto> eoDisputes = disputeService.getMyDisputes(eoUserId, 50);
+
+        assertThat(eoDisputes).hasSize(1);
+        DisputeDetailResponseDto dto = eoDisputes.get(0);
+        assertThat(dto.getResolvedAt()).isEqualTo(resolvedAt);
+        assertThat(dto.getUnreadCount()).isEqualTo(1);
+        assertThat(dto.getWorkerUnreadCount()).isNull();
+        assertThat(dto.getEoUnreadCount()).isNull();
+        assertThat(dto.getLastMessageSenderParty()).isNull();
+        assertThat(dto.getLastMessageAt()).isEqualTo(eoConv.getLastMessageAt());
+    }
+
+    @Test
+    @DisplayName("UC-96 / BR-76: createDispute chặn Base64 ở evidence và suy luận đúng loại DOCUMENT cho tệp PDF")
+    void shouldRejectBase64AndInferDocumentEvidenceTypeOnCreateDispute() {
+        CreateDisputeRequestDto base64Req = CreateDisputeRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .type(DisputeType.WORK_QUALITY)
+                .title("Báo cáo thiếu đầu việc")
+                .description("Nhân sự không hoàn thành đầy đủ các đầu việc được giao trong ca sự kiện (đủ 50 ký tự).")
+                .evidence("data:image/png;base64,iVBORw0KGgo=")
+                .build();
+
+        when(shiftAssignmentRepository.findByIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.of(assignment));
+        when(eventOrganizerRepository.findByUser_UserId(eoUserId)).thenReturn(Optional.of(eo));
+
+        assertThatThrownBy(() -> disputeService.createDispute(eoUserId, base64Req))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Base64");
+
+        CreateDisputeRequestDto pdfReq = CreateDisputeRequestDto.builder()
+                .assignmentId(assignment.getAssignmentId())
+                .type(DisputeType.WORK_QUALITY)
+                .title("Báo cáo thiếu đầu việc kèm biên bản")
+                .description("Nhân sự không hoàn thành đầy đủ các đầu việc được giao trong ca sự kiện (đủ 50 ký tự).")
+                .evidence("priv:evidence/disputes/report.pdf")
+                .build();
+
+        when(disputeRepository.existsByAssignmentIdAndStatusIn(eq(assignment.getAssignmentId()), anyList()))
+                .thenReturn(false);
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> {
+            Dispute saved = inv.getArgument(0);
+            if (saved.getDisputeId() == null) saved.setDisputeId(UUID.randomUUID());
+            return saved;
+        });
+        when(userRepository.findByRole(UserRole.CUSTOMER_CARE)).thenReturn(List.of());
+
+        disputeService.createDispute(eoUserId, pdfReq);
+
+        ArgumentCaptor<DisputeEvidence> evCaptor = ArgumentCaptor.forClass(DisputeEvidence.class);
+        verify(evidenceRepository).save(evCaptor.capture());
+        assertThat(evCaptor.getValue().getFileType()).isEqualTo(DisputeEvidenceType.DOCUMENT);
+        assertThat(evCaptor.getValue().getFileUrl()).isEqualTo("priv:evidence/disputes/report.pdf");
+    }
+
     private Dispute openDispute() {
         return Dispute.builder()
                 .disputeId(UUID.randomUUID())

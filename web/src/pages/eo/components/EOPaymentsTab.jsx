@@ -15,6 +15,7 @@ function PaymentStatusBadge({ payment, isDisputeActive, isDisputeResolved }) {
         {payment.disputeOutcome === 'WORKER_FAULT' && <div className="dispute-outcome-pill pill-worker-fault">Lỗi Nhân sự</div>}
         {payment.disputeOutcome === 'PARTIAL' && <div className="dispute-outcome-pill pill-partial">Chia sẻ 2 bên</div>}
         {payment.disputeOutcome === 'UNVERIFIED' && <div className="dispute-outcome-pill pill-unverified">Không xác minh</div>}
+        {payment.disputeOutcome === 'UPHOLD' && <div className="dispute-outcome-pill">Giữ nguyên kết quả</div>}
       </div>
     );
   }
@@ -59,6 +60,11 @@ function PaymentActions({
           <button type="button" className="btn-dispute-result" onClick={() => onViewDispute(payment)}>
             Xem kết quả
           </button>
+          {onNavigateToDisputes && payment.disputeId && (
+            <button type="button" className="btn-dispute-nav" onClick={() => onNavigateToDisputes(payment.disputeId)}>
+              Mở hồ sơ
+            </button>
+          )}
         </>
       )}
       {!isDisputeActive && !isDisputeResolved && canOpenDispute && (
@@ -102,7 +108,7 @@ export default function EOPaymentsTab({
       if (eventFilter !== 'ALL' && p.eventId !== eventFilter) return false;
       if (statusFilter === 'ALL') return true;
       const isDisputeActive = p.status === 'DISPUTED' ||
-        (p.disputeStatus && p.disputeStatus !== 'RESOLVED' && p.disputeStatus !== 'FINAL_RESOLVED');
+        (p.disputeStatus && !['RESOLVED', 'UNVERIFIED', 'FINAL_RESOLVED'].includes(p.disputeStatus));
       if (statusFilter === 'DISPUTED') return isDisputeActive;
       return p.status === statusFilter;
     });
@@ -209,9 +215,8 @@ export default function EOPaymentsTab({
               </tr>
             ) : (
               paginatedPayments.map((p) => {
-                const isDisputeResolved = p.disputeStatus === 'RESOLVED' || p.disputeStatus === 'FINAL_RESOLVED';
-                const isDisputeActive = p.status === 'DISPUTED' ||
-                  (p.disputeStatus && p.disputeStatus !== 'RESOLVED' && p.disputeStatus !== 'FINAL_RESOLVED');
+                const isDisputeResolved = ['RESOLVED', 'UNVERIFIED', 'FINAL_RESOLVED'].includes(p.disputeStatus);
+                const isDisputeActive = !isDisputeResolved && (p.status === 'DISPUTED' || Boolean(p.disputeStatus));
                 return (
                   <tr key={p.paymentId}>
                     <td>{p.workerName}</td>

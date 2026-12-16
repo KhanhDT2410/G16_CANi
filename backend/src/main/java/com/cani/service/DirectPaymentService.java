@@ -306,6 +306,12 @@ public class DirectPaymentService {
                     HttpStatus.FORBIDDEN
             );
         }
+        if (shift.getStatus() == com.cani.entity.enums.ShiftStatus.CANCELLED
+                || (event != null && event.getStatus() == com.cani.entity.enums.EventStatus.CANCELLED)) {
+            throw new com.cani.exception.BadRequestException(
+                    "Ca làm việc hoặc sự kiện đã bị hủy, không thể khai báo thanh toán."
+            );
+        }
         if (!isAttendedStatus(assignment.getStatus())) {
             throw new com.cani.exception.BadRequestException(
                     "Nhân sự chưa điểm danh vào ca hoặc đã hủy/vắng mặt nên chưa đủ điều kiện khai báo thanh toán."
@@ -319,22 +325,20 @@ public class DirectPaymentService {
                     "Nhân sự chưa điểm danh vào ca nên chưa đủ điều kiện khai báo thanh toán."
             );
         }
-        if (!Boolean.TRUE.equals(assignment.getEoConfirmed())) {
+        Payment existingPayment = findPaymentForUpdate(dto.getAssignmentId()).orElse(null);
+        boolean allowPostDisputeSettlement = existingPayment != null
+                && (existingPayment.getStatus() == PaymentStatus.DISPUTED
+                        || existingPayment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL);
+        if (!Boolean.TRUE.equals(assignment.getEoConfirmed()) && !allowPostDisputeSettlement) {
             throw new com.cani.exception.BadRequestException(
                     "Vui lòng bấm Duyệt công (xác nhận hoàn thành công việc) "
                             + "cho nhân sự trước khi khai báo thanh toán."
             );
         }
 
-        Payment payment = findPaymentForUpdate(dto.getAssignmentId())
-                .orElseGet(() -> {
-                    try {
-                        return createInitialPayment(assignment);
-                    } catch (DataIntegrityViolationException ex) {
-                        return paymentRepository.findByAssignmentId(dto.getAssignmentId())
-                                .orElseThrow(() -> ex);
-                    }
-                });
+        Payment payment = existingPayment != null
+                ? existingPayment
+                : createInitialPaymentSafely(assignment, dto.getAssignmentId());
 
         if (payment == null || payment.getEventOrganizer() == null) {
             throw new com.cani.exception.BadRequestException(
@@ -1348,6 +1352,14 @@ public class DirectPaymentService {
             }
             throw new com.cani.exception.BadRequestException(
                     "Khoản thanh toán đang ở trạng thái DISPUTED, cần phân xử hoàn tất trước khi khai báo bổ sung.");
+        }
+    }
+
+    private Payment createInitialPaymentSafely(ShiftAssignment assignment, UUID assignmentId) {
+        try {
+            return createInitialPayment(assignment);
+        } catch (DataIntegrityViolationException ex) {
+            return paymentRepository.findByAssignmentId(assignmentId).orElseThrow(() -> ex);
         }
     }
 

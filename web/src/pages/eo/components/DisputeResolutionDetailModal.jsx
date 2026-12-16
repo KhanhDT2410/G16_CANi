@@ -61,7 +61,8 @@ export default function DisputeResolutionDetailModal({
   if (!isOpen || !payment) return null;
 
   const outcomeInfo = payment.disputeOutcome ? OUTCOME_CONFIG[payment.disputeOutcome] : null;
-  const isResolved = payment.disputeStatus === 'RESOLVED' || payment.disputeStatus === 'FINAL_RESOLVED';
+  const isEscalated = payment.disputeStatus === 'ESCALATED';
+  const isResolved = ['RESOLVED', 'UNVERIFIED', 'FINAL_RESOLVED'].includes(payment.disputeStatus);
 
   const modalContent = (
     <div
@@ -87,7 +88,11 @@ export default function DisputeResolutionDetailModal({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
-              {isResolved ? 'Kết Quả Phân Xử Tranh Chấp' : 'Tiến Độ Giải Quyết Tranh Chấp'}
+              {isEscalated
+                ? 'Đang Kháng Nghị Lên Quản Trị Viên'
+                : isResolved
+                  ? 'Kết Quả Phân Xử Tranh Chấp'
+                  : 'Tiến Độ Giải Quyết Tranh Chấp'}
             </h3>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
               Ban tổ chức và nhân sự cung cấp thông tin để CANi xem xét.
@@ -116,7 +121,23 @@ export default function DisputeResolutionDetailModal({
           </div>
         </div>
 
-        {outcomeInfo ? (
+        {isEscalated ? (
+          <div style={{ backgroundColor: '#faf5ff', border: '1px solid #d8b4fe', borderRadius: 10, padding: '1rem', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '3px 8px', borderRadius: 4, backgroundColor: '#7e22ce', color: '#ffffff' }}>
+                KHÁNG NGHỊ LEVEL-2
+              </span>
+              <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#6b21a8' }}>
+                Hồ sơ đang được Quản trị viên thẩm định lại phán quyết trước đó
+              </span>
+            </div>
+            {outcomeInfo && (
+              <p style={{ margin: 0, fontSize: '0.84rem', color: '#3b0764', lineHeight: 1.5 }}>
+                Kết quả tạm thời Level-1 (CSKH): <strong>{outcomeInfo.label}</strong>. Thanh toán được khóa cho đến khi Quản trị viên ra phán quyết cuối cùng.
+              </p>
+            )}
+          </div>
+        ) : outcomeInfo ? (
           <div style={{ backgroundColor: outcomeInfo.bg, border: `1px solid ${outcomeInfo.border}`, borderRadius: 10, padding: '1rem', marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 800, padding: '3px 8px', borderRadius: 4, backgroundColor: outcomeInfo.color, color: '#ffffff' }}>
@@ -129,6 +150,11 @@ export default function DisputeResolutionDetailModal({
             <p style={{ margin: 0, fontSize: '0.84rem', color: '#1e293b', lineHeight: 1.5 }}>
               {outcomeInfo.instruction}
             </p>
+            {(payment.disputeStatus === 'RESOLVED' || payment.disputeStatus === 'UNVERIFIED') && (
+              <p style={{ margin: '0.5rem 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+                Nếu không đồng ý với kết luận này, bạn có thể bấm "Đến Trung Tâm Tranh Chấp" để kháng nghị lên Quản trị viên trong vòng 7 ngày.
+              </p>
+            )}
           </div>
         ) : (
           <div style={{ backgroundColor: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 10, padding: '1rem', marginBottom: '1.25rem' }}>

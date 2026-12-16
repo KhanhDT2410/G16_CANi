@@ -66,7 +66,9 @@ export function hasWorkerAttended(item) {
   return Boolean(item.checkinTime);
 }
 
-export function canEoDeclarePayment(item) {
+export function canEoDeclarePayment(item, shiftStatus = null) {
+  const resolvedShiftStatus = String(shiftStatus || item?.shiftStatus || '').toUpperCase();
+  if (resolvedShiftStatus === 'CANCELLED') return false;
   return (
     hasWorkerAttended(item) &&
     Boolean(item.eoConfirmed) &&

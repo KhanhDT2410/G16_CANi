@@ -119,6 +119,19 @@ export default function WorkerDetailDrawer({
   const isTransfer = item.paymentMethod === 'BANK_TRANSFER';
   const isCash = item.paymentMethod === 'CASH';
   const rawPhone = item.workerPhone ? String(item.workerPhone).trim() : '';
+  const hasOpenDispute = Boolean(item.hasOpenDispute);
+  const isDisputeSettledEoFault =
+    item.paymentStatus === 'DISPUTED' &&
+    ['RESOLVED', 'UNVERIFIED', 'FINAL_RESOLVED'].includes(item.disputeStatus) &&
+    item.disputeOutcome === 'EO_FAULT';
+  const canSupplementPay =
+    hasAttended &&
+    !hasOpenDispute &&
+    item.paymentStatus &&
+    item.paymentStatus !== 'NOT_DECLARED' &&
+    item.paymentStatus !== 'CONFIRMED_FULL' &&
+    (item.paymentStatus !== 'DISPUTED' || isDisputeSettledEoFault) &&
+    (Boolean(item.eoConfirmed) || item.paymentStatus === 'CONFIRMED_PARTIAL' || isDisputeSettledEoFault);
 
   return createPortal(
     <div
@@ -485,9 +498,9 @@ export default function WorkerDetailDrawer({
                   </button>
                 )}
 
-                {!item.eoConfirmed && !isNoShow && !isCancelled && (
+                {((!item.eoConfirmed && !isNoShow && !isCancelled) || (hasAttended && !isNoShow && !isCancelled && !hasOpenDispute) || hasOpenDispute) && (
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.9rem', paddingTop: '0.8rem', borderTop: '1px solid #f1f5f9' }}>
-                    {canVerify && (
+                    {!item.eoConfirmed && !isNoShow && !isCancelled && canVerify && (
                       <button
                         type="button"
                         disabled={verifyingId === item.assignmentId}
@@ -505,7 +518,7 @@ export default function WorkerDetailDrawer({
                         {verifyingId === item.assignmentId ? 'Đang duyệt...' : 'Duyệt công'}
                       </button>
                     )}
-                    {hasAttended && (
+                    {hasAttended && !isNoShow && !isCancelled && !hasOpenDispute && (
                       <button
                         type="button"
                         onClick={() => onReportIncomplete?.(item)}
@@ -515,7 +528,12 @@ export default function WorkerDetailDrawer({
                         Báo thiếu việc / lỗi
                       </button>
                     )}
-                    {!canVerify && (
+                    {hasOpenDispute && (
+                      <span style={{ fontSize: '0.74rem', color: '#b45309', alignSelf: 'center', fontWeight: 600 }}>
+                        Ca làm đang có hồ sơ tranh chấp đang được CSKH/Quản trị viên xử lý.
+                      </span>
+                    )}
+                    {!item.eoConfirmed && !isNoShow && !isCancelled && !canVerify && (
                       <span style={{ fontSize: '0.74rem', color: '#64748b', alignSelf: 'center' }}>
                         {!hasAttended ? 'Cần điểm danh vào ca trước khi duyệt' : 'Cần đủ đầu việc & ảnh minh chứng'}
                       </span>
@@ -576,7 +594,7 @@ export default function WorkerDetailDrawer({
                 )}
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.85rem' }}>
-                  {canDeclarePay && (
+                  {canDeclarePay && !hasOpenDispute && (
                     <button
                       type="button"
                       className="eo-btn-primary"
@@ -587,7 +605,7 @@ export default function WorkerDetailDrawer({
                     </button>
                   )}
 
-                  {hasAttended && item.eoConfirmed && item.paymentStatus && item.paymentStatus !== 'NOT_DECLARED' && item.paymentStatus !== 'CONFIRMED_FULL' && (
+                  {canSupplementPay && (
                     <button
                       type="button"
                       className="eo-btn-secondary"
@@ -596,6 +614,14 @@ export default function WorkerDetailDrawer({
                     >
                       {item.paymentStatus === 'DECLARED_PENDING_WORKER' ? 'Cập nhật khai báo' : item.paymentStatus === 'UNVERIFIED' ? 'Khai báo trả lương' : 'Trả bổ sung'}
                     </button>
+                  )}
+
+                  {hasAttended && (hasOpenDispute || (item.paymentStatus === 'DISPUTED' && !isDisputeSettledEoFault)) && (
+                    <span style={{ fontSize: '0.75rem', color: '#b45309', alignSelf: 'center', fontWeight: 600 }}>
+                      {hasOpenDispute
+                        ? 'Thanh toán tạm khóa trong khi tranh chấp đang xử lý hoặc kháng nghị.'
+                        : 'Tranh chấp thanh toán chưa kết luận Lỗi Nhà tổ chức nên không mở trả bổ sung.'}
+                    </span>
                   )}
 
                   {item.paymentProofUrl && (
@@ -661,6 +687,10 @@ export default function WorkerDetailDrawer({
                     <span className="table-status-pill green">
                       <span className="status-dot-solid" />
                       Đã gửi đánh giá cho nhân sự này
+                    </span>
+                  ) : hasOpenDispute ? (
+                    <span style={{ fontSize: '0.78rem', color: '#b45309', fontWeight: 600 }}>
+                      Không thể gửi đánh giá khi ca làm việc đang có tranh chấp chưa xử lý xong.
                     </span>
                   ) : (
                     <WorkerReviewForm

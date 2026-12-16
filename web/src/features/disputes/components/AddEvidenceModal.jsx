@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { showToast } from '../../../components/common/Toast';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import { eoService } from '../../../services/eoService';
 import {
   DISPUTE_EVIDENCE_TYPES,
@@ -55,7 +56,7 @@ const AddEvidenceModal = ({ dispute, onClose, onSubmit }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!fileUrl.trim()) {
-      showToast('Vui lòng nhập đường dẫn tệp bằng chứng (URL)', 'warning');
+      showToast('Vui lòng tải lên tệp bằng chứng từ thiết bị', 'warning');
       return;
     }
 
@@ -105,10 +106,10 @@ const AddEvidenceModal = ({ dispute, onClose, onSubmit }) => {
             </div>
 
             <div className="dispute-field-group">
-              <label>Đường dẫn tệp chứng từ / Hình ảnh *</label>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <label>Tệp chứng từ / Hình ảnh *</label>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
                 <label className="btn-quick-fill" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
-                  {uploading ? 'Đang tải tệp...' : 'Chọn tệp từ thiết bị'}
+                  {uploading ? 'Đang tải tệp...' : fileUrl ? 'Chọn tệp khác' : 'Chọn tệp từ thiết bị'}
                   <input
                     type="file"
                     accept="image/*,video/*,.pdf,.doc,.docx"
@@ -117,24 +118,30 @@ const AddEvidenceModal = ({ dispute, onClose, onSubmit }) => {
                     disabled={uploading}
                   />
                 </label>
-                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>hoặc dán đường dẫn trực tiếp</span>
+                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                  {fileUrl ? 'Đã tải tệp lên máy chủ' : 'Hỗ trợ ảnh, video, PDF, Word (tối đa 10 MB)'}
+                </span>
               </div>
-              <input
-                type="text"
-                className="dispute-input"
-                placeholder="https://... hoặc đường dẫn hình ảnh"
-                value={fileUrl}
-                onChange={(e) => setFileUrl(e.target.value)}
-                required
-              />
-              {fileUrl && fileType === DISPUTE_EVIDENCE_TYPES.IMAGE && (
-                <div style={{ marginTop: '0.5rem' }}>
-                  <img
-                    src={fileUrl}
-                    alt="Xem trước ảnh"
-                    style={{ maxHeight: 100, maxWidth: '100%', borderRadius: 6, border: '1px solid #cbd5e1', objectFit: 'cover' }}
-                  />
-                </div>
+              {fileUrl && (
+                fileType === DISPUTE_EVIDENCE_TYPES.IMAGE ? (
+                  <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+                    <PrivateMediaImage
+                      src={fileUrl}
+                      alt="Xem trước ảnh"
+                      style={{ maxHeight: 110, maxWidth: '100%', borderRadius: 6, border: '1px solid #cbd5e1', objectFit: 'cover' }}
+                    />
+                    <button type="button" className="btn-quick-fill" style={{ margin: 0, color: '#dc2626', borderColor: '#fecaca' }} onClick={() => setFileUrl('')}>
+                      Xóa tệp
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ marginTop: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', background: '#f8fafc', borderRadius: 6, border: '1px solid #e2e8f0', fontSize: '0.8rem' }}>
+                    <span>Đã đính kèm: <strong>{label || fileUrl.split('/').pop()}</strong></span>
+                    <button type="button" className="btn-quick-fill" style={{ margin: 0, color: '#dc2626', borderColor: '#fecaca' }} onClick={() => setFileUrl('')}>
+                      Xóa
+                    </button>
+                  </div>
+                )
               )}
             </div>
 

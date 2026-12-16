@@ -1,8 +1,15 @@
 import { useState, useEffect, useMemo } from 'react';
 import { showToast } from '../../../components/common/Toast';
+import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import { eoService } from '../../../services/eoService';
 import { disputeApi } from '../api/disputeApi';
 import { DISPUTE_TYPES, DISPUTE_TYPE_LABELS } from '../types/dispute.constants';
+
+const isImagePreviewUrl = (url) => {
+  if (!url) return false;
+  const clean = String(url).trim().toLowerCase().split('?')[0];
+  return !(/\.(mp4|mov|webm|pdf|doc|docx)$/i.test(clean));
+};
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -99,23 +106,36 @@ const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
     [assignments, assignmentId]
   );
 
+  const paymentBlocked = Boolean(selectedAssignment && selectedAssignment.paymentDisputeEligible === false);
+
+  useEffect(() => {
+    if (paymentBlocked && type === DISPUTE_TYPES.PAYMENT) {
+      const st = String(selectedAssignment?.status || '').toUpperCase();
+      setType(st === 'NO_SHOW' || st === 'CANCELLED' ? DISPUTE_TYPES.ATTENDANCE : DISPUTE_TYPES.WORK_QUALITY);
+    }
+  }, [paymentBlocked, type, selectedAssignment]);
+
   const descLength = description.trim().length;
   const isDescValid = descLength >= 50 && descLength <= 3000;
-  const isStep1Valid = UUID_REGEX.test(assignmentId.trim()) && Boolean(type);
+  const isStep1Valid = UUID_REGEX.test(assignmentId.trim()) && Boolean(type) && !(paymentBlocked && type === DISPUTE_TYPES.PAYMENT);
   const isStep2Valid = title.trim().length > 0 && isDescValid;
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Dung lượng tệp tối đa là 10MB', 'warning');
+      return;
+    }
     setUploading(true);
     try {
       const url = await eoService.uploadDisputeEvidence(file);
       if (url) {
         setEvidenceUrl(url);
-        showToast('Tải ảnh minh chứng lên thành công', 'success');
+        showToast('Tải tệp minh chứng lên thành công', 'success');
       }
     } catch (err) {
-      showToast('Lỗi tải ảnh: ' + (err.response?.data?.message || err.message), 'error');
+      showToast('Lỗi tải tệp: ' + (err.response?.data?.message || err.message), 'error');
     } finally {
       setUploading(false);
     }
@@ -331,17 +351,23 @@ const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
               <div className="dispute-type-grid">
                 {Object.values(DISPUTE_TYPES).map((val) => {
                   const isSelected = type === val;
+                  const disabledByPayment = val === DISPUTE_TYPES.PAYMENT && paymentBlocked;
                   return (
                     <button
                       key={val}
                       type="button"
-                      onClick={() => setType(val)}
+                      disabled={disabledByPayment}
+                      onClick={() => !disabledByPayment && setType(val)}
                       className={`dispute-type-card ${isSelected ? 'selected' : ''}`}
+                      style={disabledByPayment ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                      title={disabledByPayment ? 'Ca này chưa điểm danh hoặc đã vắng mặt/hủy nên không thể mở tranh chấp thanh toán' : undefined}
                     >
                       <div className="dispute-type-card-title">
                         {DISPUTE_TYPE_LABELS[val] || val}
                       </div>
-                      <div className="dispute-type-card-desc">{TYPE_DESCRIPTIONS[val] || ''}</div>
+                      <div className="dispute-type-card-desc">
+                        {disabledByPayment ? 'Chưa áp dụng (ca chưa điểm danh hoặc đã hủy/vắng mặt).' : (TYPE_DESCRIPTIONS[val] || '')}
+                      </div>
                     </button>
                   );
                 })}
@@ -385,38 +411,37 @@ const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
             {/* Minh chứng */}
             <div>
               <label className="dispute-field-label">
-                Ảnh / Biên lai / Minh chứng ban đầu (Tùy chọn)
+                Ảnh / Tài liệu / Minh chứng ban đầu (Tùy chọn, tối đa 10 MB)
               </label>
               <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
                 <label className="dispute-wizard-btn-upload">
-                  <span>{uploading ? 'Đang tải ảnh...' : 'Chọn ảnh từ máy tính'}</span>
+                  <span>{uploading ? 'Đang tải tệp...' : 'Chọn tệp từ máy tính'}</span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,video/*,.pdf,.doc,.docx"
                     style={{ display: 'none' }}
                     onChange={handleFileUpload}
                     disabled={uploading}
                   />
                 </label>
-                <span style={{ fontSize: '0.82rem', color: '#64748b' }}>hoặc dán đường link ảnh biên lai ngân hàng, ảnh chấm công bên dưới</span>
+                <span style={{ fontSize: '0.82rem', color: '#64748b' }}>Hỗ trợ ảnh, video, PDF, Word (tối đa 10 MB)</span>
               </div>
-              <input
-                type="text"
-                className="dispute-wizard-input"
-                placeholder="https://... hoặc /api/v1/..."
-                value={evidenceUrl}
-                onChange={(e) => setEvidenceUrl(e.target.value)}
-              />
               {evidenceUrl && (
                 <div style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '0.75rem', background: '#f8fafc', borderRadius: 10, border: '1px solid #e2e8f0' }}>
-                  <img
-                    src={evidenceUrl}
-                    alt="Xem trước minh chứng"
-                    style={{ maxHeight: 150, maxWidth: 260, borderRadius: 8, border: '1px solid #cbd5e1', objectFit: 'cover' }}
-                  />
+                  {isImagePreviewUrl(evidenceUrl) ? (
+                    <PrivateMediaImage
+                      src={evidenceUrl}
+                      alt="Xem trước minh chứng"
+                      style={{ maxHeight: 150, maxWidth: 260, borderRadius: 8, border: '1px solid #cbd5e1', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <div style={{ padding: '0.6rem 0.9rem', background: '#e2e8f0', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600 }}>
+                      Tệp minh chứng: {evidenceUrl.split('/').pop()}
+                    </div>
+                  )}
                   <div>
                     <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>
-                      Ảnh minh chứng đã chọn
+                      Minh chứng đã chọn
                     </div>
                     <button
                       type="button"
@@ -432,7 +457,7 @@ const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
                       }}
                       onClick={() => setEvidenceUrl('')}
                     >
-                      Xóa ảnh này
+                      Xóa tệp này
                     </button>
                   </div>
                 </div>
@@ -484,11 +509,15 @@ const CreateDisputeWizard = ({ onCancel, onSubmit }) => {
                   <span className="dispute-review-label">Minh chứng đính kèm</span>
                   <span className="dispute-review-val">
                     {evidenceUrl ? (
-                      <img
-                        src={evidenceUrl}
-                        alt="Minh chứng"
-                        style={{ maxHeight: 150, borderRadius: 8, border: '1px solid #cbd5e1', marginTop: 6 }}
-                      />
+                      isImagePreviewUrl(evidenceUrl) ? (
+                        <PrivateMediaImage
+                          src={evidenceUrl}
+                          alt="Minh chứng"
+                          style={{ maxHeight: 150, borderRadius: 8, border: '1px solid #cbd5e1', marginTop: 6 }}
+                        />
+                      ) : (
+                        <span>Đã đính kèm tệp: <code>{evidenceUrl.split('/').pop()}</code></span>
+                      )
                     ) : (
                       <span style={{ color: '#64748b', fontStyle: 'italic', fontWeight: 500 }}>
                         Không có ảnh minh chứng ban đầu (bạn có thể bổ sung sau khi đơn được mở).

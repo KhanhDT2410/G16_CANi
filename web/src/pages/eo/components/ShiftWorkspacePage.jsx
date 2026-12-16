@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { MessageSquare } from 'lucide-react';
 import { eoService } from '../../../services/eoService';
 import { blockListService } from '../../../services/blockListService';
 import { showToast } from '../../../components/common/Toast';
@@ -14,6 +15,7 @@ import ShiftQrModal from './ShiftQrModal';
 import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import WorkerDetailDrawer from './shift-workspace/WorkerDetailDrawer';
 import QuickEvidenceReviewModal from './shift-workspace/QuickEvidenceReviewModal';
+import ReportIncompleteModal from './shift-workspace/ReportIncompleteModal';
 import ShiftEndSummaryModal from './ShiftEndSummaryModal';
 import EventFlowStepper from './event-detail/EventFlowStepper';
 import { computeActualHoursBreakdown, isShiftReadyForEndSummary } from '../utils/wageCalculationHelpers';
@@ -58,6 +60,7 @@ export default function ShiftWorkspacePage({
   const [verifyingId, setVerifyingId] = useState(null);
   const [selectedForVerify, setSelectedForVerify] = useState(null);
   const [selectedForNoShow, setSelectedForNoShow] = useState(null);
+  const [selectedForIncomplete, setSelectedForIncomplete] = useState(null);
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const [searchWorker, setSearchWorker] = useState('');
@@ -137,7 +140,8 @@ export default function ShiftWorkspacePage({
           t === 'DISPUTE' ||
           refType === 'SHIFT' ||
           refType === 'ASSIGNMENT' ||
-          refType === 'PAYMENT'
+          refType === 'PAYMENT' ||
+          refType === 'CHAT_MESSAGE'
         );
       });
       if (relevant) {
@@ -145,8 +149,12 @@ export default function ShiftWorkspacePage({
       }
     };
 
+    const handleDirectChatSync = () => loadAttendance({ silent: true });
+
     window.addEventListener('cani_payment_updated', handlePaymentUpdated);
     window.addEventListener('cani_domain_event', handleDomainEvent);
+    window.addEventListener('cani_direct_chat_updated', handleDirectChatSync);
+    window.addEventListener('cani_direct_chat_read', handleDirectChatSync);
 
     // Fallback nhẹ mỗi 15s khi tab đang hiển thị để cập nhật cả trường hợp action không tăng unreadCount
     const pollId =
@@ -161,6 +169,8 @@ export default function ShiftWorkspacePage({
     return () => {
       window.removeEventListener('cani_payment_updated', handlePaymentUpdated);
       window.removeEventListener('cani_domain_event', handleDomainEvent);
+      window.removeEventListener('cani_direct_chat_updated', handleDirectChatSync);
+      window.removeEventListener('cani_direct_chat_read', handleDirectChatSync);
       if (pollId) clearInterval(pollId);
     };
   }, [loadAttendance, onReloadEvents, shift?.shiftId, shift?.status]);
@@ -338,25 +348,8 @@ export default function ShiftWorkspacePage({
     return false;
   };
 
-  const handleReportIncomplete = async (item) => {
-    const reason = await showPrompt({
-      title: 'Báo cáo chưa hoàn thành công việc',
-      description: `Nhân sự: ${item.workerName}. Vui lòng mô tả chi tiết (tối thiểu 20 ký tự) để bộ phận hỗ trợ kiểm tra và xử lý.`,
-      type: 'warning',
-      confirmText: 'Gửi báo cáo',
-      inputLabel: 'Lý do báo cáo',
-      initialValue: 'Chưa hoàn thành đủ các đầu việc trong danh mục công việc được giao',
-      isMultiline: true,
-      minLength: 20,
-    });
-    if (reason === null) return;
-    try {
-      await eoService.reportIncompleteWork(item.assignmentId, { reason: reason.trim() });
-      showToast(`Đã gửi báo cáo đối với "${item.workerName}".`, 'success');
-      loadAttendance({ silent: true });
-    } catch (err) {
-      showToast(err.response?.data?.message || err.message || 'Lỗi gửi báo cáo', 'error');
-    }
+  const handleReportIncomplete = (item) => {
+    setSelectedForIncomplete(item);
   };
 
   const handleBlockWorker = async (worker) => {
@@ -405,21 +398,28 @@ export default function ShiftWorkspacePage({
     const targetUserId = item.userId || item.workerId;
     window.dispatchEvent(
       new CustomEvent('cani_open_direct_chat', {
-        detail: targetUserId ? { targetUserId, shiftId: shift.shiftId } : { shiftId: shift.shiftId },
+        detail: targetUserId
+          ? {
+              conversationId: item.directConversationId || undefined,
+              targetUserId,
+              shiftId: shift.shiftId,
+              preferDirect: true,
+            }
+          : { shiftId: shift.shiftId },
       })
     );
   };
 
   // Selection & Bulk Actions (chỉ hiện checkbox khi có nhân sự đủ điều kiện duyệt công hoặc chờ khai báo lương)
   const isWorkerBulkEligible = (w) =>
-    canEoConfirmWorker(w, shiftChecklistTasks) || canEoDeclarePayment(w);
+    canEoConfirmWorker(w, shiftChecklistTasks) || canEoDeclarePayment(w, shift?.status);
 
   const bulkEligibleOnPage = paginatedWorkers.filter(isWorkerBulkEligible);
   const showBulkCheckboxColumn = bulkEligibleOnPage.length > 0;
 
   const selectedWorkers = attendanceList.filter((w) => selectedIds.includes(w.assignmentId));
   const bulkVerifyCandidates = selectedWorkers.filter((w) => canEoConfirmWorker(w, shiftChecklistTasks));
-  const bulkCashCandidates = selectedWorkers.filter((w) => canEoDeclarePayment(w));
+  const bulkCashCandidates = selectedWorkers.filter((w) => canEoDeclarePayment(w, shift?.status));
 
   const allVisibleSelected =
     bulkEligibleOnPage.length > 0 && bulkEligibleOnPage.every((w) => selectedIds.includes(w.assignmentId));
@@ -970,11 +970,12 @@ export default function ShiftWorkspacePage({
                       />
                     </th>
                   )}
-                  <th style={{ width: showBulkCheckboxColumn ? '24%' : '26%' }}>Nhân sự</th>
-                  <th style={{ width: '19%' }}>Điểm danh</th>
-                  <th style={{ width: '19%' }}>Đầu việc &amp; Ảnh</th>
-                  <th style={{ width: '18%' }}>Thanh toán</th>
-                  <th style={{ width: showBulkCheckboxColumn ? '16%' : '18%', textAlign: 'right' }}>Thao tác</th>
+                  <th style={{ width: showBulkCheckboxColumn ? '21%' : '22%' }}>Nhân sự</th>
+                  <th style={{ width: showBulkCheckboxColumn ? '15%' : '16%' }}>Điểm danh</th>
+                  <th style={{ width: '16%' }}>Đầu việc &amp; Ảnh</th>
+                  <th style={{ width: '15%' }}>Thanh toán</th>
+                  <th style={{ width: showBulkCheckboxColumn ? '15%' : '16%' }}>Tin nhắn</th>
+                  <th style={{ width: showBulkCheckboxColumn ? '14%' : '15%', textAlign: 'right' }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -1026,6 +1027,8 @@ export default function ShiftWorkspacePage({
                   const verifyQueueIdx = verifyQueueWorkers.findIndex((w) => w.assignmentId === item.assignmentId);
 
                   const isRowBulkEligible = isWorkerBulkEligible(item);
+                  const unreadMessagesCount = Number(item.unreadMessagesCount || 0);
+                  const hasUnreadChat = unreadMessagesCount > 0;
 
                   return (
                     <tr
@@ -1033,7 +1036,13 @@ export default function ShiftWorkspacePage({
                       id={`assignment-row-${item.assignmentId}`}
                       className="event-table-row"
                       style={{
-                        backgroundColor: isHighlighted ? '#eff6ff' : isChecked ? '#f8fafc' : undefined,
+                        backgroundColor: hasUnreadChat
+                          ? '#eef2ff'
+                          : isHighlighted
+                            ? '#eff6ff'
+                            : isChecked
+                              ? '#f8fafc'
+                              : undefined,
                         cursor: 'pointer',
                       }}
                       onClick={() => setDrawerWorkerId(item.assignmentId)}
@@ -1162,35 +1171,72 @@ export default function ShiftWorkspacePage({
                         </div>
                       </td>
 
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleMessageWorker(item)}
+                            title={
+                              hasUnreadChat
+                                ? `${unreadMessagesCount} tin nhắn mới từ ${item.workerName}`
+                                : `Nhắn tin trực tiếp với ${item.workerName}`
+                            }
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              padding: '0.28rem 0.6rem',
+                              borderRadius: 999,
+                              fontSize: '0.73rem',
+                              fontWeight: hasUnreadChat ? 700 : 600,
+                              cursor: 'pointer',
+                              border: hasUnreadChat ? '1px solid #6366f1' : '1px solid #cbd5e1',
+                              background: hasUnreadChat ? '#4f46e5' : '#ffffff',
+                              color: hasUnreadChat ? '#ffffff' : '#334155',
+                              boxShadow: hasUnreadChat ? '0 2px 8px rgba(79, 70, 229, 0.25)' : 'none',
+                            }}
+                          >
+                            <MessageSquare size={13} />
+                            <span>{hasUnreadChat ? `${unreadMessagesCount} tin mới` : 'Nhắn tin'}</span>
+                          </button>
+                          {item.lastMessagePreview && (
+                            <span
+                              title={item.lastMessagePreview}
+                              style={{
+                                maxWidth: '150px',
+                                fontSize: '0.7rem',
+                                color: hasUnreadChat ? '#4338ca' : '#64748b',
+                                fontWeight: hasUnreadChat ? 600 : 400,
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {item.lastMessagePreview}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
                       <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                           {flags.isWaiting && !flags.isCancelled && (
-                            <>
-                              <button
-                                type="button"
-                                className="eo-btn-secondary"
-                                style={{ fontSize: '0.74rem', padding: '0.3rem 0.6rem' }}
-                                onClick={() => handleMessageWorker(item)}
-                              >
-                                Nhắn tin
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedForNoShow(item)}
-                                style={{
-                                  background: '#fef2f2',
-                                  color: '#b91c1c',
-                                  border: '1px solid #fecaca',
-                                  borderRadius: 6,
-                                  padding: '0.3rem 0.6rem',
-                                  fontSize: '0.74rem',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                Báo vắng
-                              </button>
-                            </>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedForNoShow(item)}
+                              style={{
+                                background: '#fef2f2',
+                                color: '#b91c1c',
+                                border: '1px solid #fecaca',
+                                borderRadius: 6,
+                                padding: '0.3rem 0.6rem',
+                                fontSize: '0.74rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Báo vắng
+                            </button>
                           )}
 
                           {hasWorkerAttended(item) && !item.eoConfirmed && (
@@ -1301,6 +1347,14 @@ export default function ShiftWorkspacePage({
         onClose={() => setEvidenceQueueState({ isOpen: false, initialIndex: 0 })}
         onVerify={(item) => triggerSingleVerify(item)}
         onReportIncomplete={handleReportIncomplete}
+      />
+
+      <ReportIncompleteModal
+        isOpen={Boolean(selectedForIncomplete)}
+        item={selectedForIncomplete}
+        shiftChecklistTasks={shiftChecklistTasks}
+        onClose={() => setSelectedForIncomplete(null)}
+        onSuccess={() => loadAttendance({ silent: true })}
       />
 
       {qrMode && (

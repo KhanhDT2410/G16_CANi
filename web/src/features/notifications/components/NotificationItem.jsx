@@ -1,4 +1,9 @@
-import { NOTIFICATION_TYPE_CONFIG, formatRelativeTime, isEmergencyNotification } from '../types/notification.constants';
+import {
+  NOTIFICATION_TYPE_CONFIG,
+  formatRelativeTime,
+  isChatNotification,
+  isEmergencyNotification,
+} from '../types/notification.constants';
 
 /**
  * Hiển thị một dòng thông báo đơn lẻ trong danh sách (SRS UC-117 & Ticket EO-011)
@@ -7,9 +12,12 @@ export const NotificationItem = ({ notification, onSelect }) => {
   const { title, body, type, isRead, createdAt } = notification;
 
   const isEmergency = isEmergencyNotification(notification);
+  const isChat = !isEmergency && isChatNotification(notification);
   const typeConfig = isEmergency
     ? NOTIFICATION_TYPE_CONFIG.EMERGENCY
-    : NOTIFICATION_TYPE_CONFIG[type] || NOTIFICATION_TYPE_CONFIG.DEFAULT;
+    : isChat
+      ? NOTIFICATION_TYPE_CONFIG.CHAT_MESSAGE
+      : NOTIFICATION_TYPE_CONFIG[type] || NOTIFICATION_TYPE_CONFIG.DEFAULT;
   const Icon = typeConfig.Icon;
 
   const handleClick = () => {
@@ -20,7 +28,7 @@ export const NotificationItem = ({ notification, onSelect }) => {
 
   return (
     <div
-      className={`notif-item ${!isRead ? 'unread' : 'read'}`}
+      className={`notif-item ${!isRead ? 'unread' : 'read'} ${isChat ? 'notif-item-chat' : ''}`}
       onClick={handleClick}
       role="button"
       tabIndex={0}
@@ -37,7 +45,12 @@ export const NotificationItem = ({ notification, onSelect }) => {
 
       <div className="notif-item-content">
         <div className="notif-item-header">
-          <span className="notif-item-type-tag">{typeConfig.label}</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            <span className="notif-item-type-tag">{typeConfig.label}</span>
+            {isChat && !isRead && (
+              <span className="notif-item-chat-pill">Tin mới</span>
+            )}
+          </div>
           <span className="notif-item-time">{formatRelativeTime(createdAt)}</span>
         </div>
 

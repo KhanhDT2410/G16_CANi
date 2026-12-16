@@ -2,6 +2,7 @@ import { useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth';
 import { useNotifications } from '../hooks/useNotifications';
+import { isChatNotification } from '../types/notification.constants';
 import NotificationDropdown from './NotificationDropdown';
 import { BellIcon } from '../../../layouts/components/HeaderIcons';
 import './Notification.css';
@@ -83,9 +84,22 @@ export const NotificationBell = ({ className = '' }) => {
     const metaEventId = parsedData?.eventId || item.metadata?.eventId;
     const metaAssignmentId = parsedData?.assignmentId || (item.referenceType === 'ASSIGNMENT' ? item.referenceId : null);
     const metaWorkerId = parsedData?.workerId || null;
+    const metaConversationId =
+      parsedData?.conversationId ||
+      item.metadata?.conversationId ||
+      (item.referenceType === 'CHAT_MESSAGE' ? item.referenceId : null);
+    const metaSenderUserId = parsedData?.senderUserId || null;
+    const isChatMsg = item.referenceType === 'CHAT_MESSAGE' || parsedData?.type === 'CHAT_MESSAGE';
     let detail = null;
 
-    if (item.referenceType === 'SUPPORT_TICKET') {
+    if (isChatMsg) {
+      detail = {
+        tab: 'messages',
+        conversationId: metaConversationId || null,
+        senderUserId: metaSenderUserId,
+        shiftId: metaShiftId || null,
+      };
+    } else if (item.referenceType === 'SUPPORT_TICKET') {
       detail = { tab: 'support', ticketId: item.referenceId };
     } else if (item.referenceType === 'DISPUTE') {
       detail = { tab: 'disputes', disputeId: item.referenceId };
@@ -107,6 +121,20 @@ export const NotificationBell = ({ className = '' }) => {
 
     const dispatchTabSwitch = () => {
       window.dispatchEvent(new CustomEvent('cani_switch_tab', { detail }));
+      if (isChatMsg && (metaConversationId || metaSenderUserId || metaShiftId)) {
+        setTimeout(() => {
+          window.dispatchEvent(
+            new CustomEvent('cani_open_direct_chat', {
+              detail: {
+                conversationId: metaConversationId || undefined,
+                targetUserId: metaSenderUserId || undefined,
+                shiftId: metaShiftId || undefined,
+                preferDirect: !metaShiftId,
+              },
+            })
+          );
+        }, 60);
+      }
     };
 
     const role = user?.role;
@@ -130,6 +158,11 @@ export const NotificationBell = ({ className = '' }) => {
       return;
     }
 
+    if (role === 'WORKER') {
+      dispatchTabSwitch();
+      return;
+    }
+
     if (!location.pathname.startsWith('/eo')) {
       navigate(`/eo?tab=${encodeURIComponent(detail.tab)}`);
       setTimeout(dispatchTabSwitch, 80);
@@ -138,12 +171,14 @@ export const NotificationBell = ({ className = '' }) => {
     }
   };
 
+  const hasUnreadChat = rawNotifications.some((n) => !n.isRead && isChatNotification(n));
+
   return (
     <div className={`notif-bell-container ${className}`} ref={containerRef}>
       <button
         type="button"
-        className={`header-notif-btn ${isOpen ? 'active' : ''}`}
-        title="Thông báo mới"
+        className={`header-notif-btn ${isOpen ? 'active' : ''} ${hasUnreadChat ? 'has-unread-chat' : ''}`}
+        title={hasUnreadChat ? 'Bạn có tin nhắn trực tiếp mới' : 'Thông báo mới'}
         onClick={toggleDropdown}
         aria-expanded={isOpen}
         aria-haspopup="dialog"

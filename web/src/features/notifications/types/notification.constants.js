@@ -7,6 +7,7 @@ import {
   Info,
   LifeBuoy,
   Mail,
+  MessageSquare,
   ShieldAlert,
   Siren,
   Star,
@@ -72,6 +73,11 @@ export const NOTIFICATION_TYPE_CONFIG = {
     Icon: Siren,
     badgeClass: 'notif-type-emergency',
   },
+  CHAT_MESSAGE: {
+    label: 'Tin nhắn trực tiếp',
+    Icon: MessageSquare,
+    badgeClass: 'notif-type-chat',
+  },
   DEFAULT: {
     label: 'Thông báo',
     Icon: Bell,
@@ -102,6 +108,25 @@ export const isEmergencyNotification = (notification) => {
   }
   const type = String(parsedData?.type || '').toUpperCase();
   return type.startsWith('EMERGENCY') || type === 'UNDERSTAFFED_NEAR_START';
+};
+
+/**
+ * Kiểm tra xem thông báo có phải tin nhắn trực tiếp EO <-> Worker hay không
+ */
+export const isChatNotification = (notification) => {
+  if (!notification) return false;
+  if (String(notification.referenceType || '').toUpperCase() === 'CHAT_MESSAGE') {
+    return true;
+  }
+  let parsedData = {};
+  if (notification.data) {
+    try {
+      parsedData = typeof notification.data === 'string' ? JSON.parse(notification.data) : notification.data;
+    } catch {
+      // ignore
+    }
+  }
+  return String(parsedData?.type || '').toUpperCase() === 'CHAT_MESSAGE';
 };
 
 /**

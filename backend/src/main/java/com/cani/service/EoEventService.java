@@ -154,6 +154,12 @@ public class EoEventService {
     @Autowired(required = false)
     private EoEventQueryService eoEventQueryService;
 
+    @Autowired(required = false)
+    private ChatConversationRepository chatConversationRepository;
+
+    @Autowired(required = false)
+    private ChatParticipantRepository chatParticipantRepository;
+
     private ShiftStaffingPolicy getStaffingPolicy() {
         if (shiftStaffingPolicy != null) {
             return shiftStaffingPolicy;
@@ -1012,10 +1018,13 @@ public class EoEventService {
                     shiftTitle, eventName, request.getReason());
         }
 
+        String rawTitle = "Báo cáo chất lượng công việc: " + shiftTitle + " (" + eventName + ")";
+        String safeTitle = rawTitle.length() > 200 ? rawTitle.substring(0, 197) + "..." : rawTitle;
+
         com.cani.dto.dispute.CreateDisputeRequestDto disputeReq = com.cani.dto.dispute.CreateDisputeRequestDto.builder()
                 .assignmentId(assignmentId)
                 .type(com.cani.entity.enums.DisputeType.WORK_QUALITY)
-                .title("Báo cáo chất lượng công việc: " + shiftTitle + " (" + eventName + ")")
+                .title(safeTitle)
                 .description(description)
                 .evidence(evidenceJson)
                 .build();
@@ -2259,6 +2268,22 @@ public class EoEventService {
                         ? EkycConsentAndAgeHelper.resolveMinRegistrationAge(systemConfigRepository)
                         : null;
 
+        // 4b. Batch Dispute gần nhất cho từng phân công (BR-51 / UC-86 AF-02)
+        Map<UUID, Dispute> latestDisputeByAssignmentId = new HashMap<>();
+        if (!assignmentIds.isEmpty() && disputeRepository != null) {
+            List<Dispute> batchDisputes = disputeRepository.findByAssignmentIdInOrderByCreatedAtDesc(assignmentIds);
+            if (batchDisputes != null) {
+                for (Dispute d : batchDisputes) {
+                    if (d != null && d.getAssignmentId() != null) {
+                        latestDisputeByAssignmentId.putIfAbsent(d.getAssignmentId(), d);
+                    }
+                }
+            }
+        }
+
+        // 4c. Batch Direct Chat metadata (EO <-> Worker) cho cột Tin nhắn ở Danh sách nhân sự ca
+        Map<UUID, WorkerChatMeta> chatMetaByWorkerUserId = loadDirectChatMetaByWorkerUserId(eoUserId, assignments);
+
         // 5. Batch Skill Names & Precomputed Shift wages
         Set<UUID> skillIds = new LinkedHashSet<>();
         Map<UUID, BigDecimal> wageByShiftId = new HashMap<>();
@@ -2369,6 +2394,10 @@ public class EoEventService {
                 }
             }
 
+            Dispute latestDispute = sa.getAssignmentId() != null
+                    ? latestDisputeByAssignmentId.get(sa.getAssignmentId())
+                    : null;
+
             ShiftAttendanceDto dto = buildShiftAttendanceDto(
                     sa,
                     shift,
@@ -2379,11 +2408,24 @@ public class EoEventService {
                     reviewed,
                     ekycOpt,
                     skillNamesById,
-                    preloadedMinRegAge);
+                    preloadedMinRegAge,
+                    latestDispute);
             if (shift != null) {
                 dto.setShiftId(shift.getShiftId());
                 dto.setJobType(shift.getJobType());
                 dto.setShiftName(shift.getJobType());
+            }
+            UUID workerUserId = (worker != null && worker.getUser() != null)
+                    ? worker.getUser().getUserId()
+                    : null;
+            WorkerChatMeta chatMeta = workerUserId != null ? chatMetaByWorkerUserId.get(workerUserId) : null;
+            if (chatMeta != null) {
+                dto.setUnreadMessagesCount(chatMeta.unreadCount());
+                dto.setDirectConversationId(chatMeta.conversationId());
+                dto.setLastMessagePreview(chatMeta.lastMessagePreview());
+                dto.setLastMessageAt(chatMeta.lastMessageAt());
+            } else {
+                dto.setUnreadMessagesCount(0);
             }
             results.add(dto);
         }
@@ -2412,6 +2454,14 @@ public class EoEventService {
                             .findTopByWorker_WorkerIdOrderByCreatedAtDesc(worker.getWorkerId()));
         }
 
+        Dispute latestDispute = null;
+        if (sa.getAssignmentId() != null && disputeRepository != null) {
+            List<Dispute> found = disputeRepository.findByAssignmentIdOrderByCreatedAtDesc(sa.getAssignmentId());
+            if (found != null && !found.isEmpty()) {
+                latestDispute = found.get(0);
+            }
+        }
+
         return buildShiftAttendanceDto(
                 sa,
                 shift,
@@ -2421,7 +2471,9 @@ public class EoEventService {
                 payOpt,
                 reviewed,
                 ekycOpt,
-                Collections.emptyMap());
+                Collections.emptyMap(),
+                null,
+                latestDispute);
     }
 
     private ShiftAttendanceDto buildShiftAttendanceDto(
@@ -2436,7 +2488,7 @@ public class EoEventService {
             Map<UUID, String> preloadedSkillNames) {
         return buildShiftAttendanceDto(
                 sa, shift, agreedWage, checklistSummary, attOpt, payOpt,
-                reviewed, ekycOpt, preloadedSkillNames, null);
+                reviewed, ekycOpt, preloadedSkillNames, null, null);
     }
 
     private ShiftAttendanceDto buildShiftAttendanceDto(
@@ -2449,7 +2501,8 @@ public class EoEventService {
             boolean reviewed,
             Optional<WorkerEkycVerification> ekycOpt,
             Map<UUID, String> preloadedSkillNames,
-            Integer preloadedMinRegAge) {
+            Integer preloadedMinRegAge,
+            Dispute latestDispute) {
         Worker worker = sa.getWorker();
         User u = worker != null ? worker.getUser() : null;
         boolean checklistDone = isChecklistFullyCompleted(shift != null ? shift.getChecklist() : null,
@@ -2530,6 +2583,25 @@ public class EoEventService {
                 ? (shift.getAllowance() != null ? shift.getAllowance() : BigDecimal.ZERO)
                 : null;
 
+        UUID disputeId = latestDispute != null ? latestDispute.getDisputeId() : null;
+        String disputeStatus = (latestDispute != null && latestDispute.getStatus() != null)
+                ? latestDispute.getStatus().name()
+                : null;
+        String disputeOutcome = null;
+        if (latestDispute != null) {
+            com.cani.entity.enums.DisputeOutcome effective = (latestDispute.getFinalOutcome() != null
+                    && latestDispute.getFinalOutcome() != com.cani.entity.enums.DisputeOutcome.UPHOLD)
+                    ? latestDispute.getFinalOutcome()
+                    : latestDispute.getOutcome();
+            if (effective != null) {
+                disputeOutcome = effective.name();
+            }
+        }
+        boolean hasOpenDispute = latestDispute != null
+                && (latestDispute.getStatus() == DisputeStatus.OPEN
+                        || latestDispute.getStatus() == DisputeStatus.INVESTIGATING
+                        || latestDispute.getStatus() == DisputeStatus.ESCALATED);
+
         return ShiftAttendanceDto.builder()
                 .assignmentId(sa.getAssignmentId())
                 .shiftId(shift != null ? shift.getShiftId() : null)
@@ -2592,6 +2664,10 @@ public class EoEventService {
                         ? workerGroupRepository.findById(sa.getGroupId()).map(WorkerGroup::getName).orElse(null)
                         : null)
                 .isGroupLeader(Boolean.TRUE.equals(sa.getIsGroupLeader()))
+                .disputeId(disputeId)
+                .disputeStatus(disputeStatus)
+                .disputeOutcome(disputeOutcome)
+                .hasOpenDispute(hasOpenDispute)
                 .build();
     }
 
@@ -3041,5 +3117,81 @@ public class EoEventService {
                 );
             }
         }
+    }
+
+    private record WorkerChatMeta(UUID conversationId, int unreadCount, String lastMessagePreview, Instant lastMessageAt) {
+    }
+
+    private Map<UUID, WorkerChatMeta> loadDirectChatMetaByWorkerUserId(UUID eoUserId, List<ShiftAssignment> assignments) {
+        if (eoUserId == null || assignments == null || assignments.isEmpty()
+                || chatParticipantRepository == null || chatConversationRepository == null) {
+            return Collections.emptyMap();
+        }
+        Set<UUID> workerUserIds = new LinkedHashSet<>();
+        for (ShiftAssignment sa : assignments) {
+            if (sa != null && sa.getWorker() != null && sa.getWorker().getUser() != null
+                    && sa.getWorker().getUser().getUserId() != null) {
+                workerUserIds.add(sa.getWorker().getUser().getUserId());
+            }
+        }
+        if (workerUserIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<ChatParticipant> eoParticipants = chatParticipantRepository.findByUserId(eoUserId);
+        if (eoParticipants == null || eoParticipants.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<UUID, ChatParticipant> eoPartByConvId = new HashMap<>();
+        for (ChatParticipant p : eoParticipants) {
+            if (p != null && p.getConversationId() != null) {
+                eoPartByConvId.put(p.getConversationId(), p);
+            }
+        }
+        List<ChatConversation> convs = chatConversationRepository.findAllById(eoPartByConvId.keySet());
+        if (convs == null || convs.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<UUID, ChatConversation> directConvById = new HashMap<>();
+        for (ChatConversation conv : convs) {
+            if (conv != null && conv.getId() != null && "DIRECT".equalsIgnoreCase(conv.getType())) {
+                directConvById.put(conv.getId(), conv);
+            }
+        }
+        if (directConvById.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<ChatParticipant> workerParticipants = chatParticipantRepository.findByUserIdIn(workerUserIds);
+        if (workerParticipants == null || workerParticipants.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<UUID, WorkerChatMeta> result = new HashMap<>();
+        for (ChatParticipant wp : workerParticipants) {
+            if (wp == null || wp.getUserId() == null || wp.getConversationId() == null) {
+                continue;
+            }
+            ChatConversation conv = directConvById.get(wp.getConversationId());
+            if (conv == null) {
+                continue;
+            }
+            ChatParticipant eoPart = eoPartByConvId.get(conv.getId());
+            int unread = eoPart != null && eoPart.getUnreadCount() != null ? eoPart.getUnreadCount() : 0;
+            WorkerChatMeta candidate = new WorkerChatMeta(
+                    conv.getId(),
+                    unread,
+                    conv.getLastMessagePreview(),
+                    conv.getLastMessageAt());
+            result.merge(wp.getUserId(), candidate, (existing, incoming) -> {
+                Instant t1 = existing.lastMessageAt();
+                Instant t2 = incoming.lastMessageAt();
+                boolean incomingNewer = t2 != null && (t1 == null || t2.isAfter(t1));
+                WorkerChatMeta latest = incomingNewer ? incoming : existing;
+                return new WorkerChatMeta(
+                        latest.conversationId(),
+                        existing.unreadCount() + incoming.unreadCount(),
+                        latest.lastMessagePreview(),
+                        latest.lastMessageAt());
+            });
+        }
+        return result;
     }
 }

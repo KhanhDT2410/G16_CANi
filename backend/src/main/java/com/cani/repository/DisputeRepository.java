@@ -30,6 +30,8 @@ public interface DisputeRepository extends JpaRepository<Dispute, UUID>, JpaSpec
 
     List<Dispute> findByAssignmentIdOrderByCreatedAtDesc(UUID assignmentId);
 
+    List<Dispute> findByAssignmentIdInOrderByCreatedAtDesc(Collection<UUID> assignmentIds);
+
     List<Dispute> findByStatusIn(List<DisputeStatus> statuses);
 
     List<Dispute> findByStatusInAndAssignedTo(List<DisputeStatus> statuses, UUID assignedTo);

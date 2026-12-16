@@ -5,6 +5,7 @@ import com.cani.dto.directchat.ChatConversationSummaryDto;
 import com.cani.dto.directchat.ChatMessageDto;
 import com.cani.dto.directchat.SendChatMessageDto;
 import com.cani.entity.*;
+import com.cani.entity.enums.NotificationType;
 import com.cani.entity.enums.UserRole;
 import com.cani.repository.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -203,6 +204,41 @@ class DirectChatServiceTest {
                 eq(userWorkerId),
                 anyString(),
                 eq("Alo em tới chưa?"),
+                anyMap()
+        );
+    }
+
+    @Test
+    @DisplayName("6. sendMessage lưu In-App Notification CHAT_MESSAGE khi NotificationService được cấu hình")
+    void sendMessage_PersistsInAppNotification_WhenNotificationServiceConfigured() {
+        NotificationService mockNotificationService = mock(NotificationService.class);
+        ReflectionTestUtils.setField(directChatService, "notificationService", mockNotificationService);
+
+        when(conversationRepository.findById(conversationId)).thenReturn(Optional.of(mockConv));
+        when(participantRepository.existsByConversationIdAndUserId(conversationId, userEoId)).thenReturn(true);
+        when(userRepository.findById(userEoId)).thenReturn(Optional.of(mockEo));
+        when(messageRepository.save(any(ChatMessage.class))).thenAnswer(inv -> {
+            ChatMessage m = inv.getArgument(0);
+            m.setId(UUID.randomUUID());
+            m.setCreatedAt(Instant.now());
+            return m;
+        });
+        when(participantRepository.findByConversationId(conversationId))
+                .thenReturn(List.of(mockParticipantEo, mockParticipantWorker));
+
+        SendChatMessageDto req = SendChatMessageDto.builder()
+                .messageText("Nhớ mang thẻ nhé")
+                .build();
+
+        directChatService.sendMessage(userEoId, conversationId, req);
+
+        verify(mockNotificationService).createAndSend(
+                eq(userWorkerId),
+                anyString(),
+                eq("Nhớ mang thẻ nhé"),
+                eq(NotificationType.SYSTEM),
+                eq("CHAT_MESSAGE"),
+                eq(conversationId),
                 anyMap()
         );
     }

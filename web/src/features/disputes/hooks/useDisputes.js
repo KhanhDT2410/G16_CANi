@@ -14,6 +14,7 @@ export const useDisputes = (initialTab = 'queue') => {
   const [selectedDispute, setSelectedDispute] = useState(null);
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [listError, setListError] = useState(null);
 
   const inFlightRef = useRef({
     queue: false,
@@ -50,8 +51,11 @@ export const useDisputes = (initialTab = 'queue') => {
       try {
         const data = await fetcher();
         silentFailuresRef.current = 0;
+        setListError(null);
         setter(data || []);
       } catch (err) {
+        const errMsg = err?.response?.data?.message || err?.userMessage || fallbackMsg;
+        if (!silent) setListError(errMsg);
         notifyLoadError(err, fallbackMsg, silent);
         if (!silent) {
           setter((prev) => (prev.length > 0 ? prev : []));
@@ -168,6 +172,7 @@ export const useDisputes = (initialTab = 'queue') => {
       showToast('Đã lưu bằng chứng mới thành công', 'success');
       setSelectedDispute(updated);
       loadDisputeDetail(disputeId);
+      loadMyDisputes({ silent: true });
       return updated;
     } catch (err) {
       const msg = err.response?.data?.message || 'Không thể tải lên bằng chứng';
@@ -256,6 +261,7 @@ export const useDisputes = (initialTab = 'queue') => {
     setSelectedDispute,
     loading,
     detailLoading,
+    listError,
     loadQueue,
     loadMyQueue,
     loadResolvedQueue,

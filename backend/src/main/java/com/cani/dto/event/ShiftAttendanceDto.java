@@ -80,4 +80,16 @@ public class ShiftAttendanceDto {
     private UUID groupId;
     private String groupName;
     private Boolean isGroupLeader;
+
+    // Trạng thái tranh chấp gần nhất trên ca phân công (BR-51 / UC-86 AF-02)
+    private UUID disputeId;
+    private String disputeStatus;
+    private String disputeOutcome;
+    private Boolean hasOpenDispute;
+
+    // Thông tin tin nhắn trực tiếp EO <-> Worker cho bảng danh sách nhân sự ca
+    private Integer unreadMessagesCount;
+    private String lastMessagePreview;
+    private Instant lastMessageAt;
+    private UUID directConversationId;
 }

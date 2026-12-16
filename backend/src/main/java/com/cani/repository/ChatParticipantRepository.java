@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,8 @@ public interface ChatParticipantRepository extends JpaRepository<ChatParticipant
     Optional<ChatParticipant> findByConversationIdAndUserId(UUID conversationId, UUID userId);
 
     List<ChatParticipant> findByUserId(UUID userId);
+
+    List<ChatParticipant> findByUserIdIn(Collection<UUID> userIds);
 
     List<ChatParticipant> findByConversationId(UUID conversationId);
 

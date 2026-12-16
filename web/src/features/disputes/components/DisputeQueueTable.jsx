@@ -1,17 +1,35 @@
-import { DISPUTE_STATUS_CONFIG, DISPUTE_TYPE_LABELS } from '../types/dispute.constants';
+import { DISPUTE_STATUS_CONFIG, DISPUTE_TYPE_LABELS, getEscalationEligibility } from '../types/dispute.constants';
 
 const DisputeQueueTable = ({
   queue,
   loading,
+  error = null,
+  onRetry,
   onSelect,
   onAssign,
   onDecide,
   onTransfer,
+  onAddEvidence,
+  onEscalate,
+  onViewDetail,
   isArbitrator = true,
   isAdmin = false,
 }) => {
   if (loading && (!queue || queue.length === 0)) {
     return <div className="dispute-empty">Đang tải dữ liệu hàng đợi...</div>;
+  }
+
+  if (error && (!queue || queue.length === 0)) {
+    return (
+      <div className="dispute-empty">
+        <p>{error}</p>
+        {onRetry && (
+          <button type="button" className="btn-quick-fill" onClick={onRetry}>
+            Thử lại
+          </button>
+        )}
+      </div>
+    );
   }
 
   if (!queue || queue.length === 0) {
@@ -62,19 +80,19 @@ const DisputeQueueTable = ({
                   <span title={item.title}>{item.title}</span>
                 </td>
                 <td>
-                  {item.workerUnreadCount > 0 || item.eoUnreadCount > 0 || item.unreadCount > 0 ? (
+                  {(isArbitrator && (item.workerUnreadCount > 0 || item.eoUnreadCount > 0)) || item.unreadCount > 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                      {item.workerUnreadCount > 0 && (
+                      {isArbitrator && item.workerUnreadCount > 0 && (
                         <span className="unread-sender-pill worker">
                           Nhân sự ({item.workerUnreadCount})
                         </span>
                       )}
-                      {item.eoUnreadCount > 0 && (
+                      {isArbitrator && item.eoUnreadCount > 0 && (
                         <span className="unread-sender-pill eo">
                           Ban tổ chức ({item.eoUnreadCount})
                         </span>
                       )}
-                      {!item.workerUnreadCount && !item.eoUnreadCount && item.unreadCount > 0 && (
+                      {(!isArbitrator || (!item.workerUnreadCount && !item.eoUnreadCount)) && item.unreadCount > 0 && (
                         <span className="unread-sender-pill default">
                           {item.unreadCount} tin mới
                         </span>
@@ -155,6 +173,31 @@ const DisputeQueueTable = ({
                         onClick={() => onDecide(item)}
                       >
                         Phán quyết
+                      </button>
+                    )}
+                    {!isArbitrator && onViewDetail && (
+                      <button type="button" className="btn-quick-fill" style={{ margin: 0 }} onClick={() => onViewDetail(item)}>
+                        Chi tiết
+                      </button>
+                    )}
+                    {!isArbitrator && onAddEvidence && (item.status === 'OPEN' || item.status === 'INVESTIGATING') && (
+                      <button
+                        type="button"
+                        className="btn-quick-fill"
+                        style={{ margin: 0, color: '#0284c7', borderColor: '#bae6fd' }}
+                        onClick={() => onAddEvidence(item)}
+                      >
+                        Bằng chứng
+                      </button>
+                    )}
+                    {!isArbitrator && onEscalate && getEscalationEligibility(item).canEscalate && (
+                      <button
+                        type="button"
+                        className="btn-quick-fill"
+                        style={{ margin: 0, color: '#86198f', borderColor: '#d8b4fe' }}
+                        onClick={() => onEscalate(item)}
+                      >
+                        Kháng nghị
                       </button>
                     )}
                   </div>

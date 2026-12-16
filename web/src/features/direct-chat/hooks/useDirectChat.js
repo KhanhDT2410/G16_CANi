@@ -194,7 +194,11 @@ export const useDirectChat = (optionsOrInterval = {}) => {
       if (!detail) return;
       try {
         let res;
-        if (detail.shiftId) {
+        if (detail.conversationId) {
+          res = await directChatApi.getConversationDetail(detail.conversationId);
+        } else if (detail.preferDirect && detail.targetUserId) {
+          res = await directChatApi.openDirectConversation(detail.targetUserId);
+        } else if (detail.shiftId) {
           res = await directChatApi.openShiftConversation(detail.shiftId);
         } else if (detail.targetUserId) {
           res = await directChatApi.openDirectConversation(detail.targetUserId);
@@ -205,6 +209,9 @@ export const useDirectChat = (optionsOrInterval = {}) => {
             _initialMessages: Array.isArray(res.messages) ? res.messages : undefined,
           });
           fetchConversations(true);
+          window.dispatchEvent(
+            new CustomEvent('cani_direct_chat_read', { detail: { conversationId: res.conversation.id } })
+          );
         }
       } catch (err) {
         showToast(err?.message || 'Không thể mở khung nhắn tin.', 'error');

@@ -3,7 +3,7 @@ import DisputeChatThread from './DisputeChatThread';
 import DisputeDualChatModal from './DisputeDualChatModal';
 import DisputeSidebarInfo from './DisputeSidebarInfo';
 import { useDisputeChat } from '../hooks/useDisputeChat';
-import { DISPUTE_STATUS_CONFIG, DISPUTE_TYPE_LABELS } from '../types/dispute.constants';
+import { DISPUTE_STATUS_CONFIG, DISPUTE_TYPE_LABELS, getEscalationEligibility } from '../types/dispute.constants';
 
 const CASE_INFO_STORAGE_KEY = 'cani_dispute_show_case_info';
 
@@ -19,6 +19,8 @@ export const DisputeConversationWorkspace = ({
   onDecide,
   onEscalate,
   onTransfer,
+  onAddEvidence,
+  onOpenDetail,
   isArbitrator,
   isAdmin = false,
 }) => {
@@ -63,7 +65,9 @@ export const DisputeConversationWorkspace = ({
 
   const canAssign = isArbitrator && dispute.status === 'OPEN';
   const canDecide = (isArbitrator && dispute.status === 'INVESTIGATING') || (isAdmin && dispute.status === 'ESCALATED');
-  const canEscalate = !isArbitrator && (dispute.status === 'RESOLVED' || dispute.status === 'UNVERIFIED');
+  const { canEscalate: escalateEligible } = getEscalationEligibility(dispute);
+  const canEscalate = !isArbitrator && escalateEligible;
+  const canAddEvidence = !isArbitrator && (dispute.status === 'OPEN' || dispute.status === 'INVESTIGATING');
   const canTransfer = isArbitrator && (dispute.status === 'OPEN' || dispute.status === 'INVESTIGATING');
 
   return (
@@ -112,6 +116,11 @@ export const DisputeConversationWorkspace = ({
               Ra phán quyết
             </button>
           )}
+          {canAddEvidence && onAddEvidence && (
+            <button type="button" className="btn-ws-action btn-ws-info-toggle" onClick={() => onAddEvidence(dispute)}>
+              Gửi bằng chứng
+            </button>
+          )}
           {canEscalate && (
             <button type="button" className="btn-ws-action btn-ws-escalate" onClick={() => onEscalate(dispute)}>
               Kháng nghị Quản trị viên
@@ -135,6 +144,7 @@ export const DisputeConversationWorkspace = ({
             isSending={isSending}
             isArbitrator={isArbitrator}
             onOpenDualModal={() => setIsDualModalOpen(true)}
+            onOpenDetail={onOpenDetail}
           />
         </div>
 

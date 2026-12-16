@@ -410,10 +410,31 @@ export const stripEnglishParentheses = (text) => {
     .trim();
 };
 
-export const filterAndSortDisputes = (scopedList = [], queueFilter = 'ALL', searchTerm = '') => {
+export const ESCALATION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const getEscalationEligibility = (dispute) => {
+  if (!dispute) return { canEscalate: false, isExpired: false };
+  const statusOk = dispute.status === 'RESOLVED' || dispute.status === 'UNVERIFIED';
+  if (!statusOk) return { canEscalate: false, isExpired: false };
+  const resolvedMs = dispute.resolvedAt ? new Date(dispute.resolvedAt).getTime() : 0;
+  if (resolvedMs > 0 && Date.now() - resolvedMs > ESCALATION_WINDOW_MS) {
+    return { canEscalate: false, isExpired: true };
+  }
+  return { canEscalate: true, isExpired: false };
+};
+
+export const hasDisputeUnread = (item, isArbitrator = true) => {
+  if (!item) return false;
+  if (!isArbitrator) return (item.unreadCount || 0) > 0;
+  return (item.unreadCount || 0) > 0 || (item.workerUnreadCount || 0) > 0 || (item.eoUnreadCount || 0) > 0;
+};
+
+export const filterAndSortDisputes = (scopedList = [], queueFilter = 'ALL', searchTerm = '', isArbitrator = true) => {
   let list = scopedList;
   if (queueFilter === 'UNREAD') {
-    list = list.filter((i) => (i.unreadCount || 0) > 0 || (i.workerUnreadCount || 0) > 0 || (i.eoUnreadCount || 0) > 0);
+    list = list.filter((i) => hasDisputeUnread(i, isArbitrator));
+  } else if (queueFilter === 'IN_PROGRESS') {
+    list = list.filter((i) => ['OPEN', 'INVESTIGATING'].includes(i.status));
   } else if (queueFilter !== 'ALL') {
     list = queueFilter === 'SLA_RISK' ? list.filter((i) => i.slaAtRisk) : list.filter((i) => i.status === queueFilter);
   }
@@ -422,8 +443,8 @@ export const filterAndSortDisputes = (scopedList = [], queueFilter = 'ALL', sear
     list = list.filter((i) => i.title?.toLowerCase().includes(q) || i.id?.toLowerCase().includes(q));
   }
   return [...list].sort((a, b) => {
-    const aUnread = (a.unreadCount || 0) > 0 || (a.workerUnreadCount || 0) > 0 || (a.eoUnreadCount || 0) > 0;
-    const bUnread = (b.unreadCount || 0) > 0 || (b.workerUnreadCount || 0) > 0 || (b.eoUnreadCount || 0) > 0;
+    const aUnread = hasDisputeUnread(a, isArbitrator);
+    const bUnread = hasDisputeUnread(b, isArbitrator);
     if (aUnread !== bUnread) return aUnread ? -1 : 1;
     const aMsg = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
     const bMsg = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;

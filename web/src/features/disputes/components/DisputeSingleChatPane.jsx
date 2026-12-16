@@ -56,7 +56,7 @@ export const DisputeSingleChatPane = ({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
-      alert('Dung lượng tệp không được vượt quá 10MB');
+      showToast('Dung lượng tệp không được vượt quá 10MB', 'warning');
       return;
     }
     setSelectedFile(file);
@@ -74,7 +74,6 @@ export const DisputeSingleChatPane = ({
       try {
         finalAttachmentUrl = await disputeApi.uploadDisputeAttachment(partyChat?.disputeId || 'evidence', selectedFile);
       } catch (err) {
-        console.error('Lỗi tải tệp lên:', err);
         showToast(err?.response?.data?.message || err?.userMessage || 'Không thể tải tệp đính kèm lên máy chủ.', 'error');
         setIsUploading(false);
         return;
@@ -83,17 +82,20 @@ export const DisputeSingleChatPane = ({
       }
     }
 
-    onSendMessage({
-      targetParty: targetParty || partyChat?.party || 'WORKER',
-      messageText: trimmed || (selectedFile ? `Đã gửi tệp: ${selectedFile.name}` : 'Đính kèm bằng chứng'),
-      attachmentUrl: finalAttachmentUrl,
-    });
-
-    setText('');
-    setSelectedFile(null);
-    setAttachmentUrl('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    setTimeout(() => scrollToBottom(true), 50);
+    try {
+      await onSendMessage({
+        targetParty: targetParty || partyChat?.party || 'WORKER',
+        messageText: trimmed || (selectedFile ? `Đã gửi tệp: ${selectedFile.name}` : 'Đính kèm bằng chứng'),
+        attachmentUrl: finalAttachmentUrl,
+      });
+      setText('');
+      setSelectedFile(null);
+      setAttachmentUrl('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setTimeout(() => scrollToBottom(true), 50);
+    } catch {
+      // Lỗi đã được hiển thị toast từ hook, giữ nguyên nội dung để người dùng thử lại
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -141,7 +143,7 @@ export const DisputeSingleChatPane = ({
             <input
               type="file"
               ref={fileInputRef}
-              accept="image/*,.pdf,.doc,.docx"
+              accept="image/*,video/*,.pdf,.doc,.docx"
               style={{ display: 'none' }}
               onChange={handleFileSelect}
             />

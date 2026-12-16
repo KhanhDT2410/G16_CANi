@@ -134,6 +134,35 @@ class DisputeChatServiceTest {
     }
 
     @Test
+    @DisplayName("BR-53: EO xem hội thoại chỉ nhận kênh EO với unreadUserCount của chính EO (Worker bị ẩn)")
+    void getDisputeChat_asEo_returnsOnlyEoConversationWithUserUnreadCount() {
+        when(disputeRepository.findById(disputeId)).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(eoUserId)).thenReturn(Optional.of(eoUser));
+        when(userRepository.findById(workerUserId)).thenReturn(Optional.of(workerUser));
+
+        SupportConversation eoConv = SupportConversation.builder()
+                .id(UUID.randomUUID())
+                .disputeId(disputeId)
+                .userId(eoUserId)
+                .disputeParty("EO")
+                .unreadStaffCount(5)
+                .unreadUserCount(2)
+                .build();
+
+        when(supportConversationRepository.findByDisputeIdAndDisputeParty(disputeId, "EO"))
+                .thenReturn(Optional.of(eoConv));
+        when(supportMessageRepository.findByConversationIdOrderByCreatedAtAsc(eoConv.getId()))
+                .thenReturn(Collections.emptyList());
+
+        DisputeDualChatDto result = disputeChatService.getDisputeChat(disputeId, eoUserId);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getWorkerConversation()).isNull();
+        assertThat(result.getEoConversation()).isNotNull();
+        assertThat(result.getEoConversation().getUnreadCount()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Người ngoài không có quyền xem tranh chấp: Bị từ chối AccessDeniedException")
     void getDisputeChat_asOutsider_throwsAccessDenied() {
         when(disputeRepository.findById(disputeId)).thenReturn(Optional.of(dispute));

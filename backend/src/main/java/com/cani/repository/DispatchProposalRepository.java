@@ -22,6 +22,11 @@ public interface DispatchProposalRepository extends JpaRepository<DispatchPropos
         long getProposalCount();
     }
 
+    interface GroupProposalOutcomeProjection {
+        UUID getGroupId();
+        ProposalStatus getStatus();
+    }
+
     List<DispatchProposal> findByShift_ShiftId(UUID shiftId);
 
     @EntityGraph(attributePaths = {
@@ -124,5 +129,19 @@ public interface DispatchProposalRepository extends JpaRepository<DispatchPropos
     List<UUID> findGroupIdsByShiftIdAndStatusIn(
             @Param("shiftId") UUID shiftId,
             @Param("statuses") Collection<ProposalStatus> statuses
+    );
+
+    @Query("SELECT dp.groupId AS groupId, dp.status AS status "
+            + "FROM DispatchProposal dp "
+            + "WHERE dp.groupId IN :groupIds "
+            + "AND dp.source = :source "
+            + "AND dp.status IN :statuses "
+            + "AND dp.createdAt >= :since "
+            + "ORDER BY dp.createdAt DESC")
+    List<GroupProposalOutcomeProjection> findRecentGroupProposalOutcomes(
+            @Param("groupIds") Collection<UUID> groupIds,
+            @Param("source") AssignmentSource source,
+            @Param("statuses") Collection<ProposalStatus> statuses,
+            @Param("since") Instant since
     );
 }

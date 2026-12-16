@@ -17,6 +17,7 @@ record GroupCandidate(
         double maxDist,
         int minPackSize,
         int maxClaimableSlots,
-        double warningRatio
+        double warningRatio,
+        double ghostPenalty
 ) {
 }

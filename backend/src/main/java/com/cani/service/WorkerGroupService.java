@@ -79,7 +79,7 @@ public class WorkerGroupService {
     public WorkerGroupResponseDto createGroup(UUID userId, CreateWorkerGroupRequestDto request) {
         Worker leader = getWorkerByUserId(userId);
 
-        if (workerGroupRepository.existsByNameIgnoreCase(request.getName().trim())) {
+        if (workerGroupRepository.existsByNameIgnoreCaseAndIsActiveTrue(request.getName().trim())) {
             throw new BadRequestException("Tên nhóm nhân sự này đã tồn tại, vui lòng chọn tên khác");
         }
 
@@ -92,6 +92,8 @@ public class WorkerGroupService {
             throw new BadRequestException("Quy mô tối thiểu không được lớn hơn quy mô tối đa");
         }
 
+        boolean hasLeaderCoords = MatchingDispatchService.isValidCoordinate(
+                leader.getBaseLat(), leader.getBaseLng());
         WorkerGroup group = WorkerGroup.builder()
                 .name(request.getName().trim())
                 .description(request.getDescription())
@@ -102,6 +104,8 @@ public class WorkerGroupService {
                 .memberCount(1)
                 .avgRating(leader.getRatingAvg() != null ? leader.getRatingAvg() : BigDecimal.ZERO)
                 .reliabilityScore(leader.getReliabilityScore() != null ? leader.getReliabilityScore() : 100)
+                .centroidLat(hasLeaderCoords ? leader.getBaseLat() : null)
+                .centroidLng(hasLeaderCoords ? leader.getBaseLng() : null)
                 .isActive(true)
                 .inviteCode(generateUniqueInviteCode())
                 .build();
@@ -152,6 +156,7 @@ public class WorkerGroupService {
                 worker.getWorkerId(), MembershipStatus.ACTIVE);
 
         return memberships.stream()
+                .filter(m -> m.getWorkerGroup() != null && Boolean.TRUE.equals(m.getWorkerGroup().getIsActive()))
                 .map(m -> {
                     WorkerGroup g = m.getWorkerGroup();
                     String leaderName = worker.getFullName();
@@ -172,7 +177,10 @@ public class WorkerGroupService {
     public List<WorkerGroupResponseDto> getMyPendingInvites(UUID userId) {
         Worker worker = getWorkerByUserId(userId);
         List<WorkerGroupMembership> memberships = membershipRepository.findByWorker_WorkerIdAndStatus(
-                worker.getWorkerId(), MembershipStatus.PENDING);
+                        worker.getWorkerId(), MembershipStatus.PENDING)
+                .stream()
+                .filter(m -> m.getWorkerGroup() != null && Boolean.TRUE.equals(m.getWorkerGroup().getIsActive()))
+                .toList();
 
         if (memberships.isEmpty()) {
             return List.of();
@@ -292,7 +300,10 @@ public class WorkerGroupService {
 
         final boolean hasFullAccess = canViewFullPii;
         List<WorkerGroupMembership> list = membershipRepository.findByGroupIdWithWorkerDetails(groupId);
-        return list.stream().map(m -> mapToMemberDto(m, hasFullAccess)).toList();
+        return list.stream()
+                .filter(m -> m.getStatus() != MembershipStatus.REMOVED)
+                .map(m -> mapToMemberDto(m, hasFullAccess))
+                .toList();
     }
 
     /**
@@ -510,8 +521,15 @@ public class WorkerGroupService {
             }
         }
         if (remainingActive == 0 && Boolean.TRUE.equals(group.getIsActive())) {
+            List<WorkerGroupMembership> pendingInvites = membershipRepository
+                    .findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.PENDING);
+            if (pendingInvites != null && !pendingInvites.isEmpty()) {
+                pendingInvites.forEach(pm -> pm.setStatus(MembershipStatus.REMOVED));
+                membershipRepository.saveAll(pendingInvites);
+            }
             group.setIsActive(false);
             group.setInviteCode(null);
+            group.setMemberCount(0);
             workerGroupRepository.save(group);
             log.info("Đội {} đã tự động tan rã vì không còn thành viên ACTIVE", groupId);
 
@@ -570,9 +588,12 @@ public class WorkerGroupService {
             dispatchProposalRepository.saveAll(pending);
         }
 
-        // 2. Lấy danh sách toàn bộ thành viên ACTIVE để thông báo (lưu ý: các ShiftAssignment đã CONFIRMED vẫn giữ nguyên hiệu lực cá nhân)
+        // 2. Lấy danh sách toàn bộ thành viên ACTIVE để thông báo và chuyển toàn bộ ACTIVE + PENDING sang REMOVED
+        // (lưu ý: các ShiftAssignment đã CONFIRMED vẫn giữ nguyên hiệu lực cá nhân)
         List<WorkerGroupMembership> activeMembers = membershipRepository
                 .findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE);
+        List<WorkerGroupMembership> pendingMembers = membershipRepository
+                .findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.PENDING);
         List<UUID> memberUserIds = activeMembers == null ? List.of() : activeMembers.stream()
                 .map(WorkerGroupMembership::getWorker)
                 .filter(Objects::nonNull)
@@ -583,9 +604,22 @@ public class WorkerGroupService {
                 .distinct()
                 .toList();
 
-        // 3. group.setIsActive(false) & vô hiệu hóa inviteCode
+        List<WorkerGroupMembership> membershipsToClose = new ArrayList<>();
+        if (activeMembers != null) {
+            membershipsToClose.addAll(activeMembers);
+        }
+        if (pendingMembers != null) {
+            membershipsToClose.addAll(pendingMembers);
+        }
+        if (!membershipsToClose.isEmpty()) {
+            membershipsToClose.forEach(m -> m.setStatus(MembershipStatus.REMOVED));
+            membershipRepository.saveAll(membershipsToClose);
+        }
+
+        // 3. group.setIsActive(false), vô hiệu hóa inviteCode và đặt lại sĩ số về 0
         group.setIsActive(false);
         group.setInviteCode(null);
+        group.setMemberCount(0);
         workerGroupRepository.save(group);
 
         // 4. Re-dispatch các ca từng gửi đề xuất cho nhóm
@@ -597,28 +631,44 @@ public class WorkerGroupService {
             }
         }
 
-        // 5. FCM cho toàn bộ thành viên ACTIVE (bao gồm Leader)
+        // 5. FCM cho toàn bộ thành viên ACTIVE (bao gồm Leader) sau khi commit
         final String dissolvedGroupName = group.getName();
-        for (UUID memberUid : memberUserIds) {
-            sendSafe(memberUid,
-                    "Đội đã giải tán",
-                    "Đội " + dissolvedGroupName + " đã được giải tán. Các ca làm việc đã xác nhận trước đó của bạn vẫn giữ nguyên hiệu lực.");
-        }
-        if (memberUserIds.isEmpty() && group.getLeaderWorkerId() != null) {
-            Worker leader = workerRepository.findById(group.getLeaderWorkerId()).orElse(null);
-            if (leader != null && leader.getUser() != null) {
-                try {
-                    notificationService.sendNotification(
-                            leader.getUser(),
-                            "Đội đã giải tán",
-                            "Đội " + dissolvedGroupName + " đã được giải tán.",
-                            NotificationType.SYSTEM,
-                            "GROUP_DISSOLVED",
-                            groupId);
-                } catch (Exception ex) {
-                    log.warn("Không thể gửi thông báo FCM giải tán cho leader đội {}: {}", groupId, ex.getMessage());
+        final UUID leaderWorkerIdSnapshot = group.getLeaderWorkerId();
+        Runnable notifyDissolve = () -> {
+            for (UUID memberUid : memberUserIds) {
+                sendSafe(memberUid,
+                        "Đội đã giải tán",
+                        "Đội " + dissolvedGroupName
+                                + " đã được giải tán. Các ca làm việc đã xác nhận trước đó của bạn vẫn giữ nguyên hiệu lực.",
+                        "WORKER_GROUP",
+                        groupId);
+            }
+            if (memberUserIds.isEmpty() && leaderWorkerIdSnapshot != null) {
+                Worker leader = workerRepository.findById(leaderWorkerIdSnapshot).orElse(null);
+                if (leader != null && leader.getUser() != null) {
+                    try {
+                        notificationService.sendNotification(
+                                leader.getUser(),
+                                "Đội đã giải tán",
+                                "Đội " + dissolvedGroupName + " đã được giải tán.",
+                                NotificationType.SYSTEM,
+                                "GROUP_DISSOLVED",
+                                groupId);
+                    } catch (Exception ex) {
+                        log.warn("Không thể gửi thông báo FCM giải tán cho leader đội {}: {}", groupId, ex.getMessage());
+                    }
                 }
             }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    notifyDissolve.run();
+                }
+            });
+        } else {
+            notifyDissolve.run();
         }
 
         log.info("Nhóm {} đã được giải tán bởi user {}", groupId, callerUserId);
@@ -640,7 +690,7 @@ public class WorkerGroupService {
         }
         Set<UUID> groupIds = memberships.stream()
                 .map(WorkerGroupMembership::getWorkerGroup)
-                .filter(Objects::nonNull)
+                .filter(g -> g != null && Boolean.TRUE.equals(g.getIsActive()))
                 .map(WorkerGroup::getGroupId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -683,9 +733,31 @@ public class WorkerGroupService {
                     .reduce(0, Integer::sum);
 
             group.setReliabilityScore(rsSum / count);
+
+            // Cập nhật tọa độ trung tâm (centroid) từ các thành viên ACTIVE có GPS hợp lệ
+            double latSum = 0.0;
+            double lngSum = 0.0;
+            int validCoordCount = 0;
+            for (WorkerGroupMembership m : activeMembers) {
+                Worker w = m.getWorker();
+                if (w != null && MatchingDispatchService.isValidCoordinate(w.getBaseLat(), w.getBaseLng())) {
+                    latSum += w.getBaseLat();
+                    lngSum += w.getBaseLng();
+                    validCoordCount++;
+                }
+            }
+            if (validCoordCount > 0) {
+                group.setCentroidLat(latSum / validCoordCount);
+                group.setCentroidLng(lngSum / validCoordCount);
+            } else {
+                group.setCentroidLat(null);
+                group.setCentroidLng(null);
+            }
         } else {
             group.setAvgRating(BigDecimal.ZERO);
             group.setReliabilityScore(100);
+            group.setCentroidLat(null);
+            group.setCentroidLng(null);
         }
 
         workerGroupRepository.save(group);
@@ -1193,11 +1265,15 @@ public class WorkerGroupService {
     }
 
     private void sendSafe(UUID targetUserId, String title, String body) {
+        sendSafe(targetUserId, title, body, "SHIFT", null);
+    }
+
+    private void sendSafe(UUID targetUserId, String title, String body, String referenceType, UUID referenceId) {
         if (targetUserId == null)
             return;
         try {
             notificationService.createAndSend(targetUserId, title, body, NotificationType.GROUP,
-                    "SHIFT", null, null);
+                    referenceType, referenceId, null);
         } catch (Exception e) {
             log.warn("Không thể gửi thông báo nhóm cho user {}: {}", targetUserId, e.getMessage());
         }

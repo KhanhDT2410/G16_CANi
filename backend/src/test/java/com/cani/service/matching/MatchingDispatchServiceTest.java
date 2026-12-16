@@ -741,7 +741,7 @@ class MatchingDispatchServiceTest {
                         lenient().when(workerRepository.findById(leader3.getWorkerId())).thenReturn(Optional.of(leader3));
 
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue())
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
                                         .thenReturn(List.of(g1.group(), g2.group(), g3));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
@@ -821,7 +821,7 @@ class MatchingDispatchServiceTest {
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
 
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(List.of(membership(group, m1), membership(group, m2),
@@ -851,7 +851,7 @@ class MatchingDispatchServiceTest {
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
 
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(List.of(membership(group, leader), membership(group, offlineMember)));
@@ -881,7 +881,7 @@ class MatchingDispatchServiceTest {
                         old.group().setLastNoShowAt(now.minus(Duration.ofMinutes(21)));
 
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue())
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
                                         .thenReturn(List.of(hot.group(), old.group()));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
@@ -1024,7 +1024,7 @@ class MatchingDispatchServiceTest {
                 void dispatch_groups_emergency_expiry_30min() {
                         Fixture g = eligibleGroup("Đội Gấp");
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(g.group()));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(g.group()));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(List.of(membership(g.group(), g.leader()), membership(g.group(), g.member())));
@@ -1074,7 +1074,7 @@ class MatchingDispatchServiceTest {
                                         .build();
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
 
                         List<WorkerGroupMembership> memberships = members.stream()
                                         .map(m -> membership(group, m))
@@ -1123,7 +1123,7 @@ class MatchingDispatchServiceTest {
                                         .build();
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
@@ -1162,7 +1162,7 @@ class MatchingDispatchServiceTest {
                                         .build();
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
@@ -1210,7 +1210,7 @@ class MatchingDispatchServiceTest {
                                         .build();
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
@@ -1239,7 +1239,7 @@ class MatchingDispatchServiceTest {
                                         .build();
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
@@ -1269,7 +1269,7 @@ class MatchingDispatchServiceTest {
                                         .build();
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
 
                         List<WorkerGroupMembership> memberships = new ArrayList<>(
                                         members.stream().map(m -> membership(group, m)).toList());
@@ -1316,7 +1316,7 @@ class MatchingDispatchServiceTest {
                                         .build();
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
 
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
@@ -1357,7 +1357,7 @@ class MatchingDispatchServiceTest {
 
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
@@ -1394,7 +1394,7 @@ class MatchingDispatchServiceTest {
 
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
@@ -1438,7 +1438,7 @@ class MatchingDispatchServiceTest {
 
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
@@ -1478,7 +1478,7 @@ class MatchingDispatchServiceTest {
 
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(members.stream().map(m -> membership(group, m)).toList());
@@ -1492,7 +1492,9 @@ class MatchingDispatchServiceTest {
                         int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
 
                         assertEquals(1, count);
-                        verify(workerGroupRepository).findAllByIsActiveTrue();
+                        verify(workerGroupRepository).findEligibleCandidateGroupsInBoundingBox(
+                                        eq(5), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble());
+                        verify(workerGroupRepository, never()).findAllByIsActiveTrue();
                         verify(dispatchProposalRepository).save(any(DispatchProposal.class));
                 }
 
@@ -1510,7 +1512,7 @@ class MatchingDispatchServiceTest {
                         lenient().when(workerRepository.findById(leader.getWorkerId())).thenReturn(Optional.of(leader));
 
                         when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
-                        when(workerGroupRepository.findAllByIsActiveTrue()).thenReturn(List.of(group));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(group));
                         when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
                                         eq(MembershipStatus.ACTIVE)))
                                         .thenReturn(List.of(membership(group, member)));
@@ -1520,6 +1522,220 @@ class MatchingDispatchServiceTest {
                         assertEquals(0, count);
                         verify(dispatchProposalRepository, never()).save(any(DispatchProposal.class));
                         verify(notificationService, never()).createAndSend(any(), any(), any(), any(), any(), any(), any());
+                }
+
+                @Test
+                @DisplayName("GROUP-V21-1: Pre-filter rỗng -> trả 0 ngay lập tức, KHÔNG fallback full-table findAllByIsActiveTrue")
+                void dispatch_groups_does_not_fallback_to_full_table_scan_when_prefilter_empty() {
+                        sampleShift.setRemainingWorkers(4);
+                        when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+                                        .thenReturn(Collections.emptyList());
+
+                        int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
+
+                        assertEquals(0, count);
+                        verify(workerGroupRepository, never()).findAllByIsActiveTrue();
+                        verify(workerGroupMembershipRepository, never())
+                                        .findByWorkerGroup_GroupIdInAndStatus(anyList(), any());
+                }
+
+                @Test
+                @DisplayName("GROUP-V21-2: CoverageBonus liên tục -> đội phủ 4/5 chỗ điểm cao hơn đội phủ 2/5 chỗ và ghi group-v2.1")
+                void dispatch_groups_v21_continuous_coverage_bonus_rewards_higher_fill() {
+                        sampleShift.setRemainingWorkers(5);
+
+                        Worker leaderA = groupWorker("Leader 4/5", KycStatus.APPROVED, true, 90);
+                        List<Worker> membersA = List.of(
+                                        leaderA,
+                                        groupWorker("A2", KycStatus.APPROVED, true, 90),
+                                        groupWorker("A3", KycStatus.APPROVED, true, 90),
+                                        groupWorker("A4", KycStatus.APPROVED, true, 90));
+                        WorkerGroup groupA = WorkerGroup.builder()
+                                        .groupId(UUID.randomUUID()).name("Đội 4 người")
+                                        .leaderWorkerId(leaderA.getWorkerId()).minSize(2).isActive(true).build();
+
+                        Worker leaderB = groupWorker("Leader 2/5", KycStatus.APPROVED, true, 90);
+                        List<Worker> membersB = List.of(
+                                        leaderB,
+                                        groupWorker("B2", KycStatus.APPROVED, true, 90));
+                        WorkerGroup groupB = WorkerGroup.builder()
+                                        .groupId(UUID.randomUUID()).name("Đội 2 người")
+                                        .leaderWorkerId(leaderB.getWorkerId()).minSize(2).isActive(true).build();
+
+                        List<WorkerGroupMembership> allMs = new ArrayList<>();
+                        membersA.forEach(m -> allMs.add(membership(groupA, m)));
+                        membersB.forEach(m -> allMs.add(membership(groupB, m)));
+
+                        when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+                                        .thenReturn(List.of(groupB, groupA));
+                        when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
+                                        eq(MembershipStatus.ACTIVE))).thenReturn(allMs);
+                        when(workerRepository.findAllById(anyCollection())).thenReturn(List.of(leaderA, leaderB));
+
+                        List<DispatchProposal> saved = new ArrayList<>();
+                        when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
+                                DispatchProposal p = inv.getArgument(0);
+                                p.setProposalId(UUID.randomUUID());
+                                saved.add(p);
+                                return p;
+                        });
+
+                        int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
+
+                        assertEquals(2, count);
+                        assertEquals(groupA.getGroupId(), saved.get(0).getGroupId());
+                        assertTrue(saved.get(0).getMatchScore().compareTo(saved.get(1).getMatchScore()) > 0);
+                        assertTrue(saved.get(0).getScoreBreakdown().contains("\"algorithmVersion\":\"group-v2.2\""));
+                }
+
+                @Test
+                @DisplayName("GROUP-V21-3: Severity-weighted warning penalty -> đội dính cảnh báo lương + bán kính bị trừ điểm mạnh hơn đội sạch")
+                void dispatch_groups_v21_severity_weighted_warning_penalty_penalizes_heavy_warnings() {
+                        sampleShift.setRemainingWorkers(2);
+                        sampleShift.setHourlyWage(new BigDecimal("50000"));
+
+                        Worker cleanLeader = groupWorker("Clean Leader", KycStatus.APPROVED, true, 90);
+                        Worker cleanMember = groupWorker("Clean Member", KycStatus.APPROVED, true, 90);
+                        WorkerGroup cleanGroup = WorkerGroup.builder()
+                                        .groupId(UUID.randomUUID()).name("Đội Sạch")
+                                        .leaderWorkerId(cleanLeader.getWorkerId()).minSize(2).isActive(true).build();
+
+                        Worker warnedLeader = groupWorker("Warned Leader", KycStatus.APPROVED, true, 90);
+                        warnedLeader.setMinWage(new BigDecimal("100000"));
+                        Worker warnedMember = groupWorker("Warned Member", KycStatus.APPROVED, true, 90);
+                        warnedMember.setMinWage(new BigDecimal("100000"));
+                        WorkerGroup warnedGroup = WorkerGroup.builder()
+                                        .groupId(UUID.randomUUID()).name("Đội Lương Cao Hơn Ca")
+                                        .leaderWorkerId(warnedLeader.getWorkerId()).minSize(2).isActive(true).build();
+
+                        List<WorkerGroupMembership> allMs = List.of(
+                                        membership(cleanGroup, cleanLeader),
+                                        membership(cleanGroup, cleanMember),
+                                        membership(warnedGroup, warnedLeader),
+                                        membership(warnedGroup, warnedMember));
+
+                        when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+                                        .thenReturn(List.of(warnedGroup, cleanGroup));
+                        when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
+                                        eq(MembershipStatus.ACTIVE))).thenReturn(allMs);
+                        when(workerRepository.findAllById(anyCollection()))
+                                        .thenReturn(List.of(cleanLeader, warnedLeader));
+
+                        List<DispatchProposal> saved = new ArrayList<>();
+                        when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
+                                DispatchProposal p = inv.getArgument(0);
+                                p.setProposalId(UUID.randomUUID());
+                                saved.add(p);
+                                return p;
+                        });
+
+                        int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
+
+                        assertEquals(2, count);
+                        assertEquals(cleanGroup.getGroupId(), saved.get(0).getGroupId());
+                        assertTrue(saved.get(0).getMatchScore().subtract(saved.get(1).getMatchScore())
+                                        .compareTo(new BigDecimal("4.5")) >= 0);
+                }
+
+                @Test
+                @DisplayName("GROUP-V22-1: Ghost-Group Decay -> đội có 5 đề xuất EXPIRED liên tiếp bị trừ 15đ và xếp sau đội phản hồi tốt")
+                void dispatch_groups_v22_ghost_group_decay_demotes_unresponsive_group() {
+                        sampleShift.setRemainingWorkers(2);
+
+                        Worker activeLeader = groupWorker("Responsive Leader", KycStatus.APPROVED, true, 90);
+                        Worker activeMember = groupWorker("Responsive Member", KycStatus.APPROVED, true, 90);
+                        WorkerGroup responsiveGroup = WorkerGroup.builder()
+                                        .groupId(UUID.randomUUID()).name("Đội Phản Hồi Nhanh")
+                                        .leaderWorkerId(activeLeader.getWorkerId()).minSize(2).isActive(true).build();
+
+                        Worker ghostLeader = groupWorker("Ghost Leader", KycStatus.APPROVED, true, 90);
+                        Worker ghostMember = groupWorker("Ghost Member", KycStatus.APPROVED, true, 90);
+                        WorkerGroup ghostGroup = WorkerGroup.builder()
+                                        .groupId(UUID.randomUUID()).name("Đội Ma")
+                                        .leaderWorkerId(ghostLeader.getWorkerId()).minSize(2).isActive(true).build();
+
+                        List<WorkerGroupMembership> allMs = List.of(
+                                        membership(responsiveGroup, activeLeader),
+                                        membership(responsiveGroup, activeMember),
+                                        membership(ghostGroup, ghostLeader),
+                                        membership(ghostGroup, ghostMember));
+
+                        when(shiftRepository.findById(sampleShift.getShiftId())).thenReturn(Optional.of(sampleShift));
+                        when(workerGroupRepository.findEligibleCandidateGroupsInBoundingBox(
+                                        anyInt(), any(Instant.class), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+                                        .thenReturn(List.of(ghostGroup, responsiveGroup));
+                        when(workerGroupMembershipRepository.findByWorkerGroup_GroupIdInAndStatus(anyList(),
+                                        eq(MembershipStatus.ACTIVE))).thenReturn(allMs);
+                        when(workerRepository.findAllById(anyCollection()))
+                                        .thenReturn(List.of(activeLeader, ghostLeader));
+
+                        DispatchProposalRepository.GroupProposalOutcomeProjection ghostExpired =
+                                        new DispatchProposalRepository.GroupProposalOutcomeProjection() {
+                                                @Override
+                                                public UUID getGroupId() {
+                                                        return ghostGroup.getGroupId();
+                                                }
+
+                                                @Override
+                                                public ProposalStatus getStatus() {
+                                                        return ProposalStatus.EXPIRED;
+                                                }
+                                        };
+                        DispatchProposalRepository.GroupProposalOutcomeProjection responsiveAccepted =
+                                        new DispatchProposalRepository.GroupProposalOutcomeProjection() {
+                                                @Override
+                                                public UUID getGroupId() {
+                                                        return responsiveGroup.getGroupId();
+                                                }
+
+                                                @Override
+                                                public ProposalStatus getStatus() {
+                                                        return ProposalStatus.ACCEPTED;
+                                                }
+                                        };
+                        when(dispatchProposalRepository.findRecentGroupProposalOutcomes(
+                                        anyCollection(), eq(AssignmentSource.GROUP), anyCollection(), any(Instant.class)))
+                                        .thenReturn(List.of(
+                                                        ghostExpired, ghostExpired, ghostExpired, ghostExpired, ghostExpired,
+                                                        responsiveAccepted));
+
+                        List<DispatchProposal> saved = new ArrayList<>();
+                        when(dispatchProposalRepository.save(any(DispatchProposal.class))).thenAnswer(inv -> {
+                                DispatchProposal p = inv.getArgument(0);
+                                p.setProposalId(UUID.randomUUID());
+                                saved.add(p);
+                                return p;
+                        });
+
+                        int count = matchingDispatchService.dispatchGroupsForShift(sampleShift.getShiftId(), false);
+
+                        assertEquals(2, count);
+                        assertEquals(responsiveGroup.getGroupId(), saved.get(0).getGroupId());
+                        assertEquals(ghostGroup.getGroupId(), saved.get(1).getGroupId());
+                        assertEquals(0, new BigDecimal("15.00").compareTo(
+                                        saved.get(0).getMatchScore().subtract(saved.get(1).getMatchScore())));
+                        assertTrue(saved.get(1).getScoreBreakdown().contains("\"ghostPenalty\":15.00"));
+                }
+
+                @Test
+                @DisplayName("GROUP-V22-2: Ghost-Group Decay reset về 0 ngay khi có 1 đề xuất ACCEPTED/REJECTED gần nhất")
+                void dispatch_groups_v22_ghost_penalty_resets_after_response() {
+                        assertEquals(0.0, MatchingDispatchService.calculateGhostGroupPenalty(
+                                        List.of(ProposalStatus.EXPIRED, ProposalStatus.EXPIRED)));
+                        assertEquals(6.0, MatchingDispatchService.calculateGhostGroupPenalty(
+                                        List.of(ProposalStatus.EXPIRED, ProposalStatus.EXPIRED, ProposalStatus.EXPIRED)));
+                        assertEquals(10.0, MatchingDispatchService.calculateGhostGroupPenalty(
+                                        List.of(ProposalStatus.EXPIRED, ProposalStatus.EXPIRED,
+                                                        ProposalStatus.EXPIRED, ProposalStatus.EXPIRED)));
+                        assertEquals(15.0, MatchingDispatchService.calculateGhostGroupPenalty(
+                                        List.of(ProposalStatus.EXPIRED, ProposalStatus.EXPIRED, ProposalStatus.EXPIRED,
+                                                        ProposalStatus.EXPIRED, ProposalStatus.EXPIRED)));
+                        assertEquals(0.0, MatchingDispatchService.calculateGhostGroupPenalty(
+                                        List.of(ProposalStatus.REJECTED, ProposalStatus.EXPIRED, ProposalStatus.EXPIRED,
+                                                        ProposalStatus.EXPIRED, ProposalStatus.EXPIRED, ProposalStatus.EXPIRED)));
                 }
         }
 }

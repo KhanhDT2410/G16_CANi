@@ -168,7 +168,7 @@ class WorkerGroupServiceTest {
                 .build();
 
         when(workerRepository.findByUser_UserId(leaderUserId)).thenReturn(Optional.of(leaderWorker));
-        when(workerGroupRepository.existsByNameIgnoreCase("Đội Phục Vụ Tiệc Sài Gòn")).thenReturn(false);
+        when(workerGroupRepository.existsByNameIgnoreCaseAndIsActiveTrue("Đội Phục Vụ Tiệc Sài Gòn")).thenReturn(false);
         when(workerGroupRepository.save(any(WorkerGroup.class))).thenAnswer(i -> {
             WorkerGroup g = i.getArgument(0);
             g.setGroupId(groupId);
@@ -191,7 +191,7 @@ class WorkerGroupServiceTest {
                 .build();
 
         when(workerRepository.findByUser_UserId(leaderUserId)).thenReturn(Optional.of(leaderWorker));
-        when(workerGroupRepository.existsByNameIgnoreCase("Đội Phục Vụ Tiệc Sài Gòn")).thenReturn(true);
+        when(workerGroupRepository.existsByNameIgnoreCaseAndIsActiveTrue("Đội Phục Vụ Tiệc Sài Gòn")).thenReturn(true);
 
         assertThrows(BadRequestException.class, () -> workerGroupService.createGroup(leaderUserId, req));
     }
@@ -1114,6 +1114,8 @@ class WorkerGroupServiceTest {
         workerGroupService.dissolveGroup(leaderUserId, groupId);
 
         assertFalse(mockGroup.getIsActive());
+        assertEquals(0, mockGroup.getMemberCount());
+        assertNull(mockGroup.getInviteCode());
         assertEquals(ProposalStatus.EXPIRED, p1.getStatus());
         assertEquals(ProposalStatus.EXPIRED, p2.getStatus());
         verify(dispatchProposalRepository).saveAll(List.of(p1, p2));
@@ -1126,6 +1128,88 @@ class WorkerGroupServiceTest {
                 eq("GROUP_DISSOLVED"),
                 eq(groupId)
         );
+    }
+
+    @Test
+    @DisplayName("F4-B2 - dissolveGroup: Đóng toàn bộ membership ACTIVE/PENDING sang REMOVED và thông báo đúng referenceType WORKER_GROUP")
+    void dissolve_group_marks_memberships_removed_and_notifies_members() {
+        mockGroup.setIsActive(true);
+        mockGroup.setMemberCount(2);
+        mockGroup.setInviteCode("CAN-9999");
+
+        WorkerGroupMembership leaderMs = WorkerGroupMembership.builder()
+                .workerGroup(mockGroup).worker(leaderWorker)
+                .roleInGroup(GroupRole.LEADER).status(MembershipStatus.ACTIVE).build();
+        WorkerGroupMembership memberMs = WorkerGroupMembership.builder()
+                .workerGroup(mockGroup).worker(memberWorker)
+                .roleInGroup(GroupRole.MEMBER).status(MembershipStatus.ACTIVE).build();
+        WorkerGroupMembership pendingMs = WorkerGroupMembership.builder()
+                .workerGroup(mockGroup).worker(Worker.builder().workerId(UUID.randomUUID()).build())
+                .roleInGroup(GroupRole.MEMBER).status(MembershipStatus.PENDING).build();
+
+        when(userRepository.findById(leaderUserId)).thenReturn(Optional.of(leaderUser));
+        when(workerRepository.findByUser_UserId(leaderUserId)).thenReturn(Optional.of(leaderWorker));
+        when(workerGroupRepository.findById(groupId)).thenReturn(Optional.of(mockGroup));
+        when(dispatchProposalRepository.findByGroupIdAndStatus(groupId, ProposalStatus.PENDING))
+                .thenReturn(List.of());
+        when(membershipRepository.findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.ACTIVE))
+                .thenReturn(List.of(leaderMs, memberMs));
+        when(membershipRepository.findByWorkerGroup_GroupIdAndStatus(groupId, MembershipStatus.PENDING))
+                .thenReturn(List.of(pendingMs));
+
+        workerGroupService.dissolveGroup(leaderUserId, groupId);
+
+        assertFalse(mockGroup.getIsActive());
+        assertEquals(0, mockGroup.getMemberCount());
+        assertNull(mockGroup.getInviteCode());
+        assertEquals(MembershipStatus.REMOVED, leaderMs.getStatus());
+        assertEquals(MembershipStatus.REMOVED, memberMs.getStatus());
+        assertEquals(MembershipStatus.REMOVED, pendingMs.getStatus());
+        verify(membershipRepository).saveAll(argThat(list -> {
+            int count = 0;
+            for (WorkerGroupMembership m : list) {
+                count++;
+                assertEquals(MembershipStatus.REMOVED, m.getStatus());
+            }
+            return count == 3;
+        }));
+        verify(notificationService).createAndSend(
+                eq(leaderUserId), contains("giải tán"), anyString(),
+                eq(NotificationType.GROUP), eq("WORKER_GROUP"), eq(groupId), isNull());
+        verify(notificationService).createAndSend(
+                eq(memberUserId), contains("giải tán"), anyString(),
+                eq(NotificationType.GROUP), eq("WORKER_GROUP"), eq(groupId), isNull());
+    }
+
+    @Test
+    @DisplayName("F4-C - getMyGroups & getMyPendingInvites: Bỏ qua các nhóm đã giải tán (isActive = false)")
+    void getMyGroups_and_pendingInvites_filter_inactive_groups() {
+        WorkerGroup inactiveGroup = WorkerGroup.builder()
+                .groupId(UUID.randomUUID())
+                .name("Nhóm cũ đã giải tán")
+                .leaderWorkerId(leaderWorkerId)
+                .isActive(false)
+                .build();
+
+        WorkerGroupMembership activeMsActiveGroup = WorkerGroupMembership.builder()
+                .workerGroup(mockGroup).worker(leaderWorker).status(MembershipStatus.ACTIVE).build();
+        WorkerGroupMembership activeMsInactiveGroup = WorkerGroupMembership.builder()
+                .workerGroup(inactiveGroup).worker(leaderWorker).status(MembershipStatus.ACTIVE).build();
+        WorkerGroupMembership pendingMsInactiveGroup = WorkerGroupMembership.builder()
+                .workerGroup(inactiveGroup).worker(leaderWorker).status(MembershipStatus.PENDING).build();
+
+        when(workerRepository.findByUser_UserId(leaderUserId)).thenReturn(Optional.of(leaderWorker));
+        when(membershipRepository.findByWorker_WorkerIdAndStatus(leaderWorkerId, MembershipStatus.ACTIVE))
+                .thenReturn(List.of(activeMsActiveGroup, activeMsInactiveGroup));
+        when(membershipRepository.findByWorker_WorkerIdAndStatus(leaderWorkerId, MembershipStatus.PENDING))
+                .thenReturn(List.of(pendingMsInactiveGroup));
+
+        List<WorkerGroupResponseDto> myGroups = workerGroupService.getMyGroups(leaderUserId);
+        List<WorkerGroupResponseDto> myInvites = workerGroupService.getMyPendingInvites(leaderUserId);
+
+        assertEquals(1, myGroups.size());
+        assertEquals(groupId, myGroups.get(0).getGroupId());
+        assertTrue(myInvites.isEmpty());
     }
 
     @Test

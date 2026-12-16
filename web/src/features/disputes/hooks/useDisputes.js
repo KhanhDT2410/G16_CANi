@@ -1,6 +1,8 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { disputeApi } from '../api/disputeApi';
 import { showToast } from '../../../components/common/Toast';
+
+const SILENT_ERROR_TOAST_COOLDOWN_MS = 30000;
 
 export const useDisputes = (initialTab = 'queue') => {
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -13,50 +15,94 @@ export const useDisputes = (initialTab = 'queue') => {
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  // Tải hàng đợi tranh chấp (Customer Care & Admin)
+  const inFlightRef = useRef({
+    queue: false,
+    myQueue: false,
+    resolved: false,
+    myDisputes: false,
+  });
+  const silentFailuresRef = useRef(0);
+  const lastSilentToastAtRef = useRef(0);
+
+  const notifyLoadError = useCallback((err, fallbackMsg, silent) => {
+    const msg = err?.response?.data?.message || err?.userMessage || fallbackMsg;
+    if (!silent) {
+      showToast(msg, 'warning');
+      return;
+    }
+    silentFailuresRef.current += 1;
+    const now = Date.now();
+    if (
+      silentFailuresRef.current >= 2 &&
+      now - lastSilentToastAtRef.current >= SILENT_ERROR_TOAST_COOLDOWN_MS
+    ) {
+      lastSilentToastAtRef.current = now;
+      showToast(msg, 'warning');
+    }
+  }, []);
+
+  // Helper dùng chung cho các luồng tải danh sách: chống chồng request & bảo toàn state khi silent poll lỗi
+  const runListFetch = useCallback(
+    async ({ key, fetcher, setter, fallbackMsg, silent = false, toggleLoading = true }) => {
+      if (inFlightRef.current[key]) return;
+      inFlightRef.current[key] = true;
+      if (!silent && toggleLoading) setLoading(true);
+      try {
+        const data = await fetcher();
+        silentFailuresRef.current = 0;
+        setter(data || []);
+      } catch (err) {
+        notifyLoadError(err, fallbackMsg, silent);
+        if (!silent) {
+          setter((prev) => (prev.length > 0 ? prev : []));
+        }
+      } finally {
+        inFlightRef.current[key] = false;
+        if (!silent && toggleLoading) setLoading(false);
+      }
+    },
+    [notifyLoadError]
+  );
+
   // Tải hàng đợi tranh chấp chưa xử lý (dành cho Admin/CSKH)
-  const loadQueue = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await disputeApi.getDisputeQueue();
-      setQueue(data || []);
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể tải hàng đợi tranh chấp từ máy chủ';
-      showToast(msg, 'warning');
-      setQueue([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadQueue = useCallback(
+    ({ silent = false } = {}) =>
+      runListFetch({
+        key: 'queue',
+        fetcher: disputeApi.getDisputeQueue,
+        setter: setQueue,
+        fallbackMsg: 'Không thể tải hàng đợi tranh chấp từ máy chủ',
+        silent,
+      }),
+    [runListFetch]
+  );
 
-  // Tải hàng đợi riêng: chỉ những đơn đang được giao cho CC hiện tại (UC-109)
-  // Tải hàng đợi tranh chấp được giao riêng cho CSKH hiện tại
-  const loadMyQueue = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await disputeApi.getMyDisputeQueue();
-      setMyQueue(data || []);
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể tải hàng đợi tranh chấp được giao';
-      showToast(msg, 'warning');
-      setMyQueue([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // Tải hàng đợi tranh chấp được giao riêng cho CSKH hiện tại (UC-109)
+  const loadMyQueue = useCallback(
+    ({ silent = false } = {}) =>
+      runListFetch({
+        key: 'myQueue',
+        fetcher: disputeApi.getMyDisputeQueue,
+        setter: setMyQueue,
+        fallbackMsg: 'Không thể tải hàng đợi tranh chấp được giao',
+        silent,
+      }),
+    [runListFetch]
+  );
 
-  // Tải danh sách tranh chấp đã giải quyết / hoàn tất
   // Tải danh sách tranh chấp đã giải quyết xong
-  const loadResolvedQueue = useCallback(async () => {
-    try {
-      const data = await disputeApi.getResolvedDisputes();
-      setResolvedQueue(data || []);
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Không thể tải danh sách tranh chấp đã giải quyết';
-      showToast(msg, 'warning');
-      setResolvedQueue([]);
-    }
-  }, []);
+  const loadResolvedQueue = useCallback(
+    ({ silent = false } = {}) =>
+      runListFetch({
+        key: 'resolved',
+        fetcher: disputeApi.getResolvedDisputes,
+        setter: setResolvedQueue,
+        fallbackMsg: 'Không thể tải danh sách tranh chấp đã giải quyết',
+        silent,
+        toggleLoading: false,
+      }),
+    [runListFetch]
+  );
 
   // Danh sách nhân sự CC để chuyển đơn (UC-99)
   const loadCcStaff = useCallback(async () => {
@@ -69,23 +115,17 @@ export const useDisputes = (initialTab = 'queue') => {
   }, []);
 
   // Tải lịch sử tranh chấp của tài khoản hiện tại (Worker / Event Organizer)
-  const loadMyDisputes = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await disputeApi.getMyDisputes();
-      setMyDisputes(data || []);
-    } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        (err.code === 'ECONNABORTED'
-          ? 'Kết nối tải lịch sử tranh chấp bị quá thời gian. Vui lòng bấm Làm mới.'
-          : 'Không thể tải lịch sử tranh chấp cá nhân');
-      showToast(msg, 'warning');
-      setMyDisputes([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadMyDisputes = useCallback(
+    ({ silent = false } = {}) =>
+      runListFetch({
+        key: 'myDisputes',
+        fetcher: disputeApi.getMyDisputes,
+        setter: setMyDisputes,
+        fallbackMsg: 'Không thể tải lịch sử tranh chấp cá nhân',
+        silent,
+      }),
+    [runListFetch]
+  );
 
   // Lấy chi tiết một tranh chấp theo ID
   const loadDisputeDetail = useCallback(async (id) => {

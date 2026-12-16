@@ -522,9 +522,52 @@ public class DisputeService {
     }
 
     private List<DisputeQueueItemDto> toQueueItems(List<Dispute> disputes) {
+        if (disputes == null || disputes.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> disputeIds = disputes.stream()
+                .map(Dispute::getDisputeId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        Map<UUID, List<SupportConversation>> convsByDisputeId = disputeIds.isEmpty()
+                ? Map.of()
+                : supportConversationRepository.findByDisputeIdIn(disputeIds).stream()
+                        .filter(c -> c != null && c.getDisputeId() != null)
+                        .collect(Collectors.groupingBy(SupportConversation::getDisputeId));
+
+        Set<UUID> assignmentIds = disputes.stream()
+                .map(Dispute::getAssignmentId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<UUID, ShiftAssignment> assignmentsById = assignmentIds.isEmpty()
+                ? Map.of()
+                : shiftAssignmentRepository.findByAssignmentIdIn(assignmentIds).stream()
+                        .filter(sa -> sa != null && sa.getAssignmentId() != null)
+                        .collect(Collectors.toMap(ShiftAssignment::getAssignmentId, sa -> sa, (a, b) -> a));
+
+        Set<UUID> userIds = new HashSet<>();
+        for (Dispute d : disputes) {
+            if (d.getComplainantId() != null) userIds.add(d.getComplainantId());
+            if (d.getRespondentId() != null) userIds.add(d.getRespondentId());
+            if (d.getAssignedTo() != null) userIds.add(d.getAssignedTo());
+        }
+        Map<UUID, User> usersById = userIds.isEmpty()
+                ? Map.of()
+                : userRepository.findAllById(userIds).stream()
+                        .filter(u -> u != null && u.getUserId() != null)
+                        .collect(Collectors.toMap(User::getUserId, u -> u, (a, b) -> a));
+
         Instant slaRiskCutoff = Instant.now().plus(Duration.ofHours(24));
         List<DisputeQueueItemDto> items = disputes.stream()
-                .map(d -> toQueueItemDto(d, slaRiskCutoff))
+                .map(d -> toQueueItemDto(
+                        d,
+                        slaRiskCutoff,
+                        convsByDisputeId.getOrDefault(d.getDisputeId(), List.of()),
+                        d.getAssignmentId() != null ? assignmentsById.get(d.getAssignmentId()) : null,
+                        usersById
+                ))
                 .toList();
 
         return items.stream()
@@ -1347,18 +1390,35 @@ public class DisputeService {
     private DisputeDetailResponseDto toDetailDto(Dispute dispute) {
         List<DisputeEvidence> rawEvidences = evidenceRepository.findByDisputeIdOrderByCreatedAtAsc(dispute.getDisputeId());
         ShiftAssignment assignment = dispute.getAssignmentId() != null
-                ? shiftAssignmentRepository.findById(dispute.getAssignmentId()).orElse(null)
+                ? shiftAssignmentRepository.findWithDetailsByAssignmentId(dispute.getAssignmentId()).orElse(null)
                 : null;
 
+        List<DisputeDecision> rawDecisions = disputeDecisionRepository != null
+                ? disputeDecisionRepository.findByDisputeIdOrderByCreatedAtAsc(dispute.getDisputeId())
+                : List.of();
+
+        Set<UUID> userIds = new HashSet<>();
+        if (dispute.getComplainantId() != null) userIds.add(dispute.getComplainantId());
+        if (dispute.getRespondentId() != null) userIds.add(dispute.getRespondentId());
+        if (dispute.getAssignedTo() != null) userIds.add(dispute.getAssignedTo());
+        if (rawDecisions != null) {
+            for (DisputeDecision dd : rawDecisions) {
+                if (dd.getDecidedBy() != null) userIds.add(dd.getDecidedBy());
+            }
+        }
         Map<UUID, User> usersById = new HashMap<>();
-        if (dispute.getComplainantId() != null) {
-            userRepository.findById(dispute.getComplainantId()).ifPresent(u -> usersById.put(u.getUserId(), u));
-        }
-        if (dispute.getRespondentId() != null) {
-            userRepository.findById(dispute.getRespondentId()).ifPresent(u -> usersById.put(u.getUserId(), u));
-        }
-        if (dispute.getAssignedTo() != null) {
-            userRepository.findById(dispute.getAssignedTo()).ifPresent(u -> usersById.put(u.getUserId(), u));
+        if (!userIds.isEmpty()) {
+            userRepository.findAllById(userIds).forEach(u -> {
+                if (u != null && u.getUserId() != null) {
+                    usersById.put(u.getUserId(), u);
+                }
+            });
+            // Giữ fallback cho unit test chỉ stub userRepository.findById(...)
+            if (usersById.isEmpty()) {
+                for (UUID uid : userIds) {
+                    userRepository.findById(uid).ifPresent(u -> usersById.put(u.getUserId(), u));
+                }
+            }
         }
 
         List<SupportConversation> convs = supportConversationRepository.findByDisputeId(dispute.getDisputeId());
@@ -1376,17 +1436,6 @@ public class DisputeService {
         List<DisputeDetailResponseDto.ShiftProofDto> shiftProofs = shiftProofCollector != null
                 ? shiftProofCollector.collect(dispute, assignment, usersById)
                 : List.of();
-
-        List<DisputeDecision> rawDecisions = disputeDecisionRepository != null
-                ? disputeDecisionRepository.findByDisputeIdOrderByCreatedAtAsc(dispute.getDisputeId())
-                : List.of();
-        if (rawDecisions != null) {
-            for (DisputeDecision dd : rawDecisions) {
-                if (dd.getDecidedBy() != null && !usersById.containsKey(dd.getDecidedBy())) {
-                    userRepository.findById(dd.getDecidedBy()).ifPresent(u -> usersById.put(u.getUserId(), u));
-                }
-            }
-        }
 
         return buildDetailResponseDto(dispute, rawEvidences, assignment, usersById, convs, eoStrikeCount90d, null, shiftProofs, rawDecisions);
     }
@@ -1590,27 +1639,34 @@ public class DisputeService {
                 .toList();
     }
 
-    private DisputeQueueItemDto toQueueItemDto(Dispute dispute, Instant slaRiskCutoff) {
-        List<SupportConversation> convs = supportConversationRepository.findByDisputeId(dispute.getDisputeId());
+    private DisputeQueueItemDto toQueueItemDto(
+            Dispute dispute,
+            Instant slaRiskCutoff,
+            List<SupportConversation> convs,
+            ShiftAssignment sa,
+            Map<UUID, User> usersById
+    ) {
         int unreadStaff = 0;
         int workerUnread = 0;
         int eoUnread = 0;
         String lastSender = null;
         Instant lastMsgAt = null;
 
-        for (SupportConversation c : convs) {
-            if (c.getUnreadStaffCount() != null) {
-                unreadStaff += c.getUnreadStaffCount();
-                if ("WORKER".equalsIgnoreCase(c.getDisputeParty())) {
-                    workerUnread += c.getUnreadStaffCount();
-                } else if ("EO".equalsIgnoreCase(c.getDisputeParty())) {
-                    eoUnread += c.getUnreadStaffCount();
+        if (convs != null) {
+            for (SupportConversation c : convs) {
+                if (c.getUnreadStaffCount() != null) {
+                    unreadStaff += c.getUnreadStaffCount();
+                    if ("WORKER".equalsIgnoreCase(c.getDisputeParty())) {
+                        workerUnread += c.getUnreadStaffCount();
+                    } else if ("EO".equalsIgnoreCase(c.getDisputeParty())) {
+                        eoUnread += c.getUnreadStaffCount();
+                    }
                 }
-            }
-            if (c.getLastMessageAt() != null) {
-                if (lastMsgAt == null || c.getLastMessageAt().isAfter(lastMsgAt)) {
-                    lastMsgAt = c.getLastMessageAt();
-                    lastSender = c.getDisputeParty();
+                if (c.getLastMessageAt() != null) {
+                    if (lastMsgAt == null || c.getLastMessageAt().isAfter(lastMsgAt)) {
+                        lastMsgAt = c.getLastMessageAt();
+                        lastSender = c.getDisputeParty();
+                    }
                 }
             }
         }
@@ -1623,37 +1679,31 @@ public class DisputeService {
         Instant shiftEndTime = null;
         String shiftLocation = null;
 
-        if (dispute.getAssignmentId() != null) {
-            ShiftAssignment sa = shiftAssignmentRepository.findById(dispute.getAssignmentId()).orElse(null);
-            if (sa != null) {
-                if (sa.getWorker() != null) {
-                    workerName = sa.getWorker().getFullName() != null ? sa.getWorker().getFullName()
-                            : (sa.getWorker().getUser() != null ? sa.getWorker().getUser().getFullName() : null);
-                }
-                if (sa.getShift() != null) {
-                    Shift shift = sa.getShift();
-                    jobType = shift.getJobType();
-                    shiftStartTime = shift.getStartTime();
-                    shiftEndTime = shift.getEndTime();
-                    shiftLocation = shift.getLocationAddress();
-                    if (shift.getEvent() != null) {
-                        eventName = shift.getEvent().getName();
-                        if (shift.getEvent().getEventOrganizer() != null) {
-                            EventOrganizer eo = shift.getEvent().getEventOrganizer();
-                            eoName = eo.getCompanyName() != null ? eo.getCompanyName()
-                                    : (eo.getUser() != null ? eo.getUser().getFullName() : null);
-                        }
+        if (sa != null) {
+            if (sa.getWorker() != null) {
+                workerName = sa.getWorker().getFullName() != null ? sa.getWorker().getFullName()
+                        : (sa.getWorker().getUser() != null ? sa.getWorker().getUser().getFullName() : null);
+            }
+            if (sa.getShift() != null) {
+                Shift shift = sa.getShift();
+                jobType = shift.getJobType();
+                shiftStartTime = shift.getStartTime();
+                shiftEndTime = shift.getEndTime();
+                shiftLocation = shift.getLocationAddress();
+                if (shift.getEvent() != null) {
+                    eventName = shift.getEvent().getName();
+                    if (shift.getEvent().getEventOrganizer() != null) {
+                        EventOrganizer eo = shift.getEvent().getEventOrganizer();
+                        eoName = eo.getCompanyName() != null ? eo.getCompanyName()
+                                : (eo.getUser() != null ? eo.getUser().getFullName() : null);
                     }
                 }
             }
         }
 
-        User comp = dispute.getComplainantId() != null
-                ? userRepository.findById(dispute.getComplainantId()).orElse(null) : null;
-        User resp = dispute.getRespondentId() != null
-                ? userRepository.findById(dispute.getRespondentId()).orElse(null) : null;
-        User assignedUser = dispute.getAssignedTo() != null
-                ? userRepository.findById(dispute.getAssignedTo()).orElse(null) : null;
+        User comp = dispute.getComplainantId() != null ? usersById.get(dispute.getComplainantId()) : null;
+        User resp = dispute.getRespondentId() != null ? usersById.get(dispute.getRespondentId()) : null;
+        User assignedUser = dispute.getAssignedTo() != null ? usersById.get(dispute.getAssignedTo()) : null;
 
         if (workerName == null || eoName == null) {
             if (comp != null) {

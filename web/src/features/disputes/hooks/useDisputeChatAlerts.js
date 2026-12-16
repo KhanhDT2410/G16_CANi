@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { disputeApi } from '../api/disputeApi';
 
 /**
@@ -8,14 +8,19 @@ import { disputeApi } from '../api/disputeApi';
 export const useDisputeChatAlerts = (intervalMs = 20000) => {
   const [unreadDisputes, setUnreadDisputes] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const inFlightRef = useRef(false);
 
   const fetchAlerts = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
       const summary = await disputeApi.getDisputeUnreadSummary();
       setUnreadDisputes(summary.totalUnreadDisputes || 0);
       setUnreadMessages(summary.totalUnreadMessages || 0);
     } catch {
       // Bỏ qua lỗi ngầm
+    } finally {
+      inFlightRef.current = false;
     }
   }, []);
 

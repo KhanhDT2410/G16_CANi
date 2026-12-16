@@ -50,8 +50,9 @@ public class DisputeChatService {
         User currentUser = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng không tồn tại"));
 
-        // Xác định các bên liên quan (Worker, EO) và kiểm tra quyền truy cập kênh chat
-        DisputeParties parties = resolveDisputeParties(dispute);
+        // Xác định các bên liên quan (Worker, EO) và thông tin ca trong 1 lần tải ShiftAssignment
+        ShiftAssignment assignment = loadShiftAssignmentWithDetails(dispute.getAssignmentId());
+        DisputeParties parties = resolveDisputeParties(dispute, assignment);
 
         boolean isArbitrator = currentUser.getRole() == UserRole.ADMIN
                 || currentUser.getRole() == UserRole.CUSTOMER_CARE;
@@ -77,7 +78,7 @@ public class DisputeChatService {
             eoConv = getOrCreateConversation(disputeId, parties.eoUser.getUserId(), "EO");
         }
 
-        ShiftContext shiftCtx = resolveShiftContext(dispute);
+        ShiftContext shiftCtx = resolveShiftContext(assignment);
 
         // Lấy tin nhắn theo quyền người dùng (Trọng tài xem cả 2 bên; Worker/EO chỉ xem kênh của mình)
         DisputePartyChatDto workerDto = null;
@@ -131,7 +132,8 @@ public class DisputeChatService {
         User currentUser = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng không tồn tại"));
 
-        DisputeParties parties = resolveDisputeParties(dispute);
+        ShiftAssignment assignment = loadShiftAssignmentWithDetails(dispute.getAssignmentId());
+        DisputeParties parties = resolveDisputeParties(dispute, assignment);
         boolean isArbitrator = currentUser.getRole() == UserRole.ADMIN
                 || currentUser.getRole() == UserRole.CUSTOMER_CARE;
         boolean isWorker = parties.workerUser != null
@@ -168,7 +170,7 @@ public class DisputeChatService {
 
         // Lưu tin nhắn mới và cập nhật preview + bộ đếm tin chưa đọc cho phía đối diện
         SupportConversation conv = getOrCreateConversation(disputeId, partyUser.getUserId(), targetParty);
-        ShiftContext shiftCtx = resolveShiftContext(dispute);
+        ShiftContext shiftCtx = resolveShiftContext(assignment);
 
         SupportMessage message = SupportMessage.builder()
                 .conversationId(conv.getId())
@@ -431,22 +433,30 @@ public class DisputeChatService {
 
     private record DisputeParties(User workerUser, User eoUser) {}
 
-    private DisputeParties resolveDisputeParties(Dispute dispute) {
+    private ShiftAssignment loadShiftAssignmentWithDetails(UUID assignmentId) {
+        if (assignmentId == null) {
+            return null;
+        }
+        return shiftAssignmentRepository.findWithDetailsByAssignmentId(assignmentId).orElse(null);
+    }
+
+    private DisputeParties resolveDisputeParties(Dispute dispute, ShiftAssignment sa) {
         User workerUser = null;
         User eoUser = null;
 
-        if (dispute.getAssignmentId() != null) {
-            ShiftAssignment sa = shiftAssignmentRepository.findById(dispute.getAssignmentId()).orElse(null);
-            if (sa != null) {
-                if (sa.getWorker() != null && sa.getWorker().getUser() != null) {
-                    workerUser = sa.getWorker().getUser();
-                }
-                if (sa.getShift() != null && sa.getShift().getEvent() != null
-                        && sa.getShift().getEvent().getEventOrganizer() != null
-                        && sa.getShift().getEvent().getEventOrganizer().getUser() != null) {
-                    eoUser = sa.getShift().getEvent().getEventOrganizer().getUser();
-                }
+        if (sa != null) {
+            if (sa.getWorker() != null && sa.getWorker().getUser() != null) {
+                workerUser = sa.getWorker().getUser();
             }
+            if (sa.getShift() != null && sa.getShift().getEvent() != null
+                    && sa.getShift().getEvent().getEventOrganizer() != null
+                    && sa.getShift().getEvent().getEventOrganizer().getUser() != null) {
+                eoUser = sa.getShift().getEvent().getEventOrganizer().getUser();
+            }
+        }
+
+        if (workerUser != null && eoUser != null) {
+            return new DisputeParties(workerUser, eoUser);
         }
 
         User complainant = dispute.getComplainantId() != null
@@ -501,20 +511,17 @@ public class DisputeChatService {
     ) {
     }
 
-    private ShiftContext resolveShiftContext(Dispute dispute) {
-        if (dispute.getAssignmentId() != null) {
-            ShiftAssignment sa = shiftAssignmentRepository.findById(dispute.getAssignmentId()).orElse(null);
-            if (sa != null && sa.getShift() != null) {
-                Shift shift = sa.getShift();
-                String eventName = shift.getEvent() != null ? shift.getEvent().getName() : null;
-                return new ShiftContext(
-                        shift.getShiftId(),
-                        shift.getJobType(),
-                        eventName,
-                        shift.getStartTime(),
-                        shift.getEndTime()
-                );
-            }
+    private ShiftContext resolveShiftContext(ShiftAssignment sa) {
+        if (sa != null && sa.getShift() != null) {
+            Shift shift = sa.getShift();
+            String eventName = shift.getEvent() != null ? shift.getEvent().getName() : null;
+            return new ShiftContext(
+                    shift.getShiftId(),
+                    shift.getJobType(),
+                    eventName,
+                    shift.getStartTime(),
+                    shift.getEndTime()
+            );
         }
         return new ShiftContext(null, null, null, null, null);
     }

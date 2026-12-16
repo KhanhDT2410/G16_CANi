@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { disputeApi } from '../api/disputeApi';
 
 /**
@@ -7,9 +7,11 @@ import { disputeApi } from '../api/disputeApi';
 export const useDisputeChat = (disputeId, isArbitrator) => {
   const [chatData, setChatData] = useState(null);
   const [isSending, setIsSending] = useState(false);
+  const inFlightRef = useRef(false);
 
   const fetchChat = useCallback(async (isSilent = false) => {
-    if (!disputeId) return;
+    if (!disputeId || inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
       const data = await disputeApi.getDisputeChat(disputeId);
       if (data) {
@@ -25,14 +27,38 @@ export const useDisputeChat = (disputeId, isArbitrator) => {
       }
     } catch (err) {
       if (!isSilent) console.error('Lỗi tải dữ liệu chat:', err);
+    } finally {
+      inFlightRef.current = false;
     }
   }, [disputeId]);
 
   useEffect(() => {
     setChatData(null);
-    fetchChat(false);
-    const interval = setInterval(() => fetchChat(true), 2500);
-    return () => clearInterval(interval);
+    inFlightRef.current = false;
+    const isTabVisible = () =>
+      typeof document === 'undefined' || document.visibilityState === 'visible';
+
+    if (isTabVisible()) {
+      fetchChat(false);
+    }
+
+    const interval = setInterval(() => {
+      if (isTabVisible()) {
+        fetchChat(true);
+      }
+    }, 5000);
+
+    const handleVisibilityChange = () => {
+      if (isTabVisible()) {
+        fetchChat(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [fetchChat]);
 
   const sendMessage = async (payload) => {

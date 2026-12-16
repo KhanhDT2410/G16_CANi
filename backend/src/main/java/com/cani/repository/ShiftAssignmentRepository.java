@@ -77,7 +77,24 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
     })
     List<ShiftAssignment> findByWorker_WorkerIdOrderByCreatedAtDesc(UUID workerId);
 
-    @EntityGraph(attributePaths = {"shift", "shift.event"})
+    @EntityGraph(attributePaths = {
+            "worker",
+            "worker.user",
+            "shift",
+            "shift.event",
+            "shift.event.eventOrganizer",
+            "shift.event.eventOrganizer.user"
+    })
+    Optional<ShiftAssignment> findWithDetailsByAssignmentId(UUID assignmentId);
+
+    @EntityGraph(attributePaths = {
+            "worker",
+            "worker.user",
+            "shift",
+            "shift.event",
+            "shift.event.eventOrganizer",
+            "shift.event.eventOrganizer.user"
+    })
     List<ShiftAssignment> findByAssignmentIdIn(Collection<UUID> assignmentIds);
 
     @EntityGraph(attributePaths = {"shift"})

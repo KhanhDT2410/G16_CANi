@@ -1108,6 +1108,41 @@ class DisputeServiceTest {
                         && "Worker đã bị trừ phạt No-show trước đó".equals(saved.getPenaltyWaiverReason())));
     }
 
+    @Test
+    @DisplayName("Batch queue mapping: getDisputeQueue gom batch SupportConversation, ShiftAssignment và User (không N+1)")
+    void shouldBatchLoadQueueRelationsWithoutNPlusOneQueries() {
+        Dispute d1 = openDispute();
+        Dispute d2 = openDispute();
+        when(disputeRepository.findByStatusIn(anyList())).thenReturn(List.of(d1, d2));
+        when(supportConversationRepository.findByDisputeIdIn(anyList())).thenReturn(List.of(
+                SupportConversation.builder()
+                        .id(UUID.randomUUID())
+                        .disputeId(d1.getDisputeId())
+                        .disputeParty("WORKER")
+                        .unreadStaffCount(2)
+                        .lastMessageAt(Instant.now())
+                        .build()
+        ));
+        when(shiftAssignmentRepository.findByAssignmentIdIn(any())).thenReturn(List.of(assignment));
+        when(userRepository.findAllById(any())).thenReturn(List.of(
+                User.builder().userId(workerUserId).fullName("Worker Batch").role(UserRole.WORKER).build(),
+                User.builder().userId(eoUserId).fullName("EO Batch").role(UserRole.EVENT_ORGANIZER).build()
+        ));
+
+        List<DisputeQueueItemDto> result = disputeService.getDisputeQueue();
+
+        assertThat(result).hasSize(2);
+        assertThat(result.get(0).getId()).isEqualTo(d1.getDisputeId());
+        assertThat(result.get(0).getUnreadCount()).isEqualTo(2);
+        assertThat(result.get(0).getComplainantName()).isEqualTo("Worker Batch");
+        verify(supportConversationRepository, times(1)).findByDisputeIdIn(anyList());
+        verify(supportConversationRepository, never()).findByDisputeId(any());
+        verify(shiftAssignmentRepository, times(1)).findByAssignmentIdIn(any());
+        verify(shiftAssignmentRepository, never()).findById(any());
+        verify(userRepository, times(1)).findAllById(any());
+        verify(userRepository, never()).findById(any());
+    }
+
     private Dispute openDispute() {
         return Dispute.builder()
                 .disputeId(UUID.randomUUID())

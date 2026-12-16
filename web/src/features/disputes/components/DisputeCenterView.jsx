@@ -23,7 +23,7 @@ export const DisputeCenterView = () => {
 
   const {
     queue, myQueue, resolvedQueue, myDisputes, ccStaff, selectedDispute, loading,
-    loadQueue, loadResolvedQueue, loadMyDisputes, loadCcStaff, loadDisputeDetail,
+    loadQueue, loadMyQueue, loadResolvedQueue, loadMyDisputes, loadCcStaff, loadDisputeDetail,
     createDispute, addEvidence, assignDispute, issueDecision, escalateDispute,
   } = useDisputes(isArbitrator ? 'queue' : 'my');
 
@@ -43,6 +43,8 @@ export const DisputeCenterView = () => {
   );
   const handleRefreshDisputes = () => {
     if (!isArbitrator) return loadMyDisputes();
+    if (queueScope === 'MINE') return loadMyQueue();
+    if (queueScope === 'RESOLVED') return loadResolvedQueue();
     loadQueue();
     loadResolvedQueue();
   };
@@ -53,18 +55,22 @@ export const DisputeCenterView = () => {
   );
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
-        if (isArbitrator) {
-          loadQueue();
-          if (queueScope === 'RESOLVED') loadResolvedQueue();
-        } else {
-          loadMyDisputes();
-        }
+    if (modalType === 'create') return undefined;
+    const pollActiveScope = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (!isArbitrator) {
+        loadMyDisputes({ silent: true });
+      } else if (queueScope === 'MINE') {
+        loadMyQueue({ silent: true });
+      } else if (queueScope === 'RESOLVED') {
+        loadResolvedQueue({ silent: true });
+      } else {
+        loadQueue({ silent: true });
       }
-    }, 4000);
+    };
+    const timer = setInterval(pollActiveScope, 15000);
     return () => clearInterval(timer);
-  }, [isArbitrator, queueScope, loadQueue, loadResolvedQueue, loadMyDisputes]);
+  }, [isArbitrator, queueScope, modalType, loadQueue, loadMyQueue, loadResolvedQueue, loadMyDisputes]);
 
   useEffect(() => {
     if (filteredQueue.length === 0) {

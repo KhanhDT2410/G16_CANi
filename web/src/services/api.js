@@ -4,7 +4,7 @@ import { normalizeAxiosError } from '../utils/errorFormatter';
 
 export const apiClient = axios.create({
   baseURL: `${API_BASE_URL}/api`,
-  timeout: 15000,
+  timeout: 0,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -104,8 +104,7 @@ apiClient.interceptors.response.use(
       // Dùng axios cơ bản độc lập (không qua interceptor của apiClient) để gọi API refresh
       const res = await axios.post(
         `${API_BASE_URL}/api/auth/refresh`,
-        { refreshToken },
-        { timeout: 15000 }
+        { refreshToken }
       );
 
       const { token: newToken, refreshToken: newRefreshToken, user } = res.data?.data || {};

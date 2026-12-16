@@ -72,6 +72,11 @@ const EventCreationWizardModal = ({
           regionInfo={wizard.regionInfo}
           submitting={wizard.submitting}
           hasCreatedEvent={Boolean(wizard.createdEvent)}
+          hasMatchingQuota={wizard.hasMatchingQuota}
+          subscriptionInfo={wizard.subscriptionInfo}
+          loadingSubscription={wizard.loadingSubscription}
+          onSelectMode={wizard.handleSelectEventMode}
+          onGoToSubscription={wizard.handleGoToSubscription}
           onCancel={wizard.handleRequestCancelWizard}
           onSubmit={wizard.handleStep1Submit}
         />
@@ -141,6 +146,9 @@ const EventCreationWizardModal = ({
           totalWorkers={wizard.totalWorkers}
           totalEstimatedCost={wizard.totalEstimatedCost}
           submitting={wizard.submitting}
+          hasMatchingQuota={wizard.hasMatchingQuota}
+          loadingSubscription={wizard.loadingSubscription}
+          subscriptionInfo={wizard.subscriptionInfo}
           onJumpToStep1={() => wizard.setCurrentStep(1)}
           onEditShiftAtStep2={(shift, idx) => {
             wizard.setCurrentStep(2);
@@ -149,6 +157,8 @@ const EventCreationWizardModal = ({
           onBackToStep2={() => wizard.setCurrentStep(2)}
           onSaveAsDraft={wizard.handleSaveAsDraft}
           onActivateMatching={wizard.handleActivateMatching}
+          onSwitchToInviteAndPublish={wizard.handleSwitchToInviteAndPublish}
+          onGoToSubscription={wizard.handleGoToSubscription}
         />
       )}
     </>
@@ -185,6 +195,7 @@ const EventCreationWizardModal = ({
               currentStep={wizard.currentStep}
               posterUrl={activePoster}
               eventName={activeName}
+              eventMode={wizard.createdEvent?.mode || newEvent.mode}
               startTime={activeStart}
               endTime={activeEnd}
               activeAddress={wizard.activeAddress}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import { showConfirm } from '../../../components/common/PromptModal';
@@ -17,6 +18,7 @@ import {
   validateShiftWageAgainstFloor,
 } from '../../../pages/eo/utils/shiftValidation';
 import {
+  hasActiveMatchingQuota,
   validateEventTimeRange,
   validateShiftArrivalTime,
   validateShiftTimeRange,
@@ -62,6 +64,7 @@ export function useEventCreationWizard({
   setNewEvent,
   skillTaxonomy = [],
 }) {
+  const navigate = useNavigate();
   const [internalStep, setInternalStep] = useState(1);
   const currentStep = controlledStep != null ? controlledStep : internalStep;
   const setCurrentStep = (nextStep, nextDraftId) => {
@@ -71,6 +74,8 @@ export function useEventCreationWizard({
   };
 
   const [submitting, setSubmitting] = useState(false);
+  const [subscriptionInfo, setSubscriptionInfo] = useState(null);
+  const [loadingSubscription, setLoadingSubscription] = useState(false);
   const [restoringDraft, setRestoringDraft] = useState(false);
   const submitLockRef = useRef(false);
   const restoreAttemptedRef = useRef(false);
@@ -113,6 +118,26 @@ export function useEventCreationWizard({
   const hasLocation = Boolean(
     String(activeAddress || '').trim() || newEvent.locationPicked || createdEvent?.eventId
   );
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    setLoadingSubscription(true);
+    eoService
+      .getCurrentSubscription()
+      .then((sub) => {
+        if (!cancelled) setSubscriptionInfo(sub || null);
+      })
+      .catch(() => {
+        if (!cancelled) setSubscriptionInfo(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSubscription(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     setApiResolvedRegion(null);
@@ -180,7 +205,7 @@ export function useEventCreationWizard({
           endTime: evtEndStr || prev.endTime,
           eventDate: evtStartStr ? evtStartStr.slice(0, 10) : prev.eventDate,
           imageUrl: evt.imageUrl || '',
-          mode: evt.mode || prev.mode || 'MATCHING',
+          mode: evt.mode || prev.mode || 'INVITE',
         }));
 
         const activeShifts = (Array.isArray(evt.shifts) ? evt.shifts : [])
@@ -858,6 +883,60 @@ export function useEventCreationWizard({
     onClose?.();
   };
 
+  const hasMatchingQuota = useMemo(
+    () => hasActiveMatchingQuota(subscriptionInfo),
+    [subscriptionInfo]
+  );
+
+  const handleSelectEventMode = (nextMode) => {
+    const normalized = String(nextMode || 'INVITE').toUpperCase();
+    if (normalized === 'MATCHING' && !hasMatchingQuota) {
+      showToast('Chức năng Ghép ca tự động cần gói dịch vụ còn lượt. Mặc định bạn có thể dùng Mời trực tiếp (Miễn phí).', 'info');
+      return;
+    }
+    setNewEvent((prev) => ({ ...prev, mode: normalized }));
+  };
+
+  const handleGoToSubscription = () => {
+    handleClose();
+    navigate('/eo?tab=subscription');
+  };
+
+  const handleSwitchToInviteAndPublish = async () => {
+    if (!createdEvent?.eventId) return;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    try {
+      const evtStart = createdEvent.startTime || (newEvent.startTime ? new Date(newEvent.startTime).toISOString() : null);
+      const evtEnd = createdEvent.endTime || (newEvent.endTime ? new Date(newEvent.endTime).toISOString() : null);
+      const updated = await eoService.updateEvent(createdEvent.eventId, {
+        name: createdEvent.name || newEvent.name,
+        description: createdEvent.description ?? newEvent.description ?? '',
+        venueAddress: createdEvent.venueAddress || newEvent.venueAddress,
+        venueLat: createdEvent.venueLat ?? newEvent.venueLat,
+        venueLng: createdEvent.venueLng ?? newEvent.venueLng,
+        eventDate: createdEvent.eventDate || (evtStart ? evtStart.slice(0, 10) : null),
+        startTime: evtStart,
+        endTime: evtEnd,
+        imageUrl: createdEvent.imageUrl ?? (newEvent.imageUrl || null),
+        mode: 'INVITE',
+      });
+      setCreatedEvent(updated);
+      setNewEvent((prev) => ({ ...prev, mode: 'INVITE' }));
+      await eoService.publishEvent(createdEvent.eventId);
+      const finalEvent = { ...buildFinalEventObject('ACTIVE'), mode: 'INVITE' };
+      showToast('Đã chuyển sang Mời trực tiếp (Miễn phí) và đăng tuyển sự kiện thành công!', 'success');
+      const refreshed = await onSuccess?.();
+      handleClose();
+      onEventCreated?.(finalEvent, refreshed);
+    } catch (err) {
+      showToast(err.response?.data?.message || err.message || 'Không thể chuyển sang chế độ Mời trực tiếp', 'error');
+    } finally {
+      submitLockRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
   const handleActivateMatching = async () => {
     if (!createdEvent?.eventId) return;
     const isInviteMode = String(createdEvent?.mode || newEvent?.mode || '').toUpperCase() === 'INVITE';
@@ -981,6 +1060,12 @@ export function useEventCreationWizard({
     handleSaveShift,
     handleDeleteShift,
     handleActivateMatching,
+    handleSwitchToInviteAndPublish,
+    handleGoToSubscription,
+    handleSelectEventMode,
+    subscriptionInfo,
+    loadingSubscription,
+    hasMatchingQuota,
     handleSaveAsDraft,
     handleRequestCancelWizard: () => requestShiftNavigation(handleRequestCancelWizard),
     handleClose: () => requestShiftNavigation(handleClose),

@@ -432,18 +432,23 @@ public class EoEventQueryService {
     ) {
         ShiftStaffingPolicy policy = getStaffingPolicy();
         ShiftStaffingPolicy.EmergencyEligibility eligibility;
+        int checkedInWorkers = 0;
         if (batchContext != null && s.getShiftId() != null) {
             ShiftAssignmentRepository.ShiftAssignmentCountProjection countProj =
                     batchContext.assignmentCountsByShiftId().get(s.getShiftId());
             int confirmedWorkers = (countProj != null && countProj.getTotalCount() > 0)
                     ? (int) Math.max(0L, countProj.getConfirmedCount())
                     : Math.max(0, s.getConfirmedWorkers() != null ? s.getConfirmedWorkers() : 0);
+            checkedInWorkers = countProj != null ? (int) Math.max(0L, countProj.getCheckedInCount()) : 0;
             int pendingProposals = batchContext.pendingProposalsByShiftId().getOrDefault(s.getShiftId(), 0);
             eligibility = policy.evaluateEmergencyEligibility(s, now, confirmedWorkers, pendingProposals);
         } else {
             eligibility = policy.evaluateEmergencyEligibility(s, now);
+            checkedInWorkers = policy.resolveCheckedInWorkersCount(s);
         }
         ShiftStatus resolvedStatus = eligibility.effectiveStatus();
+        ShiftStaffingPolicy.CancelShiftEligibility cancelEligibility =
+                policy.evaluateCancelEligibility(s.getEvent(), s, checkedInWorkers, now);
 
         List<ShiftSkillRequirementDto> reqDtos = batchContext != null
                 ? resolveShiftSkillRequirementDtos(s, batchContext)
@@ -501,6 +506,9 @@ public class EoEventQueryService {
                 .canRedispatchEmergency(redispatchEligibility.canRedispatch())
                 .emergencyCooldownRemainingSeconds(redispatchEligibility.cooldownRemainingSeconds())
                 .emergencyPreferOnlyAllowed(policy.isPreferOnlyRelaxationAllowed(s))
+                .checkedInWorkers(cancelEligibility.checkedInWorkers())
+                .canCancel(cancelEligibility.canCancel())
+                .cancelBlockReason(cancelEligibility.blockReason())
                 .build();
     }
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { eoService } from '../../../services/eoService';
+import { hasActiveMatchingQuota } from '../utils/eventHelpers';
 
 /**
  * PublishEventModal
@@ -11,11 +12,13 @@ const PublishEventModal = ({
   isOpen,
   onClose,
   onExecutePublish,
+  onSwitchToInvitePublish,
   event,
 }) => {
   const navigate = useNavigate();
   const [currentSub, setCurrentSub] = useState(null);
   const [loadingSub, setLoadingSub] = useState(false);
+  const [switchingInvite, setSwitchingInvite] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -40,9 +43,9 @@ const PublishEventModal = ({
   const totalShifts = event.totalShifts || 0;
   const totalCost = event.totalEstimatedCost || 0;
 
-  const isInviteMode = event.mode === 'INVITE';
+  const isInviteMode = String(event.mode || '').toUpperCase() === 'INVITE';
   const remainingQuota = currentSub?.remainingEvents ?? 0;
-  const hasActiveQuota = currentSub && currentSub.status === 'ACTIVE' && remainingQuota > 0;
+  const hasActiveQuota = hasActiveMatchingQuota(currentSub);
   const isOutOfQuota = !isInviteMode && currentSub && currentSub.subscriptionId && (remainingQuota <= 0 || currentSub.status === 'EXPIRED');
   const hasNoPlan = !isInviteMode && (!currentSub || !currentSub.subscriptionId);
   const planName = currentSub?.planName || 'Chưa có gói dịch vụ';
@@ -269,38 +272,68 @@ const PublishEventModal = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="eo-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+        <div className="eo-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button
             type="button"
             className="eo-btn-secondary"
             onClick={onClose}
+            disabled={switchingInvite}
             style={{ padding: '0.6rem 1.25rem', borderRadius: '8px', cursor: 'pointer' }}
           >
             Để sau
           </button>
           {!isInviteMode && (isOutOfQuota || hasNoPlan) ? (
-            <button
-              type="button"
-              className="eo-btn-primary"
-              style={{
-                background: '#5B86E5',
-                color: '#ffffff',
-                padding: '0.6rem 1.4rem',
-                borderRadius: '10px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                border: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-              }}
-              onClick={() => {
-                onClose();
-                navigate('/eo?tab=subscription');
-              }}
-            >
-              <span>{hasNoPlan ? 'Đăng ký gói ngay' : 'Nâng cấp gói'}</span>
-            </button>
+            <>
+              {onSwitchToInvitePublish && (
+                <button
+                  type="button"
+                  className="eo-btn-secondary"
+                  disabled={switchingInvite}
+                  style={{
+                    padding: '0.6rem 1.15rem',
+                    borderRadius: '10px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    color: '#15803d',
+                    borderColor: '#86efac',
+                    background: '#f0fdf4',
+                  }}
+                  onClick={async () => {
+                    setSwitchingInvite(true);
+                    try {
+                      await onSwitchToInvitePublish(event);
+                    } finally {
+                      setSwitchingInvite(false);
+                    }
+                  }}
+                >
+                  <span>{switchingInvite ? 'Đang chuyển...' : 'Dùng Mời trực tiếp (Miễn phí)'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="eo-btn-primary"
+                disabled={switchingInvite}
+                style={{
+                  background: '#5B86E5',
+                  color: '#ffffff',
+                  padding: '0.6rem 1.4rem',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  border: 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
+                onClick={() => {
+                  onClose();
+                  navigate('/eo?tab=subscription');
+                }}
+              >
+                <span>{hasNoPlan ? 'Đăng ký gói ngay' : 'Nâng cấp gói'}</span>
+              </button>
+            </>
           ) : (
             <button
               type="button"

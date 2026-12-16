@@ -76,6 +76,13 @@ public class ShiftStaffingPolicy {
         return policy;
     }
 
+    public record CancelShiftEligibility(
+            boolean canCancel,
+            String blockReason,
+            int checkedInWorkers
+    ) {
+    }
+
     public record EmergencyEligibility(
             boolean canTriggerEmergency,
             String blockReason,
@@ -163,6 +170,71 @@ public class ShiftStaffingPolicy {
             }
         }
         return raw;
+    }
+
+    public int resolveCheckedInWorkersCount(Shift shift) {
+        if (shift == null || shift.getShiftId() == null || shiftAssignmentRepository == null) {
+            return 0;
+        }
+        long count = shiftAssignmentRepository.countByShift_ShiftIdAndStatusIn(
+                shift.getShiftId(),
+                List.of(AssignmentStatus.CHECKED_IN)
+        );
+        return (int) Math.max(0L, count);
+    }
+
+    /**
+     * Single Source of Truth cho quyền hủy ca của EO:
+     * Không cho phép hủy khi sự kiện/ca đã bắt đầu (trừ DRAFT) hoặc đã có nhân sự check-in vào ca.
+     */
+    public CancelShiftEligibility evaluateCancelEligibility(
+            Event event,
+            Shift shift,
+            int checkedInWorkers,
+            Instant now
+    ) {
+        int safeCheckedIn = Math.max(0, checkedInWorkers);
+        if (shift == null) {
+            return new CancelShiftEligibility(false, "Không tìm thấy ca làm việc.", safeCheckedIn);
+        }
+        if ((event != null && event.getStatus() == EventStatus.CANCELLED)
+                || shift.getStatus() == ShiftStatus.CANCELLED
+                || shift.getStatus() == ShiftStatus.COMPLETED
+                || (event != null && event.getStatus() == EventStatus.COMPLETED)) {
+            return new CancelShiftEligibility(false, "Không thể hủy ca làm việc đã kết thúc hoặc đã bị hủy.", safeCheckedIn);
+        }
+
+        boolean isDraft = (event != null && event.getStatus() == EventStatus.DRAFT)
+                || shift.getStatus() == ShiftStatus.DRAFT;
+        if (isDraft) {
+            return new CancelShiftEligibility(true, null, safeCheckedIn);
+        }
+
+        Instant effectiveNow = now != null ? now : Instant.now();
+        if ((shift.getEndTime() != null && effectiveNow.isAfter(shift.getEndTime()))
+                || (event != null && event.getEndTime() != null && effectiveNow.isAfter(event.getEndTime()))) {
+            return new CancelShiftEligibility(false, "Không thể hủy ca làm việc đã kết thúc hoặc đã bị hủy.", safeCheckedIn);
+        }
+
+        ShiftStatus effectiveStatus = resolveEffectiveShiftStatus(shift, effectiveNow);
+        if (effectiveStatus == ShiftStatus.IN_PROGRESS
+                || (shift.getStartTime() != null && !effectiveNow.isBefore(shift.getStartTime()))) {
+            return new CancelShiftEligibility(
+                    false,
+                    "Không thể hủy ca làm việc đã đến giờ bắt đầu hoặc đang diễn ra.",
+                    safeCheckedIn
+            );
+        }
+
+        if (safeCheckedIn > 0) {
+            return new CancelShiftEligibility(
+                    false,
+                    "Không thể hủy ca làm việc khi đã có nhân sự điểm danh vào ca.",
+                    safeCheckedIn
+            );
+        }
+
+        return new CancelShiftEligibility(true, null, safeCheckedIn);
     }
 
     public double resolveEffectiveEmergencyRadiusKm(Double requestedRadiusKm) {

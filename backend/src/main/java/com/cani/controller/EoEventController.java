@@ -416,12 +416,14 @@ public class EoEventController {
     ) {
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
         EventResponseDto published = eoEventService.publishEvent(userId, eventId);
+        String successMessage = published.getMode() == com.cani.entity.enums.EventMode.INVITE
+                ? "Đăng tuyển sự kiện Mời trực tiếp (Miễn phí) thành công! Bạn có thể bắt đầu tạo và gửi mã mời cho nhân sự."
+                : "Đăng tuyển sự kiện thành công! Hệ thống đang tự động kết nối và đề xuất nhân sự phù hợp.";
 
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         published,
-                        "Đăng tuyển sự kiện thành công! "
-                                + "Hệ thống đang tự động kết nối và đề xuất nhân sự phù hợp."
+                        successMessage
                 )
         );
     }

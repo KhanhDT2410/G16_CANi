@@ -63,7 +63,7 @@ public class Event {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "mode")
     @Builder.Default
-    private EventMode mode = EventMode.MATCHING;
+    private EventMode mode = EventMode.INVITE;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)

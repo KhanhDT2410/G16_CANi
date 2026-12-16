@@ -74,4 +74,10 @@ public class ShiftResponseDto {
     private Long emergencyCooldownRemainingSeconds;
     /** Ca có thuộc nhóm phổ thông cho phép tùy chọn PREFER_ONLY hay không */
     private Boolean emergencyPreferOnlyAllowed;
+    /** Số nhân sự hiện đang CHECKED_IN trong ca */
+    private Integer checkedInWorkers;
+    /** Có được phép hủy ca hay không (chặn khi đã vào giờ ca hoặc có người check-in) */
+    private Boolean canCancel;
+    /** Lý do không thể hủy ca (nếu canCancel = false) */
+    private String cancelBlockReason;
 }

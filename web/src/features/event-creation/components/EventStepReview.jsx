@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Bookmark, Pencil, Rocket, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Bookmark, CreditCard, Pencil, Rocket, ShieldCheck, UserPlus } from 'lucide-react';
 import { computeShiftCost } from '../../../pages/eo/utils/wageCalculationHelpers';
 import { formatDateTimeDisplay } from '../utils/shiftFormHelpers';
 
@@ -8,7 +8,7 @@ import { formatDateTimeDisplay } from '../utils/shiftFormHelpers';
  */
 export default function EventStepReview({
   eventName,
-  eventMode = 'MATCHING',
+  eventMode = 'INVITE',
   posterUrl,
   startTime,
   endTime,
@@ -18,13 +18,20 @@ export default function EventStepReview({
   totalWorkers,
   totalEstimatedCost,
   submitting,
+  hasMatchingQuota = false,
+  loadingSubscription = false,
+  subscriptionInfo = null,
   onJumpToStep1,
   onEditShiftAtStep2,
   onBackToStep2,
   onSaveAsDraft,
   onActivateMatching,
+  onSwitchToInviteAndPublish,
+  onGoToSubscription,
 }) {
-  const isInviteMode = String(eventMode || '').toUpperCase() === 'INVITE';
+  const isInviteMode = String(eventMode || 'INVITE').toUpperCase() === 'INVITE';
+  const isMatchingBlocked = !isInviteMode && !loadingSubscription && !hasMatchingQuota;
+  const remainingEvents = Number(subscriptionInfo?.remainingEvents ?? 0);
 
   return (
     <div className="animate-fade-in-up">
@@ -53,6 +60,15 @@ export default function EventStepReview({
           <div className="ecw-review-item is-full">
             <span className="ecw-review-label">Tên sự kiện</span>
             <span className="ecw-review-value ecw-review-event-name">{eventName}</span>
+          </div>
+
+          <div className="ecw-review-item is-full">
+            <span className="ecw-review-label">Hình thức tuyển dụng</span>
+            <span className="ecw-review-value">
+              {isInviteMode
+                ? 'Mời trực tiếp (Miễn phí · Không trừ lượt gói)'
+                : `Tìm nhân sự tự động (Matching Engine · ${hasMatchingQuota ? `Còn ${remainingEvents} lượt gói` : 'Cần mua gói còn lượt'})`}
+            </span>
           </div>
 
           <div className="ecw-review-item">
@@ -118,16 +134,27 @@ export default function EventStepReview({
         </div>
       )}
 
-      <div className="ecw-policy-banner">
-        <div className="ecw-policy-title">
-          <ShieldCheck size={15} aria-hidden="true" />
-          <span>
-            {isInviteMode
-              ? 'Chế độ Mời trực tiếp không trừ lượt gói dịch vụ.'
-              : 'Đăng tuyển trừ 1 lượt gói dịch vụ (Lưu bản nháp không trừ lượt).'}
-          </span>
+      {isMatchingBlocked ? (
+        <div className="ecw-policy-banner is-warning">
+          <div className="ecw-policy-title">
+            <AlertTriangle size={15} aria-hidden="true" />
+            <span>
+              Chế độ Tìm nhân sự tự động yêu cầu gói dịch vụ còn lượt. Bạn có thể đăng ký gói ngay hoặc chuyển sang Mời trực tiếp (Miễn phí) để mở ca và lấy mã mời.
+            </span>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="ecw-policy-banner">
+          <div className="ecw-policy-title">
+            <ShieldCheck size={15} aria-hidden="true" />
+            <span>
+              {isInviteMode
+                ? 'Chế độ Mời trực tiếp hoàn toàn miễn phí — không cần mua gói và không trừ lượt.'
+                : 'Đăng tuyển trừ 1 lượt gói dịch vụ (Lưu bản nháp không trừ lượt).'}
+            </span>
+          </div>
+        </div>
+      )}
 
       <div className="ecw-footer-bar ecw-sticky-footer">
         <button type="button" className="ecw-btn-secondary" onClick={onBackToStep2} disabled={submitting}>
@@ -141,16 +168,43 @@ export default function EventStepReview({
             <span>Lưu bản nháp</span>
           </button>
 
-          <button type="button" className="ecw-btn-primary" disabled={submitting} onClick={onActivateMatching}>
-            <Rocket size={15} aria-hidden="true" />
-            <span>
-              {submitting
-                ? 'Đang mở đăng tuyển...'
-                : isInviteMode
-                  ? 'Đăng tuyển & mở mời'
-                  : 'Đăng tuyển ngay'}
-            </span>
-          </button>
+          {isMatchingBlocked ? (
+            <>
+              {onSwitchToInviteAndPublish && (
+                <button
+                  type="button"
+                  className="ecw-btn-secondary"
+                  disabled={submitting}
+                  onClick={onSwitchToInviteAndPublish}
+                >
+                  <UserPlus size={15} aria-hidden="true" />
+                  <span>{submitting ? 'Đang chuyển...' : 'Mời trực tiếp (Miễn phí)'}</span>
+                </button>
+              )}
+              {onGoToSubscription && (
+                <button
+                  type="button"
+                  className="ecw-btn-primary"
+                  disabled={submitting}
+                  onClick={onGoToSubscription}
+                >
+                  <CreditCard size={15} aria-hidden="true" />
+                  <span>Mua gói ngay</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <button type="button" className="ecw-btn-primary" disabled={submitting} onClick={onActivateMatching}>
+              <Rocket size={15} aria-hidden="true" />
+              <span>
+                {submitting
+                  ? 'Đang mở đăng tuyển...'
+                  : isInviteMode
+                    ? 'Đăng tuyển & mở mời (Miễn phí)'
+                    : 'Đăng tuyển ngay'}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>

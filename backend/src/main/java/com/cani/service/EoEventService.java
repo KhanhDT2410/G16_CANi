@@ -205,6 +205,8 @@ public class EoEventService {
                 dto.getEndTime());
         validateFutureStartTime(dto.getStartTime(), "Thời gian bắt đầu sự kiện không được nằm trong quá khứ.");
 
+        EventMode resolvedMode = dto.getMode() != null ? dto.getMode() : EventMode.INVITE;
+
         Event event = Event.builder()
                 .eventOrganizer(eo)
                 .name(dto.getName())
@@ -216,7 +218,7 @@ public class EoEventService {
                 .startTime(dto.getStartTime())
                 .endTime(dto.getEndTime())
                 .imageUrl(dto.getImageUrl() != null && !dto.getImageUrl().isBlank() ? dto.getImageUrl().trim() : null)
-                .mode(dto.getMode())
+                .mode(resolvedMode)
                 .status(EventStatus.DRAFT)
                 .totalShifts(0)
                 .totalRequiredWorkers(0)
@@ -273,7 +275,11 @@ public class EoEventService {
         if (dto.getImageUrl() != null) {
             event.setImageUrl(dto.getImageUrl().trim());
         }
-        if (dto.getMode() != null) {
+        if (dto.getMode() != null && dto.getMode() != event.getMode()) {
+            if (event.getStatus() != EventStatus.DRAFT) {
+                throw new BadRequestException(
+                        "Chỉ có thể thay đổi chế độ tuyển dụng khi sự kiện đang ở trạng thái Bản nháp.");
+            }
             event.setMode(dto.getMode());
         }
 
@@ -696,6 +702,20 @@ public class EoEventService {
         EventOrganizer eo = getEoOrThrow(userId);
         Shift shift = getOwnedShiftOrThrow(shiftId, eo.getEoId());
         ensureEventAndShiftMutable(shift.getEvent(), shift, "Không thể hủy ca làm việc đã kết thúc hoặc đã bị hủy.");
+
+        List<ShiftAssignment> existingAssignments = shiftAssignmentRepository != null
+                ? shiftAssignmentRepository.findByShift_ShiftId(shiftId)
+                : Collections.emptyList();
+        int checkedInCount = existingAssignments == null
+                ? 0
+                : (int) existingAssignments.stream()
+                        .filter(sa -> sa != null && sa.getStatus() == AssignmentStatus.CHECKED_IN)
+                        .count();
+        ShiftStaffingPolicy.CancelShiftEligibility cancelEligibility =
+                getStaffingPolicy().evaluateCancelEligibility(shift.getEvent(), shift, checkedInCount, Instant.now());
+        if (!cancelEligibility.canCancel()) {
+            throw new BadRequestException(cancelEligibility.blockReason());
+        }
 
         int requiredWorkers = shift.getRequiredWorkers() != null ? Math.max(0, shift.getRequiredWorkers()) : 0;
         int confirmedBeforeCancel = shift.getConfirmedWorkers() != null ? Math.max(0, shift.getConfirmedWorkers()) : 0;
@@ -1416,7 +1436,10 @@ public class EoEventService {
         // Chế độ Mời người (INVITE) hoàn toàn miễn phí, không tiêu hao Quota gói dịch
         // vụ
         if (!isInviteMode(event)) {
-            if (event.getMode() == EventMode.MATCHING && subscriptionService != null) {
+            if (event.getMode() == null) {
+                event.setMode(EventMode.MATCHING);
+            }
+            if (subscriptionService != null) {
                 try {
                     subscriptionService.validateAndDeductEventQuota(eo);
                 } catch (BadRequestException e) {
@@ -1488,6 +1511,11 @@ public class EoEventService {
 
         ensureNotSuspended(shift.getEvent(), shift,
                 "Ca làm việc hoặc sự kiện đang bị Ban quản trị tạm đình chỉ, không thể đăng tuyển.");
+
+        if (shift.getEvent() != null && shift.getEvent().getStatus() == EventStatus.DRAFT) {
+            throw new BadRequestException(
+                    "Sự kiện đang ở trạng thái Bản nháp. Vui lòng đăng tuyển sự kiện trước khi mở ca làm việc.");
+        }
 
         if (shift.getEndTime() != null && Instant.now().isAfter(shift.getEndTime())) {
             throw new BadRequestException("Thời gian ca làm việc đã trôi qua, không thể đăng tuyển.");

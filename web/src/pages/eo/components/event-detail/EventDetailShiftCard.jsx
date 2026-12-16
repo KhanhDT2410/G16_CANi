@@ -1,7 +1,12 @@
 import React from 'react';
 import { ArrowRight, Clock, Pencil, QrCode, Shirt, Sparkles, Trash2, UserPlus } from 'lucide-react';
 import EmergencyTriggerButton from '../EmergencyTriggerButton';
-import { getDynamicEventStatus, getDynamicShiftStatus, getShiftStaffingSummary } from '../../utils/eventHelpers';
+import {
+  canEoCancelShift,
+  getDynamicEventStatus,
+  getDynamicShiftStatus,
+  getShiftStaffingSummary,
+} from '../../utils/eventHelpers';
 
 /**
  * EventDetailShiftCard - Thẻ hiển thị 1 ca làm việc với phân cấp hành động rõ ràng:
@@ -169,7 +174,7 @@ export default function EventDetailShiftCard({
               )
             )}
 
-            {!isShiftEndedOrCancelled && onCancelShift && shift.status !== 'CANCELLED' && (
+            {!isShiftEndedOrCancelled && onCancelShift && canEoCancelShift(shift, event) && (
               <button
                 type="button"
                 className="btn-shift-action is-danger-ghost"

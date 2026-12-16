@@ -190,24 +190,12 @@
 }
 
 /* 2-Column Compact Overview Card */
-.ed-event-tabs-shell {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
 .ed-overview-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 1.25rem;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-}
-
-.ed-overview-card.is-chrome-connected {
-  border-color: #d5deea;
-  border-top: none;
-  border-radius: 0 0 16px 16px;
 }
 
 .ed-overview-layout {

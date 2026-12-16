@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, Copy, Pencil, Trash2 } from 'lucide-react';
 import { normalizeChecklistItems } from '../../../pages/eo/hooks/useShifts';
-import { computeShiftCost, getDurationHours } from '../utils/shiftFormHelpers';
+import { computeShiftCost, formatShiftDuration, getShiftDurationMinutes } from '../../../pages/eo/utils/wageCalculationHelpers';
 
 /**
  * ShiftListCard - Thẻ tóm tắt một ca làm việc trong danh sách Bước 2.
@@ -16,7 +16,7 @@ export default function ShiftListCard({
   onDelete,
   disableDelete,
 }) {
-  const sHours = getDurationHours(shift.startTime, shift.endTime);
+  const duration = formatShiftDuration(getShiftDurationMinutes(shift.startTime, shift.endTime));
   const parsedTasks = normalizeChecklistItems(shift.checklistItems || shift.checklist);
   const hasSkills =
     Boolean(shift.performedSkillId || shift.performedSkillName) ||
@@ -42,7 +42,7 @@ export default function ShiftListCard({
             <span className="ecw-inline-icon-text">
               <Clock size={13} aria-hidden="true" />
               <span>
-                {sHours}h (
+                {duration} (
                 {new Date(shift.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} –{' '}
                 {new Date(shift.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
               </span>

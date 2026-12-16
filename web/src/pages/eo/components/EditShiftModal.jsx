@@ -4,7 +4,6 @@ import { showToast } from '../../../components/common/Toast';
 import { eoService } from '../../../services/eoService';
 import {
   ShiftFormPanel,
-  getDurationHours,
   toDateTimeInputVal,
 } from '../../../features/event-creation';
 import {
@@ -13,6 +12,7 @@ import {
   serializeChecklistItems,
 } from '../hooks/useShifts';
 import { getShiftEditRestrictions, validateShiftArrivalTime, validateShiftTimeRange } from '../utils/eventHelpers';
+import { computeShiftCost, getShiftBillableHours } from '../utils/wageCalculationHelpers';
 import { validateAllowance, validateDuplicateShift, validateJobType, validateShiftWageAgainstFloor } from '../utils/shiftValidation';
 import './EventCreatePage.css';
 
@@ -79,7 +79,7 @@ const EditShiftModal = ({
     const sTime = toDateTimeInputVal(shift.startTime) || '2026-11-20T08:00';
     const eTime = toDateTimeInputVal(shift.endTime) || '2026-11-20T12:00';
     const hWage = Number(shift.hourlyWage || 50000);
-    const dur = getDurationHours(sTime, eTime);
+    const dur = getShiftBillableHours(sTime, eTime);
     const defaultArrival =
       shift.arrivalTime &&
       shift.startTime &&
@@ -111,23 +111,21 @@ const EditShiftModal = ({
   if (!isOpen || !shift) return null;
 
   const { lockTimeAndMoney, minRequiredWorkers, confirmedWorkers } = getShiftEditRestrictions(shift, event);
-  const durationHours = getDurationHours(formData.startTime, formData.endTime);
-  const totalCost =
-    durationHours * Math.max(1, Number(formData.requiredWorkers || 1)) * Number(formData.hourlyWage || 0) +
-    Number(formData.allowance || 0);
+  const billableHours = getShiftBillableHours(formData.startTime, formData.endTime);
+  const totalCost = computeShiftCost(formData);
   const riskInfo = calculateShiftRiskAnalysis(formData, effectiveAddress, effectiveLat, effectiveLng);
 
   const handleTimeChange = (field, value) => {
     if (lockTimeAndMoney) return;
     const nextStart = field === 'startTime' ? value : formData.startTime;
     const nextEnd = field === 'endTime' ? value : formData.endTime;
-    const nextDur = getDurationHours(nextStart, nextEnd);
+    const nextDur = getShiftBillableHours(nextStart, nextEnd);
     const tErr = validateShiftTimeRange(nextStart, nextEnd, shift?.eventStartTime, shift?.eventEndTime, {
       allowPastStart: true,
     });
     let nextHourly = formData.hourlyWage;
     if (wageMode === 'PER_SHIFT') {
-      nextHourly = Math.max(1, Math.round(Number(shiftPackageWage || 0) / Math.max(0.5, nextDur)));
+      nextHourly = Math.max(1, Math.round(Number(shiftPackageWage || 0) / nextDur));
       setFormData((prev) => ({ ...prev, [field]: value, hourlyWage: nextHourly }));
     } else {
       setFormData((prev) => ({ ...prev, [field]: value }));
@@ -149,7 +147,7 @@ const EditShiftModal = ({
     const raw = typeof val === 'string' ? val.replace(/^0+(?=\d)/, '') : String(val ?? '');
     const pkg = raw === '' ? '' : Math.max(0, parseFloat(raw) || 0);
     setShiftPackageWage(pkg);
-    const computedHourly = Math.max(0, Math.round((Number(pkg) || 0) / Math.max(0.5, durationHours)));
+    const computedHourly = Math.max(0, Math.round((Number(pkg) || 0) / billableHours));
     setFormData((prev) => ({ ...prev, hourlyWage: computedHourly }));
     const wageCheck = validateShiftWageAgainstFloor({
       hourlyWage: computedHourly,
@@ -271,12 +269,11 @@ const EditShiftModal = ({
             if (lockTimeAndMoney) return;
             setWageMode(mode);
             if (mode === 'PER_SHIFT') {
-              setShiftPackageWage(Math.round(Number(formData.hourlyWage || 50000) * durationHours));
+              setShiftPackageWage(Math.round(Number(formData.hourlyWage || 50000) * billableHours));
             }
           }}
           shiftPackageWage={shiftPackageWage}
           onPackageWageChange={(val, isSync) => (isSync ? setShiftPackageWage(val) : handlePackageWageChange(val))}
-          durationHours={durationHours}
           shiftTotalCost={totalCost}
           riskAnalysis={riskInfo}
           onShiftTimeChange={handleTimeChange}

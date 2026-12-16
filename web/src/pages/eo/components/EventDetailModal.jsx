@@ -16,7 +16,6 @@ import {
 import { WorkerProfileModal } from './worker-profile';
 import { useWorkerProfile } from '../hooks/useWorkerProfile';
 import {
-  EventChromeTabs,
   EventDetailKpiGrid,
   EventDetailOverviewCard,
   EventDetailShiftCard,
@@ -25,34 +24,10 @@ import {
 } from './event-detail';
 import './EventDetailModal.css';
 
-const HIDDEN_TABS_KEY = 'cani_eo_hidden_event_tabs';
-
-function readHiddenTabs() {
-  try {
-    const raw = typeof window !== 'undefined' ? sessionStorage.getItem(HIDDEN_TABS_KEY) : null;
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeHiddenTabs(ids) {
-  try {
-    if (typeof window !== 'undefined') {
-      sessionStorage.setItem(HIDDEN_TABS_KEY, JSON.stringify(ids));
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
-
 export default function EventDetailModal({
   isOpen,
   onClose,
   event,
-  allEvents = [],
-  onSelectEvent,
   asPage = false,
   initialTab = 'SHIFTS',
   onOpenAddShift,
@@ -79,47 +54,6 @@ export default function EventDetailModal({
   const [shiftsViewMode, setShiftsViewMode] = useState('TAB');
   const [showCancelledShifts, setShowCancelledShifts] = useState(false);
   const [dispatchResultsByShiftId] = useState({});
-  const [hiddenEventIds, setHiddenEventIds] = useState(() => readHiddenTabs());
-
-  useEffect(() => {
-    if (!event?.eventId) return;
-    setHiddenEventIds((prev) => {
-      if (!prev.includes(event.eventId)) return prev;
-      const next = prev.filter((id) => id !== event.eventId);
-      writeHiddenTabs(next);
-      return next;
-    });
-  }, [event?.eventId]);
-
-  const handleCloseEventTab = (targetEvent, visibleList) => {
-    if (!targetEvent?.eventId || visibleList.length <= 1) return;
-    setHiddenEventIds((prev) => {
-      if (prev.includes(targetEvent.eventId)) return prev;
-      const next = [...prev, targetEvent.eventId];
-      writeHiddenTabs(next);
-      return next;
-    });
-    if (targetEvent.eventId === event?.eventId && onSelectEvent) {
-      const idx = visibleList.findIndex((e) => e.eventId === targetEvent.eventId);
-      const fallback = visibleList[idx + 1] || visibleList[idx - 1];
-      if (fallback) onSelectEvent(fallback);
-    }
-  };
-
-  const handleRestoreEventTab = (targetEvent) => {
-    if (!targetEvent?.eventId) return;
-    setHiddenEventIds((prev) => {
-      const next = prev.filter((id) => id !== targetEvent.eventId);
-      writeHiddenTabs(next);
-      return next;
-    });
-    onSelectEvent?.(targetEvent);
-  };
-
-  const handleRestoreAllTabs = () => {
-    setHiddenEventIds([]);
-    writeHiddenTabs([]);
-  };
 
   useEffect(() => {
     setActiveTab(initialTab === 'WORKERS' ? 'WORKERS' : 'SHIFTS');
@@ -201,11 +135,6 @@ export default function EventDetailModal({
     });
     return m;
   }, [skillTaxonomy]);
-
-  const selectableEventsCount = useMemo(
-    () => (Array.isArray(allEvents) ? allEvents.filter((e) => e && e.status !== 'CANCELLED').length : 0),
-    [allEvents]
-  );
 
   if (!isOpen) return null;
   if (!event) {
@@ -321,8 +250,6 @@ export default function EventDetailModal({
     event?.status === 'COMPLETED' ||
     event?.status === 'CANCELLED';
 
-  const showEventChromeTabs = asPage && selectableEventsCount > 0;
-
   const contentBox = (
     <div
       className={asPage ? 'ed-workspace-shell' : 'event-detail-modal-box'}
@@ -346,29 +273,13 @@ export default function EventDetailModal({
       )}
 
       <div className="ed-workspace-body">
-        <div className={showEventChromeTabs ? 'ed-event-tabs-shell' : ''}>
-          {showEventChromeTabs && (
-            <EventChromeTabs
-              events={allEvents}
-              activeEventId={event.eventId}
-              hiddenEventIds={hiddenEventIds}
-              onSelectEvent={onSelectEvent}
-              onCloseTab={handleCloseEventTab}
-              onRestoreEvent={handleRestoreEventTab}
-              onRestoreAll={handleRestoreAllTabs}
-              accentColor="#5B86E5"
-            />
-          )}
-
-          <EventDetailOverviewCard
-            event={event}
-            asPage={asPage}
-            chromeConnected={showEventChromeTabs}
-            formatDate={formatDate}
-            formatDateTimeRange={formatDateTimeRange}
-            onClose={onClose}
-          />
-        </div>
+        <EventDetailOverviewCard
+          event={event}
+          asPage={asPage}
+          formatDate={formatDate}
+          formatDateTimeRange={formatDateTimeRange}
+          onClose={onClose}
+        />
 
         <EventDetailKpiGrid
           totalShifts={shifts.length}

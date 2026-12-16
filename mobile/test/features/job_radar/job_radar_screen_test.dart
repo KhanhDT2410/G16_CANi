@@ -16,6 +16,8 @@ import 'package:cani/features/job_radar/data/job_radar_repository.dart';
 import 'package:cani/features/job_radar/models/job_radar_models.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
 import 'package:cani/features/job_radar/screens/job_radar_screen.dart';
+import 'package:cani/features/job_radar/widgets/job_radar_proposal_detail_sheet.dart';
+import 'package:cani/features/job_radar/widgets/job_radar_proposal_presenter.dart';
 import 'package:cani/features/skill_verification/data/skill_verification_repository.dart';
 import 'package:cani/features/skill_verification/models/skill_models.dart';
 import 'package:cani/features/skill_verification/providers/skill_verification_provider.dart';
@@ -181,6 +183,7 @@ JobProposalItem _makeProposal(
   String eventName = 'Gala Công Nghệ',
   String jobType = 'Lễ tân VIP',
   DateTime? expiresAt,
+  String? imageUrl,
   String status = 'PENDING',
 }) {
   final now = DateTime.now();
@@ -200,6 +203,7 @@ JobProposalItem _makeProposal(
     totalEstimatedPay: 340000,
     matchScore: 95,
     status: status,
+    imageUrl: imageUrl,
   );
 }
 
@@ -239,6 +243,7 @@ Future<ProviderContainer> _pumpRadarScreen(
   Size viewport = const Size(412, 840),
   double textScale = 1.0,
   ThemeMode themeMode = ThemeMode.light,
+  bool showIncomingProposals = false,
 }) async {
   tester.view.physicalSize = viewport;
   tester.view.devicePixelRatio = 1.0;
@@ -269,7 +274,12 @@ Future<ProviderContainer> _pumpRadarScreen(
           data: MediaQuery.of(ctx).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: const JobRadarScreen(),
+        home: showIncomingProposals
+            ? const Stack(
+                fit: StackFit.expand,
+                children: [JobRadarScreen(), JobRadarProposalPresenter()],
+              )
+            : const JobRadarScreen(),
       ),
     ),
   );
@@ -327,6 +337,57 @@ void main() {
     expect(find.text('Xem chi tiết'), findsOneWidget);
     expect(find.text('Nhận ca'), findsOneWidget);
     expect(find.text('DS (1)'), findsOneWidget);
+  });
+
+  testWidgets('New proposal opens the full sheet once per refresh and shows the cover', (tester) async {
+    final proposalRepo = _FakeProposalRepository();
+    final container = await _pumpRadarScreen(
+      tester,
+      proposalRepo: proposalRepo,
+      radarRepo: _FakeJobRadarRepository(),
+      viewport: const Size(360, 640),
+      themeMode: ThemeMode.dark,
+      showIncomingProposals: true,
+    );
+    addTearDown(container.dispose);
+    final sheet = find.byType(JobProposalDetailBottomSheet);
+    expect(sheet, findsNothing);
+
+    Future<void> pumpSheetTransition() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    proposalRepo.proposals = [
+      _makeProposal('p-new', imageUrl: '/api/v1/eo/events/images/gala.jpg'),
+      _makeProposal('p-other', eventName: 'Hội Nghị AI'),
+    ];
+    container.invalidate(proposalsListProvider);
+    await pumpSheetTransition();
+
+    expect(sheet, findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Đón tiếp khách mời')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Tổng ước tính 340.000 đ')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Nhận ca')).hitTestable(), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Từ chối')).hitTestable(), findsOneWidget);
+    final cover = tester.widget<Image>(find.descendant(of: sheet, matching: find.byType(Image)));
+    expect((cover.image as NetworkImage).url, endsWith('/api/v1/eo/events/images/gala.jpg'));
+    expect(tester.takeException(), isNull);
+
+    Navigator.of(tester.element(sheet)).pop();
+    await pumpSheetTransition();
+    container.invalidate(proposalsListProvider);
+    await pumpSheetTransition();
+    expect(sheet, findsNothing);
+
+    proposalRepo.proposals = [
+      _makeProposal('p-later', eventName: 'Lời mời mới'),
+      ...proposalRepo.proposals,
+    ];
+    container.invalidate(proposalsListProvider);
+    await pumpSheetTransition();
+    expect(find.descendant(of: sheet, matching: find.text('Lời mời mới')), findsOneWidget);
   });
 
   testWidgets('Carousel steps through proposals and emergency shifts (1/3), Xem chi tiết opens Từ chối', (tester) async {

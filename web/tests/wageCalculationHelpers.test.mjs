@@ -2,9 +2,36 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeActualHoursBreakdown,
+  computeShiftCost,
   computeShiftEndSummary,
+  formatShiftDuration,
+  getShiftBillableHours,
+  getShiftDurationMinutes,
   isShiftReadyForEndSummary,
 } from '../src/pages/eo/utils/wageCalculationHelpers.js';
+
+describe('Thời lượng và dự toán khi thiết lập ca', () => {
+  const startTime = '2026-12-17T09:00:00+07:00';
+  const hourlyWage = 60000;
+
+  it('Hiển thị riêng ca 10 và 12 phút, cùng áp dụng mức tính thù lao tối thiểu 30 phút', () => {
+    for (const minute of [10, 12]) {
+      const endTime = `2026-12-17T09:${minute}:00+07:00`;
+      const minutes = getShiftDurationMinutes(startTime, endTime);
+      assert.equal(minutes, minute);
+      assert.equal(formatShiftDuration(minutes), `${minute} phút`);
+      assert.equal(getShiftBillableHours(startTime, endTime), 0.5);
+      assert.equal(computeShiftCost({ startTime, endTime, hourlyWage, requiredWorkers: 2, allowance: 5000 }), 65000);
+    }
+  });
+
+  it('Tính đúng theo phút khi ca dài hơn 30 phút và chỉ làm tròn số tiền', () => {
+    const endTime = '2026-12-17T10:10:00+07:00';
+    assert.equal(formatShiftDuration(getShiftDurationMinutes(startTime, endTime)), '1 giờ 10 phút');
+    assert.equal(getShiftBillableHours(startTime, endTime), 70 / 60);
+    assert.equal(computeShiftCost({ startTime, endTime, hourlyWage: 50000 }), 58333);
+  });
+});
 
 describe('wageCalculationHelpers (UC-85 & Tổng kết ca)', () => {
   const baseShift = {

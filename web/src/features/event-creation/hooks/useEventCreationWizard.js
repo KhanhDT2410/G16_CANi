@@ -22,12 +22,11 @@ import {
   validateShiftTimeRange,
 } from '../../../pages/eo/utils/eventHelpers';
 import { getCoordinatesFromAddress } from '../../../pages/eo/utils/geoUtils';
+import { computeShiftCost, getShiftBillableHours } from '../../../pages/eo/utils/wageCalculationHelpers';
 import {
   buildShiftPayload,
-  computeShiftCost,
   computeShiftedArrivalTime,
   createDefaultWizardShift,
-  getDurationHours,
   toDateTimeInputVal,
 } from '../utils/shiftFormHelpers';
 
@@ -226,7 +225,7 @@ export function useEventCreationWizard({
     ? { wage: regionInfo.wage, regionLabel: regionInfo.regionLabel }
     : { wage: 25500, regionLabel: 'Chưa xác định khu vực' };
 
-  const currentDurationHours = getDurationHours(currentShift.startTime, currentShift.endTime);
+  const billableHours = getShiftBillableHours(currentShift.startTime, currentShift.endTime);
   const currentShiftTotal = computeShiftCost({
     ...currentShift,
     totalCost: null,
@@ -261,7 +260,7 @@ export function useEventCreationWizard({
   const handleStartEditShift = (shift, index) => {
     const sTime = toDateTimeInputVal(shift.startTime) || newEvent.startTime || '';
     const eTime = toDateTimeInputVal(shift.endTime) || newEvent.endTime || '';
-    const dur = getDurationHours(sTime, eTime);
+    const dur = getShiftBillableHours(sTime, eTime);
     const hWage = Number(shift.hourlyWage || 50000);
     const parsedChecklist = normalizeChecklistItems(shift.checklistItems || shift.checklist);
     const customArrival =
@@ -303,7 +302,7 @@ export function useEventCreationWizard({
     const sTime = toDateTimeInputVal(shift.startTime) || newEvent.startTime || '';
     const eTime = toDateTimeInputVal(shift.endTime) || newEvent.endTime || '';
     const hWage = Number(shift.hourlyWage || 50000);
-    const dur = getDurationHours(sTime, eTime);
+    const dur = getShiftBillableHours(sTime, eTime);
 
     setEditingShiftIndex(null);
     setShiftErrors({});
@@ -433,7 +432,7 @@ export function useEventCreationWizard({
           startTime: slotStart.toISOString(),
           endTime: slotEnd.toISOString(),
         };
-        const slotCost = getDurationHours(slotStart, slotEnd) * safeWorkers * safeWage + safeAllowance;
+        const slotCost = computeShiftCost(payload);
         const addedShift = await eoService.addShiftToEvent(targetEventId, payload);
         createdSlots.push({
           ...addedShift,
@@ -467,14 +466,14 @@ export function useEventCreationWizard({
     setCurrentShift((prev) => ({ ...prev, jobType: role, hourlyWage: nextHourly }));
     if (shiftErrors.jobType) setShiftErrors((prev) => ({ ...prev, jobType: null }));
     if (wageMode === 'PER_SHIFT') {
-      setShiftPackageWage(Math.round(Number(nextHourly || 50000) * currentDurationHours));
+      setShiftPackageWage(Math.round(Number(nextHourly || 50000) * billableHours));
     }
   };
 
   const handleSwitchWageMode = (mode) => {
     setWageMode(mode);
     if (mode === 'PER_SHIFT') {
-      setShiftPackageWage(Math.round(Number(currentShift.hourlyWage || 50000) * currentDurationHours));
+      setShiftPackageWage(Math.round(Number(currentShift.hourlyWage || 50000) * billableHours));
     }
   };
 
@@ -482,21 +481,21 @@ export function useEventCreationWizard({
     const raw = typeof val === 'string' ? val.replace(/^0+(?=\d)/, '') : String(val ?? '');
     const pkg = raw === '' ? '' : Math.max(0, parseFloat(raw) || 0);
     setShiftPackageWage(pkg);
-    const computedHourly = Math.max(0, Math.round((Number(pkg) || 0) / Math.max(0.5, currentDurationHours)));
+    const computedHourly = Math.max(0, Math.round((Number(pkg) || 0) / billableHours));
     setCurrentShift((prev) => ({ ...prev, hourlyWage: computedHourly }));
   };
 
   const handleShiftTimeChange = (field, value) => {
     const nextStart = field === 'startTime' ? value : currentShift.startTime;
     const nextEnd = field === 'endTime' ? value : currentShift.endTime;
-    const nextDur = getDurationHours(nextStart, nextEnd);
+    const nextDur = getShiftBillableHours(nextStart, nextEnd);
     const nextArrival =
       field === 'startTime'
         ? computeShiftedArrivalTime(currentShift.startTime, value, currentShift.arrivalTime)
         : currentShift.arrivalTime;
 
     if (wageMode === 'PER_SHIFT') {
-      const computedHourly = Math.max(1, Math.round(Number(shiftPackageWage || 0) / Math.max(0.5, nextDur)));
+      const computedHourly = Math.max(1, Math.round(Number(shiftPackageWage || 0) / nextDur));
       setCurrentShift((prev) => ({
         ...prev,
         [field]: value,
@@ -716,7 +715,7 @@ export function useEventCreationWizard({
       }
       const nextWage = 50000;
       setWageMode('HOURLY');
-      setShiftPackageWage(Math.round(nextWage * getDurationHours(nextStart, nextEnd)));
+      setShiftPackageWage(Math.round(nextWage * getShiftBillableHours(nextStart, nextEnd)));
       setEditingShiftIndex(null);
       setShiftErrors({});
       loadShiftForm(
@@ -965,7 +964,6 @@ export function useEventCreationWizard({
     activeLng,
     regionInfo,
     floorInfo,
-    currentDurationHours,
     currentShiftTotal,
     riskAnalysis,
     totalWorkers,

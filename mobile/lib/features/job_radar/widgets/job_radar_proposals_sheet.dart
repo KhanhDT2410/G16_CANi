@@ -9,6 +9,7 @@ import 'package:cani/features/ekyc/providers/ekyc_provider.dart';
 import 'package:cani/features/job_proposals/job_proposals.dart';
 import 'package:cani/features/job_proposals/widgets/job_proposal_invite_card.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
+import 'package:cani/features/job_radar/widgets/job_radar_proposal_detail_sheet.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 Future<void> acceptProposalOnRadar(
@@ -79,6 +80,41 @@ Future<void> rejectProposalOnRadar(
         bottomOffset: 76,
       );
     }
+  }
+}
+
+Future<void> showJobRadarProposalDetails(
+  BuildContext context,
+  WidgetRef ref,
+  JobProposalItem proposal,
+) async {
+  final accepted = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (sheetContext) => Consumer(
+      builder: (_, sheetRef, _) {
+        final proposals = sheetRef.watch(proposalsListProvider).asData?.value;
+        final latest = proposals?.where((item) => item.proposalId == proposal.proposalId).firstOrNull;
+        final displayed = latest ?? proposal;
+        final available = (proposals == null || latest != null) && displayed.isActiveAt(DateTime.now());
+        return JobProposalDetailBottomSheet(
+          proposal: displayed,
+          isAvailable: available,
+          onReject: () => Navigator.pop(sheetContext, false),
+          onAccept: () {
+            if (displayed.isActiveAt(DateTime.now())) Navigator.pop(sheetContext, true);
+          },
+        );
+      },
+    ),
+  );
+  if (!context.mounted || accepted == null) return;
+  if (accepted) {
+    await acceptProposalOnRadar(context, ref, proposal);
+  } else {
+    await rejectProposalOnRadar(context, ref, proposal);
   }
 }
 
@@ -199,6 +235,7 @@ class JobRadarProposalsSheet extends ConsumerWidget {
                     final item = active[idx];
                     return JobProposalInviteCard(
                       proposal: item,
+                      onViewDetails: () => showJobRadarProposalDetails(context, ref, item),
                       onAccept: () async {
                         Navigator.pop(context);
                         await acceptProposalOnRadar(context, ref, item);

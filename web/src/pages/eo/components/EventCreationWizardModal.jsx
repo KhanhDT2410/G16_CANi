@@ -103,7 +103,6 @@ const EventCreationWizardModal = ({
           shiftPackageWage={wizard.shiftPackageWage}
           setShiftPackageWage={wizard.setShiftPackageWage}
           onPackageWageChange={wizard.handlePackageWageChange}
-          currentDurationHours={wizard.currentDurationHours}
           currentShiftTotal={wizard.currentShiftTotal}
           riskAnalysis={wizard.riskAnalysis}
           skillTaxonomy={skillTaxonomy}

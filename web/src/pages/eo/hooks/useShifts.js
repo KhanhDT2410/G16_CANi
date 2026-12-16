@@ -254,29 +254,6 @@ export function useShifts({ onReloadEvents }) {
     };
   });
 
-  const getShiftDurationHours = () => {
-    try {
-      const start = new Date(newShift.startTime);
-      const end = new Date(newShift.endTime);
-      const diff = (end - start) / (1000 * 60 * 60);
-      return diff > 0 ? parseFloat(diff.toFixed(1)) : 0;
-    } catch {
-      return 0;
-    }
-  };
-
-  const calculateShiftTotal = () => {
-    try {
-      const hours = getShiftDurationHours() || 0.5;
-      const safeWorkers = Math.max(1, Number(newShift.requiredWorkers || 1));
-      const safeWage = Math.max(0, Number(newShift.hourlyWage || 0));
-      const safeAllowance = Math.max(0, Number(newShift.allowance || 0));
-      return hours * safeWorkers * safeWage + safeAllowance;
-    } catch {
-      return 0;
-    }
-  };
-
   const handleRoleChange = (role) => {
     const rec = WAGE_RECOMMENDATIONS_MAP[role];
     setNewShift((prev) => ({
@@ -440,8 +417,6 @@ export function useShifts({ onReloadEvents }) {
     setSelectedShiftForAttendance,
     skillTaxonomy,
     ensureSkillTaxonomy,
-    getShiftDurationHours,
-    calculateShiftTotal,
     handleRoleChange,
     handleAddShift,
     handleUpdateShift,

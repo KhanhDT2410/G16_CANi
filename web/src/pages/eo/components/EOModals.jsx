@@ -63,8 +63,6 @@ export default function EOModals({
             setNewShift={shifts.setNewShift}
             roles={ROLES}
             onRoleChange={shifts.handleRoleChange}
-            shiftDurationHours={shifts.getShiftDurationHours()}
-            calculateShiftTotal={shifts.calculateShiftTotal}
             skillTaxonomy={shifts.skillTaxonomy}
             venueAddress={activeEvent?.venueAddress || ''}
             venueLat={activeEvent?.venueLat ?? null}

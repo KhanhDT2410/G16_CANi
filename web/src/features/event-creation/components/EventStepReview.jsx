@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Bookmark, Pencil, Rocket, ShieldCheck } from 'lucide-react';
-import { computeShiftCost, formatDateTimeDisplay } from '../utils/shiftFormHelpers';
+import { computeShiftCost } from '../../../pages/eo/utils/wageCalculationHelpers';
+import { formatDateTimeDisplay } from '../utils/shiftFormHelpers';
 
 /**
  * EventStepReview - Bước 3: Kiểm tra tổng quan, sửa nhanh từng phần và chọn Lưu Nháp hoặc Đăng Tuyển.

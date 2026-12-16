@@ -1917,6 +1917,10 @@ public class WorkerJobService {
                 && s.getEmergencyBonus().compareTo(BigDecimal.ZERO) > 0)
                         ? s.getEmergencyBonus()
                         : BigDecimal.ZERO;
+        String imageUrl = s != null ? s.getImageUrl() : null;
+        if ((imageUrl == null || imageUrl.isBlank()) && e != null) {
+            imageUrl = e.getImageUrl();
+        }
 
         return JobProposalResponseDto.builder()
                 .proposalId(p.getProposalId())
@@ -1949,7 +1953,7 @@ public class WorkerJobService {
                 .expiresAt(p.getExpiresAt())
                 .source(p.getSource())
                 .createdAt(p.getCreatedAt())
-                .imageUrl(s != null ? s.getImageUrl() : null)
+                .imageUrl(imageUrl)
                 .isConflicting(conflictInfo.conflicting())
                 .conflictReason(conflictInfo.shortReasonVi())
                 .emergency(isShiftEmergency)

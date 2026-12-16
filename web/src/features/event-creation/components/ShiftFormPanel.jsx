@@ -7,6 +7,7 @@ import {
   validateShiftTimeRange,
 } from '../../../pages/eo/utils/eventHelpers';
 import ShiftArrivalTimeField from '../../../pages/eo/components/ShiftArrivalTimeField';
+import DateTime24hInput from '../../../components/common/DateTime24hInput';
 import ShiftChecklistEditor from '../../../pages/eo/components/ShiftChecklistEditor';
 import WageBenchmarkBox from '../../../pages/eo/components/WageBenchmarkBox';
 import ShiftAdvancedPanel from './ShiftAdvancedPanel';
@@ -127,26 +128,26 @@ export default function ShiftFormPanel({
           <div className="eo-form-row ecw-no-mb">
             <div className="eo-form-group ecw-no-mb">
               <label>Thời Gian Bắt Đầu *</label>
-              <input
-                type="datetime-local"
+              <DateTime24hInput
                 min={allowPastStart ? undefined : toDateTimeLocalInput(new Date())}
                 disabled={lockTimeAndMoney}
                 required
-                className={`eo-form-input ${liveTimeError || errors.time ? 'has-error' : ''}`}
+                ariaLabelPrefix="Thời Gian Bắt Đầu ca"
+                className={liveTimeError || errors.time ? 'has-error' : ''}
                 value={shiftData.startTime || ''}
-                onChange={(e) => onShiftTimeChange('startTime', e.target.value)}
+                onChange={(val) => onShiftTimeChange('startTime', val)}
               />
             </div>
             <div className="eo-form-group ecw-no-mb">
               <label>Thời Gian Kết Thúc *</label>
-              <input
-                type="datetime-local"
+              <DateTime24hInput
                 min={allowPastStart ? undefined : shiftData.startTime || toDateTimeLocalInput(new Date())}
                 disabled={lockTimeAndMoney}
                 required
-                className={`eo-form-input ${liveTimeError || errors.time ? 'has-error' : ''}`}
+                ariaLabelPrefix="Thời Gian Kết Thúc ca"
+                className={liveTimeError || errors.time ? 'has-error' : ''}
                 value={shiftData.endTime || ''}
-                onChange={(e) => onShiftTimeChange('endTime', e.target.value)}
+                onChange={(val) => onShiftTimeChange('endTime', val)}
               />
             </div>
           </div>

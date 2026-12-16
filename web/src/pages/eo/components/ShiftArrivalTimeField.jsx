@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { toDateTimeLocalInput } from '../utils/eventHelpers';
+import DateTime24hInput from '../../../components/common/DateTime24hInput';
 
 const ARRIVAL_PRESETS = [
   { label: 'Đúng giờ ca (0p)', minutes: 0 },
@@ -29,7 +30,7 @@ export default function ShiftArrivalTimeField({
         activePreset: 0,
         isCustom: false,
         diffMins: 0,
-        previewTime: s.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        previewTime: s.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false }),
       };
     }
     const a = new Date(arrivalTime);
@@ -42,7 +43,7 @@ export default function ShiftArrivalTimeField({
       activePreset: matchedPreset ? matchedPreset.minutes : null,
       isCustom: !matchedPreset,
       diffMins,
-      previewTime: a.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+      previewTime: a.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false }),
     };
   }, [startTime, arrivalTime]);
 
@@ -92,21 +93,13 @@ export default function ShiftArrivalTimeField({
         </div>
       </div>
 
-      <input
-        type="datetime-local"
+      <DateTime24hInput
         disabled={disabled}
-        className={`eo-form-input ${error ? 'has-error' : ''}`}
+        className={error ? 'has-error' : ''}
         max={startTime || undefined}
-        style={{
-          borderColor: error ? '#ef4444' : undefined,
-          boxShadow: error ? '0 0 0 2px rgba(239, 68, 68, 0.2)' : undefined,
-          backgroundColor: disabled ? '#f1f5f9' : undefined,
-          color: disabled ? '#64748b' : undefined,
-          cursor: disabled ? 'not-allowed' : undefined,
-        }}
+        ariaLabelPrefix="Giờ Yêu Cầu Có Mặt Trước Ca"
         value={arrivalTime || startTime || ''}
-        onChange={(e) => {
-          const val = e.target.value;
+        onChange={(val) => {
           onChange(val === startTime ? '' : val);
         }}
       />

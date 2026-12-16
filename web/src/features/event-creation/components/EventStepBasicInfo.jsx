@@ -3,6 +3,7 @@ import { ArrowRight, MapPin, ShieldCheck, Trash2, UploadCloud } from 'lucide-rea
 import VenueLocationPicker from '../../../pages/eo/components/VenueLocationPicker';
 import { isGibberishOrSpam } from '../../../pages/eo/utils/shiftValidation';
 import { toDateTimeLocalInput, validateEventTimeRange } from '../../../pages/eo/utils/eventHelpers';
+import DateTime24hInput from '../../../components/common/DateTime24hInput';
 
 /**
  * EventStepBasicInfo - Bước 1 tạo sự kiện:
@@ -77,24 +78,24 @@ export default function EventStepBasicInfo({
               <div className="eo-form-row ecw-no-mb">
                 <div className="eo-form-group ecw-no-mb">
                   <label>Thời Gian Bắt Đầu *</label>
-                  <input
-                    type="datetime-local"
+                  <DateTime24hInput
                     min={toDateTimeLocalInput(new Date())}
                     required
-                    className={`eo-form-input ${step1Errors.startTime || step1Errors.time ? 'has-error' : ''}`}
+                    ariaLabelPrefix="Thời Gian Bắt Đầu"
+                    className={step1Errors.startTime || step1Errors.time ? 'has-error' : ''}
                     value={newEvent.startTime || ''}
-                    onChange={(e) => handleTimeChange('startTime', e.target.value)}
+                    onChange={(val) => handleTimeChange('startTime', val)}
                   />
                 </div>
                 <div className="eo-form-group ecw-no-mb">
                   <label>Thời Gian Kết Thúc *</label>
-                  <input
-                    type="datetime-local"
+                  <DateTime24hInput
                     min={newEvent.startTime || toDateTimeLocalInput(new Date())}
                     required
-                    className={`eo-form-input ${step1Errors.endTime || step1Errors.time ? 'has-error' : ''}`}
+                    ariaLabelPrefix="Thời Gian Kết Thúc"
+                    className={step1Errors.endTime || step1Errors.time ? 'has-error' : ''}
                     value={newEvent.endTime || ''}
-                    onChange={(e) => handleTimeChange('endTime', e.target.value)}
+                    onChange={(val) => handleTimeChange('endTime', val)}
                   />
                 </div>
               </div>

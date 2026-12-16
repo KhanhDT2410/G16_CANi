@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
+import DateTime24hInput from '../../../components/common/DateTime24hInput';
 import { toDateTimeLocalInput, validateEventTimeRange } from '../utils/eventHelpers';
 import { getCoordinatesFromAddress } from '../utils/geoUtils';
 
@@ -179,25 +180,23 @@ const EditEventModal = ({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div className="eo-form-group">
               <label>Thời Gian Bắt Đầu</label>
-              <input
-                type="datetime-local"
+              <DateTime24hInput
                 min={event.status === 'DRAFT' ? toDateTimeLocalInput(new Date()) : undefined}
-                className="eo-form-input"
-                style={{ borderColor: liveTimeError ? '#ef4444' : undefined }}
+                ariaLabelPrefix="Thời Gian Bắt Đầu sự kiện"
+                className={liveTimeError ? 'has-error' : ''}
                 value={formData.startTime}
-                onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                onChange={(val) => setFormData({ ...formData, startTime: val })}
               />
             </div>
 
             <div className="eo-form-group">
               <label>Thời Gian Kết Thúc</label>
-              <input
-                type="datetime-local"
+              <DateTime24hInput
                 min={formData.startTime || undefined}
-                className="eo-form-input"
-                style={{ borderColor: liveTimeError ? '#ef4444' : undefined }}
+                ariaLabelPrefix="Thời Gian Kết Thúc sự kiện"
+                className={liveTimeError ? 'has-error' : ''}
                 value={formData.endTime}
-                onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                onChange={(val) => setFormData({ ...formData, endTime: val })}
               />
             </div>
           </div>

@@ -193,22 +193,6 @@ export default function EOPage() {
     return () => window.removeEventListener('cani_switch_tab', handleSwitch);
   }, [setSearchParams]);
 
-  // Lắng nghe tìm kiếm toàn cục từ Header Search Box
-  const { setSearchQuery } = events;
-  useEffect(() => {
-    const handleGlobalSearch = (e) => {
-      const q = e.detail?.query ?? '';
-      setSearchQuery(q);
-      if (q.trim()) {
-        setActiveTab('events');
-        setActiveNav('events');
-        setActiveEventSubTab('list');
-      }
-    };
-    window.addEventListener('cani_global_search', handleGlobalSearch);
-    return () => window.removeEventListener('cani_global_search', handleGlobalSearch);
-  }, [setSearchQuery]);
-
   const { loadEoPayments } = payments;
   const { loadEvents } = events;
   useEffect(() => {

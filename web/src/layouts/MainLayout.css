@@ -117,45 +117,6 @@
   box-shadow: 0 1px 3px rgba(91, 134, 229, 0.25);
 }
 
-.main-header-center {
-  flex: 1;
-  max-width: 480px;
-  margin: 0 1.5rem;
-}
-
-.header-search-box {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
-  padding: 0.45rem 1rem;
-  border-radius: var(--radius-full);
-  transition: all var(--transition-fast);
-}
-
-.header-search-box:focus-within {
-  background: #ffffff;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-subtle);
-}
-
-.header-search-icon,
-.header-search-svg {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  flex-shrink: 0;
-}
-
-.header-search-input {
-  border: none;
-  background: transparent;
-  outline: none;
-  font-size: 0.85rem;
-  color: var(--color-text-main);
-  width: 100%;
-}
-
 .main-header-right {
   display: flex;
   align-items: center;
@@ -535,11 +496,6 @@
     padding: 0.65rem 1.25rem;
   }
 
-  .main-header-center {
-    max-width: 300px;
-    margin: 0 1rem;
-  }
-
   .main-content {
     padding: 1rem 1.25rem 2.5rem;
   }
@@ -553,18 +509,6 @@
 
   .main-header-left {
     gap: 0.75rem;
-  }
-
-  .main-header-center {
-    display: none;
-  }
-
-  .header-mobile-search-btn {
-    display: inline-flex;
-  }
-
-  .mobile-search-drawer {
-    display: block;
   }
 
   .user-header-compact .user-meta-info,
@@ -610,49 +554,4 @@
   .main-content {
     padding: 0.5rem 0.5rem 1.5rem;
   }
-}
-
-/* Mobile Search Toggle & Collapsible Drawer (default hidden on desktop) */
-.header-mobile-search-btn {
-  display: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #475569;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.18s ease;
-  flex-shrink: 0;
-}
-
-.header-mobile-search-btn:hover {
-  background: #eff6ff;
-  color: var(--color-primary);
-  border-color: var(--color-primary-200);
-}
-
-.mobile-search-drawer {
-  display: none;
-  padding: 0.6rem 0.85rem;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
-}
-
-.mobile-search-input-wrap {
-  width: 100%;
-}
-
-.header-search-clear-btn {
-  background: transparent;
-  border: none;
-  font-size: 1.05rem;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 0 4px;
-  display: flex;
-  align-items: center;
 }

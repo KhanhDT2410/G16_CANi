@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { X } from 'lucide-react';
 import { useAuth } from '../features/auth';
 import { ToastContainer } from '../components/common/Toast';
 import CaniLogo from '../components/common/CaniLogo';
 import { SupportChatWidget, SupportChatProvider } from '../features/support-tickets';
-import { SearchIcon } from './components/HeaderIcons';
 import HeaderUserMenu from './components/HeaderUserMenu';
 import './MainLayout.css';
 
@@ -19,55 +17,6 @@ const MainLayout = () => {
   const isStaff = isAdmin || isCustomerCare;
 
   const [userAvatar, setUserAvatar] = useState(() => user?.avatarUrl || null);
-
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-
-  const [headerSearch, setHeaderSearch] = useState(() => {
-    try {
-      return new URLSearchParams(location.search).get('q') || '';
-    } catch {
-      return '';
-    }
-  });
-
-  useEffect(() => {
-    try {
-      const qParam = new URLSearchParams(location.search).get('q');
-      if (qParam !== null && qParam !== headerSearch) {
-        setHeaderSearch(qParam);
-      }
-    } catch { /* ignore */ }
-  }, [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleSearchChange = (e) => {
-    const val = e.target.value;
-    setHeaderSearch(val);
-    window.dispatchEvent(new CustomEvent('cani_global_search', { detail: { query: val } }));
-  };
-
-  const handleSearchKeyDown = (e) => {
-    if (e.key === 'Enter') {
-      window.dispatchEvent(new CustomEvent('cani_global_search', { detail: { query: headerSearch } }));
-      const nextParams = new URLSearchParams(location.search);
-      if (headerSearch.trim()) {
-        nextParams.set('q', headerSearch.trim());
-      } else {
-        nextParams.delete('q');
-      }
-      const nextQs = nextParams.toString();
-      if (!location.pathname.startsWith('/eo')) {
-        navigate(`/eo${nextQs ? `?${nextQs}` : ''}`);
-      } else {
-        navigate(`/eo${nextQs ? `?${nextQs}` : ''}`, { replace: true });
-      }
-      setMobileSearchOpen(false);
-    }
-  };
-
-  const handleClearSearch = () => {
-    setHeaderSearch('');
-    window.dispatchEvent(new CustomEvent('cani_global_search', { detail: { query: '' } }));
-  };
 
   useEffect(() => {
     setUserAvatar(user?.avatarUrl || null);
@@ -126,45 +75,7 @@ const MainLayout = () => {
           </Link>
         </div>
 
-        {!isStaff && (
-          <div className="main-header-center">
-            <div className="header-search-box">
-              <SearchIcon />
-              <input
-                type="text"
-                placeholder="Tìm kiếm sự kiện, nhân sự, địa điểm..."
-                className="header-search-input"
-                value={headerSearch}
-                onChange={handleSearchChange}
-                onKeyDown={handleSearchKeyDown}
-              />
-              {headerSearch && (
-                <button
-                  type="button"
-                  onClick={handleClearSearch}
-                  className="header-search-clear-btn"
-                  title="Xóa tìm kiếm"
-                  aria-label="Xóa tìm kiếm"
-                >
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
         <div className="main-header-right">
-          {!isStaff && (
-            <button
-              type="button"
-              className="header-mobile-search-btn"
-              title="Tìm kiếm sự kiện"
-              aria-label="Mở thanh tìm kiếm"
-              onClick={() => setMobileSearchOpen((prev) => !prev)}
-            >
-              <SearchIcon />
-            </button>
-          )}
           <HeaderUserMenu
             isAuthenticated={isAuthenticated}
             user={user}
@@ -177,34 +88,6 @@ const MainLayout = () => {
           />
         </div>
       </header>
-
-      {!isStaff && mobileSearchOpen && (
-        <div className="mobile-search-drawer">
-          <div className="header-search-box mobile-search-input-wrap">
-            <SearchIcon />
-            <input
-              type="text"
-              placeholder="Tìm kiếm sự kiện, nhân sự, địa điểm..."
-              className="header-search-input"
-              value={headerSearch}
-              onChange={handleSearchChange}
-              onKeyDown={handleSearchKeyDown}
-              autoFocus
-            />
-            {headerSearch && (
-              <button
-                type="button"
-                onClick={handleClearSearch}
-                className="header-search-clear-btn"
-                title="Xóa tìm kiếm"
-                aria-label="Xóa tìm kiếm"
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
 
       <main className="main-content">
         <Outlet />

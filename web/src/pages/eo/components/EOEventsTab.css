@@ -367,12 +367,11 @@
   color: #0f172a;
   font-size: 0.84rem;
   outline: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease, width 0.2s ease,
+  transition: border-color 0.15s ease, background-color 0.15s ease,
     box-shadow 0.15s ease;
 }
 
 .ev-search-input:focus {
-  width: 280px;
   background: #ffffff;
   border-color: #5B86E5;
   box-shadow: 0 0 0 3px rgba(91, 134, 229, 0.14);
@@ -1317,12 +1316,10 @@ button.ev-understaffed-pill:hover {
   }
 
   .ev-search-box {
-    flex: 1;
-    min-width: 200px;
+    width: 100%;
   }
 
-  .ev-search-input,
-  .ev-search-input:focus {
+  .ev-search-input {
     width: 100%;
   }
 

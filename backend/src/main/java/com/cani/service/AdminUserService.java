@@ -511,4 +511,40 @@ public class AdminUserService {
         }
         return "********" + digits.substring(digits.length() - 4);
     }
+
+    @Transactional
+    public UserDetailResponseDto adjustWorkerReliabilityScore(
+            UUID userId,
+            UUID adminUserId,
+            Integer targetScore,
+            String reason) {
+        if (targetScore == null || targetScore < 0 || targetScore > 100) {
+            throw new BadRequestException("Điểm uy tín (RS) phải nằm trong khoảng từ 0 đến 100.");
+        }
+        Worker worker = workerRepository.findByUser_UserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ Nhân sự cho người dùng này."));
+
+        int beforeScore = worker.getReliabilityScore() != null ? worker.getReliabilityScore() : 100;
+        int delta = targetScore - beforeScore;
+        if (delta != 0) {
+            worker.setReliabilityScore(targetScore);
+            workerRepository.save(worker);
+
+            String normalizedReason = (reason != null && !reason.isBlank())
+                    ? reason.trim()
+                    : "Quản trị viên điều chỉnh điểm uy tín thủ công";
+            reliabilityLogRepository.save(ReliabilityLog.builder()
+                    .worker(worker)
+                    .changeAmount(delta)
+                    .reason(normalizedReason)
+                    .referenceType("ADMIN_ADJUSTMENT")
+                    .referenceId(adminUserId)
+                    .scoreBefore(beforeScore)
+                    .scoreAfter(targetScore)
+                    .build());
+            log.info("Admin {} điều chỉnh điểm RS cho Worker {} (user {}): {} -> {}",
+                    adminUserId, worker.getWorkerId(), userId, beforeScore, targetScore);
+        }
+        return getUserById(userId);
+    }
 }

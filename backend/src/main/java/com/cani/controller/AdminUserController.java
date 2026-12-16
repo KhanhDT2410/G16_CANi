@@ -90,6 +90,30 @@ public class AdminUserController {
         );
     }
 
+    @PatchMapping("/{id}/reliability-score")
+    public ResponseEntity<ApiResponse<UserDetailResponseDto>> adjustWorkerReliabilityScore(
+            @PathVariable("id") UUID id,
+            @RequestBody java.util.Map<String, Object> body,
+            Authentication authentication
+    ) {
+        UUID adminUserId = resolveAdminId(authentication);
+        Object rawScore = body != null ? body.get("reliabilityScore") : null;
+        Integer targetScore = rawScore instanceof Number
+                ? ((Number) rawScore).intValue()
+                : (rawScore != null ? Integer.valueOf(String.valueOf(rawScore)) : null);
+        String reason = body != null && body.get("reason") != null ? String.valueOf(body.get("reason")) : null;
+
+        UserDetailResponseDto updatedUser =
+                adminUserService.adjustWorkerReliabilityScore(id, adminUserId, targetScore, reason);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        updatedUser,
+                        "Cập nhật điểm uy tín người dùng thành công"
+                )
+        );
+    }
+
     /**
      * API 3: Cập nhật trạng thái tài khoản (Khóa LOCKED / Mở khóa ACTIVE) kèm lý do.
      * PATCH /api/v1/admin/users/{id}/status

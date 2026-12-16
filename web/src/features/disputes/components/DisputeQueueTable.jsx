@@ -133,8 +133,8 @@ const DisputeQueueTable = ({
                     <span style={{ color: 'var(--color-warning)', fontStyle: 'italic' }}>Chưa gán</span>
                   )}
                 </td>
-                <td style={{ textAlign: 'right' }}>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.4rem' }}>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <div className="dispute-queue-actions">
                     <button
                       type="button"
                       className="btn-quick-fill btn-action-chat"

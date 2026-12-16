@@ -3272,3 +3272,24 @@
   }
 }
 
+
+/* Đồng bộ nút cột Thao tác thẳng hàng với pill cột Trạng thái */
+.dispute-queue-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  flex-wrap: nowrap;
+}
+
+.dispute-queue-actions .btn-quick-fill {
+  background: transparent;
+  white-space: nowrap;
+  border-style: solid;
+  border-width: 1px;
+  border-radius: 9999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}

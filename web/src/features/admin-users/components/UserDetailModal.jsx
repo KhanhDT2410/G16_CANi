@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { showToast } from '../../../components/common/Toast';
+import { userManagementApi } from '../api/userManagementApi';
 import {
   USER_ROLE_LABELS,
   USER_STATUS_LABELS,
@@ -19,7 +21,40 @@ const DetailItem = ({ label, value, color, badgeClass }) => (
   </div>
 );
 
-const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
+const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal, onUserUpdated }) => {
+  const [rsInput, setRsInput] = useState('');
+  const [rsReason, setRsReason] = useState('');
+  const [savingRs, setSavingRs] = useState(false);
+
+  useEffect(() => {
+    if (user?.workerProfile?.reliabilityScore != null) {
+      setRsInput(String(user.workerProfile.reliabilityScore));
+    } else {
+      setRsInput('');
+    }
+    setRsReason('');
+  }, [user?.userId, user?.workerProfile?.reliabilityScore]);
+
+  const handleSaveRs = async () => {
+    const parsed = Number(rsInput);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100) {
+      showToast('Điểm uy tín (RS) phải là số nguyên từ 0 đến 100', 'warning');
+      return;
+    }
+    setSavingRs(true);
+    try {
+      const updated = await userManagementApi.updateReliabilityScore(user.userId, {
+        reliabilityScore: parsed,
+        reason: rsReason.trim() || undefined,
+      });
+      showToast('Đã cập nhật điểm uy tín thành công', 'success');
+      if (onUserUpdated) onUserUpdated(updated);
+    } catch (err) {
+      showToast(err?.message || 'Không thể cập nhật điểm uy tín', 'error');
+    } finally {
+      setSavingRs(false);
+    }
+  };
   useEffect(() => {
     if (!user && !loading) return;
     const handleKeyDown = (e) => {
@@ -98,6 +133,57 @@ const UserDetailModal = ({ user, loading, onClose, onOpenStatusModal }) => {
                     <DetailItem label="Đánh giá trung bình" value={`${user.workerProfile.ratingAvg} (${user.workerProfile.ratingCount || 0} lượt)`} color="#b45309" />
                     <DetailItem label="Ca hoàn thành" value={`${user.workerProfile.totalShiftsCompleted} ca`} />
                     <DetailItem label="Hủy ca / Bỏ ca" value={`${user.workerProfile.totalCancellations} hủy / ${user.workerProfile.totalNoshows} bỏ`} color="#b91c1c" />
+                  </div>
+                </div>
+              )}
+
+              {/* Chỉnh điểm uy tín (RS) cho Nhân sự */}
+              {user.workerProfile && (
+                <div className="user-detail-section">
+                  <div className="detail-section-title">
+                    <h4>Điều Chỉnh Điểm Uy Tín (RS)</h4>
+                    <span className="detail-section-subtitle">Giới hạn từ 0 đến 100 điểm</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={rsInput}
+                      onChange={(e) => setRsInput(e.target.value)}
+                      placeholder="0 - 100"
+                      style={{
+                        width: 110,
+                        padding: '0.45rem 0.65rem',
+                        borderRadius: 8,
+                        border: '1px solid #cbd5e1',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                      }}
+                    />
+                    <input
+                      type="text"
+                      value={rsReason}
+                      onChange={(e) => setRsReason(e.target.value)}
+                      placeholder="Lý do điều chỉnh (tùy chọn)"
+                      style={{
+                        flex: 1,
+                        minWidth: 180,
+                        padding: '0.45rem 0.65rem',
+                        borderRadius: 8,
+                        border: '1px solid #cbd5e1',
+                        fontSize: '0.85rem',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn-action-unlock btn-action-footer"
+                      style={{ background: 'transparent' }}
+                      disabled={savingRs}
+                      onClick={handleSaveRs}
+                    >
+                      {savingRs ? 'Đang lưu...' : 'Lưu Điểm RS'}
+                    </button>
                   </div>
                 </div>
               )}

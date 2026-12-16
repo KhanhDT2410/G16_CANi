@@ -363,6 +363,11 @@ public class DirectPaymentService {
         Instant now = Instant.now();
         BigDecimal batchAmount = dto.getDeclaredAmount();
 
+        BigDecimal agreed = payment.getAgreedAmount() != null ? payment.getAgreedAmount() : BigDecimal.ZERO;
+        BigDecimal confirmed = payment.getConfirmedReceivedAmount() != null
+                ? payment.getConfirmedReceivedAmount()
+                : BigDecimal.ZERO;
+
         BigDecimal cumulativeDeclared = batchAmount;
         if (paymentTransactionRepository != null && payment.getPaymentId() != null) {
             PaymentTransaction latest = paymentTransactionRepository
@@ -378,6 +383,25 @@ public class DirectPaymentService {
             // Một khoản đang chờ xác nhận chỉ có một đợt mở để cập nhật chứng từ.
             boolean updatingPending = payment.getStatus() == PaymentStatus.DECLARED_PENDING_WORKER
                     && latest != null && latest.getWorkerConfirmStatus() == null;
+            List<PaymentTransaction> existingTxs = paymentTransactionRepository
+                    .findByPayment_PaymentIdOrderBySequenceNoAsc(payment.getPaymentId());
+            if (existingTxs != null && !existingTxs.isEmpty()) {
+                BigDecimal previousTotal = existingTxs.stream()
+                        .filter(t -> !updatingPending || !Objects.equals(t.getSequenceNo(), latest.getSequenceNo()))
+                        .map(PaymentTransaction::getDeclaredAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                cumulativeDeclared = previousTotal.add(batchAmount);
+            } else if (payment.getDeclaredAmount() != null
+                    && (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL || payment.getStatus() == PaymentStatus.DISPUTED)) {
+                cumulativeDeclared = payment.getDeclaredAmount().add(batchAmount);
+            }
+            if (agreed.compareTo(BigDecimal.ZERO) > 0 && cumulativeDeclared.compareTo(agreed) > 0) {
+                throw new com.cani.exception.BadRequestException(
+                        "Tổng số tiền khai báo (" + cumulativeDeclared.toPlainString()
+                                + " đ) không được vượt quá thù lao thỏa thuận ("
+                                + agreed.toPlainString() + " đ).");
+            }
             PaymentTransaction tx = updatingPending ? latest : PaymentTransaction.builder()
                     .payment(payment)
                     .assignmentId(payment.getAssignmentId())
@@ -391,26 +415,18 @@ public class DirectPaymentService {
             tx.setPaymentProofUrl(dto.getPaymentProofUrl());
             tx.setDeclaredAt(now);
             paymentTransactionRepository.save(tx);
-
-            List<PaymentTransaction> allTxs = paymentTransactionRepository
-                    .findByPayment_PaymentIdOrderBySequenceNoAsc(payment.getPaymentId());
-            if (allTxs != null && !allTxs.isEmpty()) {
-                cumulativeDeclared = allTxs.stream()
-                        .map(PaymentTransaction::getDeclaredAmount)
-                        .filter(Objects::nonNull)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-            } else if (payment.getDeclaredAmount() != null && (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL || payment.getStatus() == PaymentStatus.DISPUTED)) {
+        } else {
+            if (payment.getDeclaredAmount() != null
+                    && (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL || payment.getStatus() == PaymentStatus.DISPUTED)) {
                 cumulativeDeclared = payment.getDeclaredAmount().add(batchAmount);
             }
-        } else if (payment.getDeclaredAmount() != null
-                && (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL || payment.getStatus() == PaymentStatus.DISPUTED)) {
-            cumulativeDeclared = payment.getDeclaredAmount().add(batchAmount);
+            if (agreed.compareTo(BigDecimal.ZERO) > 0 && cumulativeDeclared.compareTo(agreed) > 0) {
+                throw new com.cani.exception.BadRequestException(
+                        "Tổng số tiền khai báo (" + cumulativeDeclared.toPlainString()
+                                + " đ) không được vượt quá thù lao thỏa thuận ("
+                                + agreed.toPlainString() + " đ).");
+            }
         }
-
-        BigDecimal agreed = payment.getAgreedAmount() != null ? payment.getAgreedAmount() : BigDecimal.ZERO;
-        BigDecimal confirmed = payment.getConfirmedReceivedAmount() != null
-                ? payment.getConfirmedReceivedAmount()
-                : BigDecimal.ZERO;
 
         payment.setDeclaredAmount(cumulativeDeclared);
         payment.setPaymentMethod(dto.getPaymentMethod());

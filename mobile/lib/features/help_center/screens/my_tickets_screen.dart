@@ -195,6 +195,7 @@ class _TicketDetailModal extends ConsumerStatefulWidget {
 class _TicketDetailModalState extends ConsumerState<_TicketDetailModal> {
   final _replyController = TextEditingController();
   bool _isReplying = false;
+  String? _replyError;
 
   @override
   void dispose() {
@@ -205,8 +206,15 @@ class _TicketDetailModalState extends ConsumerState<_TicketDetailModal> {
   Future<void> _sendReply() async {
     final text = _replyController.text.trim();
     if (text.isEmpty) return;
+    if (text.length < 5 || text.length > 3000) {
+      setState(() => _replyError = 'Nội dung phản hồi phải từ 5 đến 3000 ký tự.');
+      return;
+    }
 
-    setState(() => _isReplying = true);
+    setState(() {
+      _isReplying = true;
+      _replyError = null;
+    });
     final repo = ref.read(helpCenterRepositoryProvider);
 
     try {
@@ -216,9 +224,9 @@ class _TicketDetailModalState extends ConsumerState<_TicketDetailModal> {
       ref.invalidate(myTicketsProvider);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppErrorFormatter.format(e, fallback: 'Không thể gửi phản hồi.'))),
-        );
+        setState(() {
+          _replyError = AppErrorFormatter.format(e, fallback: 'Không thể gửi phản hồi.');
+        });
       }
     } finally {
       if (mounted) setState(() => _isReplying = false);
@@ -347,29 +355,53 @@ class _TicketDetailModalState extends ConsumerState<_TicketDetailModal> {
                       color: Colors.white,
                       border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
                     ),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _replyController,
-                            decoration: InputDecoration(
-                              hintText: 'Nhập phản hồi trao đổi...',
-                              hintStyle: const TextStyle(fontSize: 12.5),
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                        if (_replyError != null) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text(
+                              _replyError!,
+                              style: const TextStyle(
+                                color: Color(0xFFDC2626),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.filled(
-                          onPressed: _isReplying ? null : _sendReply,
-                          icon: _isReplying
-                              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                              : const Icon(Icons.send_rounded, size: 16),
+                        ],
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _replyController,
+                                onChanged: (_) {
+                                  if (_replyError != null) {
+                                    setState(() => _replyError = null);
+                                  }
+                                },
+                                decoration: InputDecoration(
+                                  hintText: 'Nhập phản hồi trao đổi...',
+                                  hintStyle: const TextStyle(fontSize: 12.5),
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filled(
+                              onPressed: _isReplying ? null : _sendReply,
+                              icon: _isReplying
+                                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  : const Icon(Icons.send_rounded, size: 16),
+                            ),
+                          ],
                         ),
                       ],
                     ),

@@ -30,4 +30,15 @@ export const userManagementApi = {
     });
     return response.data?.data;
   },
+
+  /**
+   * Điều chỉnh điểm uy tín (RS) của Nhân sự (0 - 100)
+   */
+  updateReliabilityScore: async (id, { reliabilityScore, reason }) => {
+    const response = await apiClient.patch(`/v1/admin/users/${id}/reliability-score`, {
+      reliabilityScore,
+      reason,
+    });
+    return response.data?.data;
+  },
 };

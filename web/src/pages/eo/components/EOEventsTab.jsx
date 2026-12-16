@@ -3,7 +3,6 @@ import {
   AlertCircle,
   CalendarPlus,
   CalendarX2,
-  ClipboardCheck,
   LayoutList,
   Plus,
   RefreshCw,
@@ -155,15 +154,6 @@ export default function EOEventsTab({
           <LayoutList size={15} />
           <span>Danh sách sự kiện</span>
           <span className="ev-subtab-badge">{stats.nonCancelled.length}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`ev-subtab-btn ${activeSubTab === 'detail' ? 'is-active' : ''}`}
-          onClick={() => onSubTabChange?.('detail')}
-        >
-          <ClipboardCheck size={15} />
-          <span>Chi tiết sự kiện & Điểm danh</span>
         </button>
 
         <button

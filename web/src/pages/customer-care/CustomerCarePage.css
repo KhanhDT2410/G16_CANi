@@ -476,3 +476,10 @@
     gap: 0.5rem;
   }
 }
+
+/* Đồng bộ toàn bộ badge/pill/tag trạng thái trong Customer Care dùng nền trong suốt, giữ nguyên màu chữ & viền */
+.cc-layout [class*="badge"],
+.cc-layout [class*="pill"],
+.cc-layout [class*="tag"] {
+  background-color: transparent;
+}

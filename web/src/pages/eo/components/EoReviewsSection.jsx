@@ -145,33 +145,18 @@ export default function EoReviewsSection() {
                 boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#eff6ff', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.95rem', overflow: 'hidden' }}>
-                    {r.workerAvatarUrl ? (
-                      <img src={r.workerAvatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      (r.reviewerWorkerName || 'N').charAt(0).toUpperCase()
-                    )}
+                  <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#f1f5f9', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem' }}>
+                    ?
                   </div>
-                  <div>
-                    <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>{r.reviewerWorkerName || 'Nhân sự CANi'}</strong>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: 1 }}>
-                      {r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Vừa xong'}
-                    </div>
-                  </div>
+                  <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Nhân sự ẩn danh</strong>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: '#fef9c3', border: '1px solid #fde047', padding: '3px 10px', borderRadius: 6, fontSize: '0.8rem', fontWeight: 800, color: '#854d0e' }}>
                   <span>{r.rating || 5} / 5 sao</span>
                 </div>
               </div>
-
-              {(r.eventName || r.shiftName) && (
-                <div style={{ margin: '0.55rem 0', display: 'inline-flex', alignItems: 'center', gap: 4, background: '#eff6ff', color: '#1d4ed8', fontSize: '0.74rem', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
-                  {r.eventName || 'Sự kiện'} {r.shiftName ? `• Ca: ${r.shiftName}` : ''}
-                </div>
-              )}
 
               {r.comment && (
                 <p style={{ margin: '0.4rem 0', fontSize: '0.86rem', color: '#334155', lineHeight: 1.55 }}>

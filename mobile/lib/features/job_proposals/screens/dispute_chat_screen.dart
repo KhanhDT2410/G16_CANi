@@ -216,12 +216,15 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
                         itemBuilder: (_, idx) => DisputeChatBubble(message: _messages[idx]),
                       ),
           ),
+          SafeArea(
+            top: false,
+            child: DisputeChatInputBar(
+              onSend: _handleSend,
+              isSending: _isSending,
+              isClosed: isClosed,
+            ),
+          ),
         ],
-      ),
-      bottomNavigationBar: DisputeChatInputBar(
-        onSend: _handleSend,
-        isSending: _isSending,
-        isClosed: isClosed,
       ),
     );
   }

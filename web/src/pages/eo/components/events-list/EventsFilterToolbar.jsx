@@ -57,7 +57,8 @@ export default function EventsFilterToolbar({
             <input
               type="text"
               className="ev-search-input"
-              placeholder="Tìm tên sự kiện, địa điểm, mã..."
+              aria-label="Tìm kiếm sự kiện"
+              placeholder="Tên, mã hoặc địa điểm"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
             />

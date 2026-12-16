@@ -6,7 +6,6 @@ import { blockListService } from '../../../services/blockListService';
 import { showToast } from '../../../components/common/Toast';
 import { showConfirm, showPrompt } from '../../../components/common/PromptModal';
 import { getDynamicEventStatus, getDynamicShiftStatus, getShiftStaffingSummary, formatVndWhole, roundVndAmount } from '../utils/eventHelpers';
-import ConfirmVerifySkillModal, { resolvePreassignedPerformedSkillId } from './ConfirmVerifySkillModal';
 import ReportNoShowModal from './ReportNoShowModal';
 import ShiftEmergencyBanner from './ShiftEmergencyBanner';
 import EmergencyTriggerButton from './EmergencyTriggerButton';
@@ -30,6 +29,7 @@ import {
   hasWorkerAttended,
   maskPhoneNumber,
   parseShiftChecklistTasks,
+  resolveAutoVerifyPayload,
 } from './shift-workspace/shiftWorkspaceHelpers';
 import './EOEventsTab.css';
 
@@ -58,7 +58,6 @@ export default function ShiftWorkspacePage({
   const [loadingAttendance, setLoadingAttendance] = useState(false);
   const [refreshingAttendance, setRefreshingAttendance] = useState(false);
   const [verifyingId, setVerifyingId] = useState(null);
-  const [selectedForVerify, setSelectedForVerify] = useState(null);
   const [selectedForNoShow, setSelectedForNoShow] = useState(null);
   const [selectedForIncomplete, setSelectedForIncomplete] = useState(null);
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -305,6 +304,13 @@ export default function ShiftWorkspacePage({
   const completedCount = attendanceList.filter(
     (a) => hasWorkerAttended(a) && (a.assignmentStatus === 'COMPLETED' || a.checkoutTime != null)
   ).length;
+  const hasPendingCheckout = attendanceList.some((a) => hasWorkerAttended(a) && !a.checkoutTime);
+  const canOpenPostShiftCheckoutQr =
+    isShiftClosed &&
+    !cancelledShift &&
+    dynStatus.code !== 'SUSPENDED' &&
+    shift.status !== 'SUSPENDED' &&
+    hasPendingCheckout;
   const paidCount = attendanceList.filter((a) => a.paymentStatus === 'CONFIRMED_FULL').length;
   const pendingPayCount = attendanceList.filter((a) => a.paymentStatus === 'DECLARED_PENDING_WORKER').length;
   const allShifts = (event.shifts || []).filter((s) => s.status !== 'CANCELLED');
@@ -321,7 +327,6 @@ export default function ShiftWorkspacePage({
       setAttendanceList((prev) =>
         prev.map((w) => (w.assignmentId === assignmentId ? { ...w, eoConfirmed: true } : w))
       );
-      setSelectedForVerify(null);
       showToast('Đã xác nhận hoàn thành ca và duyệt công cho nhân sự.', 'success');
       await Promise.allSettled([
         loadAttendance({ silent: true }),
@@ -337,15 +342,7 @@ export default function ShiftWorkspacePage({
   };
 
   const triggerSingleVerify = (item) => {
-    const preassignedSkillId = resolvePreassignedPerformedSkillId(item, shift);
-    if (preassignedSkillId) {
-      return handleVerify(item.assignmentId, {
-        confirmedPerformedSkillId: preassignedSkillId,
-        confirmPerformedSkill: true,
-      });
-    }
-    setSelectedForVerify(item);
-    return false;
+    return handleVerify(item.assignmentId, resolveAutoVerifyPayload(item, shift));
   };
 
   const handleReportIncomplete = (item) => {
@@ -444,44 +441,29 @@ export default function ShiftWorkspacePage({
       showToast('Không có nhân sự nào trong nhóm đã chọn đủ điều kiện duyệt công.', 'warning');
       return;
     }
-    const readyList = bulkVerifyCandidates.filter((w) => Boolean(resolvePreassignedPerformedSkillId(w, shift)));
-    const missingSkillCount = bulkVerifyCandidates.length - readyList.length;
-
-    if (readyList.length === 0) {
-      showToast('Ca này chưa cấu hình kỹ năng mặc định; vui lòng duyệt từng người để chọn kỹ năng thực hiện.', 'warning');
-      setSelectedForVerify(bulkVerifyCandidates[0]);
-      return;
-    }
 
     const ok = await showConfirm({
-      title: `Duyệt công hàng loạt (${readyList.length} nhân sự)`,
-      description:
-        missingSkillCount > 0
-          ? `Xác nhận duyệt công cho ${readyList.length} nhân sự đủ điều kiện (${missingSkillCount} người chưa có kỹ năng mặc định sẽ được bỏ qua).`
-          : `Xác nhận duyệt hoàn thành đầu việc cho ${readyList.length} nhân sự đã chọn?`,
-      confirmText: `Duyệt ${readyList.length} người`,
+      title: `Duyệt công hàng loạt (${bulkVerifyCandidates.length} nhân sự)`,
+      description: `Xác nhận duyệt hoàn thành đầu việc cho ${bulkVerifyCandidates.length} nhân sự đã chọn?`,
+      confirmText: `Duyệt ${bulkVerifyCandidates.length} người`,
     });
     if (!ok) return;
 
     let successCount = 0;
     const CONCURRENCY = 3;
-    for (let i = 0; i < readyList.length; i += CONCURRENCY) {
-      const batch = readyList.slice(i, i + CONCURRENCY);
-      setBulkProgress({ label: 'Đang duyệt công', current: Math.min(i + batch.length, readyList.length), total: readyList.length });
+    for (let i = 0; i < bulkVerifyCandidates.length; i += CONCURRENCY) {
+      const batch = bulkVerifyCandidates.slice(i, i + CONCURRENCY);
+      setBulkProgress({ label: 'Đang duyệt công', current: Math.min(i + batch.length, bulkVerifyCandidates.length), total: bulkVerifyCandidates.length });
       const results = await Promise.allSettled(
-        batch.map((target) => {
-          const skillId = resolvePreassignedPerformedSkillId(target, shift);
-          return eoService.verifyAttendance(target.assignmentId, {
-            confirmedPerformedSkillId: skillId,
-            confirmPerformedSkill: true,
-          });
-        })
+        batch.map((target) =>
+          eoService.verifyAttendance(target.assignmentId, resolveAutoVerifyPayload(target, shift))
+        )
       );
       successCount += results.filter((r) => r.status === 'fulfilled').length;
     }
     setBulkProgress(null);
     setSelectedIds([]);
-    showToast(`Đã duyệt công thành công ${successCount}/${readyList.length} nhân sự.`, successCount > 0 ? 'success' : 'error');
+    showToast(`Đã duyệt công thành công ${successCount}/${bulkVerifyCandidates.length} nhân sự.`, successCount > 0 ? 'success' : 'error');
     await Promise.allSettled([
       loadAttendance({ silent: true }),
       onReloadEvents ? Promise.resolve(onReloadEvents({ silent: true })) : Promise.resolve(),
@@ -621,6 +603,18 @@ export default function ShiftWorkspacePage({
           {isShiftClosed && !cancelledShift && workerFilterCounts.NEED_VERIFY === 0 && workerFilterCounts.NEED_PAYMENT > 0 && (
             <button type="button" className="eo-btn-primary" onClick={() => openWorkerFilter('NEED_PAYMENT')}>
               Xem thanh toán ({workerFilterCounts.NEED_PAYMENT})
+            </button>
+          )}
+
+          {canOpenPostShiftCheckoutQr && (
+            <button
+              type="button"
+              className="eo-btn-secondary"
+              style={{ color: '#0f766e', borderColor: '#5eead4', background: '#f0fdfa', fontWeight: 700 }}
+              onClick={() => setQrMode('CHECKOUT')}
+              title="Vẫn còn nhân sự đã vào ca nhưng chưa quét QR kết ca"
+            >
+              Mở QR kết ca
             </button>
           )}
 
@@ -1416,18 +1410,6 @@ export default function ShiftWorkspacePage({
         </div>,
         document.body
       )}
-
-      <ConfirmVerifySkillModal
-        isOpen={Boolean(selectedForVerify)}
-        onClose={() => setSelectedForVerify(null)}
-        assignment={selectedForVerify}
-        shift={shift}
-        skillTaxonomy={skillTaxonomy}
-        submitting={Boolean(selectedForVerify && verifyingId === selectedForVerify.assignmentId)}
-        onConfirm={({ assignmentId, confirmedPerformedSkillId, confirmPerformedSkill }) =>
-          handleVerify(assignmentId, { confirmedPerformedSkillId, confirmPerformedSkill })
-        }
-      />
 
       <ReportNoShowModal
         isOpen={Boolean(selectedForNoShow)}

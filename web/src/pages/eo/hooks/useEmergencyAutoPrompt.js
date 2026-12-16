@@ -1,9 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { getShiftStaffingSummary } from '../utils/eventHelpers';
+import {
+  clearEmergencyPromptDismissed,
+  isEmergencyPromptDismissed,
+  markEmergencyPromptDismissed,
+} from '../utils/emergencyPrompt';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 
-const DISMISSED_STORAGE_KEY_PREFIX = 'cani_eo_dismissed_emergency_';
+const AUTO_PROMPT_CASCADE_COOLDOWN_MS = 60_000;
 
 /**
  * Custom hook tự động kiểm tra ca làm việc sắp diễn ra mà chưa đủ người
@@ -14,6 +19,8 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const activePromptIdRef = useRef(null);
   const pendingPromptShiftIdRef = useRef(null);
+  const autoPromptedShiftIdsRef = useRef(new Set());
+  const lastAutoPromptCompletedAtRef = useRef(0);
 
   // Lắng nghe sự kiện người dùng bấm vào thông báo chuông khẩn cấp (Ticket EO-011) hoặc bấm Mở rộng / Quét lại
   useEffect(() => {
@@ -21,9 +28,8 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
       const shiftId = e.detail?.shiftId != null ? String(e.detail.shiftId).trim() : '';
       const mode = e.detail?.mode === 'redispatch' ? 'redispatch' : 'trigger';
       if (!shiftId) return;
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem(DISMISSED_STORAGE_KEY_PREFIX + shiftId);
-      }
+      clearEmergencyPromptDismissed(shiftId);
+      autoPromptedShiftIdsRef.current.delete(shiftId);
       let foundPair = null;
       if (Array.isArray(events)) {
         for (const evt of events) {
@@ -118,6 +124,11 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
       }
     }
 
+    // Tránh bật nối tiếp popup thứ 2 ngay sau khi EO vừa đóng/xác nhận popup trước
+    if (Date.now() - lastAutoPromptCompletedAtRef.current < AUTO_PROMPT_CASCADE_COOLDOWN_MS) {
+      return;
+    }
+
     const now = new Date();
     const candidatePairs = [];
 
@@ -129,11 +140,8 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
 
         // Điều kiện tự động đề xuất: Ca sắp bắt đầu + thiếu người + chưa bật khẩn cấp + đủ điều kiện bật
         if (summary.nearStartUnderstaffed && summary.canTriggerEmergency && !summary.isEmergency) {
-          const isDismissed =
-            typeof window !== 'undefined' &&
-            Boolean(sessionStorage.getItem(DISMISSED_STORAGE_KEY_PREFIX + shift.shiftId));
-
-          if (!isDismissed) {
+          const idKey = String(shift.shiftId);
+          if (!autoPromptedShiftIdsRef.current.has(idKey) && !isEmergencyPromptDismissed(idKey)) {
             candidatePairs.push({
               shift,
               event: evt,
@@ -148,9 +156,11 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
       // Ưu tiên ca sắp diễn ra sớm nhất
       candidatePairs.sort((a, b) => a.startTime - b.startTime);
       const chosen = candidatePairs[0];
+      const chosenId = String(chosen.shift.shiftId);
 
       if (activePromptIdRef.current !== chosen.shift.shiftId) {
         activePromptIdRef.current = chosen.shift.shiftId;
+        autoPromptedShiftIdsRef.current.add(chosenId);
         setPromptTarget({ shift: chosen.shift, event: chosen.event });
       }
     }
@@ -179,12 +189,18 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
         );
       }
 
+      if (shiftId) {
+        markEmergencyPromptDismissed(shiftId);
+        autoPromptedShiftIdsRef.current.add(String(shiftId));
+      }
+      lastAutoPromptCompletedAtRef.current = Date.now();
       setPromptTarget(null);
       activePromptIdRef.current = null;
       await onReloadEvents?.();
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || 'Không thể kích hoạt điều phối khẩn cấp.';
       showToast(msg, 'error');
+      lastAutoPromptCompletedAtRef.current = Date.now();
       setPromptTarget(null);
       activePromptIdRef.current = null;
       await onReloadEvents?.();
@@ -194,9 +210,11 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
   };
 
   const handleDecline = (shiftId) => {
-    if (shiftId && typeof window !== 'undefined') {
-      sessionStorage.setItem(DISMISSED_STORAGE_KEY_PREFIX + shiftId, Date.now().toString());
+    if (shiftId) {
+      markEmergencyPromptDismissed(shiftId);
+      autoPromptedShiftIdsRef.current.add(String(shiftId));
     }
+    lastAutoPromptCompletedAtRef.current = Date.now();
     setPromptTarget(null);
     activePromptIdRef.current = null;
     showToast('Đã giữ nguyên trạng thái tìm kiếm ban đầu của ca làm việc.', 'info');

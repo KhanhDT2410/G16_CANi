@@ -210,3 +210,17 @@ export function maskPhoneNumber(phone) {
   if (trimmed.length <= 5) return '***';
   return `${trimmed.slice(0, 3)}***${trimmed.slice(-3)}`;
 }
+
+export function resolveAutoVerifyPayload(assignment, shift) {
+  const skillId =
+    assignment?.confirmedPerformedSkillId ||
+    assignment?.performedSkillId ||
+    shift?.performedSkillId ||
+    (Array.isArray(shift?.requiredSkills) && shift.requiredSkills.length === 1
+      ? shift.requiredSkills[0]
+      : null);
+
+  return skillId
+    ? { confirmedPerformedSkillId: skillId, confirmPerformedSkill: true }
+    : { confirmPerformedSkill: true };
+}

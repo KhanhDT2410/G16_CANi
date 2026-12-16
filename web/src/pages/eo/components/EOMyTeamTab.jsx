@@ -476,39 +476,29 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.65rem' }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const targetUserId = w.userId || w.workerId;
-                            window.dispatchEvent(
-                              new CustomEvent('cani_open_direct_chat', {
-                                detail: { targetUserId },
-                              })
-                            );
-                          }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.25rem',
-                            padding: '0.35rem 0.65rem',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            background: '#eff6ff',
-                            color: '#2563eb',
-                            border: '1px solid #bfdbfe',
-                            borderRadius: '6px',
-                            cursor: 'pointer',
-                          }}
-                          title="Mở khung nhắn tin trực tiếp với nhân sự này"
-                        >
-                          Nhắn Tin
-                        </button>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          justifyContent: 'flex-end',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          borderTop: '1px solid #f1f5f9',
+                          paddingTop: '0.75rem',
+                          marginTop: 'auto',
+                        }}
+                      >
                         <button
                           type="button"
                           onClick={() => workerProfile.openProfile(w.workerId)}
                           className="eo-btn-secondary"
-                          style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', fontWeight: 600 }}
+                          style={{
+                            padding: '0.42rem 0.78rem',
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            borderRadius: '8px',
+                            whiteSpace: 'nowrap',
+                          }}
                         >
                           Xem Hồ Sơ
                         </button>
@@ -516,13 +506,14 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                           type="button"
                           onClick={() => handleBlockWorker(w)}
                           style={{
-                            padding: '0.35rem 0.65rem',
+                            padding: '0.42rem 0.78rem',
                             background: '#fff1f2',
                             color: '#e11d48',
                             border: '1px solid #fecdd3',
-                            borderRadius: '6px',
-                            fontSize: '0.75rem',
+                            borderRadius: '8px',
+                            fontSize: '0.76rem',
                             fontWeight: 600,
+                            whiteSpace: 'nowrap',
                             cursor: 'pointer',
                           }}
                         >
@@ -532,13 +523,14 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                           type="button"
                           onClick={() => handleRemoveMember(w)}
                           style={{
-                            padding: '0.35rem 0.65rem',
+                            padding: '0.42rem 0.78rem',
                             background: '#f8fafc',
                             color: '#64748b',
                             border: '1px solid #cbd5e1',
-                            borderRadius: '6px',
-                            fontSize: '0.75rem',
+                            borderRadius: '8px',
+                            fontSize: '0.76rem',
                             fontWeight: 600,
+                            whiteSpace: 'nowrap',
                             cursor: 'pointer',
                           }}
                         >
@@ -627,39 +619,29 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.6rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const targetUserId = c.userId || c.workerId;
-                          window.dispatchEvent(
-                            new CustomEvent('cani_open_direct_chat', {
-                              detail: { targetUserId },
-                            })
-                          );
-                        }}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem',
-                          padding: '0.38rem 0.75rem',
-                          fontSize: '0.76rem',
-                          fontWeight: 600,
-                          background: '#eff6ff',
-                          color: '#2563eb',
-                          border: '1px solid #bfdbfe',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                        }}
-                        title="Mở khung nhắn tin trực tiếp với nhân sự này"
-                      >
-                        Nhắn Tin
-                      </button>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'flex-end',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        borderTop: '1px solid #f1f5f9',
+                        paddingTop: '0.75rem',
+                        marginTop: 'auto',
+                      }}
+                    >
                       <button
                         type="button"
                         onClick={() => workerProfile.openProfile(c.workerId)}
                         className="eo-btn-secondary"
-                        style={{ padding: '0.38rem 0.75rem', fontSize: '0.76rem', fontWeight: 600 }}
+                        style={{
+                          padding: '0.42rem 0.78rem',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
+                          borderRadius: '8px',
+                          whiteSpace: 'nowrap',
+                        }}
                       >
                         Xem Hồ Sơ
                       </button>
@@ -667,13 +649,14 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                         type="button"
                         onClick={() => handleBlockWorker(c)}
                         style={{
-                          padding: '0.38rem 0.75rem',
+                          padding: '0.42rem 0.78rem',
                           background: '#fff1f2',
                           color: '#e11d48',
                           border: '1px solid #fecdd3',
-                          borderRadius: '6px',
+                          borderRadius: '8px',
                           fontSize: '0.76rem',
                           fontWeight: 600,
+                          whiteSpace: 'nowrap',
                           cursor: 'pointer',
                         }}
                       >
@@ -683,7 +666,13 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                         type="button"
                         onClick={() => handleQuickSaveCollaborator(c)}
                         className="eo-btn-primary"
-                        style={{ padding: '0.38rem 0.85rem', fontSize: '0.76rem', fontWeight: 700 }}
+                        style={{
+                          padding: '0.42rem 0.85rem',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          borderRadius: '8px',
+                          whiteSpace: 'nowrap',
+                        }}
                       >
                         Lưu vào danh sách quen thuộc
                       </button>
@@ -767,12 +756,29 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                           Uy tín: <strong>{w.reliabilityScore ?? 100}/100</strong> • Đánh giá: <strong>{w.ratingAvg ?? 5.0}</strong>
                         </div>
 
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.6rem' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            justifyContent: 'flex-end',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            borderTop: '1px solid #f1f5f9',
+                            paddingTop: '0.75rem',
+                            marginTop: 'auto',
+                          }}
+                        >
                           <button
                             type="button"
                             onClick={() => workerProfile.openProfile(w.workerId)}
                             className="eo-btn-secondary"
-                            style={{ padding: '0.38rem 0.75rem', fontSize: '0.76rem', fontWeight: 600 }}
+                            style={{
+                              padding: '0.42rem 0.78rem',
+                              fontSize: '0.76rem',
+                              fontWeight: 600,
+                              borderRadius: '8px',
+                              whiteSpace: 'nowrap',
+                            }}
                           >
                             Xem Hồ Sơ
                           </button>
@@ -781,7 +787,13 @@ export default function EOMyTeamTab({ initialSubTab = 'team', onReloadEvents }) 
                               type="button"
                               onClick={() => handleQuickSaveCollaborator(w)}
                               className="eo-btn-primary"
-                              style={{ padding: '0.38rem 0.85rem', fontSize: '0.76rem', fontWeight: 700 }}
+                              style={{
+                                padding: '0.42rem 0.85rem',
+                                fontSize: '0.76rem',
+                                fontWeight: 700,
+                                borderRadius: '8px',
+                                whiteSpace: 'nowrap',
+                              }}
                             >
                               Lưu vào đội
                             </button>

@@ -2,6 +2,49 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { notificationApi } from '../api/notificationApi';
 import { showToast } from '../../../components/common/Toast';
 
+const NOTIFIED_STORAGE_KEY = 'cani_notified_toast_ids_v1';
+const MAX_STORED_NOTIFIED_IDS = 100;
+
+const parseNotificationData = (item) => {
+  let rawData = item?.data;
+  if (typeof rawData === 'string') {
+    try {
+      rawData = JSON.parse(rawData);
+    } catch {
+      rawData = null;
+    }
+  }
+  return rawData && typeof rawData === 'object' ? rawData : {};
+};
+
+const getNotificationActionType = (item) =>
+  String(parseNotificationData(item)?.type || '').toUpperCase();
+
+const readCrossTabNotifiedIds = () => {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(NOTIFIED_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+};
+
+const markCrossTabNotifiedIds = (ids) => {
+  if (typeof window === 'undefined' || !Array.isArray(ids) || ids.length === 0) return;
+  try {
+    const existing = readCrossTabNotifiedIds();
+    ids.forEach((id) => {
+      if (id) existing.add(String(id));
+    });
+    const trimmed = Array.from(existing).slice(-MAX_STORED_NOTIFIED_IDS);
+    window.localStorage.setItem(NOTIFIED_STORAGE_KEY, JSON.stringify(trimmed));
+  } catch {
+    // ignore storage errors
+  }
+};
+
 /**
  * Hook quản lý nghiệp vụ và trạng thái thông báo In-App (SRS UC-117)
  * Đồng bộ real-time qua polling 15s + visibility/focus và phát `cani_domain_event`
@@ -25,15 +68,18 @@ export const useNotifications = () => {
     isOpenRef.current = isOpen;
   }, [isOpen]);
 
-  const notifyDesktop = useCallback((item) => {
-    const title = item?.title || 'Thông báo mới từ CANi';
-    const body = item?.body || '';
+  const notifyDesktop = useCallback((item, customSummary = null) => {
+    const title = customSummary?.title || item?.title || 'Thông báo mới từ CANi';
+    const body = customSummary ? (customSummary.body || '') : (item?.body || '');
     showToast(`${title}${body ? ': ' + body : ''}`, 'info');
 
     if (typeof window !== 'undefined' && 'Notification' in window) {
       if (window.Notification.permission === 'granted') {
         try {
-          new window.Notification(title, { body });
+          new window.Notification(title, {
+            body,
+            tag: customSummary?.tag || item?.notificationId || undefined,
+          });
         } catch {
           // ignore browser notification errors
         }
@@ -41,26 +87,31 @@ export const useNotifications = () => {
     }
   }, []);
 
-  const isSelfTriggeredConfirmationToast = (item) => {
-    let rawData = item?.data;
-    if (typeof rawData === 'string') {
-      try {
-        rawData = JSON.parse(rawData);
-      } catch {
-        rawData = null;
-      }
+  const shouldSuppressToast = (item) => {
+    const actionType = getNotificationActionType(item);
+    if (actionType === 'EMERGENCY_DISPATCH_ACTIVE' || actionType === 'EMERGENCY_DISPATCH_DISABLED') {
+      return true;
     }
-    const actionType = String(rawData?.type || '').toUpperCase();
-    return actionType === 'EMERGENCY_DISPATCH_ACTIVE' || actionType === 'EMERGENCY_DISPATCH_DISABLED';
+    // Khi EO đang mở trang /eo và đang hiển thị trực tiếp, Emergency Auto-Prompt sẽ mở modal xác nhận,
+    // không cần bắn thêm Toast + Desktop Notification chồng lên gây rối.
+    if (
+      actionType === 'EMERGENCY_PROPOSAL' &&
+      typeof window !== 'undefined' &&
+      window.location?.pathname?.startsWith('/eo') &&
+      (typeof document === 'undefined' || document.visibilityState === 'visible')
+    ) {
+      return true;
+    }
+    return false;
   };
 
   const syncDomainFromLatestNotifications = useCallback(
     (arr, { suppressToast = false } = {}) => {
       if (!Array.isArray(arr)) return;
       if (seenNotificationIdsRef.current === null) {
-        seenNotificationIdsRef.current = new Set(
-          arr.map((n) => n?.notificationId).filter(Boolean)
-        );
+        const initialIds = arr.map((n) => n?.notificationId).filter(Boolean);
+        seenNotificationIdsRef.current = new Set(initialIds);
+        markCrossTabNotifiedIds(initialIds);
         return;
       }
 
@@ -69,12 +120,29 @@ export const useNotifications = () => {
       );
       if (newlyArrived.length === 0) return;
 
+      const crossTabNotified = readCrossTabNotifiedIds();
+      const toastCandidates = [];
+
       newlyArrived.forEach((n) => {
         seenNotificationIdsRef.current.add(n.notificationId);
-        if (!suppressToast && !n.isRead && !isSelfTriggeredConfirmationToast(n)) {
-          notifyDesktop(n);
+        const idStr = String(n.notificationId);
+        if (!suppressToast && !n.isRead && !crossTabNotified.has(idStr) && !shouldSuppressToast(n)) {
+          toastCandidates.push(n);
         }
       });
+
+      if (toastCandidates.length === 1) {
+        notifyDesktop(toastCandidates[0]);
+      } else if (toastCandidates.length > 1) {
+        const first = toastCandidates[0];
+        notifyDesktop(first, {
+          title: `Bạn có ${toastCandidates.length} thông báo mới`,
+          body: first?.title || '',
+          tag: `cani-batch-${first?.notificationId || Date.now()}`,
+        });
+      }
+
+      markCrossTabNotifiedIds(newlyArrived.map((n) => n.notificationId));
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(

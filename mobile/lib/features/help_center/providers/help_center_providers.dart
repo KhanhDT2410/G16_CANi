@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/help_center/data/help_center_repository.dart';
 import 'package:cani/features/help_center/models/help_center_models.dart';
+import 'package:cani/features/help_center/utils/faq_html_formatter.dart';
 
 /// Provider danh mục câu hỏi thường gặp đang chọn (null = Tất cả)
 final selectedFaqCategoryProvider = StateProvider<String?>((ref) => null);
@@ -30,9 +31,9 @@ final filteredFaqsProvider = Provider<AsyncValue<List<FaqItemModel>>>((ref) {
 
       if (query.isEmpty) return true;
 
-      final question = item.question.toLowerCase();
-      final summary = item.summary?.toLowerCase() ?? '';
-      final answer = item.answer.toLowerCase();
+      final question = FaqHtmlFormatter.stripHtmlToPlainText(item.question).toLowerCase();
+      final summary = FaqHtmlFormatter.stripHtmlToPlainText(item.summary ?? '').toLowerCase();
+      final answer = FaqHtmlFormatter.stripHtmlToPlainText(item.answer).toLowerCase();
 
       return question.contains(query) ||
           summary.contains(query) ||

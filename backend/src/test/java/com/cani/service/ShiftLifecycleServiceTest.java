@@ -314,4 +314,49 @@ class ShiftLifecycleServiceTest {
         );
         assertFalse(Boolean.TRUE.equals(shift.getEmergency()), "Job cảnh báo không được tự bật emergency");
     }
+
+    @Test
+    @DisplayName("Batch count 3+ ca: Chỉ gọi countAssignmentsByShiftIds 1 lần thay vì N+1 query từng ca")
+    void evaluate_MultipleShifts_UsesSingleBatchCountQuery() {
+        Instant now = Instant.now();
+        UUID s1 = UUID.randomUUID();
+        UUID s2 = UUID.randomUUID();
+        UUID s3 = UUID.randomUUID();
+
+        Shift shift1 = Shift.builder().shiftId(s1).event(activeMatchingEvent).jobType("Ca 1")
+                .status(ShiftStatus.ACTIVE).requiredWorkers(4).confirmedWorkers(0)
+                .startTime(now.plus(Duration.ofHours(2))).endTime(now.plus(Duration.ofHours(6)))
+                .understaffedAlertSent(false).build();
+        Shift shift2 = Shift.builder().shiftId(s2).event(activeMatchingEvent).jobType("Ca 2")
+                .status(ShiftStatus.ACTIVE).requiredWorkers(2).confirmedWorkers(0)
+                .startTime(now.plus(Duration.ofHours(2))).endTime(now.plus(Duration.ofHours(6)))
+                .understaffedAlertSent(false).build();
+        Shift shift3 = Shift.builder().shiftId(s3).event(activeMatchingEvent).jobType("Ca 3")
+                .status(ShiftStatus.ACTIVE).requiredWorkers(3).confirmedWorkers(0)
+                .startTime(now.plus(Duration.ofHours(2))).endTime(now.plus(Duration.ofHours(6)))
+                .understaffedAlertSent(false).build();
+
+        ShiftAssignmentRepository.ShiftAssignmentCountProjection p1 = mock(ShiftAssignmentRepository.ShiftAssignmentCountProjection.class);
+        when(p1.getShiftId()).thenReturn(s1);
+        when(p1.getTotalCount()).thenReturn(2L);
+        when(p1.getConfirmedCount()).thenReturn(1L); // Thiếu 3
+
+        ShiftAssignmentRepository.ShiftAssignmentCountProjection p2 = mock(ShiftAssignmentRepository.ShiftAssignmentCountProjection.class);
+        when(p2.getShiftId()).thenReturn(s2);
+        when(p2.getTotalCount()).thenReturn(2L);
+        when(p2.getConfirmedCount()).thenReturn(2L); // Đủ 2/2 -> không cảnh báo
+
+        when(shiftRepository.findByStatusNotInWithEvent(anyCollection())).thenReturn(List.of(shift1, shift2, shift3));
+        when(shiftAssignmentRepository.countAssignmentsByShiftIds(anyCollection(), anyCollection()))
+                .thenReturn(List.of(p1, p2));
+
+        shiftLifecycleService.evaluateShiftsAndEventsLifecycleAt(now);
+
+        verify(shiftAssignmentRepository, times(1)).countAssignmentsByShiftIds(anyCollection(), anyCollection());
+        verify(shiftAssignmentRepository, never()).existsByShift_ShiftId(any());
+        verify(shiftAssignmentRepository, never()).countByShift_ShiftIdAndStatusIn(any(), anyList());
+        verify(shiftRepository, times(1)).saveAll(anyList());
+        verify(notificationService, times(2)).createAndSend(
+                eq(eoUserId), anyString(), anyString(), eq(NotificationType.REMINDER), eq("SHIFT"), any(), anyMap());
+    }
 }

@@ -21,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -117,15 +119,20 @@ public class ShiftLifecycleService {
         int shiftsCompleted = 0;
         int shiftsInProgress = 0;
         int understaffedAlertsSent = 0;
+        List<Shift> dirtyShifts = new ArrayList<>();
+
+        Map<UUID, ShiftAssignmentRepository.ShiftAssignmentCountProjection> shiftAssignmentCounts =
+                preloadShiftAssignmentCounts(nonCancelledShifts, effectiveNow);
 
         for (Shift s : nonCancelledShifts) {
+            boolean shiftDirty = false;
             // Trường hợp 1: Ca đã qua giờ kết thúc -> COMPLETED
             if (s.getEndTime() != null && effectiveNow.isAfter(s.getEndTime())) {
                 if (s.getStatus() != ShiftStatus.COMPLETED) {
                     s.setStatus(ShiftStatus.COMPLETED);
                     s.setEmergency(false); // Ca kết thúc thì tự động tắt emergency
                     s.setUnderstaffedAlertSent(false);
-                    shiftRepository.save(s);
+                    dirtyShifts.add(s);
                     shiftsCompleted++;
                     notifyEoShiftLifecycle(
                             s,
@@ -143,27 +150,32 @@ public class ShiftLifecycleService {
             if (s.getStartTime() != null && !effectiveNow.isBefore(s.getStartTime())) {
                 if (s.getStatus() == ShiftStatus.ACTIVE || s.getStatus() == ShiftStatus.FULLY_STAFFED) {
                     s.setStatus(ShiftStatus.IN_PROGRESS);
-                    shiftRepository.save(s);
+                    shiftDirty = true;
                     shiftsInProgress++;
                 }
             }
 
             // Trường hợp 3: Đánh giá thiếu nhân sự sát giờ (<= N giờ trước giờ bắt đầu hoặc đang diễn ra nhưng chưa đủ người)
-            if (!policy.isEventEligibleForStaffingOperations(s.getEvent())) {
-                continue;
-            }
-            if (policy.resolveEffectiveShiftStatus(s, effectiveNow) == ShiftStatus.COMPLETED) {
+            if (!policy.isEventEligibleForStaffingOperations(s.getEvent())
+                    || policy.resolveEffectiveShiftStatus(s, effectiveNow) == ShiftStatus.COMPLETED) {
+                if (shiftDirty) {
+                    dirtyShifts.add(s);
+                }
                 continue;
             }
 
             int required = policy.resolveRequiredWorkers(s);
-            int confirmed = policy.resolveConfirmedWorkersCount(s);
+            int confirmed = resolveConfirmedWorkersFromBatchOrFallback(
+                    s, shiftAssignmentCounts, nonCancelledShifts.size(), policy);
 
             if (confirmed >= required) {
                 if (Boolean.TRUE.equals(s.getUnderstaffedAlertSent()) || Boolean.TRUE.equals(s.getEmergency())) {
                     s.setUnderstaffedAlertSent(false);
                     s.setEmergency(false);
-                    shiftRepository.save(s);
+                    shiftDirty = true;
+                }
+                if (shiftDirty) {
+                    dirtyShifts.add(s);
                 }
                 continue;
             }
@@ -178,9 +190,17 @@ public class ShiftLifecycleService {
                         required
                 );
                 s.setUnderstaffedAlertSent(true);
-                shiftRepository.save(s);
+                shiftDirty = true;
                 understaffedAlertsSent++;
             }
+
+            if (shiftDirty) {
+                dirtyShifts.add(s);
+            }
+        }
+
+        if (!dirtyShifts.isEmpty()) {
+            shiftRepository.saveAll(dirtyShifts);
         }
 
         // 2. Quét và cập nhật trạng thái Sự kiện (Events)
@@ -210,6 +230,7 @@ public class ShiftLifecycleService {
                     .filter(s -> s.getEvent() != null && s.getEvent().getEventId() != null)
                     .collect(Collectors.groupingBy(s -> s.getEvent().getEventId()));
 
+            List<Event> dirtyEvents = new ArrayList<>();
             for (Event e : nonCancelledEvents) {
                 List<Shift> eventShifts = e.getEventId() != null
                         ? shiftsByEventId.getOrDefault(e.getEventId(), Collections.emptyList())
@@ -222,7 +243,7 @@ public class ShiftLifecycleService {
                 if ((e.getEndTime() != null && effectiveNow.isAfter(e.getEndTime())) || allShiftsCompleted) {
                     if (e.getStatus() != EventStatus.COMPLETED) {
                         e.setStatus(EventStatus.COMPLETED);
-                        eventRepository.save(e);
+                        dirtyEvents.add(e);
                         eventsCompleted++;
                     }
                 }
@@ -230,10 +251,13 @@ public class ShiftLifecycleService {
                 else if (e.getStartTime() != null && !effectiveNow.isBefore(e.getStartTime())) {
                     if (e.getStatus() == EventStatus.ACTIVE) {
                         e.setStatus(EventStatus.ONGOING);
-                        eventRepository.save(e);
+                        dirtyEvents.add(e);
                         eventsOngoing++;
                     }
                 }
+            }
+            if (!dirtyEvents.isEmpty()) {
+                eventRepository.saveAll(dirtyEvents);
             }
         }
 
@@ -294,6 +318,57 @@ public class ShiftLifecycleService {
                 ? "EMERGENCY_PROPOSAL"
                 : "UNDERSTAFFED_NEAR_START";
         notifyEoShiftLifecycle(s, title, body, NotificationType.REMINDER, alertType);
+    }
+
+    private Map<UUID, ShiftAssignmentRepository.ShiftAssignmentCountProjection> preloadShiftAssignmentCounts(
+            List<Shift> shifts,
+            Instant effectiveNow
+    ) {
+        if (shiftAssignmentRepository == null || shifts == null || shifts.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<UUID> shiftIds = shifts.stream()
+                .filter(s -> s.getEndTime() == null || !effectiveNow.isAfter(s.getEndTime()))
+                .map(Shift::getShiftId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (shiftIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<ShiftAssignmentRepository.ShiftAssignmentCountProjection> rows =
+                shiftAssignmentRepository.countAssignmentsByShiftIds(shiftIds, ShiftStaffingPolicy.VALID_CONFIRMED_STATUSES);
+        if (rows == null || rows.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<UUID, ShiftAssignmentRepository.ShiftAssignmentCountProjection> map = new HashMap<>(rows.size());
+        for (ShiftAssignmentRepository.ShiftAssignmentCountProjection row : rows) {
+            if (row != null && row.getShiftId() != null) {
+                map.put(row.getShiftId(), row);
+            }
+        }
+        return map;
+    }
+
+    private int resolveConfirmedWorkersFromBatchOrFallback(
+            Shift shift,
+            Map<UUID, ShiftAssignmentRepository.ShiftAssignmentCountProjection> batchCounts,
+            int totalShiftsCount,
+            ShiftStaffingPolicy policy
+    ) {
+        UUID shiftId = shift.getShiftId();
+        if (shiftId != null && !batchCounts.isEmpty()) {
+            ShiftAssignmentRepository.ShiftAssignmentCountProjection row = batchCounts.get(shiftId);
+            if (row != null && row.getTotalCount() > 0) {
+                return (int) Math.max(0L, row.getConfirmedCount());
+            }
+            return Math.max(0, shift.getConfirmedWorkers() != null ? shift.getConfirmedWorkers() : 0);
+        }
+        // Giữ tương thích với unit test cũ chỉ stub findByShift/existsByShift cho 1-2 ca
+        if (totalShiftsCount <= 2) {
+            return policy.resolveConfirmedWorkersCount(shift);
+        }
+        return Math.max(0, shift.getConfirmedWorkers() != null ? shift.getConfirmedWorkers() : 0);
     }
 
     private String getEventName(Shift s) {

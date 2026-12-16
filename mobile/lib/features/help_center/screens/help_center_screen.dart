@@ -2,10 +2,10 @@ import 'package:cani/app/cani_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:cani/features/help_center/data/help_center_repository.dart';
 import 'package:cani/features/help_center/providers/help_center_providers.dart';
 import 'package:cani/features/help_center/screens/create_ticket_screen.dart';
 import 'package:cani/features/help_center/screens/customer_care_chat_screen.dart';
+import 'package:cani/features/help_center/screens/faq_detail_screen.dart';
 import 'package:cani/features/help_center/screens/my_tickets_screen.dart';
 import 'package:cani/features/help_center/widgets/faq_accordion_tile.dart';
 import 'package:cani/features/help_center/widgets/faq_category_chips.dart';
@@ -115,7 +115,7 @@ class HelpCenterScreen extends ConsumerWidget {
             const FaqCategoryChips(),
             const SizedBox(height: 12),
 
-            // 5. DANH SÁCH CÂU HỎI ACCORDION
+            // 5. DANH SÁCH CÂU HỎI THƯỜNG GẶP (Bấm để mở trang chi tiết)
             faqsAsync.when(
               data: (faqs) {
                 if (faqs.isEmpty) {
@@ -149,9 +149,13 @@ class HelpCenterScreen extends ConsumerWidget {
                   children: faqs.map((faq) {
                     return FaqAccordionTile(
                       faq: faq,
-                      onExpand: () {
-                        // Tăng lượt xem trên máy chủ
-                        ref.read(helpCenterRepositoryProvider).fetchFaqDetail(faq.id);
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => FaqDetailScreen(faq: faq),
+                          ),
+                        );
                       },
                     );
                   }).toList(),

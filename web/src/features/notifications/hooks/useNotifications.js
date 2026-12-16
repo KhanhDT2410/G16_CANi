@@ -87,20 +87,41 @@ export const useNotifications = () => {
     }
   }, []);
 
+  const emergencyToastShownShiftsRef = useRef(new Set());
+
   const shouldSuppressToast = (item) => {
     const actionType = getNotificationActionType(item);
     if (actionType === 'EMERGENCY_DISPATCH_ACTIVE' || actionType === 'EMERGENCY_DISPATCH_DISABLED') {
       return true;
     }
+    const isEmergencySuggestion =
+      actionType === 'EMERGENCY_PROPOSAL' ||
+      actionType === 'UNDERSTAFFED_NEAR_START' ||
+      actionType.startsWith('EMERGENCY');
     // Khi EO đang mở trang /eo và đang hiển thị trực tiếp, Emergency Auto-Prompt sẽ mở modal xác nhận,
     // không cần bắn thêm Toast + Desktop Notification chồng lên gây rối.
     if (
-      actionType === 'EMERGENCY_PROPOSAL' &&
+      isEmergencySuggestion &&
       typeof window !== 'undefined' &&
       window.location?.pathname?.startsWith('/eo') &&
       (typeof document === 'undefined' || document.visibilityState === 'visible')
     ) {
       return true;
+    }
+    if (isEmergencySuggestion) {
+      let shiftId = '';
+      try {
+        const parsed = typeof item?.data === 'string' ? JSON.parse(item.data) : (item?.data || item?.metadata || {});
+        shiftId = String(parsed?.shiftId || item?.referenceId || '').trim();
+      } catch {
+        shiftId = String(item?.referenceId || '').trim();
+      }
+      if (shiftId) {
+        if (emergencyToastShownShiftsRef.current.has(shiftId)) {
+          return true;
+        }
+        emergencyToastShownShiftsRef.current.add(shiftId);
+      }
     }
     return false;
   };

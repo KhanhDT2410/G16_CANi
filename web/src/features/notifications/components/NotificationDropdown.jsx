@@ -96,13 +96,6 @@ export const NotificationDropdown = ({
           </div>
         )}
       </div>
-
-      {/* Footer */}
-      <div className="notif-dropdown-footer">
-        <span className="notif-footer-text">
-          Hệ thống thông báo thời gian thực CANi
-        </span>
-      </div>
     </div>
   );
 };

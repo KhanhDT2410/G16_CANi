@@ -160,6 +160,9 @@ public class EoEventService {
     @Autowired(required = false)
     private ChatParticipantRepository chatParticipantRepository;
 
+    @Autowired(required = false)
+    private AuditLogRepository auditLogRepository;
+
     private ShiftStaffingPolicy getStaffingPolicy() {
         if (shiftStaffingPolicy != null) {
             return shiftStaffingPolicy;
@@ -311,16 +314,32 @@ public class EoEventService {
                     .allMatch(s -> s.getStartTime() == null || s.getStartTime().isAfter(Instant.now()));
         }
 
+        boolean hasJoinedWorkers = false;
+        if (!shifts.isEmpty() && shiftAssignmentRepository != null) {
+            List<UUID> shiftIds = shifts.stream()
+                    .map(Shift::getShiftId)
+                    .filter(Objects::nonNull)
+                    .toList();
+            if (!shiftIds.isEmpty()) {
+                List<ShiftAssignment> existingAssignments = shiftAssignmentRepository.findByShift_ShiftIdIn(shiftIds);
+                hasJoinedWorkers = existingAssignments != null && existingAssignments.stream()
+                        .anyMatch(sa -> sa != null && sa.getStatus() != AssignmentStatus.CANCELLED);
+            }
+        }
+        Instant publishedAt = resolveEventPublishedAt(event);
+        boolean withinOneHourFromPublish = publishedAt != null
+                && !Instant.now().isAfter(publishedAt.plus(1, ChronoUnit.HOURS));
+
         event.setStatus(EventStatus.CANCELLED);
         event = eventRepository.save(event);
 
-        // Trả lại quota khi hủy mà event chưa bắt đầu (chỉ với event đã tiêu quota:
-        // MATCHING & ACTIVE)
-        if (isMatching && notStartedYet && prevStatus == EventStatus.ACTIVE && subscriptionService != null) {
+        // Chỉ trả lại 1 quota khi hủy MATCHING & ACTIVE trước giờ bắt đầu, trong <= 1 giờ từ lúc publish và chưa có nhân sự join
+        if (isMatching && notStartedYet && prevStatus == EventStatus.ACTIVE
+                && withinOneHourFromPublish && !hasJoinedWorkers && subscriptionService != null) {
             try {
                 subscriptionService.refundEventQuota(eo);
-                log.info("Hoàn trả 1 quota sự kiện cho EO {} do hủy sự kiện {} trước giờ bắt đầu", eo.getEoId(),
-                        eventId);
+                log.info("Hoàn trả 1 quota sự kiện cho EO {} do hủy sự kiện {} trong vòng 1 giờ sau publish và chưa có nhân sự tham gia",
+                        eo.getEoId(), eventId);
             } catch (Exception ex) {
                 log.warn("Không thể hoàn trả quota khi hủy sự kiện: {}", ex.getMessage());
             }
@@ -559,15 +578,24 @@ public class EoEventService {
             BigDecimal existingHourly = shift.getHourlyWage() != null ? shift.getHourlyWage() : BigDecimal.ZERO;
             BigDecimal incomingHourly = dto.getHourlyWage() != null ? dto.getHourlyWage() : BigDecimal.ZERO;
             BigDecimal existingAllowance = shift.getAllowance() != null ? shift.getAllowance() : BigDecimal.ZERO;
-            if (incomingHourly.compareTo(existingHourly) != 0 || allowance.compareTo(existingAllowance) != 0) {
+            if (incomingHourly.compareTo(existingHourly) != 0) {
                 throw new BadRequestException(
-                        "Ca làm việc đã vào giờ diễn ra, không thể chỉnh sửa mức thù lao hoặc phụ cấp.");
+                        "Ca làm việc đã vào giờ diễn ra, không thể chỉnh sửa mức thù lao cơ bản.");
+            }
+            if (allowance.compareTo(existingAllowance) < 0) {
+                throw new BadRequestException(
+                        "Ca làm việc đã vào giờ diễn ra, chỉ được thêm phụ cấp (không được giảm phụ cấp hiện tại).");
             }
 
-            if (workers < confirmed) {
+            int existingRequired = shift.getRequiredWorkers() != null ? shift.getRequiredWorkers() : 0;
+            if (workers != existingRequired) {
                 throw new BadRequestException(
-                        "Ca làm việc đã vào giờ diễn ra, số nhân sự cần tuyển không được nhỏ hơn số nhân sự đã nhận ca ("
-                                + confirmed + " người).");
+                        "Ca làm việc đã vào giờ diễn ra, chỉ được thêm phụ cấp, không thể thay đổi số nhân sự cần tuyển.");
+            }
+            if (dto.getJobType() != null && !Objects.equals(dto.getJobType().trim(),
+                    shift.getJobType() != null ? shift.getJobType().trim() : null)) {
+                throw new BadRequestException(
+                        "Ca làm việc đã vào giờ diễn ra, chỉ được thêm phụ cấp, không thể sửa vị trí công việc.");
             }
         }
 
@@ -1427,6 +1455,19 @@ public class EoEventService {
         } else {
             log.info("EO {} đã xuất bản sự kiện {} và kích hoạt Matching cho {} ca làm việc",
                     eo.getEoId(), event.getName(), shifts.size());
+        }
+
+        if (auditLogRepository != null && event.getEventId() != null) {
+            try {
+                auditLogRepository.save(AuditLog.builder()
+                        .userId(userId)
+                        .action("EVENT_PUBLISHED")
+                        .entityType("EVENT")
+                        .entityId(event.getEventId())
+                        .build());
+            } catch (Exception ex) {
+                log.warn("Không thể ghi audit log publish sự kiện {}: {}", event.getEventId(), ex.getMessage());
+            }
         }
 
         return mapToEventResponseDto(event, shifts);
@@ -3226,5 +3267,19 @@ public class EoEventService {
             });
         }
         return result;
+    }
+
+    private Instant resolveEventPublishedAt(Event event) {
+        if (event == null) {
+            return null;
+        }
+        if (auditLogRepository != null && event.getEventId() != null) {
+            Optional<AuditLog> publishLog = auditLogRepository
+                    .findTopByEntityTypeAndEntityIdAndActionOrderByCreatedAtDesc("EVENT", event.getEventId(), "EVENT_PUBLISHED");
+            if (publishLog.isPresent() && publishLog.get().getCreatedAt() != null) {
+                return publishLog.get().getCreatedAt();
+            }
+        }
+        return event.getUpdatedAt() != null ? event.getUpdatedAt() : event.getCreatedAt();
     }
 }

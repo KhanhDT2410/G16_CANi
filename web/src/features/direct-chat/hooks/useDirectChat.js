@@ -43,7 +43,7 @@ const notifyNewIncomingMessage = (conversations, activeChatId) => {
   const preview = target.lastMessagePreview
     ? `: "${target.lastMessagePreview}"`
     : ' vừa gửi tin nhắn mới';
-  showToast(`💬 ${sender}${shiftSuffix}${preview}`, 'info', 5000);
+  showToast(`💬 ${sender}${shiftSuffix}${preview}`, 'info', 10000);
 };
 
 /**

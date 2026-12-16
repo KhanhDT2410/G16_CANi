@@ -2861,16 +2861,14 @@ class EoEventServiceTest {
                 .jobType("Lễ tân")
                 .startTime(pastStart.truncatedTo(ChronoUnit.MINUTES))
                 .endTime(futureEnd.truncatedTo(ChronoUnit.MINUTES))
-                .requiredWorkers(5)
+                .requiredWorkers(2)
                 .hourlyWage(BigDecimal.valueOf(50000))
-                .allowance(BigDecimal.ZERO)
+                .allowance(BigDecimal.valueOf(30000))
                 .build();
 
         ShiftResponseDto res = eoEventService.updateShift(userId, shiftId, dto);
-        assertEquals(5, res.getRequiredWorkers());
-        assertEquals(3, res.getRemainingWorkers());
-        assertEquals(ShiftStatus.ACTIVE, startedShift.getStatus());
-        assertEquals(ShiftStatus.IN_PROGRESS, res.getStatus());
+        assertEquals(0, BigDecimal.valueOf(30000).compareTo(res.getAllowance()));
+        assertEquals(2, res.getRequiredWorkers());
     }
 
     @Test
@@ -2907,7 +2905,7 @@ class EoEventServiceTest {
                 .jobType("Lễ tân")
                 .startTime(pastStart)
                 .endTime(futureEnd)
-                .requiredWorkers(4)
+                .requiredWorkers(3)
                 .hourlyWage(BigDecimal.valueOf(70000))
                 .allowance(BigDecimal.ZERO)
                 .build();
@@ -2915,7 +2913,7 @@ class EoEventServiceTest {
                 () -> eoEventService.updateShift(userId, shiftId, wageChangedDto));
         assertTrue(wageEx.getMessage().contains("không thể chỉnh sửa mức thù lao"));
 
-        UpdateShiftRequestDto reduceBelowConfirmedDto = UpdateShiftRequestDto.builder()
+        UpdateShiftRequestDto workersChangedDto = UpdateShiftRequestDto.builder()
                 .jobType("Lễ tân")
                 .startTime(pastStart)
                 .endTime(futureEnd)
@@ -2924,8 +2922,8 @@ class EoEventServiceTest {
                 .allowance(BigDecimal.ZERO)
                 .build();
         BadRequestException workersEx = assertThrows(BadRequestException.class,
-                () -> eoEventService.updateShift(userId, shiftId, reduceBelowConfirmedDto));
-        assertTrue(workersEx.getMessage().contains("không được nhỏ hơn số nhân sự đã nhận ca"));
+                () -> eoEventService.updateShift(userId, shiftId, workersChangedDto));
+        assertTrue(workersEx.getMessage().contains("chỉ được thêm phụ cấp"));
     }
 
     @Test

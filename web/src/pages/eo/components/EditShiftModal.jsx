@@ -187,7 +187,12 @@ const EditShiftModal = ({
       : parsedWorkers < minRequiredWorkers
         ? `Ca đã vào giờ diễn ra, số nhân sự cần tuyển không được nhỏ hơn ${confirmedWorkers} người đã nhận ca.`
         : null;
-    const alErr = lockTimeAndMoney ? null : validateAllowance(formData.allowance);
+    const existingAllowance = Math.max(0, Number(shift.allowance || 0));
+    const nextAllowance = Math.max(0, Number(formData.allowance || 0));
+    let alErr = validateAllowance(formData.allowance);
+    if (!alErr && lockTimeAndMoney && nextAllowance < existingAllowance) {
+      alErr = `Ca đã vào giờ diễn ra, chỉ được thêm phụ cấp (tối thiểu ${existingAllowance.toLocaleString('vi-VN')} đ).`;
+    }
 
     setErrors({ jobType: jErr, time: tErr, hourlyWage: wErr, workers: wkErr, allowance: alErr });
     const firstError = jErr || tErr || aErr || wErr || wkErr || alErr;
@@ -199,6 +204,8 @@ const EditShiftModal = ({
     setFormError(null);
     onSubmit(shift.shiftId, {
       ...formData,
+      jobType: lockTimeAndMoney ? shift.jobType : formData.jobType,
+      description: lockTimeAndMoney ? (shift.description || '') : formData.description,
       startTime: lockTimeAndMoney && shift.startTime ? shift.startTime : new Date(formData.startTime).toISOString(),
       endTime: lockTimeAndMoney && shift.endTime ? shift.endTime : new Date(formData.endTime).toISOString(),
       arrivalTime: lockTimeAndMoney
@@ -206,16 +213,20 @@ const EditShiftModal = ({
         : formData.arrivalTime
           ? new Date(formData.arrivalTime).toISOString()
           : null,
-      requiredSkills: Array.isArray(formData.requiredSkills) ? formData.requiredSkills : [],
-      performedSkillId: formData.performedSkillId || null,
-      skillRequirements: Array.isArray(formData.skillRequirements) ? formData.skillRequirements : [],
-      customSkillNotes: formData.customSkillNotes?.trim() || null,
-      dressCode: formData.dressCode || '',
-      requiredWorkers: Math.max(minRequiredWorkers, parsedWorkers || 1),
+      requiredSkills: lockTimeAndMoney
+        ? (Array.isArray(shift.requiredSkills) ? shift.requiredSkills : [])
+        : (Array.isArray(formData.requiredSkills) ? formData.requiredSkills : []),
+      performedSkillId: lockTimeAndMoney ? (shift.performedSkillId || null) : (formData.performedSkillId || null),
+      skillRequirements: lockTimeAndMoney
+        ? (Array.isArray(shift.skillRequirements) ? shift.skillRequirements : [])
+        : (Array.isArray(formData.skillRequirements) ? formData.skillRequirements : []),
+      customSkillNotes: lockTimeAndMoney ? (shift.customSkillNotes || null) : (formData.customSkillNotes?.trim() || null),
+      dressCode: lockTimeAndMoney ? (shift.dressCode || '') : (formData.dressCode || ''),
+      requiredWorkers: lockTimeAndMoney ? Number(shift.requiredWorkers || 1) : Math.max(minRequiredWorkers, parsedWorkers || 1),
       hourlyWage: lockTimeAndMoney ? Number(shift.hourlyWage || 0) : Number(formData.hourlyWage || 0),
-      allowance: lockTimeAndMoney ? Math.max(0, Number(shift.allowance || 0)) : Math.max(0, Number(formData.allowance || 0)),
-      minReliabilityScore: Number(formData.minReliabilityScore || 60),
-      checklist: serializeChecklistItems(formData.checklistItems),
+      allowance: nextAllowance,
+      minReliabilityScore: lockTimeAndMoney ? Number(shift.minReliabilityScore ?? 60) : Number(formData.minReliabilityScore || 60),
+      checklist: lockTimeAndMoney ? (shift.checklist || '') : serializeChecklistItems(formData.checklistItems),
     });
   };
 
@@ -239,10 +250,8 @@ const EditShiftModal = ({
     >
       {lockTimeAndMoney && (
         <div className="ecw-edit-lock-callout">
-          <strong>Ca làm việc đã vào giờ diễn ra:</strong> Hệ thống khóa chỉnh sửa <strong>Thời gian</strong> và{' '}
-          <strong>Số tiền (thù lao / phụ cấp)</strong> để giữ đúng cam kết với nhân sự. Bạn vẫn có thể điều chỉnh{' '}
-          <strong>Số nhân sự cần tuyển</strong>
-          {confirmedWorkers > 0 ? ` — tối thiểu ${minRequiredWorkers} người đã nhận ca.` : '.'}
+          <strong>Ca làm việc đã vào giờ diễn ra:</strong> Bạn chỉ được{' '}
+          <strong>thêm / tăng Phụ cấp thêm</strong>, toàn bộ các trường thông tin khác của ca được khóa để giữ đúng cam kết với nhân sự.
         </div>
       )}
 

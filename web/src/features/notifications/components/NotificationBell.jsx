@@ -171,6 +171,14 @@ export const NotificationBell = ({ className = '' }) => {
     }
   };
 
+  const handleBellClick = () => {
+    const willOpen = !isOpen;
+    toggleDropdown();
+    if (willOpen && user?.role === 'EVENT_ORGANIZER' && unreadCount > 0) {
+      markAllAsRead();
+    }
+  };
+
   const hasUnreadChat = rawNotifications.some((n) => !n.isRead && isChatNotification(n));
 
   return (
@@ -179,7 +187,7 @@ export const NotificationBell = ({ className = '' }) => {
         type="button"
         className={`header-notif-btn ${isOpen ? 'active' : ''} ${hasUnreadChat ? 'has-unread-chat' : ''}`}
         title={hasUnreadChat ? 'Bạn có tin nhắn trực tiếp mới' : 'Thông báo mới'}
-        onClick={toggleDropdown}
+        onClick={handleBellClick}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
       >

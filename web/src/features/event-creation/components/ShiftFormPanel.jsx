@@ -206,6 +206,7 @@ export default function ShiftFormPanel({
                 type="number"
                 min={minRequiredWorkers}
                 required
+                disabled={lockTimeAndMoney}
                 className={`eo-form-input ${errors.workers ? 'has-error' : ''}`}
                 value={shiftData.requiredWorkers ?? ''}
                 onFocus={(e) => e.target.select()}
@@ -277,7 +278,6 @@ export default function ShiftFormPanel({
                 type="number"
                 min="0"
                 step="1000"
-                disabled={lockTimeAndMoney}
                 className={`eo-form-input ${errors.allowance ? 'has-error' : ''}`}
                 value={shiftData.allowance ?? ''}
                 onFocus={(e) => e.target.select()}
@@ -293,7 +293,7 @@ export default function ShiftFormPanel({
                   if (shiftData.allowance === '' || isNaN(shiftData.allowance)) {
                     setShiftData((prev) => ({ ...prev, allowance: 0 }));
                   }
-                  const err = lockTimeAndMoney ? null : validateAllowance(nextVal);
+                  const err = validateAllowance(nextVal);
                   setErrors?.((prev) => ({ ...prev, allowance: err }));
                 }}
               />

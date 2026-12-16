@@ -18,7 +18,7 @@ export default function EventsArchivePanel({
             </span>
             <div>
               <h3>Sự kiện đã hủy</h3>
-              <p>Lưu trữ các sự kiện đã ngừng tuyển dụng hoặc đã hủy trước khi diễn ra.</p>
+              <p>Lưu trữ các sự kiện đã hủy trong 7 ngày gần nhất (tự động xóa sau 7 ngày).</p>
             </div>
           </div>
           <StatusBadge tone="danger" size="sm">

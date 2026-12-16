@@ -53,7 +53,14 @@ export function formatEventTimeWindow(evt) {
  */
 export function computeEventDashboardStats(allEvents = []) {
   const nonCancelled = allEvents.filter((e) => e.status !== 'CANCELLED');
-  const cancelledEvents = allEvents.filter((e) => e.status === 'CANCELLED');
+  const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const cancelledEvents = allEvents.filter((e) => {
+    if (e.status !== 'CANCELLED') return false;
+    const rawTime = e.updatedAt || e.cancelledAt || e.endTime || e.createdAt;
+    if (!rawTime) return true;
+    const ts = new Date(rawTime).getTime();
+    return Number.isNaN(ts) || ts >= sevenDaysAgoMs;
+  });
 
   const statusCounts = {
     ALL: nonCancelled.length,

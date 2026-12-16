@@ -14,8 +14,9 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect, isArbitrator = tr
   const slaText = item.slaDeadline
     ? new Date(item.slaDeadline).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
     : 'Chưa xác định';
-  const msgTime = item.lastMessageAt
-    ? new Date(item.lastMessageAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  const cardTime = item.lastMessageAt || item.createdAt;
+  const msgTime = cardTime
+    ? new Date(cardTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     : null;
 
   return (
@@ -32,8 +33,11 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect, isArbitrator = tr
         </div>
         <div className="item-card-top-right">
           {msgTime && <span className="item-card-msg-time">{msgTime}</span>}
-          <span className={`dispute-badge ${statusCfg.badgeClass}`}>{statusCfg.label}</span>
         </div>
+      </div>
+
+      <div className="item-card-status-row">
+        <span className={`dispute-badge ${statusCfg.badgeClass}`}>{statusCfg.label}</span>
       </div>
 
       {hasUnread && (
@@ -58,16 +62,36 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect, isArbitrator = tr
 
       <h4 className="item-card-title">{item.title}</h4>
       <div className="item-card-bottom">
-        <span className="item-card-type">{typeLabel}</span>
+        <span className="item-card-type">
+          {typeLabel.includes(' / ') ? (
+            <>
+              {typeLabel.split(' / ')[0]}
+              <br />
+              / {typeLabel.split(' / ').slice(1).join(' / ')}
+            </>
+          ) : (
+            typeLabel
+          )}
+        </span>
         {item.resolvedAt ? (
           <span className="item-card-sla resolved">
             Xong: {new Date(item.resolvedAt).toLocaleDateString('vi-VN')}
           </span>
         ) : (
           <span className={`item-card-sla ${item.slaAtRisk ? 'at-risk' : ''}`}>
-            {item.slaDeadline && new Date(item.slaDeadline).getTime() < Date.now()
-              ? `Đã quá hạn: ${slaText}`
-              : `Thời hạn xử lý: ${slaText}`}
+            {item.slaDeadline && new Date(item.slaDeadline).getTime() < Date.now() ? (
+              <>
+                Đã quá hạn:
+                <br />
+                {slaText}
+              </>
+            ) : (
+              <>
+                Thời hạn xử lý:
+                <br />
+                {slaText}
+              </>
+            )}
           </span>
         )}
       </div>

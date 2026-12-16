@@ -121,29 +121,14 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
 
   // Danh sách các hành vi vi phạm tương ứng với phán quyết đang chọn
   const availableBehaviors = useMemo(() => {
-    let list = allRules;
-    if (outcome === DISPUTE_OUTCOMES.WORKER_FAULT) {
-      list = allRules.filter(
-        (r) => r.violatingParty === 'WORKER' || r.violatingParty === 'BOTH'
-      );
-    } else if (outcome === DISPUTE_OUTCOMES.EO_FAULT) {
-      list = allRules.filter(
-        (r) => r.violatingParty === 'EO' || r.violatingParty === 'BOTH'
-      );
-    } else if (outcome === DISPUTE_OUTCOMES.UPHOLD) {
-      list = allRules.filter(
-        (r) => r.faultOutcome === DISPUTE_OUTCOMES.UPHOLD || r.violatingParty === 'BOTH'
-      );
-    }
-
-      const map = new Map();
-      list.forEach((r) => {
-        if (!map.has(r.code)) {
-          map.set(r.code, r);
-        }
-      });
-      return Array.from(map.values());
-    }, [allRules, outcome]);
+    const map = new Map();
+    allRules.forEach((r) => {
+      if (!map.has(r.code)) {
+        map.set(r.code, r);
+      }
+    });
+    return Array.from(map.values());
+  }, [allRules]);
 
     // Đồng bộ hành vi vi phạm khi danh sách thay đổi hoặc ban đầu
     useEffect(() => {
@@ -364,18 +349,14 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
                         {activeRule.repeatWindowDays
                           ? ` (trong thời hạn ${activeRule.repeatWindowDays} ngày)`
                           : ' (Vi phạm lần đầu)'}
-                        :
-                      </strong>{' '}
-                      {activeRule.sanctionText}
+                      </strong>
+                      <br />
+                      {String(activeRule.sanctionText || '').replace(
+                        /^Lần\s+\d+(?:\s+trong\s+\d+\s+ngày)?\s*:\s*/i,
+                        ''
+                      )}
                     </p>
-                      {
-                        activeRule.adminActionText && (
-                          <p className="dispute-rule-admin-action">
-                            <strong>Đề xuất Quản trị viên:</strong> {activeRule.adminActionText}
-                          </p>
-                        )
-                      }
-                </div>
+                  </div>
                 </div>
               )}
 

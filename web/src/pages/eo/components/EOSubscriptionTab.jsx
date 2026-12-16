@@ -417,7 +417,6 @@ export default function EOSubscriptionTab({
                     <th>Cổng thanh toán</th>
                     <th>Số sự kiện</th>
                     <th>Thời gian mua</th>
-                    <th>Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -455,29 +454,6 @@ export default function EOSubscriptionTab({
                       </td>
                       <td className="txn-date-cell">
                         {formatDate(item.createdAt || item.startsAt || item.startDate)}
-                      </td>
-                      <td>
-                        <span
-                          className={`sub-status-pill ${
-                            item.status === 'ACTIVE'
-                              ? 'status-active'
-                              : item.status === 'CONSUMED'
-                              ? 'status-consumed'
-                              : 'status-none'
-                          }`}
-                        >
-                          {item.status === 'ACTIVE'
-                            ? 'Đang hoạt động'
-                            : item.status === 'CONSUMED'
-                            ? 'Đã dùng hết'
-                            : item.status === 'EXPIRED'
-                            ? 'Hết hạn'
-                            : item.status === 'PENDING'
-                            ? 'Chờ thanh toán'
-                            : item.status === 'CANCELLED'
-                            ? 'Đã hủy'
-                            : 'Không xác định'}
-                        </span>
                       </td>
                     </tr>
                   ))}

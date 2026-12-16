@@ -17,6 +17,7 @@ import EOModals from './components/EOModals';
 import EkycRequiredModal from './components/EkycRequiredModal';
 import { eoService } from '../../services/eoService';
 import { createDefaultNewEvent } from './utils/eventHelpers';
+import { openEmergencyPromptForShift } from './utils/emergencyPrompt';
 import { useDirectChat, DirectMessengerDock } from '../../features/direct-chat';
 import EOMessagesTab from './components/EOMessagesTab';
 import './EOPage.css';
@@ -174,16 +175,7 @@ export default function EOPage() {
 
         const notifType = String(e.detail?.notificationType || e.detail?.alertType || '');
         if (targetShiftId && (notifType === 'EMERGENCY_PROPOSAL' || notifType.startsWith('EMERGENCY'))) {
-          try {
-            sessionStorage.removeItem('cani_eo_dismissed_emergency_' + targetShiftId);
-          } catch (storageErr) {
-            console.warn('Không thể xóa trạng thái dismissed emergency:', storageErr);
-          }
-          window.dispatchEvent(
-            new CustomEvent('cani_open_emergency_prompt', {
-              detail: { shiftId: targetShiftId, eventId: resolvedEventId },
-            })
-          );
+          openEmergencyPromptForShift(targetShiftId, resolvedEventId);
         }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -318,4 +318,34 @@ class SkillProgressionServiceTest {
         assertTrue(afterConfirm);
         assertTrue(Boolean.TRUE.equals(sa.getSpExperienceAwarded()));
     }
+
+    @Test
+    @DisplayName("Ca không yêu cầu kỹ năng (performedSkillId = null, requiredSkills rỗng): KHÔNG cộng điểm kỹ năng")
+    void recordCompletedShiftForAssignment_shiftWithoutSkillRequirement_skipsSkillPoints() {
+        ShiftAssignmentRepository mockSaRepo = mock(ShiftAssignmentRepository.class);
+        ReflectionTestUtils.setField(skillProgressionService, "shiftAssignmentRepository", mockSaRepo);
+
+        Shift noSkillShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .jobType("Hậu cần / Setup sự kiện")
+                .performedSkillId(null)
+                .requiredSkills(new UUID[0])
+                .build();
+
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .worker(worker)
+                .shift(noSkillShift)
+                .status(AssignmentStatus.COMPLETED)
+                .spExperienceAwarded(false)
+                .build();
+
+        when(mockSaRepo.findByIdForUpdate(sa.getAssignmentId())).thenReturn(Optional.of(sa));
+
+        boolean awarded = skillProgressionService.recordCompletedShiftForAssignment(sa, null);
+
+        assertFalse(awarded);
+        assertFalse(Boolean.TRUE.equals(sa.getSpExperienceAwarded()));
+        verify(workerSkillPointRepository, never()).save(any());
+    }
 }

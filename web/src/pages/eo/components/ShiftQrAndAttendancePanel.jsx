@@ -3,7 +3,6 @@ import { QRCodeSVG } from 'qrcode.react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import RateWorkerModal from './RateWorkerModal';
-import ConfirmVerifySkillModal, { resolvePreassignedPerformedSkillId } from './ConfirmVerifySkillModal';
 import ReportNoShowModal from './ReportNoShowModal';
 import { WorkerProfileModal } from './worker-profile';
 import { useWorkerProfile } from '../hooks/useWorkerProfile';
@@ -11,6 +10,7 @@ import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl'
 import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import ShiftChromeTabs from './ShiftChromeTabs';
+import { resolveAutoVerifyPayload } from './shift-workspace/shiftWorkspaceHelpers';
 import { formatVndWhole, getDynamicEventStatus, getDynamicShiftStatus } from '../utils/eventHelpers';
 
 /**
@@ -21,7 +21,6 @@ import { formatVndWhole, getDynamicEventStatus, getDynamicShiftStatus } from '..
 export default function ShiftQrAndAttendancePanel({
   shift,
   event,
-  skillTaxonomy = [],
   onSelectShift,
   onClose,
   onReloadEvents,
@@ -39,7 +38,6 @@ export default function ShiftQrAndAttendancePanel({
   const [attendanceList, setAttendanceList] = useState([]);
   const [loadingAttendance, setLoadingAttendance] = useState(false);
   const [verifyingId, setVerifyingId] = useState(null);
-  const [selectedForVerify, setSelectedForVerify] = useState(null);
   const [selectedForReview, setSelectedForReview] = useState(null);
   const [selectedForNoShow, setSelectedForNoShow] = useState(null);
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -218,7 +216,6 @@ export default function ShiftQrAndAttendancePanel({
     setVerifyingId(assignmentId);
     try {
       await eoService.verifyAttendance(assignmentId, verifyPayload);
-      setSelectedForVerify(null);
       showToast('Đã xác nhận hoàn thành ca và duyệt công cho nhân sự!', 'success');
       await Promise.allSettled([
         loadAttendance(),
@@ -907,17 +904,7 @@ export default function ShiftQrAndAttendancePanel({
                               <button
                                 type="button"
                                 disabled={!canVerify || verifyingId === item.assignmentId}
-                                onClick={() => {
-                                  const preassignedSkillId = resolvePreassignedPerformedSkillId(item, shift);
-                                  if (preassignedSkillId) {
-                                    handleVerify(item.assignmentId, {
-                                      confirmedPerformedSkillId: preassignedSkillId,
-                                      confirmPerformedSkill: true,
-                                    });
-                                  } else {
-                                    setSelectedForVerify(item);
-                                  }
-                                }}
+                                onClick={() => handleVerify(item.assignmentId, resolveAutoVerifyPayload(item, shift))}
                                 title={
                                   !isCheckedIn
                                     ? 'Nhân sự chưa điểm danh vào ca'
@@ -1005,18 +992,6 @@ export default function ShiftQrAndAttendancePanel({
           )}
         </div>
       </div>
-
-      <ConfirmVerifySkillModal
-        isOpen={Boolean(selectedForVerify)}
-        onClose={() => setSelectedForVerify(null)}
-        assignment={selectedForVerify}
-        shift={shift}
-        skillTaxonomy={skillTaxonomy}
-        submitting={Boolean(selectedForVerify && verifyingId === selectedForVerify.assignmentId)}
-        onConfirm={({ assignmentId, confirmedPerformedSkillId, confirmPerformedSkill }) =>
-          handleVerify(assignmentId, { confirmedPerformedSkillId, confirmPerformedSkill })
-        }
-      />
 
       <RateWorkerModal
         isOpen={Boolean(selectedForReview)}

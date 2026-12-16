@@ -49,6 +49,31 @@ class AuthRepository {
   static const _refreshTokenKey = 'cani_refresh_token';
   static const _authProviderKey = 'cani_auth_provider';
 
+  static String? _nonWorkerRoleLabel(String role) {
+    switch (role.trim().toUpperCase()) {
+      case 'WORKER':
+        return null;
+      case 'EVENT_ORGANIZER':
+        return 'Ban tổ chức';
+      case 'ADMIN':
+        return 'Quản trị viên';
+      case 'CUSTOMER_CARE':
+        return 'Chăm sóc khách hàng';
+      default:
+        return 'vai trò khác';
+    }
+  }
+
+  /// App di động chỉ dành riêng cho tài khoản Nhân sự (WORKER).
+  Future<void> _ensureWorkerRoleOrThrow(UserDto user) async {
+    final roleLabel = _nonWorkerRoleLabel(user.role);
+    if (roleLabel == null) return;
+    await clearSession();
+    throw Exception(
+      'Tài khoản của bạn thuộc nhóm $roleLabel. Ứng dụng này chỉ dành cho Nhân sự. Vui lòng đăng nhập trên Cổng Web.',
+    );
+  }
+
   Future<LoginResponseModel> login(String email, String password) async {
     try {
       // 1. Authenticate via Backend API (which delegates to Supabase GoTrue)
@@ -56,7 +81,10 @@ class AuthRepository {
         LoginRequestModel(email: email, password: password),
       );
 
-      // 2. Persist tokens in secure storage & in-memory cache
+      // 2. Chặn tài khoản ngoài vai trò WORKER (Admin, EO, CSKH) đăng nhập vào Mobile App
+      await _ensureWorkerRoleOrThrow(response.user);
+
+      // 3. Persist tokens in secure storage & in-memory cache
       AuthInterceptor.inMemoryToken = response.token;
       await _storage.write(key: _tokenKey, value: response.token);
       await _storage.write(key: _authProviderKey, value: 'password');
@@ -202,16 +230,7 @@ class AuthRepository {
       final response = await _api.syncGoogleAuth(session.accessToken, 'WORKER');
 
       // 5. Kiểm tra vai trò: App di động dành riêng cho Nhân sự
-      if (response.user.role.toUpperCase() != 'WORKER') {
-        final roleLabel = switch (response.user.role.toUpperCase()) {
-          'EVENT_ORGANIZER' => 'Ban tổ chức',
-          'ADMIN' => 'Quản trị viên',
-          'CUSTOMER_CARE' => 'Chăm sóc khách hàng',
-          _ => 'vai trò khác',
-        };
-        await clearSession();
-        throw Exception('Tài khoản của bạn thuộc nhóm $roleLabel. Ứng dụng này chỉ dành cho Nhân sự. Vui lòng đăng nhập trên Cổng Web.');
-      }
+      await _ensureWorkerRoleOrThrow(response.user);
 
       // 6. Lưu trữ token
       AuthInterceptor.inMemoryToken = response.token;
@@ -237,6 +256,10 @@ class AuthRepository {
       if (token == null || token.isEmpty) return null;
       final authProvider = await _storage.read(key: _authProviderKey);
       final user = await _api.getMe();
+      if (_nonWorkerRoleLabel(user.role) != null) {
+        await clearSession();
+        return null;
+      }
       return user.copyWith(authProvider: authProvider);
     } on DioException catch (e) {
       final status = e.response?.statusCode;

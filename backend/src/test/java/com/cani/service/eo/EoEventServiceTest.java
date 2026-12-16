@@ -3057,4 +3057,44 @@ class EoEventServiceTest {
         assertThrows(BadRequestException.class, () -> eoEventService.generateShiftQr(userId, shiftId));
     }
 
+    @Test
+    @DisplayName("Ended Shift with pending checkout - Vẫn cho phép generateShiftQr để mở QR kết ca cho nhân sự đã vào ca")
+    void endedShiftWithCheckedInWorker_AllowsGenerateShiftQrForCheckout() {
+        UUID shiftId = UUID.randomUUID();
+        Instant pastStart = Instant.now().minus(5, ChronoUnit.HOURS);
+        Instant pastEnd = Instant.now().minus(1, ChronoUnit.HOURS);
+        Event endedEvent = Event.builder()
+                .eventId(UUID.randomUUID())
+                .name("Sự kiện quá giờ kết thúc")
+                .eventOrganizer(mockEo)
+                .status(EventStatus.ACTIVE)
+                .startTime(pastStart)
+                .endTime(pastEnd)
+                .build();
+        Shift endedShift = Shift.builder()
+                .shiftId(shiftId)
+                .event(endedEvent)
+                .jobType("Hậu cần / Setup sự kiện")
+                .status(ShiftStatus.ACTIVE)
+                .startTime(pastStart)
+                .endTime(pastEnd)
+                .requiredWorkers(1)
+                .hourlyWage(BigDecimal.valueOf(40000))
+                .build();
+        ShiftAssignment checkedInAssignment = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .shift(endedShift)
+                .status(AssignmentStatus.CHECKED_IN)
+                .build();
+
+        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+        when(shiftRepository.findById(shiftId)).thenReturn(Optional.of(endedShift));
+        when(shiftAssignmentRepository.findByShift_ShiftId(shiftId)).thenReturn(List.of(checkedInAssignment));
+
+        ShiftQrCodeResponseDto qr = eoEventService.generateShiftQr(userId, shiftId);
+
+        assertNotNull(qr);
+        assertTrue(qr.getCheckoutQrContent().startsWith("CANI_CHECKOUT:" + shiftId));
+    }
+
 }

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../features/auth';
-import { ToastContainer } from '../components/common/Toast';
 import CaniLogo from '../components/common/CaniLogo';
 import { SupportChatWidget, SupportChatProvider } from '../features/support-tickets';
 import HeaderUserMenu from './components/HeaderUserMenu';
@@ -58,7 +57,6 @@ const MainLayout = () => {
   return (
     <SupportChatProvider>
       <div className="main-layout">
-      <ToastContainer />
       <header className="main-header">
         <div className="main-header-left">
           <Link

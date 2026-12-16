@@ -16,6 +16,9 @@ public class EmailService {
     @Autowired(required = false)
     private JavaMailSender mailSender;
 
+    @Autowired(required = false)
+    private SupabaseStorageService supabaseStorageService;
+
     @Value("${spring.mail.username:}")
     private String fromEmail;
 
@@ -93,8 +96,10 @@ public class EmailService {
     }
 
     private static final String PROOF_CONTENT_ID = "paymentProof";
-    private static final String EVENT_IMAGE_PREFIX = "/api/v1/eo/events/images/";
-    private static final java.nio.file.Path EVENT_UPLOAD_ROOT = java.nio.file.Paths.get("uploads/events").toAbsolutePath().normalize();
+    private static final java.util.Map<String, java.nio.file.Path> LOCAL_PROOF_ROOTS = java.util.Map.of(
+            "/api/v1/eo/events/images/", java.nio.file.Paths.get("uploads/events").toAbsolutePath().normalize(),
+            "/api/v1/payments/proofs/", java.nio.file.Paths.get("uploads/payments").toAbsolutePath().normalize()
+    );
 
     private record DecodedImage(byte[] bytes, String mimeType, String extension) {}
 
@@ -106,14 +111,38 @@ public class EmailService {
         if (trimmed.startsWith("data:image/")) {
             return decodeDataUri(trimmed);
         }
-        String pathOnly = extractLocalEventImageFilename(trimmed);
-        if (pathOnly != null) {
-            return loadLocalEventImage(pathOnly);
+        if (trimmed.startsWith(SupabaseStorageService.EVIDENCE_REF_PREFIX)) {
+            return loadPrivateEvidenceImage(
+                    trimmed.substring(SupabaseStorageService.EVIDENCE_REF_PREFIX.length())
+            );
+        }
+        for (var entry : LOCAL_PROOF_ROOTS.entrySet()) {
+            String filename = extractLocalFilename(trimmed, entry.getKey());
+            if (filename != null) {
+                return loadLocalImage(entry.getValue(), filename);
+            }
         }
         return null;
     }
 
-    private String extractLocalEventImageFilename(String value) {
+    private DecodedImage loadPrivateEvidenceImage(String objectPath) {
+        if (supabaseStorageService == null || objectPath == null || objectPath.isBlank()) {
+            return null;
+        }
+        String cleanPath = objectPath.trim();
+        try {
+            return supabaseStorageService
+                    .downloadPrivateBytes(supabaseStorageService.getEvidenceBucket(), cleanPath)
+                    .filter(bytes -> bytes.length > 0)
+                    .map(bytes -> buildDecodedImage(bytes, cleanPath))
+                    .orElse(null);
+        } catch (Exception ex) {
+            log.warn("Could not download private payment proof image [{}]: {}", cleanPath, ex.getMessage());
+            return null;
+        }
+    }
+
+    private String extractLocalFilename(String value, String prefix) {
         String path = value;
         if (value.startsWith("http://") || value.startsWith("https://")) {
             try {
@@ -122,39 +151,43 @@ public class EmailService {
                 return null;
             }
         }
-        if (path == null || !path.startsWith(EVENT_IMAGE_PREFIX)) {
+        if (path == null || !path.startsWith(prefix)) {
             return null;
         }
-        String filename = path.substring(EVENT_IMAGE_PREFIX.length());
+        String filename = path.substring(prefix.length());
         if (filename.isBlank() || filename.contains("/") || filename.contains("\\") || filename.contains("..")) {
             return null;
         }
         return filename;
     }
 
-    private DecodedImage loadLocalEventImage(String filename) {
+    private DecodedImage loadLocalImage(java.nio.file.Path rootDir, String filename) {
         try {
-            java.nio.file.Path resolved = EVENT_UPLOAD_ROOT.resolve(filename).normalize();
-            if (!resolved.startsWith(EVENT_UPLOAD_ROOT) || !java.nio.file.Files.isReadable(resolved)) {
+            java.nio.file.Path resolved = rootDir.resolve(filename).normalize();
+            if (!resolved.startsWith(rootDir) || !java.nio.file.Files.isReadable(resolved)) {
                 return null;
             }
             byte[] bytes = java.nio.file.Files.readAllBytes(resolved);
-            String ext = "jpg";
-            int dot = filename.lastIndexOf('.');
-            if (dot >= 0 && dot + 1 < filename.length()) {
-                ext = filename.substring(dot + 1).toLowerCase();
-            }
-            String mimeType = switch (ext) {
-                case "png" -> "image/png";
-                case "webp" -> "image/webp";
-                case "gif" -> "image/gif";
-                default -> "image/jpeg";
-            };
-            return new DecodedImage(bytes, mimeType, ext);
+            return buildDecodedImage(bytes, filename);
         } catch (Exception ex) {
             log.warn("Could not read local payment proof image [{}]: {}", filename, ex.getMessage());
             return null;
         }
+    }
+
+    private DecodedImage buildDecodedImage(byte[] bytes, String filename) {
+        String ext = "jpg";
+        int dot = filename.lastIndexOf('.');
+        if (dot >= 0 && dot + 1 < filename.length()) {
+            ext = filename.substring(dot + 1).toLowerCase();
+        }
+        String mimeType = switch (ext) {
+            case "png" -> "image/png";
+            case "webp" -> "image/webp";
+            case "gif" -> "image/gif";
+            default -> "image/jpeg";
+        };
+        return new DecodedImage(bytes, mimeType, ext);
     }
 
     private DecodedImage decodeDataUri(String value) {

@@ -2,13 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import RateWorkerModal from './RateWorkerModal';
-import ConfirmVerifySkillModal, { resolvePreassignedPerformedSkillId } from './ConfirmVerifySkillModal';
 import { WorkerProfileModal } from './worker-profile';
 import { useWorkerProfile } from '../hooks/useWorkerProfile';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../utils/resolveAssetUrl';
 import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import { formatVndWhole } from '../utils/eventHelpers';
-import { canEoDeclarePayment, hasWorkerAttended } from './shift-workspace/shiftWorkspaceHelpers';
+import { canEoDeclarePayment, hasWorkerAttended, resolveAutoVerifyPayload } from './shift-workspace/shiftWorkspaceHelpers';
 
 /**
  * LiveAttendanceModal
@@ -20,14 +19,12 @@ const LiveAttendanceModal = ({
   isOpen,
   onClose,
   shift,
-  skillTaxonomy = [],
   onOpenQr,
   onOpenPaymentDeclaration,
 }) => {
   const [attendanceList, setAttendanceList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [verifyingId, setVerifyingId] = useState(null);
-  const [selectedForVerify, setSelectedForVerify] = useState(null);
   const [selectedForReview, setSelectedForReview] = useState(null);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
@@ -64,7 +61,6 @@ const LiveAttendanceModal = ({
     setVerifyingId(assignmentId);
     try {
       await eoService.verifyAttendance(assignmentId, verifyPayload);
-      setSelectedForVerify(null);
       showToast('Đã xác nhận hoàn thành ca và duyệt công cho nhân sự!', 'success');
       loadAttendance();
     } catch (e) {
@@ -376,17 +372,7 @@ const LiveAttendanceModal = ({
                                   hasAttended ? (
                                     <button
                                       type="button"
-                                      onClick={() => {
-                                        const preassignedSkillId = resolvePreassignedPerformedSkillId(item, shift);
-                                        if (preassignedSkillId) {
-                                          handleVerify(item.assignmentId, {
-                                            confirmedPerformedSkillId: preassignedSkillId,
-                                            confirmPerformedSkill: true,
-                                          });
-                                        } else {
-                                          setSelectedForVerify(item);
-                                        }
-                                      }}
+                                      onClick={() => handleVerify(item.assignmentId, resolveAutoVerifyPayload(item, shift))}
                                       disabled={verifyingId === item.assignmentId}
                                       style={{
                                         background: '#16a34a',
@@ -468,18 +454,6 @@ const LiveAttendanceModal = ({
           )}
         </div>
       </div>
-
-      <ConfirmVerifySkillModal
-        isOpen={Boolean(selectedForVerify)}
-        onClose={() => setSelectedForVerify(null)}
-        assignment={selectedForVerify}
-        shift={shift}
-        skillTaxonomy={skillTaxonomy}
-        submitting={Boolean(selectedForVerify && verifyingId === selectedForVerify.assignmentId)}
-        onConfirm={({ assignmentId, confirmedPerformedSkillId, confirmPerformedSkill }) =>
-          handleVerify(assignmentId, { confirmedPerformedSkillId, confirmPerformedSkill })
-        }
-      />
 
       {/* Modal Đánh giá Worker con */}
       {selectedForReview && (

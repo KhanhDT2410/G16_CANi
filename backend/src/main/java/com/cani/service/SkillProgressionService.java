@@ -420,17 +420,23 @@ public class SkillProgressionService {
             }
         }
 
+        UUID[] reqIds = shift.getRequiredSkills();
+        int reqCount = reqIds != null ? reqIds.length : 0;
+
+        // Sự kiện/ca không cấu hình kỹ năng thực hiện chính và không có yêu cầu kỹ năng:
+        // Không cộng SP kỹ năng (chỉ cộng totalShiftsCompleted trên Worker khi duyệt công).
+        if (reqCount == 0) {
+            return null;
+        }
+
         String rawJobType = (shift.getJobType() != null && !shift.getJobType().isBlank())
                 ? shift.getJobType().trim()
                 : null;
         Skill byJobType = rawJobType != null ? lookupSkillByName(rawJobType) : null;
 
-        UUID[] reqIds = shift.getRequiredSkills();
-        int reqCount = reqIds != null ? reqIds.length : 0;
-
         if (reqCount == 1 && reqIds[0] != null) {
             Skill singleReqSkill = lookupSkillById(reqIds[0]);
-            if (byJobType == null && singleReqSkill != null && singleReqSkill.getName() != null) {
+            if (singleReqSkill != null && singleReqSkill.getName() != null && !singleReqSkill.getName().isBlank()) {
                 return new PrimarySkillTarget(singleReqSkill, singleReqSkill.getName().trim(), false);
             }
             if (byJobType != null && byJobType.getSkillId().equals(reqIds[0])) {

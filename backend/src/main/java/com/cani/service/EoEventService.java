@@ -694,9 +694,19 @@ public class EoEventService {
         EventOrganizer eo = getEoOrThrow(userId);
         Shift shift = getOwnedShiftOrThrow(shiftId, eo.getEoId());
         Event event = shift.getEvent();
-        ensureEventAndShiftMutable(event, shift, "Không thể mở mã QR điểm danh cho ca làm việc đã kết thúc hoặc đã bị hủy.");
+        if ((event != null && event.getStatus() == EventStatus.CANCELLED)
+                || shift.getStatus() == ShiftStatus.CANCELLED
+                || shift.getStatus() == ShiftStatus.SUSPENDED) {
+            throw new BadRequestException("Không thể mở mã QR điểm danh cho ca làm việc đã bị hủy hoặc tạm đình chỉ.");
+        }
         if ((event != null && event.getStatus() == EventStatus.DRAFT) || shift.getStatus() == ShiftStatus.DRAFT) {
             throw new BadRequestException("Không thể mở mã QR điểm danh khi sự kiện hoặc ca làm việc đang ở trạng thái Bản nháp.");
+        }
+        boolean ended = isEventEndedOrCancelledForOperationalChanges(event)
+                || shift.getStatus() == ShiftStatus.COMPLETED
+                || (shift.getEndTime() != null && Instant.now().isAfter(shift.getEndTime()));
+        if (ended && !hasPendingCheckoutAssignment(shiftId)) {
+            throw new BadRequestException("Không thể mở mã QR điểm danh cho ca làm việc đã kết thúc hoặc đã bị hủy.");
         }
 
         long epoch = Instant.now().getEpochSecond();
@@ -718,6 +728,30 @@ public class EoEventService {
                 .checkinQrContent(checkinData + ":" + checkinSig)
                 .checkoutQrContent(checkoutData + ":" + checkoutSig)
                 .build();
+    }
+
+    private boolean hasPendingCheckoutAssignment(UUID shiftId) {
+        List<ShiftAssignment> assignments = shiftAssignmentRepository.findByShift_ShiftId(shiftId);
+        if (assignments == null || assignments.isEmpty()) {
+            return false;
+        }
+        for (ShiftAssignment sa : assignments) {
+            if (sa == null || sa.getAssignmentId() == null) {
+                continue;
+            }
+            if (sa.getStatus() == AssignmentStatus.CHECKED_IN) {
+                return true;
+            }
+            if (sa.getStatus() == AssignmentStatus.COMPLETED && attendanceLogRepository != null) {
+                Optional<AttendanceLog> attOpt = attendanceLogRepository.findByShiftAssignment_AssignmentId(sa.getAssignmentId());
+                if (attOpt.isPresent()
+                        && attOpt.get().getCheckinTime() != null
+                        && attOpt.get().getCheckoutTime() == null) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean isEventEndedOrCancelledForOperationalChanges(Event event) {

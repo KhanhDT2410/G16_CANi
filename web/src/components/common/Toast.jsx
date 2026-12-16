@@ -16,8 +16,14 @@ export const ToastContainer = () => {
 
   useEffect(() => {
     toastHandler = (message, type, duration) => {
+      const normalizedMsg = String(message || '').trim();
       const id = Date.now() + Math.random();
-      setToasts((prev) => [...prev, { id, message, type }]);
+      setToasts((prev) => {
+        if (prev.some((t) => String(t.message || '').trim() === normalizedMsg && t.type === type)) {
+          return prev;
+        }
+        return [...prev, { id, message, type }];
+      });
 
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));

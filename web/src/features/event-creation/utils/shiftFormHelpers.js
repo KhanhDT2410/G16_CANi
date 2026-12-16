@@ -27,34 +27,6 @@ export function formatDateTimeDisplay(date) {
 }
 
 /**
- * Tính số giờ giữa hai mốc thời gian (làm tròn 1 chữ số thập phân).
- */
-export function getDurationHours(start, end) {
-  try {
-    const s = new Date(start);
-    const e = new Date(end);
-    const diff = (e - s) / (1000 * 60 * 60);
-    return diff > 0 ? parseFloat(diff.toFixed(1)) : 4;
-  } catch {
-    return 4;
-  }
-}
-
-/**
- * Tính dự toán chi phí của một ca làm việc.
- */
-export function computeShiftCost(shift) {
-  if (Number(shift?.totalCost) > 0) return Number(shift.totalCost);
-  const hrs = getDurationHours(shift?.startTime, shift?.endTime);
-  return (
-    hrs *
-      Math.max(1, Number(shift?.requiredWorkers || 1)) *
-      Math.max(0, Number(shift?.hourlyWage || 0)) +
-    Math.max(0, Number(shift?.allowance || 0))
-  );
-}
-
-/**
  * Khởi tạo dữ liệu ca mặc định cho Wizard.
  */
 export function createDefaultWizardShift(startTime = '', endTime = '', role = '', defaultWage = 50000) {

@@ -16,6 +16,7 @@ import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/job_proposals/screens/my_assignments_screen.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
 import 'package:cani/features/job_radar/screens/job_radar_screen.dart';
+import 'package:cani/features/job_radar/widgets/job_radar_proposal_presenter.dart';
 import 'package:cani/features/profile/profile.dart';
 import 'package:cani/shared/widgets/bottom_nav_bar.dart';
 
@@ -269,12 +270,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     );
 
     return Scaffold(
-      body: IndexedStack(
-        index: currentIndex,
-        children: List<Widget>.generate(
-          _pages.length,
-          (index) => _visitedTabs.contains(index) ? _pages[index] : const SizedBox.shrink(),
-        ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          IndexedStack(
+            index: currentIndex,
+            children: List<Widget>.generate(
+              _pages.length,
+              (index) => _visitedTabs.contains(index) ? _pages[index] : const SizedBox.shrink(),
+            ),
+          ),
+          const JobRadarProposalPresenter(),
+        ],
       ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: currentIndex,

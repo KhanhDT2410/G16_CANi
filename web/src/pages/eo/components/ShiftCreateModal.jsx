@@ -6,6 +6,7 @@ import { ShiftFormPanel, computeShiftedArrivalTime } from '../../../features/eve
 import { calculateShiftRiskAnalysis } from '../hooks/useShifts';
 import { validateAllowance, validateDuplicateShift, validateJobType, validateShiftWageAgainstFloor } from '../utils/shiftValidation';
 import { validateShiftArrivalTime, validateShiftTimeRange } from '../utils/eventHelpers';
+import { computeShiftCost, getShiftBillableHours, MIN_BILLABLE_HOURS } from '../utils/wageCalculationHelpers';
 import './EventCreatePage.css';
 
 /**
@@ -19,8 +20,6 @@ const ShiftCreateModal = ({
   setNewShift,
   roles,
   onRoleChange,
-  shiftDurationHours = 4,
-  calculateShiftTotal,
   skillTaxonomy = [],
   venueAddress = '',
   venueLat = null,
@@ -32,9 +31,9 @@ const ShiftCreateModal = ({
   const [wageBenchmark, setWageBenchmark] = useState(null);
   const [apiResolvedRegion, setApiResolvedRegion] = useState(null);
   const [wageMode, setWageMode] = useState('HOURLY');
-  const safeHours = Math.max(0.5, Number(shiftDurationHours || 4));
+  const billableHours = getShiftBillableHours(newShift?.startTime, newShift?.endTime);
   const [shiftPackageWage, setShiftPackageWage] = useState(
-    Math.round(Number(newShift?.hourlyWage || 50000) * safeHours)
+    Math.round(Number(newShift?.hourlyWage || 50000) * billableHours)
   );
   const submitLockRef = useRef(false);
 
@@ -55,7 +54,7 @@ const ShiftCreateModal = ({
 
   if (!isOpen) return null;
 
-  const totalCost = calculateShiftTotal ? calculateShiftTotal() : 0;
+  const totalCost = computeShiftCost(newShift, MIN_BILLABLE_HOURS);
   const riskInfo = calculateShiftRiskAnalysis(newShift, venueAddress, venueLat, venueLng);
   const liveTimeError = validateShiftTimeRange(newShift.startTime, newShift.endTime, null, null, {
     allowPastStart: false,
@@ -65,7 +64,7 @@ const ShiftCreateModal = ({
   const handleSwitchWageMode = (mode) => {
     setWageMode(mode);
     if (mode === 'PER_SHIFT') {
-      setShiftPackageWage(Math.round(Number(newShift.hourlyWage || 50000) * safeHours));
+      setShiftPackageWage(Math.round(Number(newShift.hourlyWage || 50000) * billableHours));
     }
   };
 
@@ -73,25 +72,21 @@ const ShiftCreateModal = ({
     const raw = typeof val === 'string' ? val.replace(/^0+(?=\d)/, '') : String(val ?? '');
     const pkg = raw === '' ? '' : Math.max(0, parseFloat(raw) || 0);
     setShiftPackageWage(pkg);
-    const computedHourly = Math.max(0, Math.round((Number(pkg) || 0) / safeHours));
+    const computedHourly = Math.max(0, Math.round((Number(pkg) || 0) / billableHours));
     setNewShift((prev) => ({ ...prev, hourlyWage: computedHourly }));
   };
 
   const handleShiftTimeChange = (field, value) => {
     const nextStart = field === 'startTime' ? value : newShift.startTime;
     const nextEnd = field === 'endTime' ? value : newShift.endTime;
-    const s = new Date(nextStart);
-    const en = new Date(nextEnd);
-    const dur = !isNaN(s.getTime()) && !isNaN(en.getTime()) && en > s
-      ? parseFloat(((en - s) / 3600000).toFixed(1))
-      : safeHours;
+    const dur = getShiftBillableHours(nextStart, nextEnd, billableHours);
     const nextArrival =
       field === 'startTime'
         ? computeShiftedArrivalTime(newShift.startTime, value, newShift.arrivalTime)
         : newShift.arrivalTime;
 
     if (wageMode === 'PER_SHIFT') {
-      const computed = Math.max(1, Math.round(Number(shiftPackageWage || 0) / Math.max(0.5, dur)));
+      const computed = Math.max(1, Math.round(Number(shiftPackageWage || 0) / dur));
       setNewShift({ ...newShift, [field]: value, arrivalTime: nextArrival, hourlyWage: computed });
     } else {
       setNewShift({ ...newShift, [field]: value, arrivalTime: nextArrival });
@@ -182,7 +177,6 @@ const ShiftCreateModal = ({
           onSwitchWageMode={handleSwitchWageMode}
           shiftPackageWage={shiftPackageWage}
           onPackageWageChange={(val, isSync) => (isSync ? setShiftPackageWage(val) : handlePackageWageChange(val))}
-          durationHours={safeHours}
           shiftTotalCost={totalCost}
           riskAnalysis={riskInfo}
           onShiftTimeChange={handleShiftTimeChange}

@@ -51,29 +51,6 @@ void showJobRadarShiftDetails(
   );
 }
 
-void showJobRadarProposalDetails(
-  BuildContext context,
-  WidgetRef ref,
-  JobProposalItem proposal,
-) {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) => JobProposalDetailBottomSheet(
-      proposal: proposal,
-      onReject: () async {
-        Navigator.pop(ctx);
-        await rejectProposalOnRadar(context, ref, proposal);
-      },
-      onAccept: () async {
-        Navigator.pop(ctx);
-        await acceptProposalOnRadar(context, ref, proposal);
-      },
-    ),
-  );
-}
-
 Future<void> applyQuickForRadarShift(
   BuildContext context,
   WidgetRef ref,
@@ -533,6 +510,7 @@ class JobRadarShiftListView extends ConsumerWidget {
             ...activeProposals.map(
               (item) => JobProposalInviteCard(
                 proposal: item,
+                onViewDetails: () => showJobRadarProposalDetails(context, ref, item),
                 onAccept: () => acceptProposalOnRadar(context, ref, item),
                 onReject: () => rejectProposalOnRadar(context, ref, item),
               ),

@@ -6,6 +6,12 @@ import {
   validateShiftArrivalTime,
   validateShiftTimeRange,
 } from '../../../pages/eo/utils/eventHelpers';
+import {
+  formatShiftDuration,
+  getShiftBillableHours,
+  getShiftDurationMinutes,
+  MIN_BILLABLE_HOURS,
+} from '../../../pages/eo/utils/wageCalculationHelpers';
 import ShiftArrivalTimeField from '../../../pages/eo/components/ShiftArrivalTimeField';
 import DateTime24hInput from '../../../components/common/DateTime24hInput';
 import ShiftChecklistEditor from '../../../pages/eo/components/ShiftChecklistEditor';
@@ -27,7 +33,6 @@ export default function ShiftFormPanel({
   onSwitchWageMode,
   shiftPackageWage,
   onPackageWageChange,
-  durationHours,
   shiftTotalCost,
   riskAnalysis,
   onShiftTimeChange,
@@ -47,6 +52,9 @@ export default function ShiftFormPanel({
   defaultAdvancedOpen = false,
   datalistId = 'shift-roles-list',
 }) {
+  const durationMinutes = getShiftDurationMinutes(shiftData.startTime, shiftData.endTime);
+  const billableHours = getShiftBillableHours(shiftData.startTime, shiftData.endTime);
+  const minimumBillableMinutes = MIN_BILLABLE_HOURS * 60;
 
   const liveTimeError = lockTimeAndMoney
     ? null
@@ -245,7 +253,7 @@ export default function ShiftFormPanel({
                   if (wageMode === 'HOURLY') {
                     const val = raw === '' ? '' : Math.max(0, parseFloat(raw));
                     setShiftData((prev) => ({ ...prev, hourlyWage: val }));
-                    onPackageWageChange?.(Math.round((Number(val) || 0) * durationHours), true);
+                    onPackageWageChange?.(Math.round((Number(val) || 0) * billableHours), true);
                   } else {
                     onPackageWageChange?.(raw, false);
                   }
@@ -257,8 +265,8 @@ export default function ShiftFormPanel({
               ) : (
                 <div className="ecw-wage-equiv">
                   {wageMode === 'HOURLY'
-                    ? `= ${Math.round(Number(shiftData.hourlyWage || 0) * durationHours).toLocaleString('vi-VN')}đ / ca (${durationHours}h)`
-                    : `~ ${Number(shiftData.hourlyWage || 0).toLocaleString('vi-VN')}đ/giờ (${durationHours}h/ca)`}
+                    ? `= ${Math.round(Number(shiftData.hourlyWage || 0) * billableHours).toLocaleString('vi-VN')} đ/ca`
+                    : `~ ${Number(shiftData.hourlyWage || 0).toLocaleString('vi-VN')} đ/giờ`}
                 </div>
               )}
             </div>
@@ -305,7 +313,7 @@ export default function ShiftFormPanel({
             onSelectWage={(chosenWage) => {
               if (lockTimeAndMoney) return;
               setShiftData((prev) => ({ ...prev, hourlyWage: chosenWage }));
-              onPackageWageChange?.(Math.round(chosenWage * durationHours), true);
+              onPackageWageChange?.(Math.round(chosenWage * billableHours), true);
               if (errors.hourlyWage) setErrors?.((prev) => ({ ...prev, hourlyWage: null }));
             }}
             onBenchmarkLoaded={onBenchmarkLoaded}
@@ -333,7 +341,7 @@ export default function ShiftFormPanel({
                         hourlyWage: nextWage,
                         maxDistanceKm: Math.max(Number(prev.maxDistanceKm || 15), 15),
                       }));
-                      onPackageWageChange?.(Math.round(nextWage * durationHours), true);
+                      onPackageWageChange?.(Math.round(nextWage * billableHours), true);
                     }}
                   >
                     Tối ưu ngay để dễ tìm nhân sự
@@ -381,11 +389,16 @@ export default function ShiftFormPanel({
       <div className="ecw-cost-preview">
         <div className="ecw-cost-preview-top">
           <span className="ecw-cost-preview-label">
-            Chi phí dự kiến của ca: <strong>{durationHours}h × {shiftData.requiredWorkers || 1} người</strong>
+            Chi phí dự kiến cho {shiftData.requiredWorkers || 1} người
           </span>
           <span className="ecw-cost-preview-amount">
             {Math.round(shiftTotalCost || 0).toLocaleString('vi-VN')} đ
           </span>
+        </div>
+        <div className="ecw-cost-preview-note">
+          Thời lượng ca: <strong>{formatShiftDuration(durationMinutes)}</strong>
+          {durationMinutes !== null && durationMinutes < minimumBillableMinutes &&
+            ` · Tính thù lao tối thiểu ${minimumBillableMinutes} phút`}
         </div>
       </div>
     </div>

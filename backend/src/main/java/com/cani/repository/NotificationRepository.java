@@ -29,7 +29,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
             WHERE n.user.userId = :userId
               AND n.isRead = false
               AND (
-                n.type <> com.cani.entity.enums.NotificationType.PROPOSAL
+                CAST(n.type AS string) <> 'PROPOSAL'
                 OR NOT EXISTS (
                   SELECT 1 FROM Worker w
                   WHERE w.user.userId = :userId AND (w.isOnline = false OR w.isOnline IS NULL)

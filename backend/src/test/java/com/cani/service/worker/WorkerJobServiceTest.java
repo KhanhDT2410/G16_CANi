@@ -264,6 +264,7 @@ class WorkerJobServiceTest {
     @Test
     @DisplayName("UTC004 - getMyProposals() - Normal: Lấy danh sách đề xuất việc làm đang chờ hợp lệ")
     void getMyProposals_Success_ReturnsPendingUnexpiredProposals() {
+        mockEvent.setImageUrl("/api/v1/eo/events/images/tech-expo.jpg");
         when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
         when(dispatchProposalRepository.findByWorker_WorkerIdAndStatusOrderByCreatedAtDesc(worker.getWorkerId(), ProposalStatus.PENDING))
                 .thenReturn(List.of(pendingProposal));
@@ -273,6 +274,7 @@ class WorkerJobServiceTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getProposalId()).isEqualTo(pendingProposal.getProposalId());
         assertThat(result.get(0).getJobType()).isEqualTo("Bảo vệ sự kiện");
+        assertThat(result.get(0).getImageUrl()).isEqualTo(mockEvent.getImageUrl());
     }
 
     @Test

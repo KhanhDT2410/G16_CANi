@@ -106,9 +106,13 @@ void main() {
         await expectLater(
           () => repo.login('${blocked.$1.toLowerCase()}@cani.vn', 'Password123!'),
           throwsA(
-            predicate((e) =>
-                e.toString().contains(blocked.$2) &&
-                e.toString().contains('Ứng dụng này chỉ dành cho Nhân sự')),
+            predicate((e) {
+              final msg = e.toString();
+              return msg.contains('Thông tin đăng nhập không hợp lệ.') &&
+                  !msg.contains(blocked.$2) &&
+                  !msg.contains(blocked.$1) &&
+                  !msg.contains('Cổng Web');
+            }),
           ),
         );
 

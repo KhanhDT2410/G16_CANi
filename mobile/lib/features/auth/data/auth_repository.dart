@@ -49,29 +49,14 @@ class AuthRepository {
   static const _refreshTokenKey = 'cani_refresh_token';
   static const _authProviderKey = 'cani_auth_provider';
 
-  static String? _nonWorkerRoleLabel(String role) {
-    switch (role.trim().toUpperCase()) {
-      case 'WORKER':
-        return null;
-      case 'EVENT_ORGANIZER':
-        return 'Ban tổ chức';
-      case 'ADMIN':
-        return 'Quản trị viên';
-      case 'CUSTOMER_CARE':
-        return 'Chăm sóc khách hàng';
-      default:
-        return 'vai trò khác';
-    }
-  }
+  static bool _isWorkerRole(String role) => role.trim().toUpperCase() == 'WORKER';
 
   /// App di động chỉ dành riêng cho tài khoản Nhân sự (WORKER).
+  /// Trả thông báo chung để tránh lộ vai trò tài khoản (Admin, EO, CSKH).
   Future<void> _ensureWorkerRoleOrThrow(UserDto user) async {
-    final roleLabel = _nonWorkerRoleLabel(user.role);
-    if (roleLabel == null) return;
+    if (_isWorkerRole(user.role)) return;
     await clearSession();
-    throw Exception(
-      'Tài khoản của bạn thuộc nhóm $roleLabel. Ứng dụng này chỉ dành cho Nhân sự. Vui lòng đăng nhập trên Cổng Web.',
-    );
+    throw Exception('Thông tin đăng nhập không hợp lệ.');
   }
 
   Future<LoginResponseModel> login(String email, String password) async {
@@ -256,7 +241,7 @@ class AuthRepository {
       if (token == null || token.isEmpty) return null;
       final authProvider = await _storage.read(key: _authProviderKey);
       final user = await _api.getMe();
-      if (_nonWorkerRoleLabel(user.role) != null) {
+      if (!_isWorkerRole(user.role)) {
         await clearSession();
         return null;
       }

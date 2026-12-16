@@ -19,6 +19,35 @@ function parseValidDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+export function getShiftDurationMinutes(start, end) {
+  const startDate = parseValidDate(start);
+  const endDate = parseValidDate(end);
+  if (!startDate || !endDate || endDate <= startDate) return null;
+  return Math.floor((endDate - startDate) / 60000);
+}
+
+export function formatShiftDuration(minutes) {
+  if (minutes === null) return 'Chưa xác định';
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  if (!hours) return `${remainingMinutes} phút`;
+  return remainingMinutes ? `${hours} giờ ${remainingMinutes} phút` : `${hours} giờ`;
+}
+
+export function getShiftBillableHours(start, end, fallbackHours = 4) {
+  const minutes = getShiftDurationMinutes(start, end);
+  return minutes === null ? fallbackHours : Math.max(MIN_BILLABLE_HOURS, minutes / 60);
+}
+
+export function computeShiftCost(shift, fallbackHours) {
+  if (Number(shift?.totalCost) > 0) return Number(shift.totalCost);
+  const hours = getShiftBillableHours(shift?.startTime, shift?.endTime, fallbackHours);
+  const workers = Math.max(1, Number(shift?.requiredWorkers) || 1);
+  const hourlyWage = Math.max(0, Number(shift?.hourlyWage) || 0);
+  const allowance = Math.max(0, Number(shift?.allowance) || 0);
+  return roundVndAmount(hours * workers * hourlyWage + allowance);
+}
+
 function resolveNowDate(now) {
   return parseValidDate(now) || new Date();
 }

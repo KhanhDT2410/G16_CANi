@@ -20,7 +20,6 @@ function getEventMonogram(name = '') {
 export default function EventDetailOverviewCard({
   event,
   asPage = false,
-  chromeConnected = false,
   formatDate,
   formatDateTimeRange,
   onClose,
@@ -45,7 +44,7 @@ export default function EventDetailOverviewCard({
 
   return (
     <section
-      className={`ed-overview-card ${chromeConnected ? 'is-chrome-connected' : ''}`}
+      className="ed-overview-card"
       aria-label="Tổng quan sự kiện"
     >
       <div className="ed-overview-layout">

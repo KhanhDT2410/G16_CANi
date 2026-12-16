@@ -34,7 +34,6 @@ export default function EventStepShifts({
   shiftPackageWage,
   setShiftPackageWage,
   onPackageWageChange,
-  currentDurationHours,
   currentShiftTotal,
   riskAnalysis,
   skillTaxonomy,
@@ -188,7 +187,6 @@ export default function EventStepShifts({
             onPackageWageChange={(val, isSync) =>
               isSync ? setShiftPackageWage(val) : onPackageWageChange(val)
             }
-            durationHours={currentDurationHours}
             shiftTotalCost={currentShiftTotal}
             riskAnalysis={riskAnalysis}
             onShiftTimeChange={onShiftTimeChange}

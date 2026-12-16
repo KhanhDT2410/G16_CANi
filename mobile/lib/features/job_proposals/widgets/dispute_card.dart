@@ -53,7 +53,7 @@ class DisputeCard extends StatelessWidget {
     final cani = theme.cani;
     final isDark = theme.brightness == Brightness.dark;
     final statusColor = statusColorFor(item.status, cani);
-    final canChat = item.isOpen;
+    final canChat = !item.isChatLocked;
     final chatLabel = canChat ? 'Trao đổi với Chăm sóc khách hàng' : 'Xem trao đổi';
     final shiftContextParts = <String>[
       if (item.shiftTitle != null && item.shiftTitle!.trim().isNotEmpty) item.shiftTitle!.trim(),

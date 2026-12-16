@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { disputeApi } from '../api/disputeApi';
+import { showToast } from '../../../components/common/Toast';
 import DisputeChatBubble from './DisputeChatBubble';
 
 /**
@@ -74,7 +75,9 @@ export const DisputeSingleChatPane = ({
         finalAttachmentUrl = await disputeApi.uploadDisputeAttachment(partyChat?.disputeId || 'evidence', selectedFile);
       } catch (err) {
         console.error('Lỗi tải tệp lên:', err);
-        finalAttachmentUrl = URL.createObjectURL(selectedFile);
+        showToast(err?.response?.data?.message || err?.userMessage || 'Không thể tải tệp đính kèm lên máy chủ.', 'error');
+        setIsUploading(false);
+        return;
       } finally {
         setIsUploading(false);
       }

@@ -102,9 +102,27 @@ class WorkerDisputeItem {
     }
   }
 
+  /// Chỉ khóa kênh chat khi có phán quyết cuối cùng (UC-97, BR-53).
+  static bool isChatLockedStatus(String rawStatus) {
+    final normalized = rawStatus.trim().toUpperCase();
+    return normalized == 'FINAL_RESOLVED' || normalized == 'CLOSED';
+  }
+
   bool get isInProgress => isStatusInProgress(status);
 
   bool get isOpen => isInProgress;
+
+  bool get isChatLocked => isChatLockedStatus(status);
+
+  bool get canEscalate {
+    final normalized = status.trim().toUpperCase();
+    return normalized == 'RESOLVED' || normalized == 'UNVERIFIED';
+  }
+
+  bool get canAddEvidence {
+    final normalized = status.trim().toUpperCase();
+    return normalized == 'OPEN' || normalized == 'INVESTIGATING';
+  }
 
   bool get hasResult => !isInProgress;
 

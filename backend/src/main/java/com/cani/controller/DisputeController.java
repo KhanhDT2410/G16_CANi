@@ -75,9 +75,11 @@ public class DisputeController {
      */
     @GetMapping("/my")
     public ResponseEntity<ApiResponse<List<DisputeDetailResponseDto>>> getMyDisputes(
+            @RequestParam(name = "limit", defaultValue = "50") int limit,
             Authentication authentication) {
+        int safeLimit = Math.max(1, Math.min(limit, 200));
         UUID userId = SecurityUtils.getCurrentUserId(authentication);
-        List<DisputeDetailResponseDto> response = disputeService.getMyDisputes(userId);
+        List<DisputeDetailResponseDto> response = disputeService.getMyDisputes(userId, safeLimit);
 
         return ResponseEntity.ok(
                 ApiResponse.ok(

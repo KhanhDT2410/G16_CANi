@@ -24,11 +24,7 @@ export const DisputeChatThread = ({
   const eoChat = chatData?.eoConversation;
   const isClosed =
     dispute?.status === 'FINAL_RESOLVED' ||
-    dispute?.status === 'RESOLVED' ||
-    dispute?.status === 'UNVERIFIED' ||
-    chatData?.disputeStatus === 'FINAL_RESOLVED' ||
-    chatData?.disputeStatus === 'RESOLVED' ||
-    chatData?.disputeStatus === 'UNVERIFIED';
+    chatData?.disputeStatus === 'FINAL_RESOLVED';
 
   // Tự động đánh dấu đọc tin khi người dùng hoặc trọng tài mở hội thoại
   useEffect(() => {

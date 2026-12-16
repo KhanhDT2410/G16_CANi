@@ -354,15 +354,22 @@ public class DisputeService {
 
     @Transactional(readOnly = true)
     public List<DisputeDetailResponseDto> getMyDisputes(UUID userId) {
+        return getMyDisputes(userId, Integer.MAX_VALUE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DisputeDetailResponseDto> getMyDisputes(UUID userId, int limit) {
         List<Dispute> rawOwn = disputeRepository.findByComplainantIdOrRespondentIdOrderByCreatedAtDesc(userId, userId);
         if (rawOwn == null || rawOwn.isEmpty()) {
             return List.of();
         }
+        int safeLimit = limit > 0 ? limit : 50;
         Set<UUID> seen = new HashSet<>();
         List<Dispute> own = rawOwn.stream()
                 .filter(d -> d != null && d.getDisputeId() != null && seen.add(d.getDisputeId()))
                 .sorted(Comparator.comparing(Dispute::getCreatedAt,
                         Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .limit(safeLimit)
                 .toList();
         return toDetailDtosBatch(own, userId);
     }
@@ -396,8 +403,16 @@ public class DisputeService {
                 .build();
         evidence = evidenceRepository.save(evidence);
 
-        notifyDisputeParties(dispute, null, "Bằng chứng mới được bổ sung",
-                "Bên " + partyId + " vừa nạp bằng chứng mới cho tranh chấp " + dispute.getDisputeId());
+        String submitterName = userRepository.findById(partyId)
+                .map(this::resolveUserDisplayName)
+                .filter(name -> name != null && !name.isBlank())
+                .orElse("Bên liên quan");
+        String evidenceTitle = "Bằng chứng mới được bổ sung";
+        String evidenceBody = submitterName + " vừa nạp bằng chứng mới cho tranh chấp \"" + dispute.getTitle() + "\".";
+        notifyDisputeParties(dispute, null, evidenceTitle, evidenceBody);
+        if (dispute.getAssignedTo() != null && !Objects.equals(dispute.getAssignedTo(), partyId)) {
+            notifyParty(dispute.getAssignedTo(), evidenceTitle, evidenceBody, dispute);
+        }
         recordAudit(partyId, "ADD_DISPUTE_EVIDENCE", dispute, null,
                 Map.of("evidenceType", String.valueOf(request.getFileType())));
 
@@ -496,12 +511,17 @@ public class DisputeService {
     }
 
     // =========================================================================
-    // UC-99/109: Hàng đợi tranh chấp cho CC (BR-57: ưu tiên = SLA rủi ro, rồi đến nộp cũ nhất)
+    // UC-99/109: Hàng đợi tranh chấp cho CC (BR-57: chưa đọc → tin nhắn mới nhất → SLA rủi ro → tạo mới nhất)
     // =========================================================================
 
     @Transactional(readOnly = true)
     public List<DisputeQueueItemDto> getDisputeQueue() {
-        return toQueueItems(disputeRepository.findByStatusIn(QUEUE_STATUSES));
+        return getDisputeQueue(Integer.MAX_VALUE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DisputeQueueItemDto> getDisputeQueue(int limit) {
+        return applyQueueLimit(toQueueItems(disputeRepository.findByStatusIn(QUEUE_STATUSES)), limit);
     }
 
     /**
@@ -509,7 +529,12 @@ public class DisputeService {
      */
     @Transactional(readOnly = true)
     public List<DisputeQueueItemDto> getResolvedDisputes() {
-        return toQueueItems(disputeRepository.findByStatusIn(COMPLETED_STATUSES));
+        return getResolvedDisputes(Integer.MAX_VALUE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DisputeQueueItemDto> getResolvedDisputes(int limit) {
+        return applyQueueLimit(toQueueItems(disputeRepository.findByStatusIn(COMPLETED_STATUSES)), limit);
     }
 
     /**
@@ -518,7 +543,19 @@ public class DisputeService {
      */
     @Transactional(readOnly = true)
     public List<DisputeQueueItemDto> getDisputeQueueForCc(UUID ccUserId) {
-        return toQueueItems(disputeRepository.findByStatusInAndAssignedTo(QUEUE_STATUSES, ccUserId));
+        return getDisputeQueueForCc(ccUserId, Integer.MAX_VALUE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DisputeQueueItemDto> getDisputeQueueForCc(UUID ccUserId, int limit) {
+        return applyQueueLimit(toQueueItems(disputeRepository.findByStatusInAndAssignedTo(QUEUE_STATUSES, ccUserId)), limit);
+    }
+
+    private List<DisputeQueueItemDto> applyQueueLimit(List<DisputeQueueItemDto> items, int limit) {
+        if (items == null || items.isEmpty() || limit <= 0 || items.size() <= limit) {
+            return items;
+        }
+        return items.subList(0, limit);
     }
 
     private List<DisputeQueueItemDto> toQueueItems(List<Dispute> disputes) {
@@ -1528,7 +1565,7 @@ public class DisputeService {
         String respondentPhone = respondent != null ? respondent.getPhone() : null;
 
         User assignedUser = dispute.getAssignedTo() != null ? usersById.get(dispute.getAssignedTo()) : null;
-        String assignedToName = assignedUser != null ? assignedUser.getFullName() : null;
+        String assignedToName = resolveUserDisplayName(assignedUser);
 
         int unreadStaff = 0;
         int workerUnread = 0;
@@ -1739,7 +1776,7 @@ public class DisputeService {
                 .respondentName(resp != null ? resp.getFullName() : null)
                 .respondentRole(resp != null && resp.getRole() != null ? resp.getRole().name() : null)
                 .assignedTo(dispute.getAssignedTo())
-                .assignedToName(assignedUser != null ? assignedUser.getFullName() : null)
+                .assignedToName(resolveUserDisplayName(assignedUser))
                 .eventName(eventName)
                 .jobType(jobType)
                 .shiftStartTime(shiftStartTime)
@@ -1756,6 +1793,19 @@ public class DisputeService {
                 .lastMessageSenderName(lastSenderName)
                 .lastMessageAt(lastMsgAt)
                 .build();
+    }
+
+    private String resolveUserDisplayName(User user) {
+        if (user == null) {
+            return null;
+        }
+        if (user.getFullName() != null && !user.getFullName().isBlank()) {
+            return user.getFullName();
+        }
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            return user.getEmail();
+        }
+        return user.getPhone();
     }
 
     private String fmt(Instant instant) {

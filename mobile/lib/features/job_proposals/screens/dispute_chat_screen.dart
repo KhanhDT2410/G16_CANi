@@ -132,7 +132,7 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
   Widget build(BuildContext context) {
     final cani = Theme.of(context).cani;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isClosed = !WorkerDisputeItem.isStatusInProgress(_disputeStatus);
+    final isClosed = WorkerDisputeItem.isChatLockedStatus(_disputeStatus);
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),

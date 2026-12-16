@@ -35,9 +35,12 @@ public class AdminDisputeController {
      * GET /api/v1/admin/disputes/queue
      */
     @GetMapping("/queue")
-    public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getQueue() {
-        // Lấy danh sách hàng đợi tranh chấp chưa xử lý (ưu tiên theo SLA)
-        List<DisputeQueueItemDto> queue = disputeService.getDisputeQueue();
+    public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getQueue(
+            @RequestParam(name = "limit", defaultValue = "50") int limit
+    ) {
+        int safeLimit = Math.max(1, Math.min(limit, 200));
+        // Lấy danh sách hàng đợi tranh chấp chưa xử lý (ưu tiên theo SLA, giới hạn theo UC-109)
+        List<DisputeQueueItemDto> queue = disputeService.getDisputeQueue(safeLimit);
 
         return ResponseEntity.ok(
                 ApiResponse.ok(
@@ -52,9 +55,12 @@ public class AdminDisputeController {
      * GET /api/v1/admin/disputes/resolved
      */
     @GetMapping("/resolved")
-    public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getResolvedDisputes() {
+    public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getResolvedDisputes(
+            @RequestParam(name = "limit", defaultValue = "50") int limit
+    ) {
+        int safeLimit = Math.max(1, Math.min(limit, 200));
         // Lấy danh sách tranh chấp đã giải quyết xong
-        List<DisputeQueueItemDto> resolved = disputeService.getResolvedDisputes();
+        List<DisputeQueueItemDto> resolved = disputeService.getResolvedDisputes(safeLimit);
 
         return ResponseEntity.ok(
                 ApiResponse.ok(
@@ -70,12 +76,14 @@ public class AdminDisputeController {
      */
     @GetMapping("/queue/mine")
     public ResponseEntity<ApiResponse<List<DisputeQueueItemDto>>> getMyQueue(
+            @RequestParam(name = "limit", defaultValue = "50") int limit,
             Authentication authentication
     ) {
+        int safeLimit = Math.max(1, Math.min(limit, 200));
         // Lấy danh sách tranh chấp đang được giao riêng cho CC hiện tại
         UUID actorId = currentUserId(authentication);
 
-        List<DisputeQueueItemDto> queue = disputeService.getDisputeQueueForCc(actorId);
+        List<DisputeQueueItemDto> queue = disputeService.getDisputeQueueForCc(actorId, safeLimit);
 
         return ResponseEntity.ok(
                 ApiResponse.ok(

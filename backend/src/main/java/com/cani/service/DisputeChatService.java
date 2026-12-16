@@ -214,12 +214,7 @@ public class DisputeChatService {
     }
 
     public String uploadAttachment(UUID disputeId, org.springframework.web.multipart.MultipartFile file, UUID uploaderUserId) {
-        if (file == null || file.isEmpty()) {
-            throw new BadRequestException("Tệp đính kèm không được để trống");
-        }
-        if (file.getSize() > 10 * 1024 * 1024) {
-            throw new BadRequestException("Dung lượng tệp tối đa là 10MB");
-        }
+        com.cani.service.media.MediaValidationHelper.validateDisputeAttachment(file, 10L * 1024L * 1024L);
         String originalFilename = file.getOriginalFilename() != null ? file.getOriginalFilename() : "evidence.jpg";
         String cleanName = UUID.randomUUID() + "_" + originalFilename.replaceAll("[^a-zA-Z0-9.-]", "_");
         try {
@@ -272,6 +267,7 @@ public class DisputeChatService {
             if (conv.getDisputeId() != null) {
                 Dispute d = disputeRepository.findById(conv.getDisputeId()).orElse(null);
                 if (d != null && (d.getStatus() == DisputeStatus.RESOLVED
+                        || d.getStatus() == DisputeStatus.UNVERIFIED
                         || d.getStatus() == DisputeStatus.FINAL_RESOLVED)) {
                     Instant resolvedTime = d.getFinalDecidedAt() != null
                             ? d.getFinalDecidedAt()

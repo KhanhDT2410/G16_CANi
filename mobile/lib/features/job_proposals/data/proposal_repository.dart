@@ -664,4 +664,49 @@ class ProposalRepository {
       // Bỏ qua lỗi ngầm khi đánh dấu đọc
     }
   }
+
+  // UC-101: Kháng nghị quyết định Level-1 lên Quản trị viên (BR-54: 7 ngày)
+  Future<WorkerDisputeItem> escalateDispute(String disputeId, String reason) async {
+    try {
+      final response = await _dio.post(
+        '/v1/disputes/$disputeId/escalate',
+        data: {'reason': reason},
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+        return WorkerDisputeItem.fromJson(data['data'] as Map<String, dynamic>);
+      }
+      throw const RepositoryException('Không nhận được phản hồi hợp lệ từ máy chủ.');
+    } catch (e) {
+      if (e is RepositoryException) rethrow;
+      throw RepositoryException(_extractErrorMessage(e, 'Gửi kháng nghị thất bại.'), e);
+    }
+  }
+
+  // UC-98: Bổ sung bằng chứng cho tranh chấp đang mở/điều tra
+  Future<WorkerDisputeItem> addDisputeEvidence(
+    String disputeId, {
+    required String fileType,
+    required String fileUrl,
+    String? label,
+  }) async {
+    try {
+      final response = await _dio.post(
+        '/v1/disputes/$disputeId/evidence',
+        data: {
+          'fileType': fileType,
+          'fileUrl': fileUrl,
+          if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
+        },
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['data'] is Map<String, dynamic>) {
+        return WorkerDisputeItem.fromJson(data['data'] as Map<String, dynamic>);
+      }
+      throw const RepositoryException('Không nhận được phản hồi hợp lệ từ máy chủ.');
+    } catch (e) {
+      if (e is RepositoryException) rethrow;
+      throw RepositoryException(_extractErrorMessage(e, 'Nạp bằng chứng thất bại.'), e);
+    }
+  }
 }

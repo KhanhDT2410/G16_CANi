@@ -1,24 +1,50 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { directChatApi } from '../api/directChatApi';
+import { showToast } from '../../../components/common/Toast';
 
-const parseUnreadConversationsCount = (payload) => {
-  if (typeof payload === 'number') return Math.max(0, payload);
-  if (payload && typeof payload === 'object') {
-    const candidate =
-      payload.unreadConversations ??
-      payload.unreadConversationsCount ??
-      payload.totalUnreadConversations ??
-      payload.unreadCount ??
-      payload.count ??
-      payload.unreadMessages ??
-      0;
-    return Math.max(0, Number(candidate) || 0);
+const parseUnreadCounts = (payload) => {
+  if (typeof payload === 'number') {
+    const n = Math.max(0, payload);
+    return { unreadConversations: n, unreadMessages: n };
   }
-  return Math.max(0, Number(payload) || 0);
+  if (payload && typeof payload === 'object') {
+    const unreadConversations = Math.max(
+      0,
+      Number(
+        payload.unreadConversations ??
+          payload.unreadConversationsCount ??
+          payload.totalUnreadConversations ??
+          payload.unreadCount ??
+          payload.count ??
+          0
+      ) || 0
+    );
+    const unreadMessages = Math.max(
+      0,
+      Number(payload.unreadMessages ?? payload.totalUnreadMessages ?? unreadConversations) || 0
+    );
+    return { unreadConversations, unreadMessages };
+  }
+  return { unreadConversations: 0, unreadMessages: 0 };
 };
 
 const isDocumentVisible = () =>
   typeof document === 'undefined' || document.visibilityState === 'visible';
+
+const notifyNewIncomingMessage = (conversations, activeChatId) => {
+  if (!Array.isArray(conversations) || conversations.length === 0) return;
+  const target = conversations.find(
+    (c) => (c.unreadCount || 0) > 0 && c.id !== activeChatId
+  );
+  if (!target) return;
+
+  const sender = target.targetUserName || target.shiftName || 'Nhân sự';
+  const shiftSuffix = target.shiftCode ? ` (${target.shiftCode})` : '';
+  const preview = target.lastMessagePreview
+    ? `: "${target.lastMessagePreview}"`
+    : ' vừa gửi tin nhắn mới';
+  showToast(`💬 ${sender}${shiftSuffix}${preview}`, 'info', 5000);
+};
 
 /**
  * Custom hook quản lý danh sách các cuộc hội thoại trao đổi của EO/Worker.
@@ -46,13 +72,28 @@ export const useDirectChat = (optionsOrInterval = {}) => {
   const [filterType, setFilterType] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
 
+  const prevUnreadMessagesRef = useRef(null);
+  const activeChatIdRef = useRef(null);
+  activeChatIdRef.current = activeChat?.id || null;
+
   const isChatActive = Boolean(isOpen || activeChat);
 
   const fetchUnreadCount = useCallback(async () => {
     if (!isDocumentVisible()) return;
     try {
       const data = await directChatApi.getUnreadCount();
-      setUnreadConversationsCount(parseUnreadConversationsCount(data));
+      const { unreadConversations, unreadMessages } = parseUnreadCounts(data);
+      setUnreadConversationsCount(unreadConversations);
+
+      const prevMessages = prevUnreadMessagesRef.current;
+      prevUnreadMessagesRef.current = unreadMessages;
+      if (prevMessages !== null && unreadMessages > prevMessages) {
+        const list = await directChatApi.getMyConversations();
+        const safeList = Array.isArray(list) ? list : [];
+        setConversations(safeList);
+        setHasLoadedConversations(true);
+        notifyNewIncomingMessage(safeList, activeChatIdRef.current);
+      }
     } catch {
       /* Bỏ qua lỗi nền */
     }
@@ -63,6 +104,14 @@ export const useDirectChat = (optionsOrInterval = {}) => {
     try {
       const data = await directChatApi.getMyConversations();
       const list = Array.isArray(data) ? data : [];
+      const nextUnreadMessages = list.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+
+      const prevMessages = prevUnreadMessagesRef.current;
+      prevUnreadMessagesRef.current = nextUnreadMessages;
+      if (prevMessages !== null && nextUnreadMessages > prevMessages) {
+        notifyNewIncomingMessage(list, activeChatIdRef.current);
+      }
+
       setConversations(list);
       setHasLoadedConversations(true);
       setUnreadConversationsCount(list.filter((c) => (c.unreadCount || 0) > 0).length);
@@ -125,24 +174,40 @@ export const useDirectChat = (optionsOrInterval = {}) => {
     unreadPollIntervalMs,
   ]);
 
-  // Lắng nghe sự kiện toàn cục để mở nhanh chat với một người hoặc theo ca
+  // Đồng bộ ngay khi pop-up gửi hoặc đọc tin nhắn
+  useEffect(() => {
+    const handleSyncUpdated = () => {
+      if (isChatActive) {
+        fetchConversations(true);
+      } else {
+        fetchUnreadCount();
+      }
+    };
+    window.addEventListener('cani_direct_chat_updated', handleSyncUpdated);
+    return () => window.removeEventListener('cani_direct_chat_updated', handleSyncUpdated);
+  }, [isChatActive, fetchConversations, fetchUnreadCount]);
+
+  // Lắng nghe sự kiện toàn cục để mở nhanh chat: ưu tiên ngữ cảnh Ca làm việc (in-shift) nếu có shiftId
   useEffect(() => {
     const handleOpenChat = async (e) => {
       const detail = e.detail;
       if (!detail) return;
       try {
         let res;
-        if (detail.targetUserId) {
-          res = await directChatApi.openDirectConversation(detail.targetUserId);
-        } else if (detail.shiftId) {
+        if (detail.shiftId) {
           res = await directChatApi.openShiftConversation(detail.shiftId);
+        } else if (detail.targetUserId) {
+          res = await directChatApi.openDirectConversation(detail.targetUserId);
         }
         if (res?.conversation) {
-          setActiveChat(res.conversation);
+          setActiveChat({
+            ...res.conversation,
+            _initialMessages: Array.isArray(res.messages) ? res.messages : undefined,
+          });
           fetchConversations(true);
         }
-      } catch {
-        /* Bỏ qua */
+      } catch (err) {
+        showToast(err?.message || 'Không thể mở khung nhắn tin.', 'error');
       }
     };
 

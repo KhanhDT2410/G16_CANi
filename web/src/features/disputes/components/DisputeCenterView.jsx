@@ -19,7 +19,8 @@ import './Disputes.css';
  */
 export const DisputeCenterView = () => {
   const { user } = useAuth();
-  const isArbitrator = user?.role === 'ADMIN' || user?.role === 'CUSTOMER_CARE';
+  const isAdmin = user?.role === 'ADMIN';
+  const isArbitrator = isAdmin || user?.role === 'CUSTOMER_CARE';
 
   const {
     queue, myQueue, resolvedQueue, myDisputes, ccStaff, selectedDispute, loading,
@@ -83,10 +84,10 @@ export const DisputeCenterView = () => {
   }, [filteredQueue, activeDisputeId]);
 
   useEffect(() => {
-    if (activeDisputeId) {
+    if (viewMode === 'SPLIT' && activeDisputeId) {
       loadDisputeDetail(activeDisputeId);
     }
-  }, [activeDisputeId, loadDisputeDetail]);
+  }, [viewMode, activeDisputeId, loadDisputeDetail]);
 
   const currentDispute = useMemo(() => {
     if (!activeDisputeId) return null;
@@ -97,10 +98,6 @@ export const DisputeCenterView = () => {
 
   const handleSelectDispute = (id) => {
     setActiveDisputeId(id);
-  };
-
-  const handleSendMessage = async (disputeId, payload) => {
-    await addEvidence(disputeId, payload);
   };
 
   const openDecision = (d) => { setModalDispute(d); setModalType('decision'); };
@@ -153,9 +150,8 @@ export const DisputeCenterView = () => {
                 onDecide={openDecision}
                 onEscalate={openEscalate}
                 onTransfer={openTransfer}
-                onSendMessage={handleSendMessage}
-                isSending={loading}
                 isArbitrator={isArbitrator}
+                isAdmin={isAdmin}
               />
             ) : (
               <div className="empty-workspace-state">
@@ -169,6 +165,7 @@ export const DisputeCenterView = () => {
           queue={filteredQueue}
           loading={loading}
           isArbitrator={isArbitrator}
+          isAdmin={isAdmin}
           onSelect={(id) => { handleSelectDispute(id); setViewMode('SPLIT'); }}
           onAssign={assignDispute}
           onDecide={openDecision}

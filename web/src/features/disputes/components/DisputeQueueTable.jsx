@@ -8,8 +8,9 @@ const DisputeQueueTable = ({
   onDecide,
   onTransfer,
   isArbitrator = true,
+  isAdmin = false,
 }) => {
-  if (loading) {
+  if (loading && (!queue || queue.length === 0)) {
     return <div className="dispute-empty">Đang tải dữ liệu hàng đợi...</div>;
   }
 
@@ -106,7 +107,9 @@ const DisputeQueueTable = ({
                   </span>
                 </td>
                 <td>
-                  {item.assignedTo ? (
+                  {item.assignedToName ? (
+                    <span style={{ fontWeight: 500 }}>{item.assignedToName}</span>
+                  ) : item.assignedTo ? (
                     <code style={{ fontSize: '0.8rem' }}>{item.assignedTo.substring(0, 8)}...</code>
                   ) : (
                     <span style={{ color: 'var(--color-warning)', fontStyle: 'italic' }}>Chưa gán</span>
@@ -144,7 +147,7 @@ const DisputeQueueTable = ({
                         Chuyển
                       </button>
                     )}
-                    {isArbitrator && (item.status === 'INVESTIGATING' || item.status === 'ESCALATED') && (
+                    {((isArbitrator && item.status === 'INVESTIGATING') || (isAdmin && item.status === 'ESCALATED')) && (
                       <button
                         type="button"
                         className="btn-quick-fill"

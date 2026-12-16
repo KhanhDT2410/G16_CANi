@@ -9,9 +9,12 @@ import com.cani.exception.ResourceNotFoundException;
 import com.cani.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.*;
@@ -34,6 +37,9 @@ public class DirectChatService {
     private final ChatMessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ShiftRepository shiftRepository;
+
+    @Autowired(required = false)
+    private FcmService fcmService;
 
     /**
      * Mở hoặc tạo mới phòng chat 1-1 tự do giữa 2 người dùng (EO - Worker).
@@ -268,6 +274,8 @@ public class DirectChatService {
             participantRepository.save(other);
         }
 
+        dispatchPushNotifications(otherParticipants, sender, conv, msg);
+
         return ChatMessageDto.builder()
                 .id(msg.getId())
                 .conversationId(msg.getConversationId())
@@ -357,5 +365,57 @@ public class DirectChatService {
         if (text == null) return "";
         String trimmed = text.trim();
         return trimmed.length() > 100 ? trimmed.substring(0, 97) + "..." : trimmed;
+    }
+
+    private void dispatchPushNotifications(
+            List<ChatParticipant> recipients,
+            User sender,
+            ChatConversation conv,
+            ChatMessage msg
+    ) {
+        if (fcmService == null || recipients == null || recipients.isEmpty()) {
+            return;
+        }
+        String senderName = sender.getFullName() != null && !sender.getFullName().isBlank()
+                ? sender.getFullName()
+                : "Người dùng CANi";
+        String title = conv.getShiftId() != null
+                ? "Tin nhắn ca " + formatShiftCode(conv.getShiftId()) + " • " + senderName
+                : "Tin nhắn mới từ " + senderName;
+        String body = formatMessagePreview(msg.getMessageText());
+
+        Map<String, String> payload = new HashMap<>();
+        payload.put("type", "CHAT_MESSAGE");
+        payload.put("conversationId", conv.getId().toString());
+        if (conv.getShiftId() != null) {
+            payload.put("shiftId", conv.getShiftId().toString());
+        }
+
+        List<UUID> recipientIds = recipients.stream()
+                .map(ChatParticipant::getUserId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        Runnable sendTask = () -> {
+            for (UUID targetUserId : recipientIds) {
+                try {
+                    fcmService.sendPushToUser(targetUserId, title, body, payload);
+                } catch (Exception ex) {
+                    log.warn("[DirectChatService] Không thể gửi FCM push tới user {}: {}", targetUserId, ex.getMessage());
+                }
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    sendTask.run();
+                }
+            });
+        } else {
+            sendTask.run();
+        }
     }
 }

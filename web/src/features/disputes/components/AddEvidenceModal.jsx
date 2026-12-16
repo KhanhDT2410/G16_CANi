@@ -25,17 +25,28 @@ const AddEvidenceModal = ({ dispute, onClose, onSubmit }) => {
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Dung lượng tệp tối đa là 10MB', 'warning');
+      return;
+    }
     setUploading(true);
     try {
       const url = await eoService.uploadDisputeEvidence(file);
       if (url) {
         setFileUrl(url);
-        setFileType(DISPUTE_EVIDENCE_TYPES.IMAGE);
+        const nameLower = (file.name || '').toLowerCase();
+        if (file.type?.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(nameLower)) {
+          setFileType(DISPUTE_EVIDENCE_TYPES.VIDEO);
+        } else if (/\.(pdf|doc|docx)$/i.test(nameLower)) {
+          setFileType(DISPUTE_EVIDENCE_TYPES.DOCUMENT);
+        } else {
+          setFileType(DISPUTE_EVIDENCE_TYPES.IMAGE);
+        }
         if (!label) setLabel(file.name);
-        showToast('Tải ảnh minh chứng lên thành công', 'success');
+        showToast('Tải tệp minh chứng lên thành công', 'success');
       }
     } catch (err) {
-      showToast('Lỗi tải ảnh: ' + (err.response?.data?.message || err.message), 'error');
+      showToast('Lỗi tải tệp: ' + (err.response?.data?.message || err.message), 'error');
     } finally {
       setUploading(false);
     }
@@ -97,10 +108,10 @@ const AddEvidenceModal = ({ dispute, onClose, onSubmit }) => {
               <label>Đường dẫn tệp chứng từ / Hình ảnh *</label>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
                 <label className="btn-quick-fill" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
-                  {uploading ? 'Đang tải ảnh...' : 'Chọn ảnh từ thiết bị'}
+                  {uploading ? 'Đang tải tệp...' : 'Chọn tệp từ thiết bị'}
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,video/*,.pdf,.doc,.docx"
                     style={{ display: 'none' }}
                     onChange={handleFileUpload}
                     disabled={uploading}

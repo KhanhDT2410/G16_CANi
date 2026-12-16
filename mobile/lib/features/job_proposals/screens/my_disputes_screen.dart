@@ -8,6 +8,7 @@ import '../data/proposal_repository.dart';
 import '../models/dispute_models.dart';
 import '../models/proposal_models.dart';
 import '../widgets/create_dispute_sheet.dart';
+import '../widgets/dispute_action_sheets.dart';
 import '../widgets/dispute_card.dart';
 import '../widgets/dispute_detail_sheet.dart';
 import 'dispute_chat_screen.dart';
@@ -88,11 +89,39 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
     );
   }
 
+  Future<void> _escalateDispute(WorkerDisputeItem item) async {
+    final repo = ref.read(proposalRepositoryProvider);
+    final ok = await showEscalateDisputeSheet(context, repository: repo, item: item);
+    if (ok == true && mounted) {
+      ref.invalidate(myDisputesListProvider);
+      CaniSnackBar.show(
+        context,
+        message: 'Đã gửi kháng nghị lên Quản trị viên để xem xét phán quyết cuối cùng.',
+        tone: CaniNoticeTone.success,
+      );
+    }
+  }
+
+  Future<void> _addEvidenceToDispute(WorkerDisputeItem item) async {
+    final repo = ref.read(proposalRepositoryProvider);
+    final ok = await showAddDisputeEvidenceSheet(context, repository: repo, item: item);
+    if (ok == true && mounted) {
+      ref.invalidate(myDisputesListProvider);
+      CaniSnackBar.show(
+        context,
+        message: 'Đã bổ sung bằng chứng vào hồ sơ tranh chấp.',
+        tone: CaniNoticeTone.success,
+      );
+    }
+  }
+
   void _openDisputeDetail(WorkerDisputeItem item) {
     DisputeDetailSheet.show(
       context,
       item: item,
       onOpenChat: () => _openDisputeChat(item),
+      onEscalate: item.canEscalate ? () => _escalateDispute(item) : null,
+      onAddEvidence: item.canAddEvidence ? () => _addEvidenceToDispute(item) : null,
     );
   }
 

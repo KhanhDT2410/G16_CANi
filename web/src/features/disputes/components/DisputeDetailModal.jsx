@@ -14,6 +14,7 @@ const DisputeDetailModal = ({
   onDecide,
   onEscalate,
   onTransfer,
+  isAdmin = false,
 }) => {
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -34,7 +35,7 @@ const DisputeDetailModal = ({
 
   const canAddEvidence = dispute.status === 'OPEN' || dispute.status === 'INVESTIGATING';
   const canEscalate = dispute.status === 'RESOLVED' || dispute.status === 'UNVERIFIED';
-  const canDecide = dispute.status === 'INVESTIGATING' || dispute.status === 'ESCALATED';
+  const canDecide = Boolean(onDecide) && (dispute.status === 'INVESTIGATING' || (isAdmin && dispute.status === 'ESCALATED'));
   const canTransfer = dispute.status === 'OPEN' || dispute.status === 'INVESTIGATING';
 
   return createPortal(

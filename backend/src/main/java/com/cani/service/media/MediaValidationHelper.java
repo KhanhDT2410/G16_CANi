@@ -14,6 +14,9 @@ import java.util.Set;
 public final class MediaValidationHelper {
 
     public static final Set<String> STANDARD_IMAGE_EXTS = Set.of("jpg", "jpeg", "png", "webp", "gif");
+    public static final Set<String> DISPUTE_ATTACHMENT_EXTS = Set.of(
+            "jpg", "jpeg", "png", "webp", "gif", "pdf", "doc", "docx", "mp4", "mov", "webm"
+    );
     public static final long MAX_IMAGE_5MB = 5L * 1024L * 1024L;
 
     private MediaValidationHelper() {
@@ -74,6 +77,49 @@ public final class MediaValidationHelper {
             throw new BadRequestException("Tệp không đúng định dạng ảnh thực tế (JPG, PNG, WEBP hoặc GIF).");
         }
 
+        return ext;
+    }
+
+    /**
+     * Kiểm tra tệp đính kèm/bằng chứng tranh chấp theo BR-76 (ảnh, PDF, tài liệu, video <= 10 MB).
+     */
+    public static String validateDisputeAttachment(MultipartFile file, long maxBytes) {
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Tệp đính kèm không được để trống");
+        }
+        String originalFilename = file.getOriginalFilename();
+        String ext = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            ext = originalFilename.substring(originalFilename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        }
+        if (!DISPUTE_ATTACHMENT_EXTS.contains(ext)) {
+            throw new BadRequestException(
+                    "Định dạng tệp không được hỗ trợ. Chỉ chấp nhận ảnh (JPG, PNG, WEBP, GIF), PDF, DOC/DOCX hoặc video (MP4, MOV, WEBM).");
+        }
+        if (file.getSize() > maxBytes) {
+            long maxMb = Math.max(1L, maxBytes / (1024L * 1024L));
+            throw new BadRequestException("Dung lượng tệp tối đa là " + maxMb + "MB");
+        }
+
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException e) {
+            throw new BadRequestException("Không thể đọc nội dung tệp đính kèm.");
+        }
+        if (bytes.length == 0) {
+            throw new BadRequestException("Tệp đính kèm không được để trống");
+        }
+        if (containsDangerousPayloadSignature(bytes)) {
+            throw new BadRequestException("Nội dung tệp không hợp lệ hoặc có nguy cơ mất an toàn.");
+        }
+        if (STANDARD_IMAGE_EXTS.contains(ext) && !matchesImageMagicBytes(bytes, ext)) {
+            throw new BadRequestException("Tệp ảnh không khớp định dạng thực tế (JPG, PNG, WEBP hoặc GIF).");
+        }
+        if ("pdf".equals(ext)
+                && !(bytes.length >= 4 && bytes[0] == '%' && bytes[1] == 'P' && bytes[2] == 'D' && bytes[3] == 'F')) {
+            throw new BadRequestException("Tệp PDF không hợp lệ.");
+        }
         return ext;
     }
 

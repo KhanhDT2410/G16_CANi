@@ -11,17 +11,23 @@ import 'shift_checklist_section.dart';
 class DisputeDetailSheet extends StatelessWidget {
   final WorkerDisputeItem item;
   final VoidCallback onOpenChat;
+  final VoidCallback? onEscalate;
+  final VoidCallback? onAddEvidence;
 
   const DisputeDetailSheet({
     super.key,
     required this.item,
     required this.onOpenChat,
+    this.onEscalate,
+    this.onAddEvidence,
   });
 
   static Future<void> show(
     BuildContext context, {
     required WorkerDisputeItem item,
     required VoidCallback onOpenChat,
+    VoidCallback? onEscalate,
+    VoidCallback? onAddEvidence,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -30,6 +36,8 @@ class DisputeDetailSheet extends StatelessWidget {
       builder: (_) => DisputeDetailSheet(
         item: item,
         onOpenChat: onOpenChat,
+        onEscalate: onEscalate,
+        onAddEvidence: onAddEvidence,
       ),
     );
   }
@@ -104,7 +112,7 @@ class DisputeDetailSheet extends StatelessWidget {
     final statusColor = DisputeCard.statusColorFor(item.status, cani);
     final evidences = item.allEvidences;
     final decisionText = item.effectiveResolutionText;
-    final canChat = item.isOpen;
+    final canChat = !item.isChatLocked;
     final chatLabel = canChat ? 'Trao đổi với Chăm sóc khách hàng' : 'Xem trao đổi';
 
     final shiftContextParts = <String>[
@@ -489,29 +497,78 @@ class DisputeDetailSheet extends StatelessWidget {
                 color: cani.surface,
                 border: Border(top: BorderSide(color: cani.border)),
               ),
-              child: SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: FilledButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    onOpenChat();
-                  },
-                  icon: Icon(
-                    canChat ? Icons.forum_outlined : Icons.history_rounded,
-                    size: 17,
-                  ),
-                  label: Text(
-                    chatLabel,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: cani.brand,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (onAddEvidence != null && item.canAddEvidence) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          onAddEvidence!();
+                        },
+                        icon: Icon(Icons.add_photo_alternate_outlined, size: 17, color: cani.brand),
+                        label: Text(
+                          'Bổ sung bằng chứng',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: cani.brand),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: cani.brand),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (onEscalate != null && item.canEscalate) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          onEscalate!();
+                        },
+                        icon: Icon(Icons.gavel_rounded, size: 17, color: cani.warning),
+                        label: Text(
+                          'Kháng nghị lên Quản trị viên',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: cani.warning),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: cani.warning),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onOpenChat();
+                      },
+                      icon: Icon(
+                        canChat ? Icons.forum_outlined : Icons.history_rounded,
+                        size: 17,
+                      ),
+                      label: Text(
+                        chatLabel,
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: cani.brand,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ],

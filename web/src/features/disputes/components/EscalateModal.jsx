@@ -52,11 +52,15 @@ const EscalateModal = ({ dispute, onClose, onSubmit }) => {
               <textarea
                 className="dispute-textarea"
                 rows={4}
+                maxLength={2000}
                 placeholder="Nêu rõ căn cứ hoặc bằng chứng chứng minh kết luận của Chăm sóc khách hàng chưa thỏa đáng..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 required
               />
+              <div className="char-counter valid">
+                {reason.trim().length} / 2000 ký tự tối đa
+              </div>
             </div>
 
             <div className="dispute-escalate-notice">

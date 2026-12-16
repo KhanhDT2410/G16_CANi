@@ -14,12 +14,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -169,5 +173,37 @@ class DirectChatServiceTest {
 
         assertThat(counts.get("unreadConversations")).isEqualTo(2L);
         assertThat(counts.get("unreadMessages")).isEqualTo(5L);
+    }
+
+    @Test
+    @DisplayName("5. sendMessage gửi FCM push khi FcmService được cấu hình")
+    void sendMessage_DispatchesFcmPushToRecipients() {
+        FcmService mockFcmService = mock(FcmService.class);
+        ReflectionTestUtils.setField(directChatService, "fcmService", mockFcmService);
+
+        when(conversationRepository.findById(conversationId)).thenReturn(Optional.of(mockConv));
+        when(participantRepository.existsByConversationIdAndUserId(conversationId, userEoId)).thenReturn(true);
+        when(userRepository.findById(userEoId)).thenReturn(Optional.of(mockEo));
+        when(messageRepository.save(any(ChatMessage.class))).thenAnswer(inv -> {
+            ChatMessage m = inv.getArgument(0);
+            m.setId(UUID.randomUUID());
+            m.setCreatedAt(Instant.now());
+            return m;
+        });
+        when(participantRepository.findByConversationId(conversationId))
+                .thenReturn(List.of(mockParticipantEo, mockParticipantWorker));
+
+        SendChatMessageDto req = SendChatMessageDto.builder()
+                .messageText("Alo em tới chưa?")
+                .build();
+
+        directChatService.sendMessage(userEoId, conversationId, req);
+
+        verify(mockFcmService).sendPushToUser(
+                eq(userWorkerId),
+                anyString(),
+                eq("Alo em tới chưa?"),
+                anyMap()
+        );
     }
 }

@@ -21,6 +21,8 @@ class _FakeProposalRepository extends ProposalRepository {
 
   String? lastJoinedInviteCode;
   CreateDisputePayload? lastCreatedDispute;
+  String? lastEscalatedDisputeId;
+  String? lastEscalateReason;
   String? lastPaymentStatus;
   String? lastPaymentComment;
   bool shouldFailDisputes = false;
@@ -49,6 +51,21 @@ class _FakeProposalRepository extends ProposalRepository {
 
   @override
   Future<void> markDisputeChatRead(String disputeId) async {}
+
+  @override
+  Future<WorkerDisputeItem> escalateDispute(String disputeId, String reason) async {
+    lastEscalatedDisputeId = disputeId;
+    lastEscalateReason = reason;
+    return WorkerDisputeItem(
+      id: disputeId,
+      assignmentId: 'a1',
+      type: 'PAYMENT',
+      status: 'ESCALATED',
+      title: 'Hồ sơ đã phân xử xong',
+      description: 'Mô tả chi tiết hồ sơ đã có kết quả phân xử.',
+      escalationReason: reason,
+    );
+  }
 
   @override
   Future<bool> acceptProposal(String proposalId, {String? token}) async {
@@ -336,6 +353,19 @@ void main() {
           createdAt: DateTime(2026, 11, 25, 10, 0),
         ),
         WorkerDisputeItem(
+          id: 'd-final',
+          assignmentId: 'a1',
+          eventTitle: 'Gala Night',
+          shiftTitle: 'MC',
+          type: 'PAYMENT',
+          status: 'FINAL_RESOLVED',
+          outcome: 'EO_FAULT',
+          title: 'Hồ sơ đã phán quyết cuối cùng',
+          description: 'Admin đã ban hành phán quyết cuối cùng.',
+          finalDecisionRationale: 'Giữ nguyên kết luận thanh toán đủ cho nhân sự.',
+          createdAt: DateTime(2026, 11, 23, 10, 0),
+        ),
+        WorkerDisputeItem(
           id: 'd-open',
           assignmentId: 'a1',
           eventTitle: 'Music Fest',
@@ -368,10 +398,10 @@ void main() {
         ),
       ]
       ..chatsByDisputeId = {
-        'd-resolved': DisputeChatData(
-          disputeId: 'd-resolved',
-          disputeTitle: 'Hồ sơ đã phân xử xong',
-          disputeStatus: 'RESOLVED',
+        'd-final': DisputeChatData(
+          disputeId: 'd-final',
+          disputeTitle: 'Hồ sơ đã phán quyết cuối cùng',
+          disputeStatus: 'FINAL_RESOLVED',
           messages: [
             DisputeChatMessageItem(
               id: 'm1',
@@ -404,9 +434,8 @@ void main() {
     expect(appealPos, lessThan(resolvedPos));
     expect(openPos, lessThan(resolvedPos));
 
-    // Nhãn nút trao đổi phân biệt rõ hồ sơ còn trao đổi được vs đã đóng
-    expect(find.text('Trao đổi với Chăm sóc khách hàng'), findsNWidgets(2));
-    expect(find.text('Xem trao đổi'), findsOneWidget);
+    // Nhãn nút trao đổi giữ nguyên mở chat cho cả OPEN, ESCALATED và RESOLVED
+    expect(find.text('Trao đổi với Chăm sóc khách hàng'), findsNWidgets(3));
 
     // 2. Chuyển sang bộ lọc "Đang xử lý" -> chỉ hiển thị OPEN + ESCALATED
     await tester.tap(find.text('Đang xử lý'));
@@ -424,26 +453,74 @@ void main() {
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
 
-    // 3. Chuyển sang bộ lọc "Đã có kết quả" -> chỉ hiển thị RESOLVED
+    // 3. Chuyển sang bộ lọc "Đã có kết quả" -> hiển thị RESOLVED và FINAL_RESOLVED
     await tester.tap(find.text('Đã có kết quả'));
     await tester.pumpAndSettle();
     expect(find.text('Hồ sơ đã phân xử xong'), findsOneWidget);
+    expect(find.text('Hồ sơ đã phán quyết cuối cùng'), findsOneWidget);
     expect(find.text('Hồ sơ mới gửi đang chờ'), findsNothing);
     expect(find.text('Hồ sơ đang kháng nghị Admin'), findsNothing);
+    // Phân biệt rõ RESOLVED còn trao đổi được vs FINAL_RESOLVED đã đóng chat
+    expect(find.text('Trao đổi với Chăm sóc khách hàng'), findsOneWidget);
+    expect(find.text('Xem trao đổi'), findsOneWidget);
 
-    // Xem chi tiết quyết định của hồ sơ đã có kết quả
-    await tester.tap(find.text('Xem chi tiết'));
+    // Xem chi tiết quyết định của hồ sơ RESOLVED -> có nút Kháng nghị lên Quản trị viên (UC-101)
+    await tester.tap(find.text('Xem chi tiết').first);
     await tester.pumpAndSettle();
     expect(find.text('BTC thanh toán bổ sung 100.000đ cho nhân sự.'), findsOneWidget);
+    expect(find.text('Kháng nghị lên Quản trị viên'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
 
-    // Mở "Xem trao đổi" của hồ sơ đã đóng -> xem được lịch sử chat với CSKH
+    // Mở "Xem trao đổi" của hồ sơ FINAL_RESOLVED -> xem được lịch sử chat và khóa nhập tin
     await tester.tap(find.text('Xem trao đổi'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Đã đối soát chứng từ chuyển khoản cho bạn.'), findsOneWidget);
     expect(find.text('Vụ việc đã đóng, kênh trao đổi đã được khép lại.'), findsOneWidget);
+  });
+
+  testWidgets('UC-101: Worker kháng nghị quyết định Level-1 lên Quản trị viên qua sheet chi tiết', (tester) async {
+    final repo = _FakeProposalRepository()
+      ..disputes = [
+        WorkerDisputeItem(
+          id: 'd-res-1',
+          assignmentId: 'a1',
+          eventTitle: 'Tech Expo',
+          shiftTitle: 'Lễ tân',
+          type: 'PAYMENT',
+          status: 'RESOLVED',
+          outcome: 'WORKER_FAULT',
+          title: 'Hồ sơ cần kháng nghị',
+          description: 'Mô tả chi tiết hồ sơ bị xử thua Level-1.',
+          decisionRationale: 'Kết luận Level-1.',
+          createdAt: DateTime(2026, 11, 25, 10, 0),
+        ),
+      ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [proposalRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const MyDisputesScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Xem chi tiết'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kháng nghị lên Quản trị viên'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Tôi có ảnh đối soát chuyển khoản chứng minh chưa nhận đủ tiền.');
+    await tester.tap(find.text('Gửi kháng nghị'));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastEscalatedDisputeId, 'd-res-1');
+    expect(repo.lastEscalateReason, contains('chưa nhận đủ tiền'));
+    expect(find.textContaining('Đã gửi kháng nghị lên Quản trị viên'), findsOneWidget);
   });
 
   testWidgets('Nghiệm thu 4: Khi API lỗi hiển thị lỗi và nút Thử lại; khi mở từ chi tiết một ca chỉ hiện hồ sơ của ca đó', (tester) async {

@@ -20,6 +20,7 @@ export const DisputeConversationWorkspace = ({
   onEscalate,
   onTransfer,
   isArbitrator,
+  isAdmin = false,
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [isDualModalOpen, setIsDualModalOpen] = useState(false);
@@ -61,7 +62,7 @@ export const DisputeConversationWorkspace = ({
   const typeLabel = DISPUTE_TYPE_LABELS[dispute.type] || dispute.type;
 
   const canAssign = isArbitrator && dispute.status === 'OPEN';
-  const canDecide = isArbitrator && (dispute.status === 'INVESTIGATING' || dispute.status === 'ESCALATED');
+  const canDecide = (isArbitrator && dispute.status === 'INVESTIGATING') || (isAdmin && dispute.status === 'ESCALATED');
   const canEscalate = !isArbitrator && (dispute.status === 'RESOLVED' || dispute.status === 'UNVERIFIED');
   const canTransfer = isArbitrator && (dispute.status === 'OPEN' || dispute.status === 'INVESTIGATING');
 

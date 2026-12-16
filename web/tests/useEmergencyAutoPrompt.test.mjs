@@ -89,6 +89,7 @@ describe('Emergency Dispatch Warning & Confirmation (Ticket EO-010)', () => {
 
 describe('Emergency Dispatch Notification Sync & Bell (Ticket EO-011)', () => {
   it('Nhận diện chính xác thông báo khẩn cấp qua tiêu đề hoặc payload type', async () => {
+    const { Siren } = await import('lucide-react');
     const { isEmergencyNotification, NOTIFICATION_TYPE_CONFIG } = await import(
       '../src/features/notifications/types/notification.constants.js'
     );
@@ -135,6 +136,6 @@ describe('Emergency Dispatch Notification Sync & Bell (Ticket EO-011)', () => {
 
     // Cấu hình hiển thị chuẩn
     assert.equal(NOTIFICATION_TYPE_CONFIG.EMERGENCY.label, 'Điều phối khẩn cấp');
-    assert.equal(NOTIFICATION_TYPE_CONFIG.EMERGENCY.icon, '🚨');
+    assert.equal(NOTIFICATION_TYPE_CONFIG.EMERGENCY.Icon, Siren);
   });
 });

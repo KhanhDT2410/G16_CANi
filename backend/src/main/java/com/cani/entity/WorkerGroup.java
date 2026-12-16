@@ -68,6 +68,12 @@ public class WorkerGroup {
     @Column(name = "last_no_show_at")
     private Instant lastNoShowAt;
 
+    @Column(name = "centroid_lat")
+    private Double centroidLat;
+
+    @Column(name = "centroid_lng")
+    private Double centroidLng;
+
     @Column(name = "invite_code", length = 12, unique = true)
     private String inviteCode;
 

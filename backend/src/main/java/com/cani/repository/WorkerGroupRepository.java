@@ -27,7 +27,24 @@ public interface WorkerGroupRepository extends JpaRepository<WorkerGroup, UUID> 
             @Param("noShowCutoff") Instant noShowCutoff
     );
 
+    @Query("SELECT wg FROM WorkerGroup wg WHERE wg.isActive = true " +
+           "AND COALESCE(wg.minSize, 2) <= :maxPackSize " +
+           "AND COALESCE(wg.memberCount, 0) >= COALESCE(wg.minSize, 2) " +
+           "AND (wg.lastNoShowAt IS NULL OR wg.lastNoShowAt <= :noShowCutoff) " +
+           "AND (wg.centroidLat IS NULL OR wg.centroidLng IS NULL OR " +
+           "    (wg.centroidLat BETWEEN :minLat AND :maxLat AND wg.centroidLng BETWEEN :minLng AND :maxLng))")
+    List<WorkerGroup> findEligibleCandidateGroupsInBoundingBox(
+            @Param("maxPackSize") int maxPackSize,
+            @Param("noShowCutoff") Instant noShowCutoff,
+            @Param("minLat") double minLat,
+            @Param("maxLat") double maxLat,
+            @Param("minLng") double minLng,
+            @Param("maxLng") double maxLng
+    );
+
     boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndIsActiveTrue(String name);
 
     Optional<WorkerGroup> findByInviteCodeIgnoreCase(String inviteCode);
 

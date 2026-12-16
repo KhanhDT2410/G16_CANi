@@ -3343,3 +3343,14 @@
   display: flex;
   align-items: center;
 }
+
+/* Toàn bộ badge, tag và button đóng khung trong Admin/CC giữ màu chữ & viền, nền trong suốt */
+.disputes-container .dispute-badge,
+.disputes-container .btn-ws-action,
+.disputes-container .btn-quick-fill,
+.disputes-container .unread-sender-pill,
+.disputes-container .workspace-type-tag,
+.disputes-container .workspace-sla-tag,
+.disputes-container .workspace-parties-summary {
+  background: transparent;
+}

@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -235,9 +236,7 @@ public class ShiftLifecycleService {
                 List<Shift> eventShifts = e.getEventId() != null
                         ? shiftsByEventId.getOrDefault(e.getEventId(), Collections.emptyList())
                         : Collections.emptyList();
-                boolean allShiftsCompleted = !eventShifts.isEmpty() && eventShifts.stream()
-                        .allMatch(s -> s.getStatus() == ShiftStatus.COMPLETED
-                                || s.getStatus() == ShiftStatus.CANCELLED);
+                boolean allShiftsCompleted = areAllEventShiftsCompleted(eventShifts);
 
                 // Sự kiện đã qua giờ kết thúc hoặc toàn bộ ca đã xong -> COMPLETED
                 if ((e.getEndTime() != null && effectiveNow.isAfter(e.getEndTime())) || allShiftsCompleted) {
@@ -273,6 +272,30 @@ public class ShiftLifecycleService {
                     eventsOngoing
             );
         }
+    }
+
+    /**
+     * Chỉ coi toàn bộ ca của sự kiện đã hoàn thành khi có ít nhất 1 ca {@link ShiftStatus#COMPLETED}
+     * và không còn ca nào chưa kết thúc (các ca còn lại đều đã {@code COMPLETED} hoặc {@code CANCELLED}).
+     * Tránh đánh dấu nhầm sự kiện có duy nhất 1 ca (hoặc tất cả ca) bị {@code CANCELLED} thành {@code COMPLETED}.
+     */
+    public static boolean areAllEventShiftsCompleted(Collection<Shift> shifts) {
+        if (shifts == null || shifts.isEmpty()) {
+            return false;
+        }
+        boolean hasCompletedShift = false;
+        for (Shift shift : shifts) {
+            if (shift == null) {
+                continue;
+            }
+            ShiftStatus status = shift.getStatus();
+            if (status == ShiftStatus.COMPLETED) {
+                hasCompletedShift = true;
+            } else if (status != ShiftStatus.CANCELLED) {
+                return false;
+            }
+        }
+        return hasCompletedShift;
     }
 
     private void sendNearStartUnderstaffedNotification(

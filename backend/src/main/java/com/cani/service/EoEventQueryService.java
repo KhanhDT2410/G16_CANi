@@ -387,8 +387,7 @@ public class EoEventQueryService {
 
         EventStatus resolvedEventStatus = e.getStatus();
         if (resolvedEventStatus != EventStatus.CANCELLED && resolvedEventStatus != EventStatus.DRAFT) {
-            boolean allShiftsCompleted = !safeShifts.isEmpty() && safeShifts.stream()
-                    .allMatch(s -> s.getStatus() == ShiftStatus.COMPLETED || s.getStatus() == ShiftStatus.CANCELLED);
+            boolean allShiftsCompleted = ShiftLifecycleService.areAllEventShiftsCompleted(safeShifts);
             if ((e.getEndTime() != null && now.isAfter(e.getEndTime())) || allShiftsCompleted) {
                 resolvedEventStatus = EventStatus.COMPLETED;
             } else if (e.getStartTime() != null && !now.isBefore(e.getStartTime())) {

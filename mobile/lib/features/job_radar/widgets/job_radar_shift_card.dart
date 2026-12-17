@@ -16,6 +16,7 @@ import 'package:cani/features/job_radar/widgets/job_radar_filter_bar.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposals_sheet.dart';
 import 'package:cani/features/job_radar/widgets/radar_sliding_job_card.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
+import 'package:cani/shared/widgets/confirm_accept_shift_dialog.dart';
 
 void showJobRadarShiftDetails(
   BuildContext context,
@@ -67,6 +68,12 @@ Future<void> applyQuickForRadarShift(
     }
     return;
   }
+  final confirmed = await showConfirmAcceptShiftDialog(
+    context,
+    shiftLabel: shift.jobType,
+    eventName: shift.eventName,
+  );
+  if (!confirmed || !context.mounted) return;
   try {
     await ref.read(jobRadarRepositoryProvider).applyForShift(shift.shiftId);
     final radarNotifier = ref.read(jobRadarProvider.notifier);

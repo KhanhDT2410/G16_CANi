@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/worker_groups/models/group_proposal_models.dart';
 import 'package:cani/features/worker_groups/providers/worker_group_provider.dart';
+import 'package:cani/shared/widgets/confirm_accept_shift_dialog.dart';
 
 /// Bottom sheet Interactive (Flexible Roster Squad Picker):
 /// - Thành viên xanh (không cảnh báo): tự động tick sẵn (tối đa maxClaimableSlots).
@@ -60,6 +61,12 @@ class _GroupProposalMemberSheetState
 
   Future<void> _handleConfirm(GroupProposalModel proposal) async {
     if (_isSubmitting) return;
+    final confirmed = await showConfirmAcceptShiftDialog(
+      context,
+      shiftLabel: '${proposal.jobType} (${_selectedIds.length} người)',
+      eventName: proposal.eventName,
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _isSubmitting = true);
     final chosen = _selectedIds.toList();
     if (widget.onConfirm != null) {

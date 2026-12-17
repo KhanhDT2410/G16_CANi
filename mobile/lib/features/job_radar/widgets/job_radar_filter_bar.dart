@@ -44,7 +44,7 @@ class JobRadarCompactHeader extends ConsumerWidget {
     final cani = Theme.of(context).cani;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       color: Theme.of(context).cardColor,
       child: Row(
         children: [
@@ -90,7 +90,7 @@ class JobRadarCompactHeader extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               userName,
@@ -104,12 +104,14 @@ class JobRadarCompactHeader extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           const WorkerDirectChatButton(),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           const WorkerNotificationBellButton(),
-          const SizedBox(width: 8),
-          Semantics(
+          const SizedBox(width: 6),
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.1,
+            child: Semantics(
             button: true,
             toggled: isReceiving,
             label: 'Nhận việc',
@@ -127,7 +129,7 @@ class JobRadarCompactHeader extends ConsumerWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 44),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                     decoration: BoxDecoration(
                       color: isReceiving
                           ? cani.successBg
@@ -166,7 +168,7 @@ class JobRadarCompactHeader extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 6),
                         Container(
                           width: 32,
                           height: 18,
@@ -194,6 +196,7 @@ class JobRadarCompactHeader extends ConsumerWidget {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ],

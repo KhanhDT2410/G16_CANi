@@ -34,6 +34,7 @@ export default function EventDetailModal({
   onOpenInvite,
   onOpenConfirmPublish,
   onOpenEditEvent,
+  onCloseEvent,
   onEditShift,
   onCancelShift,
   onReloadEvents,
@@ -269,6 +270,7 @@ export default function EventDetailModal({
           onOpenShiftQr={onOpenShiftQr}
           onOpenShiftWorkspace={onOpenShiftWorkspace}
           onOpenEditEvent={onOpenEditEvent}
+          onCloseEvent={onCloseEvent}
         />
       )}
 

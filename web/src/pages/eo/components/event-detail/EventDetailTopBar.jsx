@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pencil, Rocket, Save } from 'lucide-react';
+import { Lock, Pencil, Rocket, Save } from 'lucide-react';
 import { getDynamicEventStatus } from '../../utils/eventHelpers';
 import EventFlowStepper from './EventFlowStepper';
 
@@ -15,14 +15,22 @@ export default function EventDetailTopBar({
   onOpenConfirmPublish,
   onOpenShiftWorkspace,
   onOpenEditEvent,
+  onCloseEvent,
 }) {
-  const isDraft = event?.status === 'DRAFT';
+  const rawStatus = String(event?.status || '').toUpperCase();
+  const isDraft = rawStatus === 'DRAFT';
   const dynEvt = getDynamicEventStatus(event);
   const isEndedOrCancelled =
     dynEvt.code === 'COMPLETED' ||
     dynEvt.code === 'CANCELLED' ||
-    event?.status === 'COMPLETED' ||
-    event?.status === 'CANCELLED';
+    rawStatus === 'COMPLETED' ||
+    rawStatus === 'CANCELLED';
+  const canCloseEvent =
+    Boolean(onCloseEvent) &&
+    !isDraft &&
+    rawStatus !== 'COMPLETED' &&
+    rawStatus !== 'CANCELLED' &&
+    rawStatus !== 'SUSPENDED';
   const canOpenShift = Boolean(!isDraft && selectedShift && onOpenShiftWorkspace);
 
   return (
@@ -67,6 +75,13 @@ export default function EventDetailTopBar({
           <button type="button" className="ed-btn-secondary" onClick={() => onOpenEditEvent(event)}>
             <Pencil size={14} aria-hidden="true" />
             <span>Chỉnh sửa</span>
+          </button>
+        )}
+
+        {canCloseEvent && (
+          <button type="button" className="ed-btn-close-event" onClick={() => onCloseEvent(event)}>
+            <Lock size={14} aria-hidden="true" />
+            <span>Đóng sự kiện</span>
           </button>
         )}
       </div>

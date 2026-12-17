@@ -274,6 +274,31 @@ export function useEvents() {
     }
   };
 
+  const handleCloseEvent = async (eventOrId) => {
+    const event = resolveEventTarget(eventOrId);
+    if (!event) {
+      showToast('Không tìm thấy thông tin sự kiện để đóng.', 'error');
+      return;
+    }
+    const confirmed = await showConfirm({
+      title: 'Đóng sự kiện',
+      description: `Bạn có chắc chắn muốn đóng sự kiện "${event.name}"? Hệ thống sẽ ngừng tuyển dụng và đóng các ca còn mở; các nhân sự đã tham gia vẫn có thể đối soát công và thanh toán bình thường.`,
+      confirmText: 'Đóng sự kiện',
+    });
+    if (!confirmed) return;
+
+    try {
+      const closed = await eoService.closeEvent(event.eventId);
+      if (closed) {
+        mergeEvent(closed);
+      }
+      showToast('Đã đóng sự kiện thành công!', 'success');
+      loadEvents({ silent: true });
+    } catch (err) {
+      showToast('Lỗi đóng sự kiện: ' + (err.response?.data?.message || err.message), 'error');
+    }
+  };
+
   const openConfirmPublish = (event) => {
     setPublishPayMethod('VIETQR');
     setConfirmPublish({ isOpen: true, event });
@@ -381,6 +406,7 @@ export function useEvents() {
     handleCreateEvent,
     handleUpdateEvent,
     handleCancelEvent,
+    handleCloseEvent,
     handleDeleteEvent,
     cancelModal,
     setCancelModal,

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth';
 import CaniLogo from '../../components/common/CaniLogo';
+import { DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM } from '../../utils/shiftRecruitmentRadius';
 import './LandingPage.css';
 
 export default function LandingPage() {
@@ -171,7 +172,7 @@ export default function LandingPage() {
 
           <ul className="hero-features-list">
             <li className="hero-feature-item">
-              <span>Ghép nối ứng viên tự động bằng Hệ thống ghép ca tự động bán kính 15km</span>
+              <span>Ghép ca tự động trong bán kính mặc định {DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM} km</span>
             </li>
             <li className="hero-feature-item">
               <span>Điểm danh mã QR động kết hợp Định vị GPS tại điểm tổ chức (bán kính 200m)</span>
@@ -408,7 +409,7 @@ export default function LandingPage() {
           <div className="feature-card">
             <h3 className="feature-card-title">Ghép ca thông minh tức thì</h3>
             <p className="feature-card-desc">
-              Thuật toán tự động quét bán kính 15km, tính điểm độ tin cậy và tự động gửi lời mời tới các ứng viên phù hợp nhất.
+              Hệ thống tìm ứng viên trong bán kính mặc định {DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM} km, tính điểm độ tin cậy và gửi lời mời tới các ứng viên phù hợp nhất.
             </p>
           </div>
 

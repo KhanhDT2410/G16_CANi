@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import { showConfirm } from '../../../components/common/PromptModal';
+import { resolveShiftRecruitmentRadius } from '../../../utils/shiftRecruitmentRadius';
 import {
   ROLES,
   WAGE_RECOMMENDATIONS_MAP,
@@ -308,7 +309,7 @@ export function useEventCreationWizard({
       requiredWorkers: Number(shift.requiredWorkers || 2),
       hourlyWage: hWage,
       allowance: Number(shift.allowance || 0),
-      maxDistanceKm: Number(shift.maxDistanceKm || 15),
+      maxDistanceKm: resolveShiftRecruitmentRadius(shift.maxDistanceKm),
       dressCode: shift.dressCode || '',
       imageUrl: shift.imageUrl || '',
       performedSkillId: shift.performedSkillId || null,
@@ -339,7 +340,7 @@ export function useEventCreationWizard({
       arrivalTime: '',
       requiredWorkers: Number(shift.requiredWorkers || 1),
       allowance: Number(shift.allowance || 0),
-      maxDistanceKm: Number(shift.maxDistanceKm || 15),
+      maxDistanceKm: resolveShiftRecruitmentRadius(shift.maxDistanceKm),
       dressCode: shift.dressCode || '',
       imageUrl: shift.imageUrl || '',
       performedSkillId: shift.performedSkillId || null,
@@ -447,7 +448,7 @@ export function useEventCreationWizard({
           requiredWorkers: safeWorkers,
           hourlyWage: safeWage,
           allowance: safeAllowance,
-          maxDistanceKm: Number(currentShift.maxDistanceKm || 15),
+          maxDistanceKm: resolveShiftRecruitmentRadius(currentShift.maxDistanceKm),
           imageUrl: null,
           performedSkillId: null,
           requiredSkills: [],

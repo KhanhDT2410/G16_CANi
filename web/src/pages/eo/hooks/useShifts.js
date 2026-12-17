@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import { showConfirm } from '../../../components/common/PromptModal';
+import { DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM, resolveShiftRecruitmentRadius } from '../../../utils/shiftRecruitmentRadius';
 import {
   ROLES,
   WAGE_RECOMMENDATIONS_MAP,
@@ -98,7 +99,7 @@ export function calculateShiftRiskAnalysis(shift = {}, venueAddress = '', venueL
   const wage = Math.max(0, Number(shift.hourlyWage || 0));
   const allowance = Math.max(0, Number(shift.allowance || 0));
   const workers = Math.max(1, Number(shift.requiredWorkers || 1));
-  const radius = Math.max(1, Number(shift.maxDistanceKm || 15));
+  const radius = resolveShiftRecruitmentRadius(shift.maxDistanceKm);
   const minScore = Number(shift.minReliabilityScore || 60);
 
   let riskScore = 20;
@@ -240,7 +241,7 @@ export function useShifts({ onReloadEvents }) {
       hourlyWage: 50000,
       allowance: 0,
       minReliabilityScore: 60,
-      maxDistanceKm: 15,
+      maxDistanceKm: DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM,
       dressCode: '',
       requiredSkills: [],
       performedSkillId: null,
@@ -306,6 +307,7 @@ export function useShifts({ onReloadEvents }) {
 
       await eoService.addShiftToEvent(selectedEventId, {
         ...newShift,
+        maxDistanceKm: resolveShiftRecruitmentRadius(newShift.maxDistanceKm),
         requiredWorkers: Math.max(1, Number(newShift.requiredWorkers || 1)),
         hourlyWage: Number(newShift.hourlyWage || 0),
         allowance: Math.max(0, Number(newShift.allowance || 0)),
@@ -320,7 +322,7 @@ export function useShifts({ onReloadEvents }) {
         endTime: new Date(newShift.endTime).toISOString(),
       });
       setShowShiftModal(false);
-      setNewShift((prev) => ({ ...prev, jobType: '' }));
+      setNewShift((prev) => ({ ...prev, jobType: '', maxDistanceKm: DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM }));
       await Promise.resolve(onReloadEvents?.({ silent: true }));
       showToast('Thêm ca làm việc thành công!', 'success');
     } catch (err) {
@@ -352,6 +354,9 @@ export function useShifts({ onReloadEvents }) {
 
       await eoService.updateShift(shiftId, {
         ...shiftData,
+        ...(shiftData.maxDistanceKm != null
+          ? { maxDistanceKm: resolveShiftRecruitmentRadius(shiftData.maxDistanceKm) }
+          : {}),
         requiredWorkers: Math.max(1, Number(shiftData.requiredWorkers || 1)),
         hourlyWage: Number(shiftData.hourlyWage || 0),
         allowance: Math.max(0, Number(shiftData.allowance || 0)),

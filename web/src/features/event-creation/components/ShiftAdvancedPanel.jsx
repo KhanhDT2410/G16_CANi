@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Trash2, UploadCloud } from 'lucide-react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import ShiftSkillSelector from '../../../pages/eo/components/ShiftSkillSelector';
+import { DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM, resolveShiftRecruitmentRadius } from '../../../utils/shiftRecruitmentRadius';
 
 /**
  * ShiftAdvancedPanel - Khối tùy chọn bổ sung (Kỹ năng yêu cầu, Trang phục, Bán kính & Ảnh ca).
@@ -21,6 +22,7 @@ export default function ShiftAdvancedPanel({
   const [activeTab, setActiveTab] = useState('SKILLS');
   const [uploadingImg, setUploadingImg] = useState(false);
   const shiftFileInputRef = useRef(null);
+  const radiusInputId = useId();
 
   const selectedSkillsCount =
     Array.isArray(shiftData.skillRequirements) && shiftData.skillRequirements.length > 0
@@ -134,8 +136,9 @@ export default function ShiftAdvancedPanel({
                   </div>
                 ) : (
                   <div className="eo-form-group ecw-no-mb">
-                    <label>Bán kính tìm nhân sự (km)</label>
+                    <label htmlFor={radiusInputId}>Bán kính tìm nhân sự (km)</label>
                     <input
+                      id={radiusInputId}
                       type="number"
                       min="1"
                       max="50"
@@ -150,13 +153,14 @@ export default function ShiftAdvancedPanel({
                         }
                         setShiftData((prev) => ({
                           ...prev,
-                          maxDistanceKm: Math.max(1, Math.min(50, parseFloat(raw) || 15)),
+                          maxDistanceKm: Math.max(1, Math.min(50, parseFloat(raw) || DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM)),
                         }));
                       }}
                       onBlur={() => {
-                        if (!shiftData.maxDistanceKm || Number(shiftData.maxDistanceKm) < 1) {
-                          setShiftData((prev) => ({ ...prev, maxDistanceKm: 15 }));
-                        }
+                        setShiftData((prev) => ({
+                          ...prev,
+                          maxDistanceKm: resolveShiftRecruitmentRadius(prev.maxDistanceKm),
+                        }));
                       }}
                     />
                   </div>

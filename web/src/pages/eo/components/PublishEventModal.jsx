@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { eoService } from '../../../services/eoService';
+import { DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM } from '../../../utils/shiftRecruitmentRadius';
 import { hasActiveMatchingQuota } from '../utils/eventHelpers';
 
 /**
@@ -207,7 +208,7 @@ const PublishEventModal = ({
                 </span>
               </div>
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: '#374151', lineHeight: 1.5 }}>
-                Khi bạn xác nhận, CANi dùng <strong>1 lượt đăng tuyển</strong> trong gói để tìm nhân sự phù hợp trong bán kính 15 km.
+                Khi bạn xác nhận, CANi dùng <strong>1 lượt đăng tuyển</strong> trong gói để tìm nhân sự theo bán kính của từng ca. Bán kính mặc định là {DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM} km.
               </p>
               <div style={{ marginTop: '0.5rem', fontSize: '0.775rem', color: '#16a34a', fontWeight: 600 }}>
                 Bao gồm tự động tìm nhân sự phù hợp, hiển thị trên bản đồ việc làm và hỗ trợ tìm người thay thế.

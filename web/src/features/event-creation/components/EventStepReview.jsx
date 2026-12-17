@@ -66,8 +66,8 @@ export default function EventStepReview({
             <span className="ecw-review-label">Hình thức tuyển dụng</span>
             <span className="ecw-review-value">
               {isInviteMode
-                ? 'Mời trực tiếp (Miễn phí · Không trừ lượt gói)'
-                : `Tìm nhân sự tự động (Matching Engine · ${hasMatchingQuota ? `Còn ${remainingEvents} lượt gói` : 'Cần mua gói còn lượt'})`}
+                ? 'Mời trực tiếp · Miễn phí · Không trừ lượt gói'
+                : `Tìm nhân sự tự động · Matching Engine · ${hasMatchingQuota ? `Còn ${remainingEvents} lượt gói` : 'Cần mua gói còn lượt'}`}
             </span>
           </div>
 

@@ -1,5 +1,6 @@
 import { normalizeChecklistItems, serializeChecklistItems } from '../../../pages/eo/hooks/useShifts';
 import { toDateTimeLocalInput } from '../../../pages/eo/utils/eventHelpers';
+import { DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM, resolveShiftRecruitmentRadius } from '../../../utils/shiftRecruitmentRadius';
 
 /**
  * Chuyển đối tượng/chuỗi ngày giờ về định dạng input datetime-local (YYYY-MM-DDTHH:mm).
@@ -39,7 +40,7 @@ export function createDefaultWizardShift(startTime = '', endTime = '', role = ''
     requiredWorkers: 1,
     hourlyWage: defaultWage,
     allowance: 0,
-    maxDistanceKm: 15,
+    maxDistanceKm: DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM,
     dressCode: '',
     imageUrl: '',
     performedSkillId: null,
@@ -92,6 +93,7 @@ export function buildShiftPayload(shiftData) {
       requiredWorkers: Math.max(1, Number(shiftData.requiredWorkers || 1)),
       hourlyWage: Number(shiftData.hourlyWage || 0),
       allowance: Math.max(0, Number(shiftData.allowance || 0)),
+      maxDistanceKm: resolveShiftRecruitmentRadius(shiftData.maxDistanceKm),
       dressCode: shiftData.dressCode?.trim() || '',
       imageUrl: shiftData.imageUrl?.trim() || null,
       performedSkillId: shiftData.performedSkillId || null,

@@ -307,9 +307,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   backgroundColor: Color(0xFF10B981),
                                 ),
                               );
-                              if (Navigator.of(context).canPop()) {
-                                Navigator.of(context).pop();
-                              }
+                              Navigator.of(context).popUntil((route) => route.isFirst);
                             }
                           },
                     icon: authState.isLoading

@@ -20,8 +20,13 @@ import 'cccd_qr_scanner_screen.dart';
 /// EkycVerificationScreen - Màn hình định danh điện tử eKYC cho Worker (UC-01)
 class EkycVerificationScreen extends ConsumerStatefulWidget {
   final bool isOnboarding;
+  final VoidCallback? onGoogleOnboardingContinue;
 
-  const EkycVerificationScreen({super.key, this.isOnboarding = false});
+  const EkycVerificationScreen({
+    super.key,
+    this.isOnboarding = false,
+    this.onGoogleOnboardingContinue,
+  });
 
   @override
   ConsumerState<EkycVerificationScreen> createState() =>
@@ -35,7 +40,13 @@ class _EkycVerificationScreenState
     super.initState();
     if (widget.isOnboarding) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(ekycProvider.notifier).clearLocalForm();
+        if (!mounted) return;
+        final notifier = ref.read(ekycProvider.notifier);
+        if (widget.onGoogleOnboardingContinue != null) {
+          notifier.checkStatus(force: true);
+        } else {
+          notifier.clearLocalForm();
+        }
       });
     }
   }
@@ -263,6 +274,11 @@ class _EkycVerificationScreenState
   }
 
   void _navigateToHome() {
+    final continueOnboarding = widget.onGoogleOnboardingContinue;
+    if (continueOnboarding != null) {
+      continueOnboarding();
+      return;
+    }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const WorkerSettingsScreen(isOnboarding: true)),
       (route) => false,
@@ -455,6 +471,11 @@ class _EkycVerificationScreenState
     );
   }
 
+  Widget _buildOnboardingStepper() {
+    final isGoogle = widget.onGoogleOnboardingContinue != null;
+    return RegistrationStepper(currentStep: isGoogle ? 2 : 3, isGoogle: isGoogle);
+  }
+
   Widget _buildFormView(
     BuildContext context,
     EkycState state,
@@ -466,12 +487,14 @@ class _EkycVerificationScreenState
         _buildTopHeader(context, isResultView: false),
         if (widget.isOnboarding) ...[
           const SizedBox(height: 10),
-          const RegistrationStepper(currentStep: 3),
+          _buildOnboardingStepper(),
           const SizedBox(height: 12),
-          const Text(
-            'Bước cuối: Xác thực căn cước công dân để bắt đầu nhận ca làm việc',
+          Text(
+            widget.onGoogleOnboardingContinue != null
+                ? 'Xác thực căn cước công dân để đủ điều kiện nhận ca làm việc.'
+                : 'Bước cuối: Xác thực căn cước công dân để bắt đầu nhận ca làm việc',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: Color(0xFF64748B),
@@ -650,20 +673,23 @@ class _EkycVerificationScreenState
                 ),
               ),
               const SizedBox(height: 6),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                dense: true,
-                value: state.consentAccepted,
-                onChanged: state.isLoading
-                    ? null
-                    : (checked) => notifier.setConsentAccepted(checked ?? false),
-                title: const Text(
-                  'Tôi đồng ý cho CANi xử lý ảnh CCCD & sinh trắc học qua hệ thống xác thực danh tính VNPT.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E293B),
+              Material(
+                type: MaterialType.transparency,
+                child: CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  dense: true,
+                  value: state.consentAccepted,
+                  onChanged: state.isLoading
+                      ? null
+                      : (checked) => notifier.setConsentAccepted(checked ?? false),
+                  title: const Text(
+                    'Tôi đồng ý cho CANi xử lý ảnh CCCD & sinh trắc học qua hệ thống xác thực danh tính VNPT.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1E293B),
+                    ),
                   ),
                 ),
               ),
@@ -707,7 +733,7 @@ class _EkycVerificationScreenState
         _buildTopHeader(context, isResultView: true),
         if (widget.isOnboarding) ...[
           const SizedBox(height: 10),
-          const RegistrationStepper(currentStep: 3),
+          _buildOnboardingStepper(),
           const SizedBox(height: 12),
           Text(
             onboardingSubtitle,

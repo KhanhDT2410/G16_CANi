@@ -4,18 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cani/features/auth/providers/auth_provider.dart';
 import 'package:cani/features/auth/widgets/auth_error_banner.dart';
 import 'package:cani/features/auth/widgets/auth_text_field.dart';
-import 'package:cani/features/ekyc/screens/ekyc_verification_screen.dart';
 import 'package:cani/shared/widgets/cani_brand_logo.dart';
+import 'package:cani/shared/widgets/registration_stepper.dart';
 
 /// Màn hình Bắt buộc Bổ sung Thông tin sau khi Đăng nhập Google (Worker)
 /// khi tài khoản còn thiếu Họ tên hoặc Số điện thoại liên hệ.
 class CompleteProfileScreen extends ConsumerStatefulWidget {
-  final bool nextToEkycOnboarding;
-
-  const CompleteProfileScreen({
-    super.key,
-    this.nextToEkycOnboarding = false,
-  });
+  const CompleteProfileScreen({super.key});
 
   @override
   ConsumerState<CompleteProfileScreen> createState() => _CompleteProfileScreenState();
@@ -30,7 +25,13 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   void initState() {
     super.initState();
     final user = ref.read(authStateProvider).user;
-    _fullNameController = TextEditingController(text: user?.fullName ?? '');
+    final name = user?.fullName.trim() ?? '';
+    _fullNameController = TextEditingController(
+      text: user?.authProvider == 'google' &&
+              name.toLowerCase() == user?.email.toLowerCase()
+          ? ''
+          : name,
+    );
     _phoneController = TextEditingController(text: user?.phone ?? '');
   }
 
@@ -57,14 +58,6 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
           backgroundColor: Color(0xFF10B981),
         ),
       );
-      if (widget.nextToEkycOnboarding) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => const EkycVerificationScreen(isOnboarding: true),
-          ),
-          (route) => false,
-        );
-      }
     }
   }
 
@@ -72,6 +65,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final user = authState.user;
+    final isGoogle = user?.authProvider == 'google';
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -85,6 +79,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
               children: [
                 const SizedBox(height: 8),
                 const Center(child: CaniBrandLogo(height: 56)),
+                if (isGoogle) const RegistrationStepper(currentStep: 1, isGoogle: true),
                 const SizedBox(height: 20),
                 const Text(
                   'Bổ Sung Thông Tin',
@@ -97,7 +92,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Bạn vừa đăng nhập qua Google. Vui lòng hoàn thiện các thông tin còn thiếu trước khi vào trang chính.',
+                  isGoogle
+                      ? 'Bổ sung thông tin liên hệ để tiếp tục xác thực danh tính.'
+                      : 'Vui lòng hoàn thiện các thông tin liên hệ còn thiếu.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.5,
@@ -122,9 +119,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Email Google đã liên kết',
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFF15803D), fontWeight: FontWeight.w700),
+                              Text(
+                                isGoogle ? 'Email Google đã liên kết' : 'Email tài khoản',
+                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF15803D), fontWeight: FontWeight.w700),
                               ),
                               Text(
                                 user.email,
@@ -150,6 +147,9 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
                       return 'Vui lòng nhập họ và tên của bạn';
+                    }
+                    if (isGoogle && val.trim().toLowerCase() == user?.email.toLowerCase()) {
+                      return 'Vui lòng nhập họ tên đầy đủ.';
                     }
                     return null;
                   },

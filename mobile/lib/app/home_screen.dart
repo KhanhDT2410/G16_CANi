@@ -9,6 +9,7 @@ import 'package:cani/core/notifications/local_notification_service.dart';
 import 'package:cani/core/notifications/notification_sync_router.dart';
 import 'package:cani/features/auth/auth.dart';
 import 'package:cani/features/auth/screens/complete_profile_screen.dart';
+import 'package:cani/features/auth/screens/google_worker_onboarding.dart';
 import 'package:cani/features/auth/widgets/terms_of_service_dialog.dart';
 import 'package:cani/features/ekyc/providers/ekyc_provider.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
@@ -243,9 +244,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     });
 
     final authState = ref.watch(authStateProvider);
-    final currentIndex = ref.watch(homeTabIndexProvider);
 
-    if (authState.isLoading) {
+    if (authState.isLoading && !authState.isAuthenticated) {
       return const Scaffold(
         body: Center(
           child: CircularProgressIndicator(),
@@ -257,13 +257,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       return const IntroScreen();
     }
 
-    final currentUser = authState.user;
-    if (currentUser != null &&
-        ((currentUser.phone?.trim().isEmpty ?? true) || currentUser.fullName.trim().isEmpty)) {
-      return const CompleteProfileScreen();
+    final user = authState.user!;
+    final isGoogle = user.authProvider == 'google';
+    if ((user.phone?.trim().isEmpty ?? true) ||
+        user.fullName.trim().isEmpty ||
+        (isGoogle && user.fullName.trim().toLowerCase() == user.email.toLowerCase())) {
+      return CompleteProfileScreen(key: ValueKey(user.id));
     }
 
-    ref.listen<bool>(jobRadarProvider.select((s) => s.isOnline), (previous, next) {
+    final workspace = Consumer(builder: _buildWorkspace);
+    return isGoogle
+        ? GoogleWorkerOnboarding(
+            key: ValueKey(user.id),
+            userId: user.id,
+            child: workspace,
+          )
+        : workspace;
+  }
+
+  Widget _buildWorkspace(BuildContext context, WidgetRef workspaceRef, Widget? child) {
+    final currentIndex = workspaceRef.watch(homeTabIndexProvider);
+    workspaceRef.listen<bool>(jobRadarProvider.select((s) => s.isOnline), (previous, next) {
       if (previous != null && previous != next && ref.read(authStateProvider).isAuthenticated) {
         ref.read(workerNotificationsProvider.notifier).refreshUnreadCount();
       }
@@ -271,7 +285,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
     _visitedTabs.add(currentIndex);
 
-    final activeAssignmentsCount = ref.watch(
+    final activeAssignmentsCount = workspaceRef.watch(
       assignmentScheduleProvider.select((schedule) => schedule.active.length),
     );
 

@@ -12,10 +12,12 @@ import 'package:flutter/material.dart';
 /// - Chưa thực hiện: Vòng tròn xám nhạt (#E2E8F0) + Số xám (#64748B) + Chữ xám
 class RegistrationStepper extends StatelessWidget {
   final int currentStep; // 1, 2, hoặc 3
+  final bool isGoogle;
 
   const RegistrationStepper({
     super.key,
     required this.currentStep,
+    this.isGoogle = false,
   });
 
   static const List<String> _stepTitles = [
@@ -26,6 +28,9 @@ class RegistrationStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stepTitles = isGoogle
+        ? const ['Thông tin', 'Định danh', 'Bắt đầu làm việc']
+        : _stepTitles;
     return Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -34,9 +39,9 @@ class RegistrationStepper extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (int i = 0; i < _stepTitles.length; i++) ...[
-                _buildStepItem(stepNumber: i + 1, title: _stepTitles[i]),
-                if (i < _stepTitles.length - 1) _buildSeparator(),
+              for (int i = 0; i < stepTitles.length; i++) ...[
+                _buildStepItem(stepNumber: i + 1, title: stepTitles[i]),
+                if (i < stepTitles.length - 1) _buildSeparator(),
               ],
             ],
           ),

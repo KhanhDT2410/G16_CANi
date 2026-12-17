@@ -109,10 +109,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<bool> loginWithGoogle() async {
+  Future<bool> loginWithGoogle({bool termsAccepted = false}) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final response = await _repository.signInWithGoogle();
+      if (termsAccepted) {
+        await TermsOfServiceDialog.markAccepted(response.user.id);
+      }
       state = state.copyWith(isLoading: false, user: response.user);
       FcmService.syncTokenWithBackend(_dio, explicitUserId: response.user.id);
       return true;

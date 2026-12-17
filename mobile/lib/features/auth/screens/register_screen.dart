@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/auth/providers/auth_provider.dart';
-import 'package:cani/features/auth/screens/complete_profile_screen.dart';
 import 'package:cani/features/auth/screens/login_screen.dart';
 import 'package:cani/features/auth/screens/verify_email_screen.dart';
 import 'package:cani/features/auth/widgets/auth_error_banner.dart';
 import 'package:cani/features/auth/widgets/auth_text_field.dart';
 import 'package:cani/features/auth/widgets/terms_of_service_dialog.dart';
-import 'package:cani/features/ekyc/screens/ekyc_verification_screen.dart';
 import 'package:cani/shared/widgets/app_back_button.dart';
 import 'package:cani/shared/widgets/cani_brand_logo.dart';
 import 'package:cani/shared/widgets/registration_stepper.dart';
@@ -50,35 +48,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _handleGoogleRegister() async {
-    final success = await ref.read(authStateProvider.notifier).loginWithGoogle();
-    if (!mounted) return;
-    if (success) {
-      final user = ref.read(authStateProvider).user;
-      if (user != null) {
-        await TermsOfServiceDialog.markAccepted(user.id);
-      }
-      if (!mounted) return;
-      final needsProfile = user == null ||
-          (user.phone?.trim().isEmpty ?? true) ||
-          user.fullName.trim().isEmpty;
-      if (needsProfile) {
-        _showToast('Đăng ký qua Google thành công! Vui lòng bổ sung số điện thoại liên hệ.', isError: false);
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => const CompleteProfileScreen(nextToEkycOnboarding: true),
-          ),
-          (route) => false,
-        );
-      } else {
-        _showToast('Đăng ký qua Google thành công! Bắt đầu định danh CCCD.', isError: false);
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => const EkycVerificationScreen(isOnboarding: true),
-          ),
-          (route) => false,
-        );
-      }
-    }
+    final success = await ref.read(authStateProvider.notifier).loginWithGoogle(
+      termsAccepted: _agreeTerms,
+    );
+    if (mounted && success) Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   Future<void> _proceedToVerifyEmail() async {

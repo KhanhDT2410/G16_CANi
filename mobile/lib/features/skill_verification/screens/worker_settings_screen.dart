@@ -7,12 +7,18 @@ import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
 import 'package:cani/features/skill_verification/widgets/job_preferences_card.dart';
 import 'package:cani/features/skill_verification/widgets/weekly_availability_card.dart';
+import 'package:cani/shared/widgets/registration_stepper.dart';
 
 /// Màn hình Hợp nhất: Tiêu chí Tìm việc & Lịch rảnh nhận ca (Hỗ trợ nhiều ca trong ngày)
 class WorkerSettingsScreen extends ConsumerStatefulWidget {
   final bool isOnboarding;
+  final VoidCallback? onGoogleOnboardingComplete;
 
-  const WorkerSettingsScreen({super.key, this.isOnboarding = false});
+  const WorkerSettingsScreen({
+    super.key,
+    this.isOnboarding = false,
+    this.onGoogleOnboardingComplete,
+  });
 
   @override
   ConsumerState<WorkerSettingsScreen> createState() => _WorkerSettingsScreenState();
@@ -332,6 +338,11 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
   }
 
   void _navigateToHome() {
+    final completeOnboarding = widget.onGoogleOnboardingComplete;
+    if (completeOnboarding != null) {
+      if (!_isSaving) completeOnboarding();
+      return;
+    }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const HomeScreen()),
       (route) => false,
@@ -344,6 +355,11 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
     } else {
       Navigator.pop(context);
     }
+  }
+
+  String get _saveButtonLabel {
+    if (widget.onGoogleOnboardingComplete != null) return 'Lưu và bắt đầu làm việc';
+    return widget.isOnboarding ? 'Lưu Tiêu Chí & Vào Trang Chủ' : 'Lưu Tiêu Chí & Lịch Rảnh';
   }
 
   @override
@@ -389,6 +405,8 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                     children: [
+                      if (widget.onGoogleOnboardingComplete != null)
+                        const RegistrationStepper(currentStep: 3, isGoogle: true),
                       // Banner giới thiệu cơ chế Matching thông minh (Đã loại bỏ chữ CANi Dispatch Engine)
                       _buildHeroBanner(),
                       const SizedBox(height: 14),
@@ -525,7 +543,7 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
             label: Text(
               _isSaving
                   ? 'Đang lưu cài đặt...'
-                  : (widget.isOnboarding ? 'Lưu Tiêu Chí & Vào Trang Chủ' : 'Lưu Tiêu Chí & Lịch Rảnh'),
+                  : _saveButtonLabel,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
             ),
             style: FilledButton.styleFrom(

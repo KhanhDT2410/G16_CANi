@@ -134,6 +134,12 @@ public class AuthController {
         );
     }
 
+    @PostMapping("/verify-reset-password-otp")
+    public ResponseEntity<ApiResponse<Void>> verifyResetPasswordOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        authService.verifyResetPasswordOtp(request);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Xác thực mã đặt lại mật khẩu thành công"));
+    }
+
     @PostMapping("/confirm-reset-password")
     public ResponseEntity<ApiResponse<Void>> confirmResetPassword(
             @Valid @RequestBody ConfirmResetPasswordRequest request

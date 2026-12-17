@@ -1,25 +1,24 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/auth/data/auth_repository.dart';
-import 'package:cani/features/auth/widgets/auth_error_banner.dart';
-import 'package:cani/features/auth/widgets/auth_text_field.dart';
-import 'package:cani/features/auth/widgets/otp_pin_input_row.dart';
-import 'package:cani/features/auth/widgets/otp_resend_countdown.dart';
-import 'package:cani/features/auth/widgets/password_strength_checklist.dart';
+import 'package:cani/features/auth/widgets/password_reset_step.dart';
+import 'package:cani/features/auth/widgets/reset_password_form.dart';
 import 'package:cani/shared/widgets/app_back_button.dart';
 
-/// ForgotPasswordScreen - Luồng khôi phục / đổi mật khẩu 2 bước (Spec P-01 / A-03)
-class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  final String? initialEmail;
-  final bool isChangePassword;
+enum _ResetStep { email, otp, password }
 
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({
     super.key,
     this.initialEmail,
     this.isChangePassword = false,
   });
+
+  final String? initialEmail;
+  final bool isChangePassword;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -27,497 +26,203 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+  final _emailForm = GlobalKey<FormState>();
+  late final _email = TextEditingController(text: widget.initialEmail);
+  final _otpFields = List.generate(6, (_) => TextEditingController());
+  final _otpFocus = List.generate(6, (_) => FocusNode());
 
-  // Step 1 Controllers
-  final TextEditingController _emailCtrl = TextEditingController();
-  final GlobalKey<FormState> _emailFormKey = GlobalKey<FormState>();
-
-  // Step 2 Controllers
-  final List<TextEditingController> _otpCtrls =
-      List.generate(6, (_) => TextEditingController());
-  final List<FocusNode> _otpNodes = List.generate(6, (_) => FocusNode());
-  final TextEditingController _passwordCtrl = TextEditingController();
-  final TextEditingController _confirmPasswordCtrl = TextEditingController();
-  final GlobalKey<FormState> _resetFormKey = GlobalKey<FormState>();
-
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
-  bool _isLoading = false;
-  bool _isSendingOtp = false;
-  String? _errorMessage;
-
-  // Countdown timer
-  Timer? _countdownTimer;
-  int _countdown = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialEmail != null && widget.initialEmail!.isNotEmpty) {
-      _emailCtrl.text = widget.initialEmail!;
-    }
-  }
+  _ResetStep _step = _ResetStep.email;
+  String? _sentEmail;
+  String? _verifiedOtp;
+  String? _error;
+  bool _busy = false;
+  bool _resending = false;
+  int _secondsLeft = 0;
+  Timer? _countdown;
 
   @override
   void dispose() {
-    _countdownTimer?.cancel();
-    _pageController.dispose();
-    _emailCtrl.dispose();
-    for (final c in _otpCtrls) {
-      c.dispose();
+    _countdown?.cancel();
+    _email.dispose();
+    for (final field in _otpFields) {
+      field.dispose();
     }
-    for (final n in _otpNodes) {
-      n.dispose();
+    for (final node in _otpFocus) {
+      node.dispose();
     }
-    _passwordCtrl.dispose();
-    _confirmPasswordCtrl.dispose();
     super.dispose();
   }
 
+  void _clearOtp() {
+    _verifiedOtp = null;
+    for (final field in _otpFields) {
+      field.clear();
+    }
+  }
+
   void _startCountdown() {
-    _countdownTimer?.cancel();
-    setState(() => _countdown = 60);
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_countdown > 1) {
-        setState(() => _countdown--);
-      } else {
-        timer.cancel();
-        setState(() => _countdown = 0);
+    _countdown?.cancel();
+    _secondsLeft = 60;
+    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() => _secondsLeft--);
+      if (_secondsLeft == 0) timer.cancel();
+    });
+  }
+
+  Future<void> _run(
+    Future<void> Function() action, {
+    bool resend = false,
+  }) async {
+    if (_busy || _resending) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = !resend;
+      _resending = resend;
+      _error = null;
+    });
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = error.toString().replaceFirst('Exception: ', ''),
+        );
       }
-    });
-  }
-
-  String get _enteredOtp =>
-      _otpCtrls.map((c) => c.text.trim()).join();
-
-  Future<void> _handleSendOtp() async {
-    if (!(_emailFormKey.currentState?.validate() ?? false)) return;
-    FocusScope.of(context).unfocus();
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final email = _emailCtrl.text.trim();
-      await ref.read(authRepositoryProvider).sendResetPasswordOtp(email);
-
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-
-      _startCountdown();
-      _pageController.animateToPage(
-        1,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
-    }
-  }
-
-  Future<void> _handleResendOtp() async {
-    if (_countdown > 0 || _isSendingOtp) return;
-
-    setState(() {
-      _isSendingOtp = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final email = _emailCtrl.text.trim();
-      await ref.read(authRepositoryProvider).sendResetPasswordOtp(email);
-
-      if (!mounted) return;
-      _startCountdown();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mã OTP mới đã được gửi đến email của bạn!'),
-          backgroundColor: Color(0xFF10B981),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
     } finally {
-      if (mounted) setState(() => _isSendingOtp = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _resending = false;
+        });
+      }
     }
   }
 
-  Future<void> _handleConfirmReset() async {
-    if (_enteredOtp.length < 6) {
-      setState(() => _errorMessage = 'Vui lòng nhập đủ 6 chữ số mã OTP.');
+  Future<void> _sendCode({bool resend = false}) async {
+    if (resend
+        ? _secondsLeft > 0
+        : !(_emailForm.currentState?.validate() ?? false)) {
       return;
     }
-    if (!(_resetFormKey.currentState?.validate() ?? false)) return;
+    final email = resend ? _sentEmail! : _email.text.trim().toLowerCase();
+    await _run(() async {
+      final reuseCode = !resend && email == _sentEmail && _secondsLeft > 0;
+      if (!reuseCode) {
+        await ref.read(authRepositoryProvider).sendResetPasswordOtp(email);
+      }
+      if (!mounted) return;
+      setState(() {
+        _clearOtp();
+        _sentEmail = email;
+        _step = _ResetStep.otp;
+        if (!reuseCode) _startCountdown();
+      });
+    }, resend: resend);
+  }
 
-    final password = _passwordCtrl.text;
-    final checklist = PasswordStrengthChecklist(password: password);
-    if (!checklist.isStrongEnough) {
-      setState(() => _errorMessage =
-          'Mật khẩu chưa đáp ứng đủ 4 tiêu chí độ mạnh yêu cầu.');
+  Future<void> _verifyCode() async {
+    final otp = _otpFields.map((field) => field.text).join();
+    if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
+      setState(() => _error = 'Vui lòng nhập đủ 6 chữ số mã OTP.');
       return;
     }
-    if (password != _confirmPasswordCtrl.text) {
-      setState(() => _errorMessage = 'Mật khẩu xác nhận không trùng khớp.');
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
+    await _run(() async {
+      await ref
+          .read(authRepositoryProvider)
+          .verifyResetPasswordOtp(_sentEmail!, otp);
+      if (!mounted) return;
+      setState(() {
+        _verifiedOtp = otp;
+        _step = _ResetStep.password;
+      });
     });
+  }
 
-    try {
-      await ref.read(authRepositoryProvider).confirmResetPassword(
-            email: _emailCtrl.text.trim(),
-            otp: _enteredOtp,
+  Future<void> _resetPassword(String password) async {
+    final otp = _verifiedOtp;
+    if (otp == null) return;
+    await _run(() async {
+      await ref
+          .read(authRepositoryProvider)
+          .confirmResetPassword(
+            email: _sentEmail!,
+            otp: otp,
             newPassword: password,
           );
-
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(widget.isChangePassword
-              ? 'Đổi mật khẩu thành công!'
-              : 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập.'),
-          backgroundColor: const Color(0xFF10B981),
+          content: Text(
+            widget.isChangePassword
+                ? 'Đổi mật khẩu thành công!'
+                : 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập.',
+          ),
         ),
       );
-
-      Navigator.of(context).pop(_emailCtrl.text.trim());
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
-    }
+      Navigator.of(context).pop(_sentEmail);
+    });
   }
 
-  void _handleBack() {
-    if (_currentPage > 0) {
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    } else {
+  void _goBack() {
+    if (_busy || _resending) return;
+    if (_step == _ResetStep.email) {
       Navigator.of(context).pop();
+      return;
     }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _verifiedOtp = null;
+      _error = null;
+      _step = _step == _ResetStep.password ? _ResetStep.otp : _ResetStep.email;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 16.0),
-          child: Center(
-            child: AppBackButton(onTap: _handleBack),
-          ),
+    return PopScope<String>(
+      canPop: _step == _ResetStep.email && !_busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: Center(child: AppBackButton(onTap: _goBack)),
         ),
-      ),
-      body: SafeArea(
-        child: PageView(
-          controller: _pageController,
-          physics: const NeverScrollableScrollPhysics(),
-          onPageChanged: (page) => setState(() => _currentPage = page),
-          children: [
-            _buildStep1Email(context),
-            _buildStep2ResetPassword(context),
-          ],
-        ),
+        body: SafeArea(child: _buildStep()),
       ),
     );
   }
 
-  Widget _buildStep1Email(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      child: Form(
-        key: _emailFormKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2FE),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Icon(
-                  Icons.lock_reset_rounded,
-                  size: 42,
-                  color: Color(0xFF0077FF),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              widget.isChangePassword ? 'Đổi Mật Khẩu' : 'Quên mật khẩu?',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0B1B3D),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              widget.isChangePassword
-                  ? 'Mã OTP 6 chữ số sẽ được gửi về email tài khoản của bạn để xác thực trước khi thiết lập mật khẩu mới.'
-                  : 'Nhập địa chỉ email đã đăng ký. Chúng tôi sẽ gửi mã OTP 6 chữ số để khôi phục mật khẩu.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF64748B),
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 28),
-            if (_errorMessage != null) ...[
-              AuthErrorBanner(errorMessage: _errorMessage!),
-              const SizedBox(height: 16),
-            ],
-            AuthTextField(
-              controller: _emailCtrl,
-              label: 'Địa chỉ email',
-              hintText: 'nhansu@cani.vn',
-              readOnly: widget.isChangePassword && (widget.initialEmail?.isNotEmpty ?? false),
-              keyboardType: TextInputType.emailAddress,
-              prefixIcon: const Icon(
-                Icons.email_outlined,
-                color: Color(0xFF0077FF),
-                size: 20,
-              ),
-              validator: (val) {
-                if (val == null || val.trim().isEmpty) {
-                  return 'Vui lòng nhập địa chỉ email';
-                }
-                if (!val.contains('@') || !val.contains('.')) {
-                  return 'Email không đúng định dạng';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 24),
-            _buildGradientButton(
-              text: 'GỬI MÃ XÁC THỰC',
-              isLoading: _isLoading,
-              onPressed: _isLoading ? null : _handleSendOtp,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStep2ResetPassword(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      child: Form(
-        key: _resetFormKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Thiết Lập Mật Khẩu Mới',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0B1B3D),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Mã OTP 6 số đã được gửi đến ${_emailCtrl.text.trim()}. Nhập mã và mật khẩu mới bên dưới.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF64748B),
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 20),
-            if (_errorMessage != null) ...[
-              AuthErrorBanner(errorMessage: _errorMessage!),
-              const SizedBox(height: 16),
-            ],
-            OtpPinInputRow(
-              controllers: _otpCtrls,
-              focusNodes: _otpNodes,
-              screenWidth: screenWidth,
-            ),
-            const SizedBox(height: 12),
-            OtpResendCountdown(
-              countdown: _countdown,
-              isSendingOtp: _isSendingOtp,
-              onResend: _handleResendOtp,
-            ),
-            const SizedBox(height: 20),
-            AuthTextField(
-              controller: _passwordCtrl,
-              label: 'Mật khẩu mới',
-              hintText: 'Tối thiểu 8 ký tự',
-              obscureText: _obscurePassword,
-              prefixIcon: const Icon(
-                Icons.lock_outline,
-                color: Color(0xFF0077FF),
-                size: 20,
-              ),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: Colors.grey.shade600,
-                  size: 20,
-                ),
-                onPressed: () =>
-                    setState(() => _obscurePassword = !_obscurePassword),
-              ),
-              onChanged: (_) => setState(() {}),
-              validator: (val) {
-                if (val == null || val.isEmpty) {
-                  return 'Vui lòng nhập mật khẩu mới';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            PasswordStrengthChecklist(password: _passwordCtrl.text),
-            const SizedBox(height: 16),
-            AuthTextField(
-              controller: _confirmPasswordCtrl,
-              label: 'Xác nhận mật khẩu mới',
-              hintText: 'Nhập lại mật khẩu mới',
-              obscureText: _obscureConfirmPassword,
-              prefixIcon: const Icon(
-                Icons.lock_outline,
-                color: Color(0xFF0077FF),
-                size: 20,
-              ),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscureConfirmPassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: Colors.grey.shade600,
-                  size: 20,
-                ),
-                onPressed: () => setState(() =>
-                    _obscureConfirmPassword = !_obscureConfirmPassword),
-              ),
-              validator: (val) {
-                if (val == null || val.isEmpty) {
-                  return 'Vui lòng xác nhận mật khẩu';
-                }
-                if (val != _passwordCtrl.text) {
-                  return 'Mật khẩu xác nhận không khớp';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 24),
-            _buildGradientButton(
-              text: widget.isChangePassword ? 'XÁC NHẬN ĐỔI MẬT KHẨU' : 'ĐỔI MẬT KHẨU & ĐĂNG NHẬP',
-              isLoading: _isLoading,
-              onPressed: _isLoading ? null : _handleConfirmReset,
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGradientButton({
-    required String text,
-    required bool isLoading,
-    required VoidCallback? onPressed,
-  }) {
-    final isEnabled = onPressed != null;
-
-    return Container(
-      height: 52,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: isEnabled
-            ? const LinearGradient(
-                colors: [Color(0xFF00D2FF), Color(0xFF0066FF)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              )
-            : null,
-        color: isEnabled ? null : const Color(0xFFE2E8F0),
-        boxShadow: isEnabled
-            ? [
-                BoxShadow(
-                  color: const Color(0xFF0077FF).withValues(alpha: 0.35),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ]
-            : null,
-      ),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          disabledBackgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: isLoading
-            ? const SizedBox(
-                height: 22,
-                width: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: Colors.white,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    text,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: isEnabled ? Colors.white : const Color(0xFF94A3B8),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    color: isEnabled ? Colors.white : const Color(0xFF94A3B8),
-                    size: 20,
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
+  Widget _buildStep() => switch (_step) {
+    _ResetStep.email => ResetEmailStep(
+      key: const ValueKey(_ResetStep.email),
+      formKey: _emailForm,
+      controller: _email,
+      readOnly:
+          widget.isChangePassword && (widget.initialEmail?.isNotEmpty ?? false),
+      isChangePassword: widget.isChangePassword,
+      error: _error,
+      busy: _busy,
+      onSend: () => _sendCode(),
+    ),
+    _ResetStep.otp => ResetOtpStep(
+      key: const ValueKey(_ResetStep.otp),
+      email: _sentEmail!,
+      controllers: _otpFields,
+      focusNodes: _otpFocus,
+      secondsLeft: _secondsLeft,
+      error: _error,
+      busy: _busy,
+      resending: _resending,
+      onVerify: _verifyCode,
+      onResend: () => _sendCode(resend: true),
+    ),
+    _ResetStep.password => ResetPasswordForm(
+      key: const ValueKey(_ResetStep.password),
+      error: _error,
+      busy: _busy,
+      isChangePassword: widget.isChangePassword,
+      onSubmit: _resetPassword,
+    ),
+  };
 }
-

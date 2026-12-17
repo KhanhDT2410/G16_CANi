@@ -4,10 +4,7 @@ import 'package:flutter/material.dart';
 class PasswordStrengthChecklist extends StatelessWidget {
   final String password;
 
-  const PasswordStrengthChecklist({
-    super.key,
-    required this.password,
-  });
+  const PasswordStrengthChecklist({super.key, required this.password});
 
   bool get hasMinLength => password.length >= 8;
   bool get hasUppercase => RegExp(r'[A-Z]').hasMatch(password);
@@ -55,21 +52,28 @@ class PasswordStrengthChecklist extends StatelessWidget {
     return Row(
       children: [
         Icon(
-          isSatisfied ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+          isSatisfied
+              ? Icons.check_circle_rounded
+              : Icons.radio_button_unchecked,
           size: 15,
-          color: isSatisfied ? const Color(0xFF10B981) : const Color(0xFF94A3B8),
+          color: isSatisfied
+              ? const Color(0xFF10B981)
+              : const Color(0xFF94A3B8),
         ),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSatisfied ? FontWeight.w600 : FontWeight.normal,
-            color: isSatisfied ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: isSatisfied ? FontWeight.w600 : FontWeight.normal,
+              color: isSatisfied
+                  ? const Color(0xFF0F172A)
+                  : const Color(0xFF64748B),
+            ),
           ),
         ),
       ],
     );
   }
 }
-

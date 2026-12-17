@@ -33,6 +33,13 @@ class AuthApi {
     );
   }
 
+  Future<void> verifyResetPasswordOtp(String email, String otp) async {
+    await _dio.post<void>(
+      '/auth/verify-reset-password-otp',
+      data: {'email': email, 'token': otp},
+    );
+  }
+
   Future<void> confirmResetPassword({
     required String email,
     required String otp,

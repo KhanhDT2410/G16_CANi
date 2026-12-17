@@ -447,6 +447,10 @@ public class AuthService {
         emailOtpService.sendOtp(email, "RESET_PASSWORD");
     }
 
+    public void verifyResetPasswordOtp(VerifyOtpRequest request) {
+        emailOtpService.validateResetPasswordOtp(request.getEmail(), request.getToken());
+    }
+
     @Transactional
     public void confirmResetPassword(ConfirmResetPasswordRequest request) {
         String email = request.getEmail().trim().toLowerCase();

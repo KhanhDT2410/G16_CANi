@@ -33,6 +33,7 @@ public class UserAuthorityFilter extends OncePerRequestFilter {
             "/api/auth/register",
             "/api/auth/send-otp",
             "/api/auth/confirm-reset-password",
+            "/api/auth/verify-reset-password-otp",
             "/api/auth/verify-otp",
             "/api/auth/refresh-token"
     );

@@ -123,6 +123,17 @@ class AuthRepository {
     }
   }
 
+  Future<void> verifyResetPasswordOtp(String email, String otp) async {
+    try {
+      await _api.verifyResetPasswordOtp(email, otp);
+    } catch (e) {
+      throw Exception(AppErrorFormatter.format(
+        e,
+        fallback: 'Không thể xác minh mã OTP. Vui lòng thử lại.',
+      ));
+    }
+  }
+
   Future<void> confirmResetPassword({
     required String email,
     required String otp,

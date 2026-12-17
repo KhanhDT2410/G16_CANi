@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class OtpResendCountdown extends StatelessWidget {
   final int countdown;
   final bool isSendingOtp;
-  final VoidCallback onResend;
+  final VoidCallback? onResend;
 
   const OtpResendCountdown({
     super.key,
@@ -15,11 +15,14 @@ class OtpResendCountdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      runSpacing: 4,
       children: [
         const Text(
-          'Không nhận được mã? ',
+          'Không nhận được mã?',
           style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
         ),
         if (countdown > 0)
@@ -60,4 +63,3 @@ class OtpResendCountdown extends StatelessWidget {
     );
   }
 }
-

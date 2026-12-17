@@ -22,6 +22,7 @@ class AuthInterceptor extends Interceptor {
     '/auth/register',
     '/auth/send-otp',
     '/auth/confirm-reset-password',
+    '/auth/verify-reset-password-otp',
     '/auth/verify-otp',
     '/auth/refresh-token',
   };

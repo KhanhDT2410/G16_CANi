@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// OtpPinInputRow - Cụm 6 ô nhập mã OTP tự động chuyển focus
 class OtpPinInputRow extends StatelessWidget {
   final List<TextEditingController> controllers;
   final List<FocusNode> focusNodes;
   final double screenWidth;
+  final bool enabled;
 
   const OtpPinInputRow({
     super.key,
     required this.controllers,
     required this.focusNodes,
     required this.screenWidth,
+    this.enabled = true,
   }) : assert(controllers.length == 6 && focusNodes.length == 6);
 
   @override
@@ -27,6 +30,8 @@ class OtpPinInputRow extends StatelessWidget {
             controller: controllers[index],
             focusNode: focusNodes[index],
             keyboardType: TextInputType.number,
+            enabled: enabled,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             textAlign: TextAlign.center,
             maxLength: 1,
             style: const TextStyle(
@@ -74,4 +79,3 @@ class OtpPinInputRow extends StatelessWidget {
     );
   }
 }
-

@@ -104,6 +104,17 @@ public class EmailOtpService {
      * để việc ném BadRequestException ở transaction cha (AuthService) không làm rollback số lần thử sai.
      */
     public void verifyOtp(String rawEmail, String otpCode, String rawType) {
+        EmailOtpVerification verification = validateOtp(rawEmail, otpCode, rawType);
+        verification.setIsUsed(true);
+        otpRepository.saveAndFlush(verification);
+        log.info("Xác thực OTP thành công cho email: {}, loại: {}", verification.getEmail(), verification.getOtpType());
+    }
+
+    public void validateResetPasswordOtp(String email, String otpCode) {
+        validateOtp(email, otpCode, "RESET_PASSWORD");
+    }
+
+    private EmailOtpVerification validateOtp(String rawEmail, String otpCode, String rawType) {
         if (rawEmail == null || rawEmail.isBlank()) {
             throw new BadRequestException("Email không được để trống");
         }
@@ -147,10 +158,7 @@ public class EmailOtpService {
             );
         }
 
-        // Đánh dấu mã OTP đã được sử dụng thành công
-        verification.setIsUsed(true);
-        otpRepository.saveAndFlush(verification);
-        log.info("Xác thực OTP thành công cho email: {}, loại: {}", email, otpType);
+        return verification;
     }
 
     /**

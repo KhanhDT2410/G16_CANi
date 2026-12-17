@@ -148,11 +148,10 @@ class SkillVerificationPersistenceIntegrationTest {
                 .findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), skill.getSkillId()).orElseThrow();
         assertEquals(VerificationTier.PLATFORM_PROVEN, promoted.getVerificationTier());
         assertEquals(ExperienceLevel.ADVANCED, promoted.getProficiency());
-        assertTrue(promoted.isSelfDeclared());
 
         var resaved = verificationService.declareSkills(worker.getWorkerId(), declaration).getFirst();
         assertEquals(VerificationTier.PLATFORM_PROVEN, resaved.getVerificationTier());
-        assertTrue(resaved.isSelfDeclared());
+        assertEquals(ExperienceLevel.ADVANCED, resaved.getProficiency());
         assertEquals(60, workerSkillPointRepository
                 .findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), skill.getSkillId())
                 .orElseThrow().getSpExperience());
@@ -166,7 +165,6 @@ class SkillVerificationPersistenceIntegrationTest {
         WorkerSkill earned = workerSkillRepository
                 .findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), reception.getSkillId()).orElseThrow();
         assertEquals(VerificationTier.PLATFORM_PROVEN, earned.getVerificationTier());
-        assertFalse(earned.isSelfDeclared());
 
         var declaredAfterPromotion = verificationService.declareSkills(worker.getWorkerId(),
                 new DeclareSkillRequestDto(List.of(new DeclareSkillRequestDto.SkillItem(

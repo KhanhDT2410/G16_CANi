@@ -114,6 +114,31 @@ void main() {
     expect(requests.last.receiveTimeout, const Duration(seconds: 100));
   });
 
+  test('Certificate upload normalizes WebP image saved with .png extension to image/webp', () async {
+    final requests = <RequestOptions>[];
+    final dio = Dio();
+    addTearDown(dio.close);
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
+      requests.add(request);
+      handler.resolve(Response(
+        requestOptions: request,
+        data: {'data': {'id': 'verification-webp', 'status': 'APPROVED'}},
+      ));
+    }));
+    final repository = SkillVerificationRepository(dio);
+    final webpBytes = Uint8List.fromList('RIFF\x24\x00\x00\x00WEBPVP8 '.codeUnits);
+
+    final outcome = await repository.submitVerification(
+      fileBytes: webpBytes,
+      fileName: 'mhd1204.png',
+    );
+
+    expect(outcome.isApproved, isTrue);
+    final attachment = (requests.single.data as FormData).files.single.value;
+    expect(attachment.filename, 'mhd1204.webp');
+    expect(attachment.contentType.toString(), 'image/webp');
+  });
+
   group('Skill System V3 - SkillHubColors mapping & hierarchy', () {
     test('Maps all 7 backend SkillTier ranks into 3 Vietnamese development levels cleanly', () {
       expect(SkillHubColors.getDevelopmentLevelLabel('STARTER'), 'Mới bắt đầu');

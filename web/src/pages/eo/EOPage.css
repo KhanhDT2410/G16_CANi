@@ -1774,6 +1774,7 @@
 
 .eo-form-group {
   margin-bottom: 1.15rem;
+  min-width: 0;
 }
 
 .eo-form-group label {
@@ -1786,7 +1787,7 @@
 
 .eo-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 

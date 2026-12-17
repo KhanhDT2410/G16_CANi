@@ -214,7 +214,7 @@
 
 .ecw-workspace-grid.is-step1 {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 1180px;
+  max-width: 920px;
   width: 100%;
   margin: 0 auto;
 }
@@ -427,6 +427,8 @@
   border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 1.75rem;
+  min-width: 0;
+  box-sizing: border-box;
   box-shadow: 0 4px 16px rgba(11, 27, 61, 0.04);
 }
 
@@ -468,6 +470,8 @@
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   padding: 1.25rem 1.35rem;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .ecw-section-block.is-compact,
@@ -1582,9 +1586,13 @@
 
 .ecw-step1-split-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem;
   align-items: start;
+}
+
+.ecw-main-card .eo-form-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 
 .ecw-step1-col {
@@ -1611,6 +1619,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.4rem;
   font-size: 0.86rem;

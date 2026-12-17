@@ -7,7 +7,7 @@ import DateTime24hInput from '../../../components/common/DateTime24hInput';
 
 /**
  * EventStepBasicInfo - Bước 1 tạo sự kiện:
- * Bố cục 2 cột cân đối: Thông tin & Giờ tổ chức (trái) + Bản đồ & Vùng lương (phải).
+ * Bố cục dọc gọn gàng: Thông tin & Giờ tổ chức (trên) + Bản đồ & Vùng lương (dưới).
  */
 export default function EventStepBasicInfo({
   newEvent,

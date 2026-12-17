@@ -838,8 +838,8 @@ public class MatchingDispatchService {
             shiftRepository.save(shift);
         }
 
-        log.info("KÍCH HOẠT EMERGENCY DISPATCH cho ca {}: Bán kính mở rộng {} km (Capped max 50km)", shiftId,
-                emergencyRadius);
+        log.info("KÍCH HOẠT EMERGENCY DISPATCH cho ca {}: Bán kính mở rộng {} km (Capped max {}km)", shiftId,
+                emergencyRadius, (int) ShiftStaffingPolicy.MAX_EMERGENCY_RADIUS_KM);
 
         int createdCount = 0;
         Set<UUID> groupInvitedLeaderIds = Collections.emptySet();

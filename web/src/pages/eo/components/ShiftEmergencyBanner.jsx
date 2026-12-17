@@ -8,8 +8,7 @@ import { openEmergencyPromptForShift } from '../utils/emergencyPrompt';
 import './EmergencyDispatch.css';
 
 /**
- * ShiftEmergencyBanner (Ticket EO-009)
- * Live Dispatch Status Bar kèm đếm ngược cooldown quét lại và lối tắt Mời trực tiếp.
+ * Thanh trạng thái điều phối khẩn cấp kèm đếm ngược cooldown quét lại và lối tắt Mời trực tiếp.
  */
 export default function ShiftEmergencyBanner({
   shift,

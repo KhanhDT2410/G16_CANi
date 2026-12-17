@@ -12,7 +12,7 @@ const AUTO_PROMPT_CASCADE_COOLDOWN_MS = 60_000;
 
 /**
  * Custom hook tự động kiểm tra ca làm việc sắp diễn ra mà chưa đủ người
- * và đề xuất Popup mở rộng phạm vi tìm kiếm khẩn cấp cho Event Organizer (Ticket EO-009).
+ * và đề xuất Popup mở rộng phạm vi tìm kiếm khẩn cấp cho Event Organizer.
  */
 export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
   const [promptTarget, setPromptTarget] = useState(null); // { shift, event }
@@ -22,7 +22,7 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
   const autoPromptedShiftIdsRef = useRef(new Set());
   const lastAutoPromptCompletedAtRef = useRef(0);
 
-  // Lắng nghe sự kiện người dùng bấm vào thông báo chuông khẩn cấp (Ticket EO-011) hoặc bấm Mở rộng / Quét lại
+  // Lắng nghe sự kiện mở popup từ thông báo chuông hoặc nút Kích hoạt / Quét lại
   useEffect(() => {
     const handleOpenPrompt = (e) => {
       const shiftId = e.detail?.shiftId != null ? String(e.detail.shiftId).trim() : '';
@@ -66,8 +66,8 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
             summary.isEmergency
               ? 'Ca làm việc đang được điều phối khẩn cấp.'
               : !summary.withinManualWindow && summary.canTriggerEmergency
-              ? 'Chỉ có thể kích hoạt điều phối khẩn cấp trong vòng 24 giờ trước giờ bắt đầu ca.'
-              : summary.emergencyBlockReason || 'Ca làm việc hiện không đủ điều kiện kích hoạt khẩn cấp thủ công.',
+                ? 'Chỉ có thể kích hoạt điều phối khẩn cấp trong vòng 24 giờ trước giờ bắt đầu ca.'
+                : summary.emergencyBlockReason || 'Ca làm việc hiện không đủ điều kiện kích hoạt khẩn cấp thủ công.',
             'info'
           );
           pendingPromptShiftIdRef.current = null;
@@ -106,13 +106,14 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
         if (shift) {
           pendingPromptShiftIdRef.current = null;
           const summary = getShiftStaffingSummary(shift, evt, new Date());
-          if (!summary.canTriggerEmergency || !summary.nearStartUnderstaffed || summary.isEmergency || summary.isInviteMode) {
+          const allowManualNow = summary.canTriggerEmergency && (summary.withinManualWindow || summary.isInProgress);
+          if (!allowManualNow || summary.isEmergency || summary.isInviteMode) {
             showToast(
               summary.isEmergency
                 ? 'Ca làm việc đang được điều phối khẩn cấp.'
-                : !summary.nearStartUnderstaffed && summary.canTriggerEmergency
-                ? 'Chỉ có thể kích hoạt điều phối khẩn cấp khi gần đến giờ bắt đầu ca (trong vòng 4 giờ trước giờ bắt đầu).'
-                : summary.emergencyBlockReason || 'Ca làm việc hiện không đủ điều kiện kích hoạt khẩn cấp thủ công.',
+                : !summary.withinManualWindow && summary.canTriggerEmergency
+                  ? 'Chỉ có thể kích hoạt điều phối khẩn cấp trong vòng 24 giờ trước giờ bắt đầu ca.'
+                  : summary.emergencyBlockReason || 'Ca làm việc hiện không đủ điều kiện kích hoạt khẩn cấp thủ công.',
               'info'
             );
             return;
@@ -175,7 +176,7 @@ export function useEmergencyAutoPrompt({ events = [], onReloadEvents }) {
         ? await eoService.redispatchEmergencyDispatch(shiftId, optionsOrRadius)
         : await eoService.enableEmergencyDispatch(shiftId, optionsOrRadius);
       const dispatched = Number(result?.dispatchedCount || 0);
-      const appliedRadius = Number(result?.effectiveRadiusKm || radiusKm || 25);
+      const appliedRadius = Number(result?.effectiveRadiusKm || radiusKm || 15);
 
       if (dispatched > 0) {
         showToast(

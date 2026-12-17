@@ -265,7 +265,8 @@ export function getDynamicShiftStatus(shift = {}, eventStatus = 'ACTIVE') {
 
 export const DEFAULT_UNDERSTAFFED_ALERT_HOURS = 4;
 export const DEFAULT_MANUAL_EMERGENCY_WINDOW_HOURS = 24;
-export const DEFAULT_EMERGENCY_RADIUS_KM = 25;
+export const DEFAULT_EMERGENCY_RADIUS_KM = 15;
+export const MAX_EMERGENCY_RADIUS_KM = 20;
 export const MIN_REMAINING_MINUTES_FOR_EMERGENCY = 30;
 
 export function formatShiftStartTime(timeStr, fallback = '--:--') {
@@ -342,7 +343,7 @@ export function getShiftStaffingSummary(shift = {}, event = {}, now = new Date()
     !isInProgress ||
     (remainingMinutes !== null && remainingMinutes >= MIN_REMAINING_MINUTES_FOR_EMERGENCY);
 
-  const isEmergency = Boolean(shift?.emergency) && missing > 0;
+  const isEmergency = !isInviteMode && Boolean(shift?.emergency) && missing > 0;
   const nearStartUnderstaffed =
     missing > 0 &&
     !isDraft &&
@@ -375,13 +376,15 @@ export function getShiftStaffingSummary(shift = {}, event = {}, now = new Date()
       ? Number(shift.pendingProposalCount) > 0
       : true;
 
-  const defaultRadiusKm = Number(shift?.defaultEmergencyRadiusKm) > 0
+  const rawDefaultRadius = Number(shift?.defaultEmergencyRadiusKm) > 0
     ? Number(shift.defaultEmergencyRadiusKm)
     : DEFAULT_EMERGENCY_RADIUS_KM;
+  const defaultRadiusKm = Math.min(MAX_EMERGENCY_RADIUS_KM, Math.max(1, rawDefaultRadius));
 
-  const emergencyRadiusKm = Number(shift?.emergencyRadiusKm) > 0
+  const rawEmergencyRadius = Number(shift?.emergencyRadiusKm) > 0
     ? Number(shift.emergencyRadiusKm)
     : defaultRadiusKm;
+  const emergencyRadiusKm = Math.min(MAX_EMERGENCY_RADIUS_KM, Math.max(1, rawEmergencyRadius));
   const emergencySkillRelaxation = shift?.emergencySkillRelaxation || 'NONE';
   const emergencyBonus = Number(shift?.emergencyBonus || 0);
   const emergencyMinRs = shift?.emergencyMinRs != null ? Number(shift.emergencyMinRs) : null;

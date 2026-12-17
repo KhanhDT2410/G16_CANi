@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { MessageSquare } from 'lucide-react';
 import { eoService } from '../../../services/eoService';
 import { blockListService } from '../../../services/blockListService';
@@ -11,8 +10,8 @@ import ShiftEmergencyBanner from './ShiftEmergencyBanner';
 import EmergencyTriggerButton from './EmergencyTriggerButton';
 import ShiftChromeTabs from './ShiftChromeTabs';
 import ShiftQrModal from './ShiftQrModal';
-import PrivateMediaImage from '../../../components/common/PrivateMediaImage';
 import WorkerDetailDrawer from './shift-workspace/WorkerDetailDrawer';
+import WorkerEvidenceGallery from './shift-workspace/WorkerEvidenceGallery';
 import QuickEvidenceReviewModal from './shift-workspace/QuickEvidenceReviewModal';
 import ReportIncompleteModal from './shift-workspace/ReportIncompleteModal';
 import ShiftEndSummaryModal from './ShiftEndSummaryModal';
@@ -70,6 +69,7 @@ export default function ShiftWorkspacePage({
   const [bulkProgress, setBulkProgress] = useState(null);
 
   const [drawerWorkerId, setDrawerWorkerId] = useState(null);
+  const [previewPhotos, setPreviewPhotos] = useState(null);
   const [evidenceQueueState, setEvidenceQueueState] = useState({ isOpen: false, initialIndex: 0 });
   const [highlightedAssignmentId, setHighlightedAssignmentId] = useState(null);
   const [showEndSummaryModal, setShowEndSummaryModal] = useState(false);
@@ -82,7 +82,6 @@ export default function ShiftWorkspacePage({
     const timer = window.setInterval(() => setShiftClock(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
-  const [previewImage, setPreviewImage] = useState(null);
 
   const loadAttendance = useCallback(async ({ silent = false } = {}) => {
     if (!shift?.shiftId) return;
@@ -105,6 +104,7 @@ export default function ShiftWorkspacePage({
       setQrMode(null);
       setSelectedIds([]);
       setDrawerWorkerId(null);
+      setPreviewPhotos(null);
       setShowEndSummaryModal(false);
       setCurrentPage(1);
       loadAttendance({ silent: false });
@@ -1138,10 +1138,10 @@ export default function ShiftWorkspacePage({
                                   if (verifyQueueIdx >= 0) {
                                     setEvidenceQueueState({ isOpen: true, initialIndex: verifyQueueIdx });
                                   } else {
-                                    setPreviewImage({
-                                      url: chkSummary.evidenceItems[0].url,
-                                      title: `${chkSummary.evidenceItems[0].label} - ${item.workerName}`,
-                                    });
+                                    setPreviewPhotos(chkSummary.evidenceItems.map(({ url, label }) => ({
+                                      url,
+                                      title: `${label} - ${item.workerName}`,
+                                    })));
                                   }
                                 }}
                                 style={{
@@ -1335,7 +1335,7 @@ export default function ShiftWorkspacePage({
         verifyingId={verifyingId}
         submittingReview={submittingReview}
         onClose={() => setDrawerWorkerId(null)}
-        onPreviewImage={(img) => setPreviewImage(img)}
+        onPreviewImage={(image) => setPreviewPhotos([image])}
         onVerify={(item) => triggerSingleVerify(item)}
         onOpenPayment={(item) => onOpenPaymentDeclaration?.(item)}
         onReportIncomplete={handleReportIncomplete}
@@ -1375,40 +1375,8 @@ export default function ShiftWorkspacePage({
         />
       )}
 
-      {/* HỘP THOẠI XEM ẢNH PHÓNG TO (Portal trên document.body để luôn nổi trên Drawer/Modal) */}
-      {previewImage && typeof document !== 'undefined' && createPortal(
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.85)',
-            backdropFilter: 'blur(4px)',
-            zIndex: 10060,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem',
-          }}
-          onClick={() => setPreviewImage(null)}
-        >
-          <div style={{ color: '#ffffff', fontWeight: 700, marginBottom: '1rem', fontSize: '1.05rem', textAlign: 'center' }}>{previewImage.title}</div>
-          <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', justifyContent: 'center' }}>
-            <PrivateMediaImage
-              src={previewImage.url}
-              alt={previewImage.title}
-              style={{ maxWidth: '90vw', maxHeight: '78vh', borderRadius: '12px', backgroundColor: '#ffffff', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)' }}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => setPreviewImage(null)}
-            style={{ marginTop: '1rem', background: '#ffffff', color: '#0f172a', border: 'none', borderRadius: '8px', padding: '0.5rem 1.25rem', fontWeight: 700, cursor: 'pointer' }}
-          >
-            Đóng ảnh
-          </button>
-        </div>,
-        document.body
+      {previewPhotos && (
+        <WorkerEvidenceGallery photos={previewPhotos} onClose={() => setPreviewPhotos(null)} />
       )}
 
       <ReportNoShowModal

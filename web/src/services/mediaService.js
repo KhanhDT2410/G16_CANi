@@ -22,10 +22,11 @@ export function getCachedSignedUrl(rawRef) {
   return entry.url;
 }
 
-export async function getSignedMediaUrl(rawRef) {
+export async function getSignedMediaUrl(rawRef, { refresh = false } = {}) {
   if (!isPrivateMediaRef(rawRef)) return rawRef || '';
   const key = rawRef.trim();
 
+  if (refresh) urlCache.delete(key);
   const cached = getCachedSignedUrl(key);
   if (cached) return cached;
 
@@ -34,7 +35,7 @@ export async function getSignedMediaUrl(rawRef) {
   }
 
   const promise = apiClient
-    .get('/v1/media/signed-url', { params: { ref: key } })
+    .get('/v1/media/signed-url', { params: { ref: key }, timeout: 15_000 })
     .then((res) => {
       const signedUrl = res.data?.data?.signedUrl || '';
       if (signedUrl) {

@@ -359,4 +359,92 @@ class ShiftLifecycleServiceTest {
         verify(notificationService, times(2)).createAndSend(
                 eq(eoUserId), anyString(), anyString(), eq(NotificationType.REMINDER), eq("SHIFT"), any(), anyMap());
     }
+
+    @Test
+    @DisplayName("Sự kiện chỉ có 1 ca và ca đó bị hủy (CANCELLED) -> KHÔNG chuyển sự kiện sang COMPLETED")
+    void evaluate_SingleCancelledShift_DoesNotMarkEventCompleted() {
+        Instant now = Instant.now();
+        activeMatchingEvent.setStatus(EventStatus.ACTIVE);
+        activeMatchingEvent.setStartTime(now.plus(Duration.ofHours(2)));
+        activeMatchingEvent.setEndTime(now.plus(Duration.ofHours(8)));
+
+        Shift cancelledOnlyShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .event(activeMatchingEvent)
+                .jobType("Bảo vệ")
+                .status(ShiftStatus.CANCELLED)
+                .startTime(now.plus(Duration.ofHours(3)))
+                .endTime(now.plus(Duration.ofHours(7)))
+                .build();
+
+        when(shiftRepository.findByStatusNotInWithEvent(anyCollection())).thenReturn(List.of());
+        when(eventRepository.findByStatusNotInAndDeletedAtIsNull(anyCollection()))
+                .thenReturn(List.of(activeMatchingEvent));
+        when(shiftRepository.findByEvent_EventIdIn(List.of(activeMatchingEvent.getEventId())))
+                .thenReturn(List.of(cancelledOnlyShift));
+
+        shiftLifecycleService.evaluateShiftsAndEventsLifecycleAt(now);
+
+        assertEquals(EventStatus.ACTIVE, activeMatchingEvent.getStatus());
+        verify(eventRepository, never()).saveAll(anyList());
+
+        EoEventQueryService queryService = new EoEventQueryService();
+        var dto = queryService.mapToEventResponseDto(
+                activeMatchingEvent,
+                List.of(cancelledOnlyShift),
+                List.of(),
+                true,
+                null,
+                now
+        );
+        assertEquals(EventStatus.ACTIVE, dto.getStatus());
+    }
+
+    @Test
+    @DisplayName("Sự kiện có ca COMPLETED và ca CANCELLED (không còn ca mở) -> chuyển sang COMPLETED")
+    void evaluate_CompletedAndCancelledShifts_MarksEventCompleted() {
+        Instant now = Instant.now();
+        activeMatchingEvent.setStatus(EventStatus.ONGOING);
+        activeMatchingEvent.setStartTime(now.minus(Duration.ofHours(5)));
+        activeMatchingEvent.setEndTime(now.plus(Duration.ofHours(2)));
+
+        Shift completedShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .event(activeMatchingEvent)
+                .jobType("Check-in")
+                .status(ShiftStatus.COMPLETED)
+                .startTime(now.minus(Duration.ofHours(4)))
+                .endTime(now.minus(Duration.ofHours(1)))
+                .build();
+        Shift cancelledShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .event(activeMatchingEvent)
+                .jobType("Hậu cần")
+                .status(ShiftStatus.CANCELLED)
+                .startTime(now.plus(Duration.ofMinutes(30)))
+                .endTime(now.plus(Duration.ofHours(2)))
+                .build();
+
+        when(shiftRepository.findByStatusNotInWithEvent(anyCollection())).thenReturn(List.of());
+        when(eventRepository.findByStatusNotInAndDeletedAtIsNull(anyCollection()))
+                .thenReturn(List.of(activeMatchingEvent));
+        when(shiftRepository.findByEvent_EventIdIn(List.of(activeMatchingEvent.getEventId())))
+                .thenReturn(List.of(completedShift, cancelledShift));
+
+        shiftLifecycleService.evaluateShiftsAndEventsLifecycleAt(now);
+
+        assertEquals(EventStatus.COMPLETED, activeMatchingEvent.getStatus());
+        verify(eventRepository, times(1)).saveAll(anyList());
+
+        EoEventQueryService queryService = new EoEventQueryService();
+        var dto = queryService.mapToEventResponseDto(
+                activeMatchingEvent,
+                List.of(completedShift, cancelledShift),
+                List.of(),
+                true,
+                null,
+                now
+        );
+        assertEquals(EventStatus.COMPLETED, dto.getStatus());
+    }
 }

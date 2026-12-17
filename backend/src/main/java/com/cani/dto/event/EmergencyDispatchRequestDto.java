@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 public class EmergencyDispatchRequestDto {
 
     @DecimalMin(value = "1.0", message = "Bán kính khẩn cấp tối thiểu là 1 km")
-    @DecimalMax(value = "50.0", message = "Bán kính khẩn cấp tối đa là 50 km")
+    @DecimalMax(value = "20.0", message = "Bán kính khẩn cấp tối đa là 20 km")
     private Double radiusKm;
 
     /** Alias tương thích với payload cũ */

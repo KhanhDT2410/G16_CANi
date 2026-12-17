@@ -1292,19 +1292,49 @@ public class WorkerJobService {
                         shiftRepository.save(shift);
                     }
                 }
-                if (event != null && event.getMode() == com.cani.entity.enums.EventMode.INVITE) {
-                    log.info("Bỏ qua re-dispatch Matching sau khi hủy ca {} vì sự kiện thuộc chế độ INVITE", shift.getShiftId());
+
+                boolean canNormalRedispatch = event != null
+                        && event.getMode() == com.cani.entity.enums.EventMode.MATCHING
+                        && policy.isEventEligibleForStaffingOperations(event)
+                        && effectiveStatus == ShiftStatus.ACTIVE
+                        && autoEligibility.missingWorkers() > 0;
+
+                if (canNormalRedispatch) {
+                    shiftRepository.save(shift);
+                    int normalDispatched = 0;
+                    try {
+                        normalDispatched = matchingDispatchService.dispatchForShift(shift.getShiftId());
+                    } catch (Exception e) {
+                        log.warn("Không thể chạy lại Matching thường sau khi Worker hủy sớm ca {}: {}",
+                                shift.getShiftId(), e.getMessage());
+                    }
+                    log.info("Worker hủy sớm ca {} (>24h): giữ emergency=false và chạy lại Matching thường (đã gửi {} đề xuất).",
+                            shift.getShiftId(), normalDispatched);
+                    sendEoShiftNotification(
+                            shift,
+                            "Nhân sự hủy ca · Đang tìm người thay thế: " + shift.getJobType(),
+                            worker.getFullName() + " vừa hủy nhận ca \"" + shift.getJobType() + "\" (" + evName
+                                    + "). Lý do: " + reasonText
+                                    + ". Do ca còn cách giờ bắt đầu hơn 24 giờ, hệ thống đã tự động tìm người thay thế theo chế độ ghép ca thường"
+                                    + (normalDispatched > 0 ? " (đã gửi " + normalDispatched + " đề xuất)." : "."),
+                            com.cani.entity.enums.NotificationType.REMINDER,
+                            assignmentId
+                    );
                 } else {
-                    log.info("Không kích hoạt Emergency Dispatch sau khi hủy ca {}: {}",
-                            shift.getShiftId(), autoEligibility.blockReason());
+                    if (event != null && event.getMode() == com.cani.entity.enums.EventMode.INVITE) {
+                        log.info("Bỏ qua re-dispatch Matching sau khi hủy ca {} vì sự kiện thuộc chế độ INVITE", shift.getShiftId());
+                    } else {
+                        log.info("Không kích hoạt Emergency Dispatch sau khi hủy ca {}: {}",
+                                shift.getShiftId(), autoEligibility.blockReason());
+                    }
+                    sendEoShiftNotification(
+                            shift,
+                            "Cảnh báo: Nhân sự hủy ca",
+                            worker.getFullName() + " vừa hủy nhận ca \"" + shift.getJobType() + "\" (" + evName + "). Lý do: " + reasonText,
+                            com.cani.entity.enums.NotificationType.REMINDER,
+                            assignmentId
+                    );
                 }
-                sendEoShiftNotification(
-                        shift,
-                        "Cảnh báo: Nhân sự hủy ca",
-                        worker.getFullName() + " vừa hủy nhận ca \"" + shift.getJobType() + "\" (" + evName + "). Lý do: " + reasonText,
-                        com.cani.entity.enums.NotificationType.REMINDER,
-                        assignmentId
-                );
             }
         }
 

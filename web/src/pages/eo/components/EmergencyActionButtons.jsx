@@ -3,7 +3,7 @@ import { Zap } from 'lucide-react';
 import './EmergencyDispatch.css';
 
 /**
- * EmergencyActionButtons (Ticket EO-010 Tiêu chí 2)
+ * Khối checkbox xác nhận và nút thao tác cho modal điều phối khẩn cấp.
  */
 export default function EmergencyActionButtons({
   isAcknowledged,

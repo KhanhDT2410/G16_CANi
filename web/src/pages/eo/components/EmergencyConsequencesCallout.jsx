@@ -1,7 +1,6 @@
 import React from 'react';
 
 /**
- * EmergencyConsequencesCallout (Ticket EO-010)
  * Khối cảnh báo chi tiết các hệ quả thực tế khi kích hoạt điều phối khẩn cấp.
  */
 export default function EmergencyConsequencesCallout({

@@ -12,8 +12,7 @@ import EmergencyActionButtons from './EmergencyActionButtons';
 import './EmergencyDispatch.css';
 
 /**
- * EmergencyDispatchConfirmModal (Ticket EO-009 & EO-010)
- * Hỗ trợ kích hoạt mới và cập nhật cấu hình quét lại khẩn cấp (redispatch).
+ * Modal xác nhận kích hoạt mới hoặc cập nhật cấu hình quét lại điều phối khẩn cấp.
  */
 export default function EmergencyDispatchConfirmModal({
   isOpen,
@@ -28,9 +27,15 @@ export default function EmergencyDispatchConfirmModal({
   isRedispatch = false,
 }) {
   const summary = getShiftStaffingSummary(shift || {}, event || {});
-  const defaultRadius = isRedispatch
-    ? summary.emergencyRadiusKm || summary.defaultRadiusKm || 25
-    : summary.defaultRadiusKm || 25;
+  const defaultRadius = Math.min(
+    20,
+    Math.max(
+      5,
+      isRedispatch
+        ? summary.emergencyRadiusKm || summary.defaultRadiusKm || 15
+        : summary.defaultRadiusKm || 15
+    )
+  );
 
   const [radiusKm, setRadiusKm] = useState(defaultRadius);
   const [emergencyBonus, setEmergencyBonus] = useState(summary.emergencyBonus || 0);

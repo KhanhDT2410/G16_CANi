@@ -214,6 +214,39 @@ class JobDetailBottomSheet extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (shift.emergency)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cani.dangerBg,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: cani.danger.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.bolt_rounded,
+                              size: 14,
+                              color: cani.danger,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              'Ca khẩn cấp',
+                              style: TextStyle(
+                                color: cani.danger,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (shift.eoId != null && shift.eoId!.isNotEmpty)
                       InkWell(
                         onTap: () => EoPublicProfileSheet.show(
@@ -443,13 +476,29 @@ class JobDetailBottomSheet extends StatelessWidget {
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                '+${(shift.allowance).toStringAsFixed(0)} đ',
-                                style: const TextStyle(
+                                '+${(shift.allowance + (shift.emergency ? shift.emergencyBonus : 0)).toStringAsFixed(0)} đ',
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
+                                  color: shift.emergency && shift.emergencyBonus > 0
+                                      ? cani.danger
+                                      : null,
                                 ),
                               ),
                             ),
+                            if (shift.emergency && shift.emergencyBonus > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  'Gồm +${shift.emergencyBonus.toStringAsFixed(0)} đ khẩn cấp',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: cani.danger,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),

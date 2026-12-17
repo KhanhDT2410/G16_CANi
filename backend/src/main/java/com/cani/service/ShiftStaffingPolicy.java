@@ -33,8 +33,9 @@ public class ShiftStaffingPolicy {
 
     public static final int DEFAULT_UNDERSTAFFED_ALERT_HOURS = 4;
     public static final int DEFAULT_MANUAL_EMERGENCY_WINDOW_HOURS = 24;
-    public static final double DEFAULT_EMERGENCY_RADIUS_KM = 25.0;
-    public static final double SHORT_LEAD_EMERGENCY_RADIUS_KM = 15.0;
+    public static final double DEFAULT_EMERGENCY_RADIUS_KM = 15.0;
+    public static final double SHORT_LEAD_EMERGENCY_RADIUS_KM = 10.0;
+    public static final double MAX_EMERGENCY_RADIUS_KM = 20.0;
     public static final long MIN_REMAINING_MINUTES_FOR_AUTO_EMERGENCY = 30L;
     public static final long EMERGENCY_REDISPATCH_COOLDOWN_SECONDS = 300L;
     public static final int MIN_EMERGENCY_RELIABILITY_SCORE = 50;
@@ -60,7 +61,7 @@ public class ShiftStaffingPolicy {
 
     @Getter
     @Setter
-    @Value("${cani.shift-lifecycle.emergency-default-radius-km:25}")
+    @Value("${cani.shift-lifecycle.emergency-default-radius-km:15}")
     private double emergencyDefaultRadiusKm = DEFAULT_EMERGENCY_RADIUS_KM;
 
     public ShiftStaffingPolicy() {
@@ -244,12 +245,12 @@ public class ShiftStaffingPolicy {
         double raw = (requestedRadiusKm != null && requestedRadiusKm > 0 && Double.isFinite(requestedRadiusKm))
                 ? requestedRadiusKm
                 : fallback;
-        return Math.min(Math.max(raw, 1.0), 50.0);
+        return Math.min(Math.max(raw, 1.0), MAX_EMERGENCY_RADIUS_KM);
     }
 
     /**
      * Gợi ý bán kính theo thời gian còn lại trước giờ vào ca:
-     * còn < 2 giờ hoặc đang diễn ra -> ưu tiên gần (15 km) để Worker kịp di chuyển.
+     * còn < 2 giờ hoặc đang diễn ra -> ưu tiên gần (10 km) để Worker kịp di chuyển.
      */
     public double resolveRecommendedEmergencyRadiusKm(Shift shift, Instant now) {
         if (shift != null && shift.getEmergencyRadiusKm() != null && shift.getEmergencyRadiusKm() > 0) {
@@ -401,9 +402,11 @@ public class ShiftStaffingPolicy {
         int missing = Math.max(0, required - confirmed);
 
         String blockReason = null;
-        if (inviteMode) {
+        if (event == null) {
+            blockReason = "Không tìm thấy thông tin sự kiện của ca làm việc.";
+        } else if (inviteMode || event.getMode() != EventMode.MATCHING) {
             blockReason = "Sự kiện đang ở chế độ Mời trực tiếp, không kích hoạt điều phối tự động.";
-        } else if (event != null && !isEventEligibleForStaffingOperations(event)) {
+        } else if (!isEventEligibleForStaffingOperations(event)) {
             blockReason = "Sự kiện không còn ở trạng thái mở tuyển dụng.";
         } else if (effectiveStatus == ShiftStatus.CANCELLED) {
             blockReason = "Ca làm việc đã bị hủy.";
@@ -423,6 +426,10 @@ public class ShiftStaffingPolicy {
             }
         } else if (effectiveStatus != ShiftStatus.ACTIVE) {
             blockReason = "Trạng thái ca làm việc không hợp lệ để điều phối.";
+        } else if (shift.getStartTime() != null
+                && shift.getStartTime().isAfter(
+                        effectiveNow.plus(Duration.ofHours(DEFAULT_MANUAL_EMERGENCY_WINDOW_HOURS)))) {
+            blockReason = "Ca làm việc còn cách giờ bắt đầu hơn 24 giờ, chưa cần bật điều phối khẩn cấp.";
         }
 
         return new AutoEmergencyEligibility(
@@ -494,10 +501,12 @@ public class ShiftStaffingPolicy {
         double defaultRadius = resolveEffectiveEmergencyRadiusKm(null);
 
         String blockReason = null;
-        if (inviteMode) {
+        if (event == null) {
+            blockReason = "Không tìm thấy thông tin sự kiện của ca làm việc.";
+        } else if (inviteMode || event.getMode() != EventMode.MATCHING) {
             blockReason = "Sự kiện đang ở chế độ Mời trực tiếp, "
                     + "không hỗ trợ điều phối tự động khẩn cấp (Hệ thống ghép ca tự động).";
-        } else if (event != null && !isEventEligibleForStaffingOperations(event)) {
+        } else if (!isEventEligibleForStaffingOperations(event)) {
             blockReason = "Sự kiện chưa mở tuyển hoặc đã kết thúc/hủy, không thể kích hoạt điều phối khẩn cấp.";
         } else if (effectiveStatus == ShiftStatus.CANCELLED) {
             blockReason = "Ca làm việc đã bị hủy, không thể kích hoạt điều phối khẩn cấp.";

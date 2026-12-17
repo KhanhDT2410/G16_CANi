@@ -343,8 +343,10 @@ public class WorkerNearbyShiftQueryService {
         for (NearbyShiftCandidate candidate : matchedCandidates) {
             Shift s = candidate.shift();
             if (currentWorker != null) {
+                // Kênh Pull (Bản đồ việc làm): ca khẩn cấp dùng EMERGENCY_APPLY để đồng bộ với quyền applyForShift
+                // (giữ Hard Filter: eKYC, kỹ năng, chứng chỉ, RS, blocklist, No-show 7 ngày; không ẩn ca chỉ vì offline/minWage/lịch tuần).
                 WorkerShiftEligibilityService.MatchingChannel channel = Boolean.TRUE.equals(s.getEmergency())
-                        ? WorkerShiftEligibilityService.MatchingChannel.EMERGENCY_DISPATCH
+                        ? WorkerShiftEligibilityService.MatchingChannel.EMERGENCY_APPLY
                         : WorkerShiftEligibilityService.MatchingChannel.REVERSE_MATCHING;
                 WorkerShiftEligibilityService.EligibilityResult eligibility = eligibilityService.evaluate(
                         currentWorker, s, channel, null, true, eligibilityContext);
@@ -438,7 +440,7 @@ public class WorkerNearbyShiftQueryService {
     private double resolveEmergencyRadius(Shift s) {
         if (s != null && s.getEmergencyRadiusKm() != null && Double.isFinite(s.getEmergencyRadiusKm())
                 && s.getEmergencyRadiusKm() > 0) {
-            return Math.min(50.0, Math.max(1.0, s.getEmergencyRadiusKm()));
+            return Math.min(ShiftStaffingPolicy.MAX_EMERGENCY_RADIUS_KM, Math.max(1.0, s.getEmergencyRadiusKm()));
         }
         return ShiftStaffingPolicy.DEFAULT_EMERGENCY_RADIUS_KM;
     }

@@ -197,9 +197,9 @@ class EmergencyDispatchFlowIntegrationTest {
         User w1User = saveUser("wk-ns1-" + suffix, UserRole.WORKER);
         Worker wNoShow = saveOnlineWorker(w1User, "Worker NoShow", KycStatus.APPROVED, 10.7769, 106.7009);
 
-        // Worker 2 hợp lệ cách venue ~20.0 km (ngoài 15km thường, trong 25km khẩn cấp)
+        // Worker 2 hợp lệ cách venue ~13.1 km (ngoài 10km thường, trong 15km khẩn cấp mặc định)
         User w2User = saveUser("wk-ns2-" + suffix, UserRole.WORKER);
-        Worker wExtended = saveOnlineWorker(w2User, "Worker Extended 20km", KycStatus.APPROVED, 10.9570, 106.7009);
+        Worker wExtended = saveOnlineWorker(w2User, "Worker Extended 13km", KycStatus.APPROVED, 10.8950, 106.7009);
 
         // Worker 3 ở gần (2km) nhưng chưa eKYC -> phải bị hard filter loại
         User w3User = saveUser("wk-ns3-" + suffix, UserRole.WORKER);
@@ -228,7 +228,7 @@ class EmergencyDispatchFlowIntegrationTest {
                 .requiredWorkers(1)
                 .confirmedWorkers(1)
                 .remainingWorkers(0)
-                .maxDistanceKm(15.0)
+                .maxDistanceKm(10.0)
                 .hourlyWage(BigDecimal.valueOf(60000))
                 .locationLat(10.7769).locationLng(106.7009)
                 .status(ShiftStatus.FULLY_STAFFED)
@@ -250,7 +250,7 @@ class EmergencyDispatchFlowIntegrationTest {
         List<DispatchProposal> proposals = dispatchProposalRepository.findByShift_ShiftId(shift.getShiftId());
         assertFalse(proposals.isEmpty());
         assertTrue(proposals.stream().anyMatch(p -> p.getWorker().getWorkerId().equals(wExtended.getWorkerId())),
-                "Ứng viên nằm ngoài bán kính thường (15km) nhưng trong bán kính khẩn cấp (25km) phải nhận được đề xuất");
+                "Ứng viên nằm ngoài bán kính thường (10km) nhưng trong bán kính khẩn cấp (15km) phải nhận được đề xuất");
         assertTrue(proposals.stream().noneMatch(p -> p.getWorker().getWorkerId().equals(wIneligible.getWorkerId())),
                 "Ứng viên chưa đạt điều kiện (chưa eKYC) vẫn phải bị lọc bỏ");
 
@@ -282,7 +282,7 @@ class EmergencyDispatchFlowIntegrationTest {
         Worker w1 = saveOnlineWorker(w1User, "Worker Canceller", KycStatus.APPROVED, 10.7769, 106.7009);
 
         User w2User = saveUser("wk-cn2-" + suffix, UserRole.WORKER);
-        Worker w2 = saveOnlineWorker(w2User, "Worker Replacement", KycStatus.APPROVED, 10.9570, 106.7009); // ~20km
+        Worker w2 = saveOnlineWorker(w2User, "Worker Replacement", KycStatus.APPROVED, 10.8950, 106.7009); // ~13km
 
         Instant now = Instant.now();
         Event ev = eventRepository.save(Event.builder()
@@ -302,7 +302,7 @@ class EmergencyDispatchFlowIntegrationTest {
         Shift understaffShift = shiftRepository.save(Shift.builder()
                 .event(ev).jobType("Lễ tân").startTime(now.plus(Duration.ofHours(6))).endTime(now.plus(Duration.ofHours(10)))
                 .requiredWorkers(1).confirmedWorkers(1).remainingWorkers(0)
-                .maxDistanceKm(15.0).hourlyWage(BigDecimal.valueOf(60000))
+                .maxDistanceKm(10.0).hourlyWage(BigDecimal.valueOf(60000))
                 .locationLat(10.7769).locationLng(106.7009)
                 .status(ShiftStatus.FULLY_STAFFED).emergency(false).build());
         ShiftAssignment saA = shiftAssignmentRepository.save(ShiftAssignment.builder()
@@ -313,7 +313,7 @@ class EmergencyDispatchFlowIntegrationTest {
         Shift stillFullShift = shiftRepository.save(Shift.builder()
                 .event(ev).jobType("Hậu cần").startTime(now.plus(Duration.ofHours(12))).endTime(now.plus(Duration.ofHours(16)))
                 .requiredWorkers(1).confirmedWorkers(2).remainingWorkers(0)
-                .maxDistanceKm(15.0).hourlyWage(BigDecimal.valueOf(60000))
+                .maxDistanceKm(10.0).hourlyWage(BigDecimal.valueOf(60000))
                 .locationLat(10.7769).locationLng(106.7009)
                 .status(ShiftStatus.FULLY_STAFFED).emergency(false).build());
         ShiftAssignment saB = shiftAssignmentRepository.save(ShiftAssignment.builder()
@@ -457,7 +457,7 @@ class EmergencyDispatchFlowIntegrationTest {
                 .fullName("Worker Underqualified")
                 .kycStatus(KycStatus.APPROVED)
                 .isOnline(true)
-                .baseLat(11.0800)
+                .baseLat(10.9350) // ~17.6km: ngoài 15km mặc định, trong trần 20km khẩn cấp
                 .baseLng(106.7009)
                 .reliabilityScore(56)
                 .minWage(BigDecimal.ZERO)
@@ -475,7 +475,7 @@ class EmergencyDispatchFlowIntegrationTest {
                 .fullName("Worker Far Qualified")
                 .kycStatus(KycStatus.APPROVED)
                 .isOnline(true)
-                .baseLat(11.0800)
+                .baseLat(10.9350) // ~17.6km: ngoài 15km mặc định, trong trần 20km khẩn cấp
                 .baseLng(106.7009)
                 .reliabilityScore(70)
                 .minWage(BigDecimal.valueOf(58000)) // 50k/h + (50k bonus / 4h = 12.5k/h) = 62.5k/h >= 58k
@@ -519,9 +519,9 @@ class EmergencyDispatchFlowIntegrationTest {
                 .requiresValidCertificate(false)
                 .build());
 
-        // 1. Kích hoạt dù truyền LOWER_TIER / minRS=55 vẫn phải khóa NONE / null và chỉ áp dụng radius=40km + bonus=50000
+        // 1. Kích hoạt dù truyền LOWER_TIER / minRS=55 vẫn phải khóa NONE / null và chỉ áp dụng radius<=20km + bonus=50000
         EmergencyDispatchRequestDto req = EmergencyDispatchRequestDto.builder()
-                .radiusKm(40.0)
+                .radiusKm(20.0)
                 .skillRelaxation(EmergencySkillRelaxation.LOWER_TIER)
                 .minReliabilityScore(55)
                 .emergencyBonus(BigDecimal.valueOf(50000))

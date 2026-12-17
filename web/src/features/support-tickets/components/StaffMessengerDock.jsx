@@ -54,7 +54,7 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
     setIsMinimized(false);
     setConvStatus(activeChat.status || 'ACTIVE');
     setLinkedRefNo(activeChat.activeTicketRefNo || activeChat.referenceNo || null);
-    setLinkedTicketId(activeChat.activeTicketId || null);
+    setLinkedTicketId(activeChat.activeTicketId || (activeChat.referenceNo ? activeChat.id : null));
     const targetUserId = activeChat.userId;
 
     if (targetUserId) {
@@ -266,7 +266,12 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
             <button
               type="button"
               className="dock-text-btn"
-              onClick={() => onOpenTicket && onOpenTicket({ id: linkedTicketId || activeChat.activeTicketId, referenceNo: linkedRefNo })}
+              onClick={() => {
+                const ticketId = linkedTicketId || activeChat.activeTicketId || (activeChat.referenceNo ? activeChat.id : null);
+                if (onOpenTicket && ticketId) {
+                  onOpenTicket({ id: ticketId, referenceNo: linkedRefNo });
+                }
+              }}
               title="Xem chi tiết phiếu hỗ trợ liên kết"
               style={{ color: '#059669', fontWeight: 700 }}
             >

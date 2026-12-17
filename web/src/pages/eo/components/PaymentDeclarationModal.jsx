@@ -192,10 +192,14 @@ const PaymentDeclarationModal = ({
               min="1"
               required
               className="eo-form-input"
-              value={paymentForm.declaredAmount}
-              onChange={(e) =>
-                setPaymentForm({ ...paymentForm, declaredAmount: parseFloat(e.target.value) || 0 })
-              }
+              value={paymentForm.declaredAmount ?? ''}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setPaymentForm({
+                  ...paymentForm,
+                  declaredAmount: raw === '' ? '' : Number(raw),
+                });
+              }}
             />
           </div>
 

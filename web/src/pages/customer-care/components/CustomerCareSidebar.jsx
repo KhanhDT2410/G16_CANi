@@ -10,7 +10,9 @@ import {
 } from '../../admin/components/AdminSidebarIcons';
 import { TICKET_SUB_ITEMS } from '../../admin/components/adminSidebar.constants';
 import { useStaffChatAlerts } from '../../../features/support-tickets';
+import { usePendingAccountAppeals } from '../../../features/account-appeals';
 import { useDisputeChatAlerts } from '../../../features/disputes';
+import { useAdminSidebarAlerts } from '../../admin/hooks/useAdminSidebarAlerts';
 
 export const CC_NAV_GROUPS = [
   {
@@ -48,7 +50,17 @@ export const CustomerCareSidebar = ({
 }) => {
   const [ticketsExpanded, setTicketsExpanded] = useState(true);
   const { totalUnread } = useStaffChatAlerts();
+  const { pendingCount } = usePendingAccountAppeals();
   const { unreadDisputes } = useDisputeChatAlerts();
+  const {
+    pendingRsAppeals,
+    openTickets,
+    slaRiskTickets,
+    actionableDisputes,
+  } = useAdminSidebarAlerts({ isAdmin: false });
+
+  const hasTicketAlerts = openTickets > 0 || slaRiskTickets > 0 || totalUnread > 0;
+  const totalDisputeAlerts = Math.max(actionableDisputes, unreadDisputes);
 
   return (
     <aside className={`cc-sidebar ${collapsed ? 'collapsed' : ''}`} aria-label="Menu chức năng chăm sóc khách hàng">
@@ -94,8 +106,11 @@ export const CustomerCareSidebar = ({
                       >
                         <span className="cc-item-icon" style={{ position: 'relative' }}>
                           {item.icon}
-                          {item.id === 'tickets' && totalUnread > 0 && (
-                            <span className="sidebar-item-dot-badge" title={`${totalUnread} tin nhắn khách mới`} />
+                          {item.id === 'tickets' && hasTicketAlerts && (
+                            <span
+                              className="sidebar-item-dot-badge"
+                              title={`${openTickets} phiếu chờ tiếp nhận, ${slaRiskTickets} sắp/quá hạn, ${totalUnread} tin nhắn mới`}
+                            />
                           )}
                         </span>
                         {!collapsed && (
@@ -122,7 +137,18 @@ export const CustomerCareSidebar = ({
                         <div className="cc-submenu animate-fade-in">
                           {TICKET_SUB_ITEMS.map((sub) => {
                             const isSubActive = isActive && activeTicketFilter === sub.key;
-                            const isChatSub = sub.key === 'CHAT';
+                            let subBadge = 0;
+                            let subTitle = sub.label;
+                            if (sub.key === 'CHAT' && totalUnread > 0) {
+                              subBadge = totalUnread;
+                              subTitle = `${totalUnread} tin nhắn mới`;
+                            } else if (sub.key === 'OPEN' && openTickets > 0) {
+                              subBadge = openTickets;
+                              subTitle = `${openTickets} phiếu chờ tiếp nhận`;
+                            } else if (sub.key === 'SLA_RISK' && slaRiskTickets > 0) {
+                              subBadge = slaRiskTickets;
+                              subTitle = `${slaRiskTickets} phiếu sắp hết hạn / quá hạn`;
+                            }
                             return (
                               <button
                                 key={sub.key}
@@ -136,9 +162,9 @@ export const CustomerCareSidebar = ({
                               >
                                 <span className="cc-submenu-bullet" />
                                 <span className="cc-submenu-label">{sub.label}</span>
-                                {isChatSub && totalUnread > 0 && (
-                                  <span className="sidebar-sub-badge" title={`${totalUnread} tin nhắn mới`}>
-                                    {totalUnread > 99 ? '99+' : totalUnread}
+                                {subBadge > 0 && (
+                                  <span className="sidebar-sub-badge" title={subTitle}>
+                                    {subBadge > 99 ? '99+' : subBadge}
                                   </span>
                                 )}
                               </button>
@@ -150,8 +176,19 @@ export const CustomerCareSidebar = ({
                   );
                 }
 
-                const isDisputes = item.id === 'disputes';
-                const showDisputeBadge = isDisputes && unreadDisputes > 0;
+                let badgeCount = 0;
+                let badgeTitle = item.label;
+                if (item.id === 'disputes' && totalDisputeAlerts > 0) {
+                  badgeCount = totalDisputeAlerts;
+                  badgeTitle = `${totalDisputeAlerts} tranh chấp mới / có tin nhắn mới`;
+                } else if (item.id === 'appeals' && pendingRsAppeals > 0) {
+                  badgeCount = pendingRsAppeals;
+                  badgeTitle = `${pendingRsAppeals} đơn kháng cáo điểm uy tín chờ duyệt`;
+                } else if (item.id === 'account_appeals' && pendingCount > 0) {
+                  badgeCount = pendingCount;
+                  badgeTitle = `${pendingCount} đơn giải trình khóa tài khoản chờ duyệt`;
+                }
+                const hasBadge = badgeCount > 0;
 
                 return (
                   <button
@@ -159,26 +196,20 @@ export const CustomerCareSidebar = ({
                     type="button"
                     className={`cc-nav-item ${isActive ? 'active' : ''}`}
                     onClick={() => onSelectTab(item.id)}
-                    title={showDisputeBadge ? `${item.label} (${unreadDisputes} vụ việc có tin mới)` : item.label}
+                    title={hasBadge ? `${item.label} (${badgeTitle})` : item.label}
                   >
                     <span className="cc-item-icon" style={{ position: 'relative' }}>
                       {item.icon}
-                      {showDisputeBadge && (
-                        <span
-                          className="sidebar-item-dot-badge"
-                          title={`${unreadDisputes} vụ việc có tin mới`}
-                        />
+                      {hasBadge && (
+                        <span className="sidebar-item-dot-badge" title={badgeTitle} />
                       )}
                     </span>
                     {!collapsed && (
                       <>
                         <span className="cc-item-label">{item.label}</span>
-                        {showDisputeBadge && (
-                          <span
-                            className="sidebar-sub-badge"
-                            title={`${unreadDisputes} vụ việc có tin mới`}
-                          >
-                            {unreadDisputes > 99 ? '99+' : unreadDisputes}
+                        {hasBadge && (
+                          <span className="sidebar-sub-badge" title={badgeTitle}>
+                            {badgeCount > 99 ? '99+' : badgeCount}
                           </span>
                         )}
                       </>

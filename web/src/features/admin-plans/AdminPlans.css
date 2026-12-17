@@ -425,11 +425,15 @@
   margin: 0;
 }
 
+.plan-modal-header .btn-modal-close,
 .btn-modal-close {
   background: #ffffff;
   border: 1px solid #d1d5db;
-  padding: 4px 10px;
-  border-radius: 4px;
+  width: auto;
+  height: auto;
+  min-width: max-content;
+  padding: 6px 12px;
+  border-radius: 6px;
   font-size: 0.85rem;
   color: #374151;
   font-weight: 500;
@@ -439,6 +443,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .btn-modal-close:hover {
@@ -469,12 +474,18 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+  align-items: end;
 }
 
 .form-grid-4 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.75rem;
+  align-items: stretch;
+}
+
+.form-grid-4 .form-group {
+  justify-content: space-between;
 }
 
 .form-group {

@@ -40,10 +40,13 @@ const DEFAULT_FALLBACK_FAQS = [
  * Luôn ghim cổng createPortal vào document.body để tránh lỗi layout flex / transform.
  * Tiêu chuẩn < 200 dòng theo AGENTS.md.
  */
+const FAQ_PAGE_SIZE = 10;
+
 export const SupportChatFaqModal = ({ isOpen, onClose, onSelectFaq }) => {
   const [faqs, setFaqs] = useState(DEFAULT_FALLBACK_FAQS);
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -79,6 +82,17 @@ export const SupportChatFaqModal = ({ isOpen, onClose, onSelectFaq }) => {
       return true;
     });
   }, [faqs, activeCategory, searchTerm]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeCategory, searchTerm, isOpen]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredFaqs.length / FAQ_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedFaqs = useMemo(() => {
+    const start = (safePage - 1) * FAQ_PAGE_SIZE;
+    return filteredFaqs.slice(start, start + FAQ_PAGE_SIZE);
+  }, [filteredFaqs, safePage]);
 
   if (!isOpen || typeof document === 'undefined') return null;
 
@@ -131,7 +145,7 @@ export const SupportChatFaqModal = ({ isOpen, onClose, onSelectFaq }) => {
           ) : filteredFaqs.length === 0 ? (
             <div className="support-faq-empty">Không tìm thấy câu hỏi phù hợp.</div>
           ) : (
-            filteredFaqs.map((item, idx) => (
+            paginatedFaqs.map((item, idx) => (
               <div
                 key={item.id || idx}
                 className="support-faq-item-row"
@@ -140,15 +154,34 @@ export const SupportChatFaqModal = ({ isOpen, onClose, onSelectFaq }) => {
                 tabIndex={0}
               >
                 <div className="support-faq-item-q">{item.question || item.q}</div>
-                {(item.summary || item.answer || item.a) && (
-                  <div className="support-faq-item-summary">
-                    {item.summary || (item.answer || item.a).slice(0, 110) + '...'}
-                  </div>
-                )}
               </div>
             ))
           )}
         </div>
+
+        {!loading && totalPages > 1 && (
+          <div className="support-faq-pagination">
+            <button
+              type="button"
+              className="support-faq-page-btn"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+            >
+              ‹ Trước
+            </button>
+            <span className="support-faq-page-info">
+              Trang {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="support-faq-page-btn"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+            >
+              Sau ›
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

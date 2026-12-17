@@ -196,7 +196,7 @@ export const SupportTicketsCenterView = ({
             if (isChatMode) loadChat();
             window.dispatchEvent(new CustomEvent('cani_staff_chat_refresh'));
           }}
-          onOpenTicket={(t) => t.referenceNo && handleOpenDetail(t.id)}
+          onOpenTicket={(t) => t?.id && handleOpenDetail(t.id)}
           onOpenShiftDetail={handleOpenShiftDetail}
         />
       )}

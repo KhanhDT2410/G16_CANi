@@ -503,10 +503,10 @@
 }
 
 /* Chỉ đổi sang nền trong suốt cho các badge/pill/tag trạng thái và nút viền phụ trong Admin/CC; giữ nguyên nền của toàn bộ nút chữ trắng/nút chính */
-.admin-layout [class*="badge"],
+.admin-layout [class*="badge"]:not(.sidebar-sub-badge):not(.sidebar-item-dot-badge),
 .admin-layout [class*="pill"],
 .admin-layout [class*="tag"],
-.cc-layout [class*="badge"],
+.cc-layout [class*="badge"]:not(.sidebar-sub-badge):not(.sidebar-item-dot-badge),
 .cc-layout [class*="pill"],
 .cc-layout [class*="tag"],
 .disputes-container [class*="badge"],

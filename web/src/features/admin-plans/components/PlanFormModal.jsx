@@ -12,7 +12,8 @@ export default function PlanFormModal({ isOpen, isCreating, plan, onClose, onSav
     if (plan && !isCreating) {
       let existingFeats = [];
       try {
-        existingFeats = typeof plan.features === 'string' ? JSON.parse(plan.features) : (plan.features || []);
+        const parsed = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
+        existingFeats = Array.isArray(parsed) ? parsed : [];
       } catch {
         existingFeats = [];
       }

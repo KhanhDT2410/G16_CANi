@@ -1108,7 +1108,13 @@ public class SkillVerificationService {
                             .build()
                     );
 
+            if (ws.getVerificationTier() == VerificationTier.PLATFORM_PROVEN) {
+                resultList.add(ws);
+                continue;
+            }
+
             ws.setProficiency(item.getProficiency());
+            ws.setSelfDeclared(true);
 
             if (ws.getVerificationTier() == null || ws.getVerificationTier() == VerificationTier.SELF_DECLARED) {
                 ws.setVerificationTier(VerificationTier.SELF_DECLARED);
@@ -1659,6 +1665,7 @@ public class SkillVerificationService {
                 .category(ws.getSkill() != null ? ws.getSkill().getCategory() : null)
                 .proficiency(ws.getProficiency())
                 .verificationTier(ws.getVerificationTier())
+                .selfDeclared(ws.isSelfDeclared())
                 .spVerifyAwarded(ws.getSpVerifyAwarded())
                 .verifiedAt(ws.getVerifiedAt())
                 .expiresAt(ws.getExpiresAt())

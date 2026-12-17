@@ -26,6 +26,9 @@ class _SkillHubScreenState extends ConsumerState<SkillHubScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (!ref.read(skillVerificationProvider).isLoading) {
+        ref.read(skillVerificationProvider.notifier).loadAll();
+      }
       final user = ref.read(authStateProvider).user;
       if (user != null) {
         SkillPointPolicyDialog.checkAndShow(context, user.id);

@@ -16,6 +16,7 @@ import 'package:cani/features/job_radar/data/job_radar_repository.dart';
 import 'package:cani/features/job_radar/models/job_radar_models.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
 import 'package:cani/features/job_radar/screens/job_radar_screen.dart';
+import 'package:cani/features/job_radar/widgets/job_radar_filter_bar.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposal_detail_sheet.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposal_presenter.dart';
 import 'package:cani/features/skill_verification/data/skill_verification_repository.dart';
@@ -48,6 +49,13 @@ class _FakeGeolocatorPlatform extends GeolocatorPlatform {
 }
 
 class _FakeAuthRepository implements AuthRepository {
+  @override
+  Future<String> uploadWorkerAvatar(List<int> bytes, String fileName) async =>
+      'https://images.example.test/$fileName';
+
+  @override
+  Future<void> removeWorkerAvatar() async {}
+
   @override
   Future<UserDto?> getSavedUser() async => const UserDto(
         id: 'user-1',
@@ -322,6 +330,34 @@ void main() {
     expect(find.text('Đang tìm ca quanh bạn'), findsOneWidget);
     expect(find.text('Lời mời làm việc'), findsNothing);
     expect(find.text('Ca gần bạn'), findsNothing);
+  });
+
+  testWidgets('Header receives the new avatar immediately and falls back after removal', (tester) async {
+    final container = await _pumpRadarScreen(
+      tester,
+      proposalRepo: _FakeProposalRepository(),
+      radarRepo: _FakeJobRadarRepository(),
+    );
+    addTearDown(container.dispose);
+    final auth = container.read(authStateProvider.notifier);
+    final header = find.byType(JobRadarCompactHeader);
+    final images = find.descendant(of: header, matching: find.byType(Image));
+    expect(images, findsNothing);
+
+    await auth.uploadAvatar([1, 2, 3], 'avatar.jpg');
+    await tester.pump();
+    final avatar = tester.widget<Image>(images).image as NetworkImage;
+    expect(avatar.url, 'https://images.example.test/avatar.jpg');
+
+    await auth.uploadAvatar([1, 2, 3], 'replacement.jpg');
+    await tester.pump();
+    final replacement = tester.widget<Image>(images).image as NetworkImage;
+    expect(replacement.url, 'https://images.example.test/replacement.jpg');
+
+    await auth.removeAvatar();
+    await tester.pump();
+    expect(images, findsNothing);
+    expect(find.descendant(of: header, matching: find.text('T')), findsOneWidget);
   });
 
   testWidgets('Nearby shifts only -> shows single Ca gần bạn card with Xem chi tiết and Nhận ca', (tester) async {

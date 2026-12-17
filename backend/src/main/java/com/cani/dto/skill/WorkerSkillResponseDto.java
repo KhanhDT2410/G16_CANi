@@ -24,6 +24,7 @@ public class WorkerSkillResponseDto {
     private String category;
     private ExperienceLevel proficiency;
     private VerificationTier verificationTier;
+    private boolean selfDeclared;
     private Integer spVerifyAwarded;
     private Instant verifiedAt;
     private Instant expiresAt;

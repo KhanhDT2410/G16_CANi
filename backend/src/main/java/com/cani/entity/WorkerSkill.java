@@ -5,6 +5,7 @@ import com.cani.entity.enums.VerificationTier;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
@@ -14,6 +15,7 @@ import java.util.UUID;
 
 /** One verified/declared skill of a Worker (BR-16, BR-17). */
 @Entity
+@DynamicUpdate
 @Table(name = "worker_skills",
         uniqueConstraints = @UniqueConstraint(name = "uq_worker_skills_worker_skill",
                 columnNames = {"worker_id", "skill_id"}))
@@ -47,6 +49,9 @@ public class WorkerSkill {
     @Column(name = "verification_tier", nullable = false, length = 20)
     @Builder.Default
     private VerificationTier verificationTier = VerificationTier.SELF_DECLARED;
+
+    @Column(name = "self_declared", nullable = false)
+    private boolean selfDeclared;
 
     @Column(name = "sp_verify_awarded", nullable = false)
     @Builder.Default

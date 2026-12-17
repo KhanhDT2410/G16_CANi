@@ -415,6 +415,7 @@ public class H2DataSeeder implements CommandLineRunner {
                             .skill(sPhucVu)
                             .proficiency(ExperienceLevel.INTERMEDIATE)
                             .verificationTier(VerificationTier.SELF_DECLARED)
+                            .selfDeclared(true)
                             .spVerifyAwarded(0)
                             .build());
                 }
@@ -424,6 +425,7 @@ public class H2DataSeeder implements CommandLineRunner {
                             .skill(sHauCan)
                             .proficiency(ExperienceLevel.BEGINNER)
                             .verificationTier(VerificationTier.SELF_DECLARED)
+                            .selfDeclared(true)
                             .spVerifyAwarded(0)
                             .build());
                 }

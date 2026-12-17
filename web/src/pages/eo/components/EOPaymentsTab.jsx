@@ -5,12 +5,15 @@ import DisputeResolutionDetailModal from './DisputeResolutionDetailModal';
 import { resolveAssetUrl } from '../utils/resolveAssetUrl';
 import { resolveMediaUrlAsync } from '../../../services/mediaService';
 import { formatVndWhole } from '../utils/eventHelpers';
+import { getPaymentListStatus, PAYMENT_LIST_STATUSES } from '../utils/paymentListStatus';
 
-function PaymentStatusBadge({ payment, isDisputeActive, isDisputeResolved }) {
-  if (isDisputeResolved) {
+function PaymentStatusBadge({ payment, status }) {
+  const { label, badge } = PAYMENT_LIST_STATUSES[status];
+  const badgeNode = <span className={`payment-status-badge ${badge}`}>{label}</span>;
+  if (status === 'RESOLVED') {
     return (
       <div>
-        <span className="payment-status-badge badge-resolved">Đã phân xử</span>
+        {badgeNode}
         {payment.disputeOutcome === 'EO_FAULT' && <div className="dispute-outcome-pill pill-eo-fault">Lỗi Nhà tổ chức</div>}
         {payment.disputeOutcome === 'WORKER_FAULT' && <div className="dispute-outcome-pill pill-worker-fault">Lỗi Nhân sự</div>}
         {payment.disputeOutcome === 'PARTIAL' && <div className="dispute-outcome-pill pill-partial">Chia sẻ 2 bên</div>}
@@ -19,12 +22,7 @@ function PaymentStatusBadge({ payment, isDisputeActive, isDisputeResolved }) {
       </div>
     );
   }
-  if (isDisputeActive) return <span className="payment-status-badge badge-disputed">Đang tranh chấp</span>;
-  if (payment.status === 'CONFIRMED_FULL') return <span className="payment-status-badge badge-confirmed">Đã hoàn tất</span>;
-  if (payment.status === 'DECLARED_PENDING_WORKER') return <span className="payment-status-badge badge-pending">Chờ nhân sự xác nhận</span>;
-  if (payment.status === 'CONFIRMED_PARTIAL') return <span className="payment-status-badge badge-partial">Xác nhận một phần</span>;
-  if (payment.status === 'UNVERIFIED') return <span className="payment-status-badge badge-unverified">Chưa xác minh</span>;
-  return <span className="payment-status-badge badge-unpaid">Chưa khai báo</span>;
+  return badgeNode;
 }
 
 function PaymentActions({
@@ -107,10 +105,7 @@ export default function EOPaymentsTab({
     return payments.filter((p) => {
       if (eventFilter !== 'ALL' && p.eventId !== eventFilter) return false;
       if (statusFilter === 'ALL') return true;
-      const isDisputeActive = p.status === 'DISPUTED' ||
-        (p.disputeStatus && !['RESOLVED', 'UNVERIFIED', 'FINAL_RESOLVED'].includes(p.disputeStatus));
-      if (statusFilter === 'DISPUTED') return isDisputeActive;
-      return p.status === statusFilter;
+      return getPaymentListStatus(p) === statusFilter;
     });
   }, [payments, eventFilter, statusFilter]);
 
@@ -150,12 +145,9 @@ export default function EOPaymentsTab({
             aria-label="Lọc theo trạng thái thanh toán"
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="NOT_DECLARED">Chưa khai báo</option>
-            <option value="DECLARED_PENDING_WORKER">Chờ nhân sự xác nhận</option>
-            <option value="CONFIRMED_FULL">Đã hoàn tất</option>
-            <option value="CONFIRMED_PARTIAL">Xác nhận một phần</option>
-            <option value="UNVERIFIED">Chưa xác minh (quá 7 ngày)</option>
-            <option value="DISPUTED">Đang tranh chấp</option>
+            {Object.entries(PAYMENT_LIST_STATUSES).map(([status, { label }]) => (
+              <option key={status} value={status}>{label}</option>
+            ))}
           </select>
           {onRefresh && (
             <button
@@ -215,8 +207,7 @@ export default function EOPaymentsTab({
               </tr>
             ) : (
               paginatedPayments.map((p) => {
-                const isDisputeResolved = ['RESOLVED', 'UNVERIFIED', 'FINAL_RESOLVED'].includes(p.disputeStatus);
-                const isDisputeActive = !isDisputeResolved && (p.status === 'DISPUTED' || Boolean(p.disputeStatus));
+                const status = getPaymentListStatus(p);
                 return (
                   <tr key={p.paymentId}>
                     <td>{p.workerName}</td>
@@ -251,13 +242,13 @@ export default function EOPaymentsTab({
                       </div>
                     </td>
                     <td>
-                      <PaymentStatusBadge payment={p} isDisputeActive={isDisputeActive} isDisputeResolved={isDisputeResolved} />
+                      <PaymentStatusBadge payment={p} status={status} />
                     </td>
                     <td>
                       <PaymentActions
                         payment={p}
-                        isDisputeActive={isDisputeActive}
-                        isDisputeResolved={isDisputeResolved}
+                        isDisputeActive={status === 'DISPUTED'}
+                        isDisputeResolved={status === 'RESOLVED'}
                         onViewDispute={setSelectedDisputePayment}
                         onNavigateToDisputes={onNavigateToDisputes}
                         onOpenDisputeModal={onOpenDisputeModal}

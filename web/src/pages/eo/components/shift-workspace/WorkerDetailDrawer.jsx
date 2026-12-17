@@ -482,22 +482,6 @@ export default function WorkerDetailDrawer({
                   </div>
                 )}
 
-                {item.proofImageUrl && (
-                  <button
-                    type="button"
-                    className="eo-btn-secondary"
-                    style={{ marginTop: '0.65rem', fontSize: '0.76rem', padding: '0.35rem 0.75rem', borderRadius: 6 }}
-                    onClick={() =>
-                      onPreviewImage?.({
-                        url: item.proofImageUrl,
-                        title: `Ảnh hoàn thành ca chung - ${item.workerName}`,
-                      })
-                    }
-                  >
-                    Xem ảnh nộp ca chung
-                  </button>
-                )}
-
                 {((!item.eoConfirmed && !isNoShow && !isCancelled) || (hasAttended && !isNoShow && !isCancelled && !hasOpenDispute) || hasOpenDispute) && (
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.9rem', paddingTop: '0.8rem', borderTop: '1px solid #f1f5f9' }}>
                     {!item.eoConfirmed && !isNoShow && !isCancelled && canVerify && (

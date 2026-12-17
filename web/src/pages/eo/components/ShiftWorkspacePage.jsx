@@ -25,6 +25,7 @@ import {
   getWorkerAttentionFlags,
   getWorkerChecklistSummary,
   getWorkerPriorityRank,
+  getWorkerStageStatus,
   hasWorkerAttended,
   maskPhoneNumber,
   parseShiftChecklistTasks,
@@ -978,12 +979,13 @@ export default function ShiftWorkspacePage({
                       />
                     </th>
                   )}
-                  <th style={{ width: showBulkCheckboxColumn ? '21%' : '22%' }}>Nhân sự</th>
-                  <th style={{ width: showBulkCheckboxColumn ? '15%' : '16%' }}>Điểm danh</th>
-                  <th style={{ width: '16%' }}>Đầu việc &amp; Ảnh</th>
-                  <th style={{ width: '15%' }}>Thanh toán</th>
-                  <th style={{ width: showBulkCheckboxColumn ? '15%' : '16%' }}>Tin nhắn</th>
-                  <th style={{ width: showBulkCheckboxColumn ? '14%' : '15%', textAlign: 'right' }}>Thao tác</th>
+                  <th style={{ width: showBulkCheckboxColumn ? '17%' : '18%' }}>Nhân sự</th>
+                  <th style={{ width: '15%' }}>Trạng thái</th>
+                  <th style={{ width: '13%' }}>Điểm danh</th>
+                  <th style={{ width: '13%' }}>Đầu việc &amp; Ảnh</th>
+                  <th style={{ width: '14%' }}>Thanh toán</th>
+                  <th style={{ width: showBulkCheckboxColumn ? '12%' : '13%' }}>Tin nhắn</th>
+                  <th style={{ width: showBulkCheckboxColumn ? '13%' : '14%', textAlign: 'right' }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -991,6 +993,7 @@ export default function ShiftWorkspacePage({
                   const flags = getWorkerAttentionFlags(item);
                   const canVerify = canEoConfirmWorker(item, shiftChecklistTasks);
                   const chkSummary = getWorkerChecklistSummary(item, shiftChecklistTasks);
+                  const stageStatus = getWorkerStageStatus(item, shiftChecklistTasks);
                   const sourceLabel = getSourceLabel(item.source);
                   const isChecked = selectedIds.includes(item.assignmentId);
                   const isHighlighted = highlightedAssignmentId === item.assignmentId;
@@ -1106,6 +1109,20 @@ export default function ShiftWorkspacePage({
                           <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                             {maskPhoneNumber(item.workerPhone)} • {item.workerReliabilityScore || 100} uy tín
                           </span>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
+                          <span className={`table-status-pill ${stageStatus.pill}`}>
+                            <span className="status-dot-solid" />
+                            {stageStatus.text}
+                          </span>
+                          {stageStatus.subtext && (
+                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                              {stageStatus.subtext}
+                            </span>
+                          )}
                         </div>
                       </td>
 

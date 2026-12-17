@@ -330,7 +330,7 @@ const EditEventModal = ({
                 <option value="INVITE">Mời trực tiếp (Miễn phí)</option>
                 <option value="MATCHING" disabled={!hasMatchingQuota && event.mode !== 'MATCHING'}>
                   {hasMatchingQuota || event.mode === 'MATCHING'
-                    ? 'Tìm nhân sự tự động (Matching)'
+                    ? 'Tìm nhân sự tự động'
                     : 'Tìm nhân sự tự động (Cần mua gói còn lượt)'}
                 </option>
               </select>

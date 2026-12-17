@@ -1,13 +1,42 @@
-import React from 'react';
-import { useSignedMediaUrl } from '../../hooks/useSignedMediaUrl';
+import React, { useEffect, useState } from 'react';
+import { useSignedMediaState } from '../../hooks/useSignedMediaUrl';
 
 /**
  * Hiển thị ảnh hỗ trợ cả URL công khai và tham chiếu Private Bucket (priv:evidence/...) qua Signed URL.
  */
 const PrivateMediaImage = ({ src, alt = 'Hình ảnh', className = '', style = {}, onClick, ...rest }) => {
-  const resolvedUrl = useSignedMediaUrl(src);
+  const { url: resolvedUrl, status } = useSignedMediaState(src);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src, resolvedUrl]);
 
   if (!src) return null;
+
+  if (status === 'error' || imgFailed) {
+    return (
+      <div
+        className={className}
+        style={{
+          background: '#fef2f2',
+          color: '#b91c1c',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          padding: 4,
+          fontSize: '0.72rem',
+          minHeight: style?.height || 44,
+          minWidth: style?.width || 44,
+          borderRadius: style?.borderRadius || 6,
+          ...style,
+        }}
+      >
+        Lỗi ảnh
+      </div>
+    );
+  }
 
   if (!resolvedUrl) {
     return (
@@ -37,6 +66,7 @@ const PrivateMediaImage = ({ src, alt = 'Hình ảnh', className = '', style = {
       alt={alt}
       className={className}
       style={style}
+      onError={() => setImgFailed(true)}
       onClick={onClick ? () => onClick(resolvedUrl) : undefined}
       {...rest}
     />

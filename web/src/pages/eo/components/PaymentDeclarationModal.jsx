@@ -364,19 +364,6 @@ const PaymentDeclarationModal = ({
           )}
 
           <div className="eo-form-group">
-            <label>Mã giao dịch chuyển khoản (nếu có)</label>
-            <input
-              type="text"
-              className="eo-form-input"
-              placeholder="Ví dụ: VCB-123456789 hoặc MB-888999"
-              value={paymentForm.externalRef}
-              onChange={(e) =>
-                setPaymentForm({ ...paymentForm, externalRef: e.target.value })
-              }
-            />
-          </div>
-
-          <div className="eo-form-group">
             <label>
               {paymentForm.paymentMethod === 'BANK_TRANSFER'
                 ? 'Ảnh chụp biên lai chuyển khoản *'

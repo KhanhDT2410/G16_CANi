@@ -187,12 +187,14 @@ class SkillVerificationNotifier extends StateNotifier<SkillVerificationState> {
   }
 
   Future<void> _applyVerificationOutcome(SkillVerificationResult result) async {
-    final points = await _repository.getSkillPoints().catchError((_) => state.skillPoints);
-    final history = await _repository.getHistory().catchError((_) {
-      final updated = state.history.where((item) => item.id != result.id).toList();
-      return [result, ...updated];
-    });
-    final mySkills = await _repository.getMySkills().catchError((_) => state.mySkills);
+    final (points, history, mySkills) = await (
+      _repository.getSkillPoints().catchError((_) => state.skillPoints),
+      _repository.getHistory().catchError((_) {
+        final updated = state.history.where((item) => item.id != result.id).toList();
+        return [result, ...updated];
+      }),
+      _repository.getMySkills().catchError((_) => state.mySkills),
+    ).wait;
 
     state = state.copyWith(
       isSubmitting: false,

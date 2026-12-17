@@ -91,7 +91,10 @@ public class FileSecurityValidator {
         // Nếu client gửi Content-Type nhưng hoàn toàn không nằm trong nhóm được phép -> từ chối sớm
         String declaredContentType = file.getContentType();
         if (declaredContentType != null && !declaredContentType.isBlank()) {
-            String normDeclared = declaredContentType.toLowerCase(Locale.ROOT).split(";")[0].trim();
+            String normDeclared = declaredContentType.toLowerCase(Locale.ROOT).split(";", 2)[0].trim();
+            if ("image/jpg".equals(normDeclared) || "image/pjpeg".equals(normDeclared)) {
+                normDeclared = "image/jpeg";
+            }
             if (!"application/octet-stream".equals(normDeclared)
                     && !MIME_TO_EXTENSIONS.containsKey(normDeclared)) {
                 throw new BadRequestException("Loại nội dung (MIME type) không được hỗ trợ: " + normDeclared);
@@ -191,7 +194,7 @@ public class FileSecurityValidator {
         if (lastSlash >= 0) {
             base = base.substring(lastSlash + 1);
         }
-        String cleaned = base.replaceAll("[^a-zA-Z0-9._-]", "_");
+        String cleaned = base.strip().replaceAll("[^a-zA-Z0-9._-]", "_");
         if (cleaned.isBlank() || cleaned.equals(".") || cleaned.equals("..")) {
             return "certificate";
         }

@@ -1,10 +1,48 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cani/features/job_proposals/models/proposal_models.dart';
+import 'package:cani/features/skill_verification/data/skill_verification_repository.dart';
 import 'package:cani/features/skill_verification/models/skill_models.dart';
 import 'package:cani/features/skill_verification/widgets/skill_hub_theme.dart';
 
 void main() {
+  test('Certificate upload sends JPEG, PNG and PDF MIME types and waits for AI', () async {
+    final requests = <RequestOptions>[];
+    final dio = Dio(BaseOptions(receiveTimeout: const Duration(seconds: 10)));
+    addTearDown(dio.close);
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
+      requests.add(request);
+      handler.resolve(Response(
+        requestOptions: request,
+        data: {'data': {'id': 'verification-id', 'status': 'VERIFICATION_FAILED'}},
+      ));
+    }));
+    final repository = SkillVerificationRepository(dio);
+    final formats = {
+      'bang-cap.JPG': 'image/jpeg',
+      'chung-chi.png': 'image/png',
+      'chung-chi.pdf': 'application/pdf',
+    };
+    for (final file in formats.entries) {
+      final outcome = await repository.submitVerification(
+        fileBytes: Uint8List.fromList([1, 2, 3]),
+        fileName: file.key,
+      );
+      expect(outcome.isTempFailure, isTrue);
+      final upload = requests.last;
+      final attachment = (upload.data as FormData).files.single.value;
+      expect(attachment.filename, file.key);
+      expect(attachment.contentType.toString(), file.value);
+      expect(upload.receiveTimeout, const Duration(seconds: 100));
+    }
+    await repository.retryVerification('verification-id');
+    expect(requests.last.path, endsWith('/verification-id/retry'));
+    expect(requests.last.receiveTimeout, const Duration(seconds: 100));
+  });
+
   group('Skill System V3 - SkillHubColors mapping & hierarchy', () {
     test('Maps all 7 backend SkillTier ranks into 3 Vietnamese development levels cleanly', () {
       expect(SkillHubColors.getDevelopmentLevelLabel('STARTER'), 'Mới bắt đầu');

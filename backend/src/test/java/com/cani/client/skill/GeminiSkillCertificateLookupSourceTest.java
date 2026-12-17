@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpServerErrorException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -213,7 +215,7 @@ class GeminiSkillCertificateLookupSourceTest {
             ) {
                 calledUrls.add(fullUrl);
                 if (calledUrls.size() == 1) {
-                    throw new RuntimeException("503 Server Unavailable");
+                    throw new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE);
                 }
                 return envelope;
             }
@@ -222,11 +224,29 @@ class GeminiSkillCertificateLookupSourceTest {
         CertificateLookupResult res = source.verifyCertificate(sampleRequest());
 
         assertEquals(2, calledUrls.size());
-        assertFalse(calledUrls.get(0).contains("gemini-2.5-flash"));
-        assertTrue(calledUrls.get(0).contains("gemini-flash-lite-latest"));
+        assertTrue(calledUrls.get(0).contains("gemini-2.5-flash"));
+        assertTrue(calledUrls.get(1).contains("gemini-3.5-flash-lite"));
         assertEquals(CertificateLookupOutcome.MISMATCH, res.getOutcome());
         assertEquals("CV_SELF_DECLARED", res.getFailureCode());
         assertEquals("PHẠM DUY HƯNG", res.getRecipientName());
+    }
+
+    @Test
+    void parseGeminiResponse_readsVisiblePartsAndTreatsInvalidOutputAsRetryable() throws Exception {
+        GeminiSkillCertificateLookupSource source =
+                new GeminiSkillCertificateLookupSource(properties, objectMapper, skillRepository);
+        String envelope = objectMapper.writeValueAsString(Map.of(
+                "candidates", List.of(Map.of("content", Map.of("parts", List.of(
+                        Map.of("thought", true, "text", "Internal model reasoning"),
+                        Map.of("text", "{\"documentType\":"),
+                        Map.of("text", "\"CV_SELF_DECLARED\"}")
+                ))))
+        ));
+        assertEquals("CV_SELF_DECLARED", source.parseGeminiResponse(envelope).getFailureCode());
+        assertEquals(CertificateLookupOutcome.TEMPORARY_FAILURE,
+                source.parseGeminiResponse(wrapGeminiEnvelope("{\"documentType\":")).getOutcome());
+        assertEquals(CertificateLookupOutcome.TEMPORARY_FAILURE,
+                source.parseGeminiResponse("{}").getOutcome());
     }
 
     @Test

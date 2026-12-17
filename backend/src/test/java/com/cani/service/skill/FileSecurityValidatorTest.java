@@ -50,6 +50,16 @@ class FileSecurityValidatorTest {
     }
 
     @Test
+    void validate_JpegMimeAliasesAndUppercaseExtension_UseCanonicalJpegMime() {
+        for (String mime : new String[]{"image/jpg", "IMAGE/PJPEG; charset=binary"}) {
+            MockMultipartFile file = new MockMultipartFile("file", "Chung chi.JPG ", mime, validJpegBytes());
+            FileSecurityValidator.ValidatedDocument result = validator.validate(file);
+            assertEquals("image/jpeg", result.getDetectedMimeType());
+            assertEquals("jpg", result.getSafeExtension());
+        }
+    }
+
+    @Test
     @DisplayName("Chặn file vượt quá giới hạn 5MB")
     void validate_OversizedFile_ThrowsBadRequest() {
         byte[] huge = new byte[(int) FileSecurityValidator.MAX_FILE_SIZE_BYTES + 10];

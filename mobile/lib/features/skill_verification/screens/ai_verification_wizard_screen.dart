@@ -23,6 +23,7 @@ class AiVerificationWizardScreen extends ConsumerStatefulWidget {
 }
 
 class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizardScreen> with SingleTickerProviderStateMixin {
+  static const _maxCertificateBytes = 5 * 1024 * 1024;
   int _step = 1; // 1: Upload, 2: Scanning, 3: Result, 4: Celebration
   Uint8List? _fileBytes;
   String? _fileName;
@@ -62,10 +63,13 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
       );
       if (result.isNotEmpty) {
         final file = result.first;
+        final size = await file.length();
+        if (!mounted || (size != null && !_validateFileSize(size))) return;
         final bytes = await file.readAsBytes();
+        if (!mounted || !_validateFileSize(bytes.lengthInBytes)) return;
         setState(() {
           _fileBytes = bytes;
-          _fileName = file.name;
+          _fileName = file.name.trim();
         });
       }
     } catch (e) {
@@ -77,7 +81,17 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
     }
   }
 
+  bool _validateFileSize(int size) {
+    if (size > 0 && size <= _maxCertificateBytes) return true;
+    final message = size == 0
+        ? 'Tệp đã chọn không có nội dung.'
+        : 'Tệp chứng chỉ vượt quá giới hạn 5 MB.';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    return false;
+  }
+
   Future<void> _startScanningAndSubmit() async {
+    if (_step != 1) return;
     if (_fileBytes == null || _fileName == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Vui lòng chọn ảnh chứng chỉ hoặc tệp PDF trước!')),

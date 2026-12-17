@@ -40,6 +40,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
@@ -113,7 +115,7 @@ class SkillVerificationPersistenceIntegrationTest {
         long auditCountBefore = auditLogRepository.count();
 
         byte[] uniqueImage = validJpegBytes((byte) 0x77);
-        MockMultipartFile file = new MockMultipartFile("file", "cert_real_persist.jpg", "image/jpeg", uniqueImage);
+        MockMultipartFile file = new MockMultipartFile("file", "cert_real_persist.JPG", "image/jpg", uniqueImage);
 
         SkillVerificationResponseDto res = verificationService.submitVerification(
                 worker.getWorkerId(), file, barista.getSkillId(), "Integration test"
@@ -124,6 +126,7 @@ class SkillVerificationPersistenceIntegrationTest {
         assertEquals(SkillVerificationStatus.REJECTED, persisted.getStatus());
         assertEquals(RoutingDecision.REJECT, persisted.getRoutingDecision());
         assertEquals("UNSUPPORTED_SOURCE", persisted.getVerificationSource());
+        assertEquals("image/jpeg", persisted.getDocumentType());
         assertTrue(persisted.getRoutingReason().contains("Chưa thể xác minh tự động"));
         assertEquals(0, persisted.getSpAwarded());
         assertNotNull(persisted.getDocumentHash());
@@ -132,13 +135,25 @@ class SkillVerificationPersistenceIntegrationTest {
         assertTrue(auditLogRepository.count() > auditCountBefore);
 
         // 2. Nộp lại tệp mới qua resubmitVerification -> vẫn kiểm tra trung thực và cập nhật DB
-        byte[] secondImage = validJpegBytes((byte) 0x88);
-        MockMultipartFile secondFile = new MockMultipartFile("file", "cert_resubmit.jpg", "image/jpeg", secondImage);
-        SkillVerificationResponseDto resubmitted = verificationService.resubmitVerification(
-                persisted.getId(), worker.getWorkerId(), secondFile, "Resubmit");
-        assertEquals(SkillVerificationStatus.REJECTED, resubmitted.getStatus());
-        assertEquals(0, resubmitted.getSpAwarded());
-        assertTrue(resubmitted.getRoutingReason().contains("Chưa thể xác minh tự động"));
+        byte[] png = Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aCr0AAAAASUVORK5CYII=");
+        byte[] pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n"
+                .getBytes(StandardCharsets.ISO_8859_1);
+        List<MockMultipartFile> replacements = List.of(
+                new MockMultipartFile("file", "cert_resubmit.png", "image/png", png),
+                new MockMultipartFile("file", "cert_resubmit.pdf", "application/pdf", pdf)
+        );
+        for (MockMultipartFile replacement : replacements) {
+            SkillVerificationResponseDto resubmitted = verificationService.resubmitVerification(
+                    persisted.getId(), worker.getWorkerId(), replacement, "Resubmit");
+            assertEquals(persisted.getId(), resubmitted.getId());
+            assertEquals(SkillVerificationStatus.REJECTED, resubmitted.getStatus());
+            assertEquals(0, resubmitted.getSpAwarded());
+            assertTrue(resubmitted.getRoutingReason().contains("Chưa thể xác minh tự động"));
+            SkillVerificationRequest stored = requestRepository.findById(resubmitted.getId()).orElseThrow();
+            assertEquals(replacement.getContentType(), stored.getDocumentType());
+            assertEquals(replacement.getOriginalFilename(), stored.getDocumentName());
+        }
     }
 
     @Test

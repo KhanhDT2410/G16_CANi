@@ -11,7 +11,9 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -78,22 +80,14 @@ public class GeminiSkillCertificateLookupSource implements IssuerCertificateLook
             String rawResponse = executeGeminiCall(payload);
             return parseGeminiResponse(rawResponse);
         } catch (Exception ex) {
-            log.warn("Lỗi gọi Gemini Vision AI thẩm định chứng chỉ [workerId={}]: {}",
-                    request.getWorkerId(), ex.getMessage());
-            return CertificateLookupResult.builder()
-                    .outcome(CertificateLookupOutcome.TEMPORARY_FAILURE)
-                    .verificationSource(SOURCE_CODE)
-                    .failureCode("GEMINI_TEMPORARY_ERROR")
-                    .reason("Dịch vụ AI phân tích chứng chỉ tạm thời không phản hồi. Vui lòng thử lại sau ít phút.")
-                    .build();
+            log.warn("Lỗi gọi Gemini Vision AI: {}", describeServiceError(ex));
+            return temporaryFailure("GEMINI_TEMPORARY_ERROR");
         }
     }
 
     private static final List<String> FALLBACK_MODELS = List.of(
-            "gemini-flash-lite-latest",
-            "gemini-2.0-flash",
-            "gemini-2.0-flash-lite",
-            "gemini-flash-latest"
+            "gemini-3.5-flash-lite",
+            "gemini-flash-lite-latest"
     );
 
     protected String executeGeminiCall(Map<String, Object> payload) {
@@ -104,7 +98,7 @@ public class GeminiSkillCertificateLookupSource implements IssuerCertificateLook
         List<String> candidateModels = buildCandidateModels(properties.getModel());
         int timeoutMs = properties.getTimeoutMs() > 0 ? properties.getTimeoutMs() : 25000;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(timeoutMs);
+        factory.setConnectTimeout(Math.min(timeoutMs, 5_000));
         factory.setReadTimeout(timeoutMs);
 
         RestClient restClient = RestClient.builder()
@@ -117,13 +111,26 @@ public class GeminiSkillCertificateLookupSource implements IssuerCertificateLook
             try {
                 return invokeSingleModel(restClient, fullUrl, properties.getApiKey().trim(), payload);
             } catch (RuntimeException ex) {
+                if (!canUseFallbackModel(ex)) throw ex;
                 lastException = ex;
-                log.warn("Gemini model '{}' failed ({}), trying next fallback if available.", model, ex.getMessage());
+                log.warn("Gemini model '{}' failed ({}).", model, describeServiceError(ex));
             }
         }
         throw lastException != null
                 ? lastException
                 : new IllegalStateException("Không có model Gemini khả dụng.");
+    }
+
+    private static boolean canUseFallbackModel(RuntimeException ex) {
+        return ex instanceof ResourceAccessException
+                || (ex instanceof RestClientResponseException response
+                        && (response.getStatusCode().value() == 404 || response.getStatusCode().is5xxServerError()));
+    }
+
+    private static String describeServiceError(Exception ex) {
+        return ex instanceof RestClientResponseException response
+                ? "HTTP " + response.getStatusCode().value()
+                : ex.getClass().getSimpleName();
     }
 
     protected String invokeSingleModel(
@@ -144,41 +151,53 @@ public class GeminiSkillCertificateLookupSource implements IssuerCertificateLook
     private static List<String> buildCandidateModels(String configuredModel) {
         LinkedHashSet<String> models = new LinkedHashSet<>();
         if (configuredModel != null && !configuredModel.isBlank()) {
-            String trimmed = configuredModel.trim();
-            if (!"gemini-2.5-flash".equalsIgnoreCase(trimmed)) {
-                models.add(trimmed);
-            }
+            models.add(configuredModel.trim().replaceFirst("^models/", ""));
         }
         models.addAll(FALLBACK_MODELS);
-        return new ArrayList<>(models);
+        return models.stream().limit(2).toList();
+    }
+
+    private CertificateLookupResult temporaryFailure(String code) {
+        return CertificateLookupResult.builder()
+                .outcome(CertificateLookupOutcome.TEMPORARY_FAILURE)
+                .verificationSource(SOURCE_CODE)
+                .failureCode(code)
+                .reason("Dịch vụ AI chưa trả được kết quả xác minh. Vui lòng thử lại hồ sơ này sau ít phút.")
+                .build();
     }
 
     CertificateLookupResult parseGeminiResponse(String rawResponse) {
         try {
             if (rawResponse == null || rawResponse.isBlank()) {
-                return buildMismatch(null, null, null, null, null,
-                        "UNREADABLE_RESPONSE",
-                        "AI không nhận được nội dung phản hồi cho tài liệu chứng chỉ này. Vui lòng thử lại.");
+                return temporaryFailure("GEMINI_INVALID_RESPONSE");
             }
             JsonNode root = objectMapper.readTree(rawResponse);
             JsonNode candidates = root.path("candidates");
             if (!candidates.isArray() || candidates.isEmpty()) {
-                return buildMismatch(null, null, null, null, null,
-                        "EMPTY_CANDIDATES",
-                        "Không thể đọc nội dung từ ảnh/tệp chứng chỉ. Vui lòng chụp lại rõ nét và đủ ánh sáng.");
+                return temporaryFailure("GEMINI_INVALID_RESPONSE");
             }
 
-            JsonNode parts = candidates.get(0).path("content").path("parts");
+            JsonNode candidate = candidates.get(0);
+            if ("MAX_TOKENS".equals(candidate.path("finishReason").asText())) {
+                return temporaryFailure("GEMINI_INVALID_RESPONSE");
+            }
+            JsonNode parts = candidate.path("content").path("parts");
             if (!parts.isArray() || parts.isEmpty()) {
-                return buildMismatch(null, null, null, null, null,
-                        "EMPTY_PARTS",
-                        "Không trích xuất được văn bản từ chứng chỉ. Vui lòng tải lại tệp rõ nét hơn.");
+                return temporaryFailure("GEMINI_INVALID_RESPONSE");
             }
 
-            String jsonText = stripMarkdownFences(parts.get(0).path("text").asText(""));
-            JsonNode data = objectMapper.readTree(jsonText);
+            StringBuilder responseText = new StringBuilder();
+            for (JsonNode part : parts) {
+                if (!part.path("thought").asBoolean(false)) {
+                    responseText.append(part.path("text").asText(""));
+                }
+            }
+            JsonNode data = objectMapper.readTree(stripMarkdownFences(responseText.toString()));
 
             String docType = normalizeUpper(readNullableText(data, "documentType"));
+            if (docType == null || !Set.of("CERTIFICATE", "CV_SELF_DECLARED", "CV", "INVALID_DOCUMENT", "CORRUPTED").contains(docType)) {
+                return temporaryFailure("GEMINI_INVALID_RESPONSE");
+            }
             String recipientName = readNullableText(data, "recipientName");
             String institution = readNullableText(data, "institution");
             String certificateNumber = readNullableText(data, "certificateNumber");
@@ -238,10 +257,8 @@ public class GeminiSkillCertificateLookupSource implements IssuerCertificateLook
                     .reason("Chứng chỉ đã được AI Vision thẩm định hợp lệ và đối chiếu với danh mục kỹ năng CANi.")
                     .build();
         } catch (Exception ex) {
-            log.warn("Không parse được JSON phản hồi từ Gemini Skill AI: {}", ex.getMessage());
-            return buildMismatch(null, null, null, null, null,
-                    "AI_PARSE_ERROR",
-                    "Không thể nhận diện cấu trúc văn bản trên chứng chỉ. Vui lòng tải ảnh vuông góc, rõ chữ và không bị chói sáng.");
+            log.warn("Không đọc được JSON phản hồi từ Gemini Skill AI: {}", ex.getClass().getSimpleName());
+            return temporaryFailure("GEMINI_INVALID_RESPONSE");
         }
     }
 

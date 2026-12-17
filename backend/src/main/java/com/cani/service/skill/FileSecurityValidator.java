@@ -26,6 +26,14 @@ public class FileSecurityValidator {
 
     public static final long MAX_FILE_SIZE_BYTES = 5L * 1024L * 1024L; // 5MB
 
+    private static final Set<String> IMAGE_MIME_TYPES = Set.of(
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+    );
+
+    private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
+
     private static final Map<String, Set<String>> MIME_TO_EXTENSIONS = Map.of(
             "image/jpeg", Set.of("jpg", "jpeg"),
             "image/png", Set.of("png"),
@@ -176,6 +184,9 @@ public class FileSecurityValidator {
             return;
         }
         String ext = originalName.substring(dotIdx + 1).toLowerCase(Locale.ROOT);
+        if (IMAGE_MIME_TYPES.contains(detectedMime) && IMAGE_EXTENSIONS.contains(ext)) {
+            return;
+        }
         Set<String> allowedExts = MIME_TO_EXTENSIONS.get(detectedMime);
         if (allowedExts == null || !allowedExts.contains(ext)) {
             throw new BadRequestException(

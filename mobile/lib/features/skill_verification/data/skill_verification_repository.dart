@@ -47,12 +47,95 @@ class SkillVerificationRepository {
     }
   }
 
+  static const _imageExtensions = {'jpg', 'jpeg', 'png', 'webp'};
+
   DioMediaType _mediaTypeForFile(String fileName) {
     final lower = fileName.toLowerCase();
     if (lower.endsWith('.pdf')) return DioMediaType('application', 'pdf');
     if (lower.endsWith('.png')) return DioMediaType('image', 'png');
     if (lower.endsWith('.webp')) return DioMediaType('image', 'webp');
     return DioMediaType('image', 'jpeg');
+  }
+
+  ({String fileName, DioMediaType contentType}) _resolveUploadMetadata(
+    Uint8List bytes,
+    String fileName,
+  ) {
+    final detected = _detectMagicMime(bytes);
+    if (detected == null) {
+      return (fileName: fileName, contentType: _mediaTypeForFile(fileName));
+    }
+
+    final dotIdx = fileName.lastIndexOf('.');
+    final hasExt = dotIdx > 0 && dotIdx < fileName.length - 1;
+    final ext = hasExt ? fileName.substring(dotIdx + 1).toLowerCase() : '';
+
+    if (detected.isImage && (!hasExt || _imageExtensions.contains(ext))) {
+      final normalizedName = hasExt
+          ? '${fileName.substring(0, dotIdx)}.${detected.ext}'
+          : '$fileName.${detected.ext}';
+      return (fileName: normalizedName, contentType: detected.mediaType);
+    }
+
+    return (fileName: fileName, contentType: detected.mediaType);
+  }
+
+  ({DioMediaType mediaType, String ext, bool isImage})? _detectMagicMime(
+    Uint8List bytes,
+  ) {
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF) {
+      return (
+        mediaType: DioMediaType('image', 'jpeg'),
+        ext: 'jpg',
+        isImage: true,
+      );
+    }
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47 &&
+        bytes[4] == 0x0D &&
+        bytes[5] == 0x0A &&
+        bytes[6] == 0x1A &&
+        bytes[7] == 0x0A) {
+      return (
+        mediaType: DioMediaType('image', 'png'),
+        ext: 'png',
+        isImage: true,
+      );
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 && // R
+        bytes[1] == 0x49 && // I
+        bytes[2] == 0x46 && // F
+        bytes[3] == 0x46 && // F
+        bytes[8] == 0x57 && // W
+        bytes[9] == 0x45 && // E
+        bytes[10] == 0x42 && // B
+        bytes[11] == 0x50) { // P
+      return (
+        mediaType: DioMediaType('image', 'webp'),
+        ext: 'webp',
+        isImage: true,
+      );
+    }
+    if (bytes.length >= 5 &&
+        bytes[0] == 0x25 && // %
+        bytes[1] == 0x50 && // P
+        bytes[2] == 0x44 && // D
+        bytes[3] == 0x46 && // F
+        bytes[4] == 0x2D) { // -
+      return (
+        mediaType: DioMediaType('application', 'pdf'),
+        ext: 'pdf',
+        isImage: false,
+      );
+    }
+    return null;
   }
 
   Future<SkillVerificationResult> submitVerification({
@@ -94,11 +177,12 @@ class SkillVerificationRepository {
     String? notes,
   }) async {
     try {
+      final resolved = _resolveUploadMetadata(fileBytes, fileName);
       final formData = FormData.fromMap({
         'file': MultipartFile.fromBytes(
           fileBytes,
-          filename: fileName,
-          contentType: _mediaTypeForFile(fileName),
+          filename: resolved.fileName,
+          contentType: resolved.contentType,
         ),
         if (skillId != null && skillId.isNotEmpty) 'skillId': skillId,
         if (notes != null && notes.isNotEmpty) 'notes': notes,

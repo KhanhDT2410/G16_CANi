@@ -4,6 +4,7 @@ import 'package:cani/features/ekyc/providers/ekyc_provider.dart';
 import 'package:cani/features/help_center/providers/help_center_providers.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
+import 'package:cani/features/notifications/models/worker_notification.dart';
 import 'package:cani/features/notifications/providers/worker_notifications_provider.dart';
 import 'package:cani/features/profile/providers/worker_experience_provider.dart';
 import 'package:cani/features/skill_verification/providers/skill_verification_provider.dart';
@@ -59,13 +60,21 @@ class NotificationSyncRouter {
     final ticketIds = <String>{};
 
     for (final raw in events) {
-      final rawPayload = raw['payload'];
+      final rawPayload = raw['payload'] ??
+          (raw['data'] != null ? WorkerNotification.fromJson(raw).parsedDataMap : null);
+      final payloadType = rawPayload is Map
+          ? rawPayload['type']?.toString().toUpperCase()
+          : null;
       final type = (raw['type'] ?? (rawPayload is Map ? rawPayload['type'] : null))
               ?.toString()
               .toUpperCase() ??
           '';
       final refType = raw['referenceType']?.toString().toUpperCase() ?? '';
       final refId = raw['referenceId']?.toString();
+
+      if (type == 'EO_CONFIRMED' || payloadType == 'EO_CONFIRMED') {
+        refreshSkills = true;
+      }
 
       if (type == 'PROPOSAL' ||
           type == 'NEW_PROPOSAL' ||
@@ -90,6 +99,7 @@ class NotificationSyncRouter {
         refreshGroups = true;
         refreshAssignments = true;
       } else if (type.contains('REVIEW') || refType == 'REVIEW') {
+        refreshSkills = true;
         refreshExperience = true;
         refreshAssignments = true;
       } else if (type.contains('SUPPORT') || refType == 'SUPPORT_TICKET') {

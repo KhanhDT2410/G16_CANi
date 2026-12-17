@@ -3,10 +3,10 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:cani/core/constants/api_constants.dart';
 import 'package:cani/features/auth/models/user_dto.dart';
 import 'package:cani/features/profile/widgets/profile_states.dart';
 import 'package:cani/features/profile/widgets/profile_tokens.dart';
+import 'package:cani/shared/widgets/worker_avatar_image.dart';
 
 class ProfileIdentityHeader extends StatefulWidget {
   const ProfileIdentityHeader({
@@ -132,7 +132,6 @@ class _ProfileIdentityHeaderState extends State<ProfileIdentityHeader> {
   }
 
   Widget _buildAvatar(BuildContext context, UserDto user, ProfileTokens t) {
-    final resolvedUrl = _resolveAvatarUrl(user.avatarUrl);
     final initials = Text(
       _initials(user.fullName),
       style: Theme.of(context)
@@ -155,17 +154,11 @@ class _ProfileIdentityHeaderState extends State<ProfileIdentityHeader> {
                     height: 22,
                     child: CircularProgressIndicator(strokeWidth: 2, color: t.accentDeep),
                   )
-                : (resolvedUrl == null
-                    ? initials
-                    : ClipOval(
-                        child: Image.network(
-                          resolvedUrl,
-                          width: 56,
-                          height: 56,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Center(child: initials),
-                        ),
-                      )),
+                : WorkerAvatarImage(
+                    avatarUrl: user.avatarUrl,
+                    size: 56,
+                    fallback: Center(child: initials),
+                  ),
           ),
           if (widget.onAvatarTap != null)
             Positioned(
@@ -184,17 +177,6 @@ class _ProfileIdentityHeaderState extends State<ProfileIdentityHeader> {
         ],
       ),
     );
-  }
-
-  String? _resolveAvatarUrl(String? rawUrl) {
-    if (rawUrl == null) return null;
-    final trimmed = rawUrl.trim();
-    if (trimmed.isEmpty) return null;
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return trimmed;
-    }
-    final normalized = trimmed.startsWith('/') ? trimmed : '/$trimmed';
-    return '${ApiConstants.baseUrl}$normalized';
   }
 
   String _initials(String name) {

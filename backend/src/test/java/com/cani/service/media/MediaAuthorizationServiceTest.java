@@ -228,6 +228,40 @@ class MediaAuthorizationServiceTest {
     }
 
     @Test
+    @DisplayName("9b. Checklist uploaded via /upload-proof (domain proofs) vẫn cho EO chủ ca xem qua checklistProgress")
+    void issueSignedUrl_ProofsDomainInChecklistProgress_AllowedForShiftEo() {
+        UUID workerId = UUID.randomUUID();
+        UUID eoId = UUID.randomUUID();
+        UUID otherEoId = UUID.randomUUID();
+        User eo = User.builder().userId(eoId).role(UserRole.EVENT_ORGANIZER).build();
+        User otherEo = User.builder().userId(otherEoId).role(UserRole.EVENT_ORGANIZER).build();
+        String ref = "priv:evidence/proofs/" + workerId + "/proof_task2.jpg";
+
+        when(attendanceLogRepository.existsByProofImageUrlAndShiftAssignment_Shift_Event_EventOrganizer_User_UserId(ref, otherEoId))
+                .thenReturn(false);
+        when(attendanceLogRepository.existsByProofImageUrlAndWorker_User_UserId(ref, otherEoId))
+                .thenReturn(false);
+        when(shiftAssignmentRepository.existsEoAssignmentWithChecklistEvidence(ref, otherEoId)).thenReturn(false);
+        assertThatThrownBy(() -> mediaAuthorizationService.issueSignedUrl(otherEo, ref))
+                .isInstanceOf(AppException.class)
+                .hasMessageContaining("không có quyền");
+
+        when(attendanceLogRepository.existsByProofImageUrlAndShiftAssignment_Shift_Event_EventOrganizer_User_UserId(ref, eoId))
+                .thenReturn(false);
+        when(attendanceLogRepository.existsByProofImageUrlAndWorker_User_UserId(ref, eoId))
+                .thenReturn(false);
+        when(shiftAssignmentRepository.existsEoAssignmentWithChecklistEvidence(ref, eoId)).thenReturn(true);
+        when(supabaseStorageService.isEnabled()).thenReturn(true);
+        when(supabaseStorageService.getEvidenceBucket()).thenReturn("cani-evidence-private");
+        when(supabaseStorageService.getDefaultSignedUrlTtlSeconds()).thenReturn(900);
+        when(supabaseStorageService.createSignedUrl("cani-evidence-private", "proofs/" + workerId + "/proof_task2.jpg", 900))
+                .thenReturn(Optional.of("https://supa.co/signed/proof_task2.jpg"));
+
+        assertThat(mediaAuthorizationService.issueSignedUrl(eo, ref))
+                .isEqualTo("https://supa.co/signed/proof_task2.jpg");
+    }
+
+    @Test
     @DisplayName("10. Appeals: Chủ sở hữu kháng cáo được xem tệp minh chứng kháng cáo của mình, chặn người lạ")
     void issueSignedUrl_AppealsDomain_ChecksAppealOwnership() {
         UUID appealerId = UUID.randomUUID();

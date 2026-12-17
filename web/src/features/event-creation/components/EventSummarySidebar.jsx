@@ -39,7 +39,7 @@ export default function EventSummarySidebar({
         <div className="ecw-summary-row">
           <span className="ecw-summary-label">Hình thức tuyển dụng</span>
           <span className="ecw-summary-val">
-            {isInviteMode ? 'Mời trực tiếp (Miễn phí)' : 'Tìm nhân sự tự động (Matching)'}
+            {isInviteMode ? 'Mời trực tiếp (Miễn phí)' : 'Tìm nhân sự tự động'}
           </span>
         </div>
         <div className="ecw-summary-row">

@@ -4,41 +4,53 @@ import { getCachedSignedUrl, getSignedMediaUrl, isPrivateMediaRef } from '../ser
 
 /**
  * Resolve URL ảnh công khai (Cloudinary/http) hoặc gọi endpoint riêng lấy Signed URL cho priv:evidence/...
+ * Trả về { url, status: 'empty' | 'loading' | 'ready' | 'error' }.
  */
-export function useSignedMediaUrl(rawUrl) {
+export function useSignedMediaState(rawUrl) {
   const isPrivate = isPrivateMediaRef(rawUrl);
-  const [resolved, setResolved] = useState(() => {
-    if (!rawUrl) return '';
-    if (!isPrivate) return resolveAssetUrl(rawUrl);
-    return getCachedSignedUrl(rawUrl) || '';
+  const [state, setState] = useState(() => {
+    if (!rawUrl) return { url: '', status: 'empty' };
+    if (!isPrivate) return { url: resolveAssetUrl(rawUrl), status: 'ready' };
+    const cached = getCachedSignedUrl(rawUrl);
+    return cached ? { url: cached, status: 'ready' } : { url: '', status: 'loading' };
   });
 
   useEffect(() => {
     if (!rawUrl) {
-      setResolved('');
+      setState({ url: '', status: 'empty' });
       return undefined;
     }
     if (!isPrivate) {
-      setResolved(resolveAssetUrl(rawUrl));
+      setState({ url: resolveAssetUrl(rawUrl), status: 'ready' });
       return undefined;
     }
     const cached = getCachedSignedUrl(rawUrl);
     if (cached) {
-      setResolved(cached);
+      setState({ url: cached, status: 'ready' });
       return undefined;
     }
     let cancelled = false;
+    setState({ url: '', status: 'loading' });
     getSignedMediaUrl(rawUrl)
       .then((url) => {
-        if (!cancelled) setResolved(url || '');
+        if (!cancelled) {
+          setState(url ? { url, status: 'ready' } : { url: '', status: 'error' });
+        }
       })
       .catch(() => {
-        if (!cancelled) setResolved('');
+        if (!cancelled) setState({ url: '', status: 'error' });
       });
     return () => {
       cancelled = true;
     };
   }, [rawUrl, isPrivate]);
 
-  return resolved;
+  return state;
+}
+
+/**
+ * Resolve URL ảnh công khai (Cloudinary/http) hoặc gọi endpoint riêng lấy Signed URL cho priv:evidence/...
+ */
+export function useSignedMediaUrl(rawUrl) {
+  return useSignedMediaState(rawUrl).url;
 }

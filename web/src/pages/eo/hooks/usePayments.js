@@ -97,9 +97,7 @@ export function usePayments() {
       assignmentId: attendanceItem.assignmentId,
       declaredAmount: roundVndAmount(suggestedAmount ?? 0),
       paymentMethod: resolvedMethod,
-      externalRef: isSupplemental
-        ? `VCB-${Date.now().toString().slice(-6)}`
-        : (attendanceItem.externalRef || `VCB-${Date.now().toString().slice(-6)}`),
+      externalRef: isSupplemental ? '' : (attendanceItem.externalRef || ''),
       paymentProofUrl: isSupplemental ? '' : (attendanceItem.paymentProofUrl || ''),
     };
   }, []);

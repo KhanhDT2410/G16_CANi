@@ -130,9 +130,16 @@ public class MediaAuthorizationService {
         boolean allowed = switch (parsed.domain()) {
             case "proofs" -> attendanceLogRepository
                     .existsByProofImageUrlAndShiftAssignment_Shift_Event_EventOrganizer_User_UserId(parsed.fullRef(), userId)
-                    || attendanceLogRepository.existsByProofImageUrlAndWorker_User_UserId(parsed.fullRef(), userId);
+                    || attendanceLogRepository.existsByProofImageUrlAndWorker_User_UserId(parsed.fullRef(), userId)
+                    || shiftAssignmentRepository.existsEoAssignmentWithChecklistEvidence(parsed.fullRef(), userId)
+                    || disputeEvidenceRepository.isUserParticipantInEvidence(parsed.fullRef(), userId)
+                    || supportMessageRepository.existsDisputeChatAttachmentForParticipant(parsed.fullRef(), userId);
             case "checklist" -> shiftAssignmentRepository
-                    .existsEoAssignmentWithChecklistEvidence(parsed.fullRef(), userId);
+                    .existsEoAssignmentWithChecklistEvidence(parsed.fullRef(), userId)
+                    || attendanceLogRepository
+                    .existsByProofImageUrlAndShiftAssignment_Shift_Event_EventOrganizer_User_UserId(parsed.fullRef(), userId)
+                    || attendanceLogRepository.existsByProofImageUrlAndWorker_User_UserId(parsed.fullRef(), userId)
+                    || disputeEvidenceRepository.isUserParticipantInEvidence(parsed.fullRef(), userId);
             case "payments" -> paymentRepository.existsByPaymentProofUrlAndWorker_User_UserId(parsed.fullRef(), userId)
                     || paymentRepository.existsByPaymentProofUrlAndEventOrganizer_User_UserId(parsed.fullRef(), userId);
             case "disputes" -> disputeEvidenceRepository.isUserParticipantInEvidence(parsed.fullRef(), userId)

@@ -124,15 +124,6 @@ export function getWorkerChecklistSummary(workerItem, shiftChecklistTasks = []) 
     }
   });
 
-  if (workerItem.proofImageUrl) {
-    evidenceItems.push({
-      id: 'shift_proof_general',
-      label: 'Ảnh nộp hoàn thành ca chung',
-      url: workerItem.proofImageUrl,
-      submittedAt: workerItem.checkoutTime || null,
-    });
-  }
-
   return { total, done, missingEvidence, evidenceItems };
 }
 
@@ -162,6 +153,58 @@ export function getWorkerAttentionFlags(workerItem) {
     hasPaymentIssue,
     needsAttention: !isCancelled && (isWaiting || (isLate && !workerItem.eoConfirmed) || hasPaymentIssue),
   };
+}
+
+export function getWorkerStageStatus(workerItem, shiftChecklistTasks = []) {
+  if (!workerItem) {
+    return { pill: 'gray', text: 'Không rõ', subtext: '' };
+  }
+  const flags = getWorkerAttentionFlags(workerItem);
+  if (flags.isCancelled) {
+    return { pill: 'gray', text: 'Đã hủy', subtext: 'Không tham gia ca' };
+  }
+  if (flags.isNoShow) {
+    return { pill: 'red', text: 'Vắng mặt', subtext: 'Không điểm danh' };
+  }
+  if (workerItem.hasOpenDispute) {
+    return { pill: 'red', text: 'Đang khiếu nại', subtext: 'Chờ CSKH xử lý' };
+  }
+  if (!hasWorkerAttended(workerItem)) {
+    return { pill: 'gray', text: 'Chưa vào ca', subtext: 'Chờ quét QR vào ca' };
+  }
+
+  const canVerify = canEoConfirmWorker(workerItem, shiftChecklistTasks);
+
+  if (!flags.isCompleted) {
+    if (workerItem.eoConfirmed) {
+      return { pill: 'green', text: 'Đã duyệt công', subtext: 'Chờ kết ca' };
+    }
+    if (canVerify) {
+      return { pill: 'blue', text: 'Chờ duyệt công', subtext: 'Đủ đầu việc & ảnh' };
+    }
+    return {
+      pill: 'yellow',
+      text: 'Đang trong ca',
+      subtext: shiftChecklistTasks.length > 0 ? 'Đang làm đầu việc' : 'Đang thực hiện ca',
+    };
+  }
+
+  if (!workerItem.eoConfirmed) {
+    return canVerify
+      ? { pill: 'blue', text: 'Đã kết ca · Chờ duyệt', subtext: 'Đủ điều kiện duyệt' }
+      : { pill: 'yellow', text: 'Đã kết ca · Thiếu minh chứng', subtext: 'Cần kiểm tra lại' };
+  }
+
+  if (workerItem.workerConfirmStatus === 'RECEIVED_FULL' || workerItem.paymentStatus === 'CONFIRMED_FULL') {
+    return { pill: 'green', text: 'Hoàn tất ca', subtext: 'Đã duyệt & trả đủ' };
+  }
+  if (flags.hasPaymentIssue) {
+    return { pill: 'red', text: 'Lệch thanh toán', subtext: 'Cần đối soát lại' };
+  }
+  if (workerItem.paymentStatus === 'DECLARED_PENDING_WORKER') {
+    return { pill: 'blue', text: 'Chờ nhân sự xác nhận', subtext: 'Đã khai báo lương' };
+  }
+  return { pill: 'yellow', text: 'Chờ thanh toán', subtext: 'Đã duyệt công' };
 }
 
 export function getWorkerPriorityRank(workerItem, shiftChecklistTasks = []) {

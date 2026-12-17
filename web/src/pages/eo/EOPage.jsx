@@ -722,6 +722,7 @@ export default function EOPage() {
                     events.openConfirmPublish(evt);
                   }}
                   onOpenEditEvent={events.setEditingEvent}
+                  onCloseEvent={events.handleCloseEvent}
                   onEditShift={shifts.setEditingShift}
                   onCancelShift={shifts.handleCancelShift}
                   onReloadEvents={events.loadEvents}
@@ -765,6 +766,7 @@ export default function EOPage() {
                 onOpenCreateEvent={handleOpenCreateEvent}
                 onOpenAddShift={(id) => { shifts.setSelectedEventId(id); shifts.setShowShiftModal(true); }}
                 onOpenEditEvent={events.setEditingEvent}
+                onCloseEvent={events.handleCloseEvent}
                 onCancelEvent={events.handleCancelEvent}
                 onOpenConfirmPublish={(evt) => {
                   const shiftCount = evt.totalShifts || (Array.isArray(evt.shifts) ? evt.shifts.length : 0);

@@ -7,6 +7,8 @@ import 'package:cani/app/theme.dart';
 import 'package:cani/features/auth/data/auth_repository.dart';
 import 'package:cani/features/auth/models/user_dto.dart';
 import 'package:cani/features/auth/providers/auth_provider.dart';
+import 'package:cani/features/direct_chat/data/direct_chat_repository.dart';
+import 'package:cani/features/direct_chat/providers/worker_direct_chat_provider.dart';
 import 'package:cani/features/ekyc/data/ekyc_repository.dart';
 import 'package:cani/features/ekyc/models/ekyc_models.dart';
 import 'package:cani/features/ekyc/providers/ekyc_provider.dart';
@@ -90,6 +92,14 @@ class _FakeEkycRepository implements EkycRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+class _FakeDirectChatRepository implements DirectChatRepository {
+  @override
+  Future<int> fetchUnreadCount() async => 0;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 class _FakeSkillVerificationRepository implements SkillVerificationRepository {
   @override
   Future<List<SkillModel>> getTaxonomy() async => const [];
@@ -162,6 +172,7 @@ class _FakeJobRadarRepository implements JobRadarRepository {
   List<NearbyShiftItem> shifts = const [];
   bool throwOnScan = false;
   bool onlineStatus = true;
+  final List<String> appliedShiftIds = [];
 
   @override
   Future<List<NearbyShiftItem>> getNearbyShifts({
@@ -180,7 +191,9 @@ class _FakeJobRadarRepository implements JobRadarRepository {
   }
 
   @override
-  Future<void> applyForShift(String shiftId) async {}
+  Future<void> applyForShift(String shiftId) async {
+    appliedShiftIds.add(shiftId);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -263,6 +276,9 @@ Future<ProviderContainer> _pumpRadarScreen(
       skillVerificationRepositoryProvider.overrideWith((ref) => _FakeSkillVerificationRepository()),
       proposalRepositoryProvider.overrideWith((ref) => proposalRepo),
       jobRadarRepositoryProvider.overrideWith((ref) => radarRepo),
+      workerDirectChatProvider.overrideWith(
+        (ref) => WorkerDirectChatNotifier(_FakeDirectChatRepository(), isAuthenticated: false),
+      ),
     ],
   );
 
@@ -641,6 +657,72 @@ void main() {
     expect(find.text('Chờ lời mời'), findsNothing);
     expect(find.text('Đang tìm ca quanh bạn'), findsOneWidget);
     expect(find.text('DS (0)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tapping Nhận ca asks for yes/no confirmation before accepting proposal or shift', (tester) async {
+    final proposalRepo = _FakeProposalRepository()
+      ..proposals = [_makeProposal('p-confirm', eventName: 'Gala Xác Nhận')];
+    final radarRepo = _FakeJobRadarRepository()
+      ..shifts = [_makeShift('s-confirm', eventName: 'Ca Khẩn Cấp', emergency: true)];
+
+    final container = await _pumpRadarScreen(tester, proposalRepo: proposalRepo, radarRepo: radarRepo);
+    addTearDown(container.dispose);
+
+    // 1. Tap Nhận ca on proposal -> dialog appears, API NOT called yet
+    await tester.tap(find.text('Nhận ca'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Bạn có muốn nhận ca này không?'), findsOneWidget);
+    expect(proposalRepo.acceptCalled, isFalse);
+
+    // Choose "Không" -> dismisses without calling acceptProposal
+    await tester.tap(find.text('Không'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Bạn có muốn nhận ca này không?'), findsNothing);
+    expect(proposalRepo.acceptCalled, isFalse);
+
+    // Tap Nhận ca again and choose "Có" -> calls acceptProposal
+    await tester.tap(find.text('Nhận ca'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.text('Có'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(proposalRepo.acceptCalled, isTrue);
+
+    // Clear acceptance toast/transition before checking emergency shift card
+    await tester.pump(const Duration(seconds: 4));
+
+    // 2. Now emergency shift is displayed; tap Nhận ca -> dialog appears before applyForShift
+    await tester.tap(find.text('Nhận ca').last);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Bạn có muốn nhận ca này không?'), findsOneWidget);
+    expect(radarRepo.appliedShiftIds, isEmpty);
+
+    await tester.tap(find.text('Không'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(radarRepo.appliedShiftIds, isEmpty);
+
+    await tester.tap(find.text('Nhận ca').last);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.text('Có'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(radarRepo.appliedShiftIds, ['s-confirm']);
+    await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
   });
 }

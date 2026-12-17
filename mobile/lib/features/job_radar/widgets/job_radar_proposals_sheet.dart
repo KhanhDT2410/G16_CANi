@@ -11,12 +11,22 @@ import 'package:cani/features/job_proposals/widgets/job_proposal_invite_card.dar
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposal_detail_sheet.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
+import 'package:cani/shared/widgets/confirm_accept_shift_dialog.dart';
 
 Future<void> acceptProposalOnRadar(
   BuildContext context,
   WidgetRef ref,
-  JobProposalItem item,
-) async {
+  JobProposalItem item, {
+  bool skipConfirmation = false,
+}) async {
+  if (!skipConfirmation) {
+    final confirmed = await showConfirmAcceptShiftDialog(
+      context,
+      shiftLabel: item.jobType,
+      eventName: item.eventName,
+    );
+    if (!confirmed || !context.mounted) return;
+  }
   try {
     await ref.read(proposalRepositoryProvider).acceptProposal(item.proposalId);
     if (!context.mounted) return;
@@ -160,12 +170,14 @@ void showJobRadarProposalsSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => const JobRadarProposalsSheet(),
+    builder: (_) => JobRadarProposalsSheet(parentContext: context),
   );
 }
 
 class JobRadarProposalsSheet extends ConsumerWidget {
-  const JobRadarProposalsSheet({super.key});
+  const JobRadarProposalsSheet({super.key, this.parentContext});
+
+  final BuildContext? parentContext;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -237,8 +249,22 @@ class JobRadarProposalsSheet extends ConsumerWidget {
                       proposal: item,
                       onViewDetails: () => showJobRadarProposalDetails(context, ref, item),
                       onAccept: () async {
+                        final confirmed = await showConfirmAcceptShiftDialog(
+                          context,
+                          shiftLabel: item.jobType,
+                          eventName: item.eventName,
+                        );
+                        if (!confirmed || !context.mounted) return;
                         Navigator.pop(context);
-                        await acceptProposalOnRadar(context, ref, item);
+                        final targetContext = parentContext;
+                        if (targetContext != null && targetContext.mounted) {
+                          await acceptProposalOnRadar(
+                            targetContext,
+                            ref,
+                            item,
+                            skipConfirmation: true,
+                          );
+                        }
                       },
                       onReject: () async {
                         await rejectProposalOnRadar(context, ref, item);

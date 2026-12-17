@@ -93,6 +93,26 @@ public class EoEventController {
     }
 
     /**
+     * EO chủ động đóng / kết thúc sự kiện (Close Event -> COMPLETED)
+     */
+    @PreAuthorize("hasAnyRole('EVENT_ORGANIZER', 'ADMIN')")
+    @PostMapping("/{eventId}/close")
+    public ResponseEntity<ApiResponse<EventResponseDto>> closeEvent(
+            @PathVariable("eventId") UUID eventId,
+            Authentication authentication
+    ) {
+        UUID userId = SecurityUtils.getCurrentUserId(authentication);
+        EventResponseDto closed = eoEventService.closeEvent(userId, eventId);
+
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        closed,
+                        "Đã đóng sự kiện thành công!"
+                )
+        );
+    }
+
+    /**
      * Thêm Ca làm việc (Shift) vào Sự kiện
      */
     @PreAuthorize("hasAnyRole('EVENT_ORGANIZER', 'ADMIN')")

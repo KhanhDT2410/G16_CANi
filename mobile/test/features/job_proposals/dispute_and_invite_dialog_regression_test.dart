@@ -314,6 +314,9 @@ void main() {
 
     await tester.tap(find.text('Nhận ca thử'));
     await tester.pump();
+    expect(find.text('Bạn có muốn nhận ca này không?'), findsOneWidget);
+    await tester.tap(find.text('Có'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.textContaining('Đã nhận ca "Điều phối sự kiện"'), findsOneWidget);
@@ -328,6 +331,9 @@ void main() {
     // 2. Khi lỗi -> thông báo nêu rõ thao tác nhận ca thất bại
     repo.shouldFailAcceptProposal = true;
     await tester.tap(find.text('Nhận ca thử'));
+    await tester.pump();
+    expect(find.text('Bạn có muốn nhận ca này không?'), findsOneWidget);
+    await tester.tap(find.text('Có'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

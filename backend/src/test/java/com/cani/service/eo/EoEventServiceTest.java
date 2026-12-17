@@ -686,6 +686,58 @@ class EoEventServiceTest {
         }
 
         // =========================================================================
+        // closeEvent()
+        // =========================================================================
+
+        @Test
+        @DisplayName("closeEvent() - Normal: Closes ACTIVE/ONGOING event and transitions non-cancelled shifts to COMPLETED")
+        void closeEvent_Success_ClosesEventAndShifts() {
+                UUID eventId = UUID.randomUUID();
+                Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).status(EventStatus.ONGOING)
+                                .build();
+                Shift activeShift = Shift.builder().shiftId(UUID.randomUUID()).status(ShiftStatus.IN_PROGRESS)
+                                .emergency(true).understaffedAlertSent(true).build();
+                Shift draftShift = Shift.builder().shiftId(UUID.randomUUID()).status(ShiftStatus.DRAFT).build();
+                Shift cancelledShift = Shift.builder().shiftId(UUID.randomUUID()).status(ShiftStatus.CANCELLED).build();
+
+                when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+                when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId))
+                                .thenReturn(Optional.of(mockEvent));
+                when(eventRepository.save(any(Event.class))).thenAnswer(i -> i.getArgument(0));
+                when(shiftRepository.findByEvent_EventId(eventId))
+                                .thenReturn(List.of(activeShift, draftShift, cancelledShift));
+
+                EventResponseDto result = eoEventService.closeEvent(userId, eventId);
+
+                assertNotNull(result);
+                assertEquals(EventStatus.COMPLETED, mockEvent.getStatus());
+                assertEquals(ShiftStatus.COMPLETED, activeShift.getStatus());
+                assertFalse(Boolean.TRUE.equals(activeShift.getEmergency()));
+                assertFalse(Boolean.TRUE.equals(activeShift.getUnderstaffedAlertSent()));
+                assertEquals(ShiftStatus.CANCELLED, draftShift.getStatus());
+                assertEquals(ShiftStatus.CANCELLED, cancelledShift.getStatus());
+        }
+
+        @Test
+        @DisplayName("closeEvent() - Abnormal: Rejects closing DRAFT, CANCELLED, SUSPENDED, or already COMPLETED events")
+        void closeEvent_ThrowsBadRequest_ForDisallowedStatuses() {
+                for (EventStatus invalidStatus : List.of(
+                                EventStatus.DRAFT,
+                                EventStatus.CANCELLED,
+                                EventStatus.COMPLETED,
+                                EventStatus.SUSPENDED)) {
+                        UUID eventId = UUID.randomUUID();
+                        Event mockEvent = Event.builder().eventId(eventId).eventOrganizer(mockEo).status(invalidStatus)
+                                        .build();
+                        when(eventOrganizerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(mockEo));
+                        when(eventRepository.findByEventIdAndEventOrganizer_EoId(eventId, eoId))
+                                        .thenReturn(Optional.of(mockEvent));
+
+                        assertThrows(BadRequestException.class, () -> eoEventService.closeEvent(userId, eventId));
+                }
+        }
+
+        // =========================================================================
         // addShiftToEvent()
         // =========================================================================
 

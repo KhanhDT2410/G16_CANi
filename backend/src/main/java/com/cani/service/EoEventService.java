@@ -365,6 +365,59 @@ public class EoEventService {
     }
 
     /**
+     * EO chủ động đóng / kết thúc sự kiện đang mở (ACTIVE / ONGOING -> COMPLETED).
+     * Đóng các ca còn mở và hết hạn các đề xuất đang chờ, vẫn giữ nguyên quyền đối soát công & thanh toán cho nhân sự đã tham gia.
+     */
+    @Transactional
+    public EventResponseDto closeEvent(UUID userId, UUID eventId) {
+        EventOrganizer eo = getEoOrThrow(userId);
+        Event event = getOwnedEventOrThrow(eventId, eo.getEoId());
+
+        if (event.getStatus() == EventStatus.CANCELLED) {
+            throw new BadRequestException("Sự kiện đã bị hủy, không thể đóng.");
+        }
+        if (event.getStatus() == EventStatus.COMPLETED) {
+            throw new BadRequestException("Sự kiện này đã được đóng trước đó.");
+        }
+        if (event.getStatus() == EventStatus.DRAFT) {
+            throw new BadRequestException("Sự kiện đang ở trạng thái Bản nháp, vui lòng xóa bản nháp hoặc đăng tuyển.");
+        }
+        if (event.getStatus() == EventStatus.SUSPENDED) {
+            throw new BadRequestException("Sự kiện đang bị tạm đình chỉ, không thể đóng.");
+        }
+
+        event.setStatus(EventStatus.COMPLETED);
+        event = eventRepository.save(event);
+
+        List<Shift> shifts = shiftRepository.findByEvent_EventId(eventId);
+        if (shifts == null) {
+            shifts = Collections.emptyList();
+        }
+        for (Shift s : shifts) {
+            if (s == null) {
+                continue;
+            }
+            if (s.getStatus() == ShiftStatus.DRAFT) {
+                s.setStatus(ShiftStatus.CANCELLED);
+                s.setEmergency(false);
+                s.setUnderstaffedAlertSent(false);
+                shiftRepository.save(s);
+            } else if (s.getStatus() != ShiftStatus.CANCELLED && s.getStatus() != ShiftStatus.COMPLETED) {
+                s.setStatus(ShiftStatus.COMPLETED);
+                s.setEmergency(false);
+                s.setUnderstaffedAlertSent(false);
+                shiftRepository.save(s);
+            }
+            if (s.getShiftId() != null) {
+                expirePendingProposalsForShift(s.getShiftId());
+            }
+        }
+
+        log.info("EO {} đã đóng sự kiện {} (cập nhật {} ca làm việc).", userId, eventId, shifts.size());
+        return mapToEventResponseDto(event, shifts);
+    }
+
+    /**
      * Thêm Ca làm việc (Shift) vào Sự kiện
      */
     @Transactional

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Clock,
   Eye,
+  Lock,
   MapPin,
   MoreVertical,
   Pencil,
@@ -32,6 +33,7 @@ export default function EventsTableRow({
   onOpenAddShift,
   onOpenEditEvent,
   onOpenConfirmPublish,
+  onCloseEvent,
   onCancelEvent,
   onDeleteEvent,
 }) {
@@ -50,12 +52,19 @@ export default function EventsTableRow({
   const totalShiftsCount = activeShiftsCount > 0 ? activeShiftsCount : evt.totalShifts || 0;
   const estimatedCost = resolveEventEstimatedCost(evt);
 
+  const rawStatus = String(evt.status || '').toUpperCase();
   const isInviteMode = String(evt.mode || '').toUpperCase() === 'INVITE';
-  const isDraft = evt.status === 'DRAFT';
-  const isEnded = dynStatus.code === 'COMPLETED' || evt.status === 'COMPLETED';
-  const isCancelled = dynStatus.code === 'CANCELLED' || evt.status === 'CANCELLED';
+  const isDraft = rawStatus === 'DRAFT';
+  const isEnded = dynStatus.code === 'COMPLETED' || rawStatus === 'COMPLETED';
+  const isCancelled = dynStatus.code === 'CANCELLED' || rawStatus === 'CANCELLED';
   const isEventMutable = !isEnded && !isCancelled;
   const isCancellable = isEventMutable;
+  const canCloseEvent =
+    Boolean(onCloseEvent) &&
+    !isDraft &&
+    rawStatus !== 'COMPLETED' &&
+    rawStatus !== 'CANCELLED' &&
+    rawStatus !== 'SUSPENDED';
 
   let barTone = 'is-primary';
   if (required > 0 && confirmed >= required) {
@@ -271,6 +280,21 @@ export default function EventsTableRow({
                   >
                     <Send size={14} />
                     <span>Xác nhận & Đăng tuyển</span>
+                  </button>
+                )}
+
+                {canCloseEvent && (
+                  <button
+                    type="button"
+                    className="ev-kebab-item"
+                    role="menuitem"
+                    onClick={() => {
+                      onCloseMenu();
+                      onCloseEvent(evt);
+                    }}
+                  >
+                    <Lock size={14} />
+                    <span>Đóng sự kiện</span>
                   </button>
                 )}
 

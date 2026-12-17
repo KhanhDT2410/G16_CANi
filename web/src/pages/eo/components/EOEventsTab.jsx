@@ -44,6 +44,7 @@ export default function EOEventsTab({
   onOpenCreateEvent,
   onOpenAddShift,
   onOpenEditEvent,
+  onCloseEvent,
   onCancelEvent,
   onOpenConfirmPublish,
   onReloadEvents,
@@ -301,6 +302,7 @@ export default function EOEventsTab({
                       onOpenAddShift={onOpenAddShift}
                       onOpenEditEvent={onOpenEditEvent}
                       onOpenConfirmPublish={onOpenConfirmPublish}
+                      onCloseEvent={onCloseEvent}
                       onCancelEvent={onCancelEvent}
                       onDeleteEvent={onDeleteEvent}
                     />

@@ -178,6 +178,12 @@ export const eoService = {
     return response.data?.data;
   },
 
+  // EO chủ động đóng / kết thúc sự kiện đang mở
+  closeEvent: async (eventId) => {
+    const response = await apiClient.post(`/v1/eo/events/${eventId}/close`);
+    return response.data?.data;
+  },
+
   // Xóa sự kiện khỏi danh sách (Soft Delete)
   deleteEvent: async (eventId) => {
     const response = await apiClient.delete(`/v1/eo/events/${eventId}`);

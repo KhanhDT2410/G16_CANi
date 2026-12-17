@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSubscription } from '../hooks/useSubscription';
+import { getFreeTrialNote, isSubscriptionActive, isSubscriptionExpired } from '../utils/subscriptionHelpers';
 import PayOSQrModal from './PayOSQrModal';
 import './EOSubscriptionTab.css';
 
@@ -41,16 +42,16 @@ function getHeroStatusMeta(currentSubscription, isCurrentActive) {
       label: `Đang hoạt động: ${currentSubscription.planName}`,
     };
   }
-  if (currentSubscription?.subscriptionId && currentSubscription.remainingEvents === 0) {
-    return {
-      variant: 'status-consumed',
-      label: 'Đã hết lượt đăng tuyển',
-    };
-  }
-  if (currentSubscription?.subscriptionId && currentSubscription.isExpired) {
+  if (isSubscriptionExpired(currentSubscription)) {
     return {
       variant: 'status-expired',
       label: 'Gói dịch vụ đã hết hạn',
+    };
+  }
+  if (isSubscriptionActive(currentSubscription) && currentSubscription.remainingEvents === 0) {
+    return {
+      variant: 'status-consumed',
+      label: 'Đã hết lượt đăng tuyển',
     };
   }
   return {
@@ -122,11 +123,9 @@ export default function EOSubscriptionTab({
     handlePurchasePayOS(plan);
   };
 
-  const isCurrentActive = Boolean(
-    currentSubscription?.subscriptionId &&
-      currentSubscription.status === 'ACTIVE' &&
-      currentSubscription.remainingEvents > 0
-  );
+  const isCurrentActive = isSubscriptionActive(currentSubscription) &&
+    currentSubscription.remainingEvents > 0;
+  const freeTrialNote = getFreeTrialNote(currentSubscription, history);
 
   const statusMeta = getHeroStatusMeta(currentSubscription, isCurrentActive);
   const recruitmentLabel = getRecruitmentModeLabel(isCurrentActive, currentSubscription?.planType);
@@ -135,7 +134,7 @@ export default function EOSubscriptionTab({
       ? formatDate(currentSubscription.expiresAt || currentSubscription.endDate)
       : 'Theo số lượng sự kiện';
 
-  const activeHistoryCount = history.filter((item) => item.status === 'ACTIVE').length;
+  const activeHistoryCount = history.filter((item) => isSubscriptionActive(item)).length;
   const totalPaidAmount = history.reduce(
     (sum, item) => sum + Number(item.price ?? item.amountPaid ?? 0),
     0
@@ -319,16 +318,8 @@ export default function EOSubscriptionTab({
 
                     <div className="pricing-actions">
                       {isFree ? (
-                        currentSubscription?.planType === 'FREE_TRIAL' ? (
-                          <div className="pricing-disabled-note">
-                            {currentSubscription.remainingEvents > 0
-                              ? 'Đang kích hoạt gói dùng thử'
-                              : 'Đã sử dụng hết lượt trải nghiệm'}
-                          </div>
-                        ) : currentSubscription?.subscriptionId ? (
-                          <div className="pricing-disabled-note">
-                            Đang sử dụng gói trả phí
-                          </div>
+                        freeTrialNote ? (
+                          <div className="pricing-disabled-note">{freeTrialNote}</div>
                         ) : (
                           <button
                             type="button"

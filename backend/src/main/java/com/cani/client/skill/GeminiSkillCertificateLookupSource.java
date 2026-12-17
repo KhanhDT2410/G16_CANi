@@ -124,7 +124,9 @@ public class GeminiSkillCertificateLookupSource implements IssuerCertificateLook
     private static boolean canUseFallbackModel(RuntimeException ex) {
         return ex instanceof ResourceAccessException
                 || (ex instanceof RestClientResponseException response
-                        && (response.getStatusCode().value() == 404 || response.getStatusCode().is5xxServerError()));
+                        && (response.getStatusCode().value() == 404
+                                || response.getStatusCode().value() == 429
+                                || response.getStatusCode().is5xxServerError()));
     }
 
     private static String describeServiceError(Exception ex) {

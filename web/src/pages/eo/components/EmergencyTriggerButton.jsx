@@ -50,7 +50,7 @@ export default function EmergencyTriggerButton({ shift, event, compact = false }
       className={`emg-trigger-btn ${compact ? 'is-compact' : ''}`}
     >
       <Zap size={14} aria-hidden="true" />
-      <span>{canActivateNow ? 'Kích hoạt khẩn cấp' : 'Kích hoạt khẩn cấp (Gần giờ)'}</span>
+      <span>{canActivateNow ? 'Kích hoạt khẩn cấp' : 'Kích hoạt khẩn cấp (Mở trước 24h)'}</span>
     </button>
   );
 }

@@ -11,6 +11,7 @@ import 'package:cani/features/job_radar/widgets/job_radar_ekyc_banners.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposals_sheet.dart';
 import 'package:cani/features/direct_chat/direct_chat.dart';
 import 'package:cani/features/notifications/widgets/worker_notification_bell_button.dart';
+import 'package:cani/shared/widgets/worker_avatar_image.dart';
 
 void retryAllJobRadarData(WidgetRef ref) {
   ref.invalidate(proposalsListProvider);
@@ -28,6 +29,7 @@ class JobRadarCompactHeader extends ConsumerWidget {
         return raw.isNotEmpty ? raw : 'Nhân Sự';
       }),
     );
+    final avatarUrl = ref.watch(authStateProvider.select((s) => s.user?.avatarUrl));
     final isEkycApproved = ref.watch(
       ekycProvider.select((s) => s.result?.isApproved ?? false),
     );
@@ -55,13 +57,17 @@ class JobRadarCompactHeader extends ConsumerWidget {
                   shape: BoxShape.circle,
                   gradient: LinearGradient(colors: cani.brandGradient),
                 ),
-                child: Center(
-                  child: Text(
-                    initialChar,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
+                child: WorkerAvatarImage(
+                  avatarUrl: avatarUrl,
+                  size: 40,
+                  fallback: Center(
+                    child: Text(
+                      initialChar,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                 ),

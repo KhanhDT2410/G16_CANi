@@ -1150,7 +1150,7 @@ class WorkerJobServiceTest {
     }
 
     @Test
-    @DisplayName("UTC026g - getNearbyShifts() - Chỉ set lịch rảnh Thứ 2 -> ẩn các ca ngày Thứ 3 khỏi Radar")
+    @DisplayName("UTC026g - getNearbyShifts() - Ca thường lọc theo lịch rảnh tuần; ca khẩn cấp (emergency=true) vẫn hiện trên Bản đồ để Worker tự quyết")
     void getNearbyShifts_FiltersOutShiftsOutsideWeeklyAvailability() {
         // Thứ 2 = dayOfWeek 1 (08:00 - 22:00)
         WorkerAvailability mondaySlot = WorkerAvailability.builder()
@@ -1167,7 +1167,7 @@ class WorkerJobServiceTest {
                 .withHour(9).withMinute(0).withSecond(0).withNano(0);
         java.time.ZonedDateTime nextTuesday = nextMonday.plusDays(1);
 
-        Shift mondayShift = Shift.builder()
+        Shift mondayNormalShift = Shift.builder()
                 .shiftId(UUID.randomUUID())
                 .event(mockEvent)
                 .jobType("Ca Thứ 2 hợp lệ")
@@ -1180,13 +1180,29 @@ class WorkerJobServiceTest {
                 .remainingWorkers(2)
                 .hourlyWage(BigDecimal.valueOf(50000))
                 .status(ShiftStatus.ACTIVE)
-                .emergency(true)
+                .emergency(false)
                 .build();
 
-        Shift tuesdayShift = Shift.builder()
+        Shift tuesdayNormalShift = Shift.builder()
                 .shiftId(UUID.randomUUID())
                 .event(mockEvent)
-                .jobType("Ca Thứ 3 lệch lịch")
+                .jobType("Ca Thứ 3 lệch lịch (thường)")
+                .locationLat(10.7769)
+                .locationLng(106.7009)
+                .startTime(nextTuesday.toInstant())
+                .endTime(nextTuesday.plusHours(4).toInstant())
+                .requiredWorkers(3)
+                .confirmedWorkers(1)
+                .remainingWorkers(2)
+                .hourlyWage(BigDecimal.valueOf(50000))
+                .status(ShiftStatus.ACTIVE)
+                .emergency(false)
+                .build();
+
+        Shift tuesdayEmergencyShift = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .event(mockEvent)
+                .jobType("Ca Thứ 3 khẩn cấp")
                 .locationLat(10.7769)
                 .locationLng(106.7009)
                 .startTime(nextTuesday.toInstant())
@@ -1203,32 +1219,32 @@ class WorkerJobServiceTest {
         when(workerAvailabilityRepository.findByWorker_WorkerIdOrderByDayOfWeekAscStartTimeAsc(worker.getWorkerId()))
                 .thenReturn(List.of(mondaySlot));
         when(shiftRepository.findNearbyCandidateShifts(any(Instant.class)))
-                .thenReturn(List.of(mondayShift, tuesdayShift));
+                .thenReturn(List.of(mondayNormalShift, tuesdayNormalShift, tuesdayEmergencyShift));
 
         List<NearbyShiftResponseDto> list = workerJobService.getNearbyShifts(userId, 10.7769, 106.7009, 15.0);
 
-        assertThat(list).hasSize(1);
-        assertThat(list.get(0).getShiftId()).isEqualTo(mondayShift.getShiftId());
+        assertThat(list).extracting(NearbyShiftResponseDto::getShiftId)
+                .containsExactlyInAnyOrder(mondayNormalShift.getShiftId(), tuesdayEmergencyShift.getShiftId());
     }
 
     @Test
-    @DisplayName("UTC026h - getNearbyShifts() - Lọc theo mức lương tối thiểu & kỹ năng bắt buộc")
+    @DisplayName("UTC026h - getNearbyShifts() - Ca thường lọc minWage; ca khẩn cấp bỏ qua minWage nhưng vẫn lọc cứng kỹ năng bắt buộc")
     void getNearbyShifts_FiltersOutShiftsBelowMinWageOrMissingRequiredSkill() {
         worker.setMinWage(BigDecimal.valueOf(60000));
         UUID requiredSkillId = UUID.randomUUID();
         Skill reqSkill = Skill.builder().skillId(requiredSkillId).name("Pha chế").build();
 
-        Shift lowWageShift = Shift.builder()
+        Shift lowWageNormalShift = Shift.builder()
                 .shiftId(UUID.randomUUID())
                 .event(mockEvent)
-                .jobType("Lương thấp")
+                .jobType("Lương thấp (thường)")
                 .locationLat(10.7769)
                 .locationLng(106.7009)
                 .startTime(Instant.now().plus(24, ChronoUnit.HOURS))
                 .endTime(Instant.now().plus(28, ChronoUnit.HOURS))
                 .requiredWorkers(3).confirmedWorkers(0).remainingWorkers(3)
                 .hourlyWage(BigDecimal.valueOf(45000))
-                .status(ShiftStatus.ACTIVE).emergency(true).build();
+                .status(ShiftStatus.ACTIVE).emergency(false).build();
 
         Shift missingSkillShift = Shift.builder()
                 .shiftId(UUID.randomUUID())
@@ -1263,7 +1279,7 @@ class WorkerJobServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(workerJobService, "workerSkillRepository", mockWorkerSkillRepo);
         org.springframework.test.util.ReflectionTestUtils.setField(workerJobService, "skillRepository", mockSkillRepo);
         when(shiftRepository.findNearbyCandidateShifts(any(Instant.class)))
-                .thenReturn(List.of(lowWageShift, missingSkillShift, suitableShift));
+                .thenReturn(List.of(lowWageNormalShift, missingSkillShift, suitableShift));
 
         List<NearbyShiftResponseDto> list = workerJobService.getNearbyShifts(userId, 10.7769, 106.7009, 15.0);
 
@@ -1512,9 +1528,10 @@ class WorkerJobServiceTest {
     // 14. cancelAssignment() - UTC040 to UTC043
     // =========================================================================
     @Test
-    @DisplayName("UTC040 - cancelAssignment() - Normal: Hủy ca sớm (>24h) bị trừ phạt 5 điểm uy tín")
+    @DisplayName("UTC040 - cancelAssignment() - Normal: Hủy ca sớm (>24h) bị trừ phạt 5 điểm uy tín, KHÔNG bật emergency mà chạy lại Matching thường")
     void cancelAssignment_Success_EarlyCancellationSmallPenalty() {
         UUID assignmentId = UUID.randomUUID();
+        mockEvent.setMode(com.cani.entity.enums.EventMode.MATCHING);
         activeShift.setStartTime(Instant.now().plus(48, ChronoUnit.HOURS));
         activeShift.setEmergency(false);
         ShiftAssignment sa = ShiftAssignment.builder()
@@ -1527,10 +1544,11 @@ class WorkerJobServiceTest {
 
         assertThat(sa.getStatus()).isEqualTo(AssignmentStatus.CANCELLED);
         assertThat(worker.getReliabilityScore()).isEqualTo(85); // 90 - 5 = 85
-        assertThat(activeShift.getEmergency()).isTrue();
+        assertThat(activeShift.getEmergency()).isFalse();
         verify(directPaymentService).deleteUndeclaredPaymentForAssignment(assignmentId);
         verify(shiftRepository).decrementConfirmedWorkersAtomic(eq(activeShift.getShiftId()));
-        verify(matchingDispatchService).triggerEmergencyDispatchForSystem(activeShift.getShiftId(), null);
+        verify(matchingDispatchService, never()).triggerEmergencyDispatchForSystem(any(), any());
+        verify(matchingDispatchService).dispatchForShift(activeShift.getShiftId());
     }
 
     @Test

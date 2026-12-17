@@ -28,7 +28,7 @@ class DynamicSkillMatrix extends StatelessWidget {
     }
     final targetName = item.skillName.trim().toLowerCase();
     for (final p in skillPoints) {
-      if (p.jobType.trim().toLowerCase() == targetName) {
+      if (p.skillId == null && p.jobType.trim().toLowerCase() == targetName) {
         return p;
       }
     }
@@ -43,9 +43,8 @@ class DynamicSkillMatrix extends StatelessWidget {
       linkedNames.add(s.skillName.trim().toLowerCase());
     }
     return skillPoints.where((p) {
-      if (p.skillId != null && linkedIds.contains(p.skillId)) return false;
-      if (linkedNames.contains(p.jobType.trim().toLowerCase())) return false;
-      return true;
+      if (p.skillId != null) return !linkedIds.contains(p.skillId);
+      return !linkedNames.contains(p.jobType.trim().toLowerCase());
     }).toList();
   }
 
@@ -122,15 +121,7 @@ class DynamicSkillMatrix extends StatelessWidget {
           ),
         ),
         ...mySkills.map((item) => _buildSkillCard(context, item, _findMatchingPoint(item))),
-        if (unlinkedPoints.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          const Text(
-            'Điểm kỹ năng đã tích lũy trước đó',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: SkillHubColors.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          ...unlinkedPoints.map((sp) => _buildOrphanPointCard(context, sp)),
-        ],
+        ...unlinkedPoints.map((sp) => _buildExperienceCard(context, sp)),
       ],
     );
   }
@@ -177,11 +168,13 @@ class DynamicSkillMatrix extends StatelessWidget {
                         color: SkillHubColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Mức tự đánh giá: ${skill.proficiencyLabel}',
-                      style: const TextStyle(fontSize: 11, color: SkillHubColors.textSecondary),
-                    ),
+                    if (skill.isSelfDeclared) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Tự khai báo · ${skill.proficiencyLabel}',
+                        style: const TextStyle(fontSize: 11, color: SkillHubColors.textSecondary),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -256,7 +249,7 @@ class DynamicSkillMatrix extends StatelessWidget {
     );
   }
 
-  Widget _buildOrphanPointCard(BuildContext context, WorkerSkillPointModel sp) {
+  Widget _buildExperienceCard(BuildContext context, WorkerSkillPointModel sp) {
     final devLabel = SkillHubColors.getDevelopmentLevelLabel(sp.tier);
     final devColor = SkillHubColors.getDevelopmentLevelColor(sp.tier);
     return Container(
@@ -286,8 +279,8 @@ class DynamicSkillMatrix extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: onDeclareSkills,
-            child: const Text('Khai báo lại', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+            onPressed: () => _showSkillProgressSheet(context, null, sp),
+            child: const Text('Xem tiến trình', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -320,11 +313,11 @@ class DynamicSkillMatrix extends StatelessWidget {
     );
   }
 
-  void _showSkillProgressSheet(BuildContext context, WorkerSkillItem skill, WorkerSkillPointModel? sp) {
+  void _showSkillProgressSheet(BuildContext context, WorkerSkillItem? skill, WorkerSkillPointModel? sp) {
     final tierCode = sp?.tier ?? 'STARTER';
     final devLabel = SkillHubColors.getDevelopmentAndTierLabel(tierCode);
-    final totalSp = sp?.totalSp ?? skill.spVerifyAwarded;
-    final spVerify = sp?.spVerify ?? skill.spVerifyAwarded;
+    final totalSp = sp?.totalSp ?? skill?.spVerifyAwarded ?? 0;
+    final spVerify = sp?.spVerify ?? skill?.spVerifyAwarded ?? 0;
     final spExp = sp?.spExperience ?? 0;
     final spRate = sp?.spRating ?? 0;
     final completed = sp?.totalShiftsCompleted ?? 0;
@@ -354,19 +347,20 @@ class DynamicSkillMatrix extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'Tiến trình kỹ năng: ${skill.skillName}',
+              'Tiến trình kỹ năng: ${skill?.skillName ?? sp?.jobType}',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: SkillHubColors.textPrimary),
             ),
             const SizedBox(height: 12),
             _detailRow('Mức phát triển:', devLabel),
-            _detailRow('Mức xác minh:', skill.tierBadgeLabel),
+            _detailRow('Mức xác minh:', skill?.tierBadgeLabel ?? 'Đang tích lũy kinh nghiệm'),
+            if (skill?.isSelfDeclared == true) _detailRow('Tự khai báo:', skill!.proficiencyLabel),
             _detailRow('Tổng điểm kỹ năng:', '$totalSp điểm'),
             _detailRow('• Điểm xác minh:', '$spVerify điểm'),
             _detailRow('• Điểm kinh nghiệm:', '$spExp điểm ($completed ca hoàn thành, +20 điểm/ca)'),
             _detailRow('• Điểm đánh giá:', '$spRate điểm'),
             _detailRow('Đánh giá thực tế:', ratingLabel),
-            if (skill.expiresAt != null)
-              _detailRow('Hạn chứng chỉ:', skill.expiresAt!.split('T').first),
+            if (skill?.expiresAt != null)
+              _detailRow('Hạn chứng chỉ:', skill!.expiresAt!.split('T').first),
             const Divider(height: 20),
             const Text(
               'Điều kiện đạt mức "Đã chứng minh qua ca làm":',

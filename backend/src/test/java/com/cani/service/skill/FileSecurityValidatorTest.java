@@ -86,11 +86,28 @@ class FileSecurityValidatorTest {
         );
         assertThrows(BadRequestException.class, () -> validator.validate(pdfNamedJpg));
 
+        // Ảnh JPEG đặt tên .pdf -> vẫn bị chặn cross-type spoofing
+        MockMultipartFile jpegNamedPdf = new MockMultipartFile(
+                "file", "cert.pdf", "application/pdf", validJpegBytes()
+        );
+        assertThrows(BadRequestException.class, () -> validator.validate(jpegNamedPdf));
+
         // text/plain không còn được chấp nhận
         MockMultipartFile txtFile = new MockMultipartFile(
                 "file", "cert.txt", "text/plain", "Certificate text".getBytes(StandardCharsets.UTF_8)
         );
         assertThrows(BadRequestException.class, () -> validator.validate(txtFile));
+    }
+
+    @Test
+    @DisplayName("Chấp nhận ảnh WebP hoặc PNG có phần mở rộng ảnh khác (ví dụ tải từ web thành .png) nhưng vẫn lưu theo magic bytes thực tế")
+    void validate_ImageWithMismatchedImageExtension_UsesDetectedImageFormat() {
+        MockMultipartFile webpNamedPng = new MockMultipartFile(
+                "file", "mhd1204.png", "image/png", validWebpBytes()
+        );
+        FileSecurityValidator.ValidatedDocument doc = validator.validate(webpNamedPng);
+        assertEquals("image/webp", doc.getDetectedMimeType());
+        assertEquals("webp", doc.getSafeExtension());
     }
 
     @Test

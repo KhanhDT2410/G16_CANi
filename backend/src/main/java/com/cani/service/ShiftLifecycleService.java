@@ -291,9 +291,8 @@ public class ShiftLifecycleService {
             title = "⚠️ Cảnh báo thiếu nhân sự khi vào ca: " + s.getJobType();
             actionHint = inviteMode
                     ? "Ca đã bắt đầu, bạn có thể mời thêm nhân sự hoặc kiểm tra điểm danh."
-                    : "Ca đã bắt đầu (chức năng kích hoạt khẩn cấp thủ công đã đóng). "
-                            + "Hệ thống sẽ tự động tìm nhân sự thay thế nếu ghi nhận vắng mặt "
-                            + "khi ca còn đủ thời gian làm việc; vui lòng kiểm tra điểm danh hoặc báo cáo vắng mặt.";
+                    : "Ca đã bắt đầu và vẫn còn thiếu nhân sự. Bạn có thể kích hoạt điều phối khẩn cấp "
+                            + "(nếu ca còn tối thiểu 30 phút) hoặc kiểm tra điểm danh / báo cáo vắng mặt.";
         } else {
             title = inviteMode
                     ? "Thiếu nhân sự sát giờ: " + s.getJobType()

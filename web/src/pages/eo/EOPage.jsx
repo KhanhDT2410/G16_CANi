@@ -174,7 +174,7 @@ export default function EOPage() {
         }
 
         const notifType = String(e.detail?.notificationType || e.detail?.alertType || '');
-        if (targetShiftId && (notifType === 'EMERGENCY_PROPOSAL' || notifType.startsWith('EMERGENCY'))) {
+        if (targetShiftId && notifType === 'EMERGENCY_PROPOSAL') {
           openEmergencyPromptForShift(targetShiftId, resolvedEventId);
         }
 

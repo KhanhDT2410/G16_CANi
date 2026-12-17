@@ -5,7 +5,9 @@ import com.cani.client.skill.CertificateLookupSource.CertificateLookupOutcome;
 import com.cani.client.skill.CertificateLookupSource.CertificateLookupResult;
 import com.cani.client.skill.UnsupportedCertificateLookupSource;
 import com.cani.dto.skill.SkillVerificationResponseDto;
+import com.cani.dto.skill.DeclareSkillRequestDto;
 import com.cani.entity.Skill;
+import com.cani.entity.Shift;
 import com.cani.entity.SkillVerificationRequest;
 import com.cani.entity.User;
 import com.cani.entity.Worker;
@@ -13,6 +15,7 @@ import com.cani.entity.WorkerEkycVerification;
 import com.cani.entity.WorkerSkill;
 import com.cani.entity.WorkerSkillPoint;
 import com.cani.entity.enums.IdentityVerificationStatus;
+import com.cani.entity.enums.ExperienceLevel;
 import com.cani.entity.enums.RoutingDecision;
 import com.cani.entity.enums.SkillTier;
 import com.cani.entity.enums.SkillVerificationStatus;
@@ -28,6 +31,7 @@ import com.cani.repository.WorkerRepository;
 import com.cani.repository.WorkerSkillPointRepository;
 import com.cani.repository.WorkerSkillRepository;
 import com.cani.service.SkillVerificationService;
+import com.cani.service.SkillProgressionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -67,6 +71,9 @@ class SkillVerificationPersistenceIntegrationTest {
     private SkillVerificationService verificationService;
 
     @Autowired
+    private SkillProgressionService progressionService;
+
+    @Autowired
     private WorkerRepository workerRepository;
 
     @Autowired
@@ -104,6 +111,67 @@ class SkillVerificationPersistenceIntegrationTest {
 
     private static byte[] validJpegBytes(byte marker) {
         return new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x00, 0x10, 0x4A, 0x46, marker};
+    }
+
+    @Test
+    void completedShiftsPromoteTheSkillAndPreserveTheSelfDeclaration() {
+        User user = userRepository.saveAndFlush(User.builder()
+                .userId(UUID.randomUUID())
+                .email("declared-" + UUID.randomUUID() + "@cani.test")
+                .fullName("Skill Progression Test")
+                .role(UserRole.WORKER)
+                .status(UserStatus.ACTIVE)
+                .build());
+        Worker worker = workerRepository.saveAndFlush(Worker.builder()
+                .user(user)
+                .fullName(user.getFullName())
+                .reliabilityScore(90)
+                .build());
+        Skill skill = skillRepository.findByName("Pha chế (Bartender/Barista)").orElseThrow();
+        var declaration = new DeclareSkillRequestDto(List.of(
+                new DeclareSkillRequestDto.SkillItem(skill.getSkillId(), ExperienceLevel.ADVANCED)));
+        var declared = verificationService.declareSkills(worker.getWorkerId(), declaration).getFirst();
+        assertTrue(declared.isSelfDeclared());
+        assertEquals(VerificationTier.SELF_DECLARED, declared.getVerificationTier());
+
+        Shift shift = Shift.builder().performedSkillId(skill.getSkillId()).build();
+        progressionService.recordCompletedShift(worker, shift);
+        var firstPoint = workerSkillPointRepository
+                .findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), skill.getSkillId()).orElseThrow();
+        assertEquals(1, firstPoint.getTotalShiftsCompleted());
+        assertEquals(20, firstPoint.getSpExperience());
+        progressionService.recordCompletedShift(worker, shift);
+        progressionService.recordCompletedShift(worker, shift);
+        progressionService.recordShiftRating(worker, shift, 5);
+
+        WorkerSkill promoted = workerSkillRepository
+                .findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), skill.getSkillId()).orElseThrow();
+        assertEquals(VerificationTier.PLATFORM_PROVEN, promoted.getVerificationTier());
+        assertEquals(ExperienceLevel.ADVANCED, promoted.getProficiency());
+
+        var resaved = verificationService.declareSkills(worker.getWorkerId(), declaration).getFirst();
+        assertEquals(VerificationTier.PLATFORM_PROVEN, resaved.getVerificationTier());
+        assertEquals(ExperienceLevel.ADVANCED, resaved.getProficiency());
+        assertEquals(60, workerSkillPointRepository
+                .findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), skill.getSkillId())
+                .orElseThrow().getSpExperience());
+
+        Skill reception = skillRepository.findByName("Lễ tân / Check-in").orElseThrow();
+        Shift receptionShift = Shift.builder().performedSkillId(reception.getSkillId()).build();
+        for (int i = 0; i < 3; i++) {
+            progressionService.recordCompletedShift(worker, receptionShift);
+        }
+        progressionService.recordShiftRating(worker, receptionShift, 5);
+        WorkerSkill earned = workerSkillRepository
+                .findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), reception.getSkillId()).orElseThrow();
+        assertEquals(VerificationTier.PLATFORM_PROVEN, earned.getVerificationTier());
+
+        var declaredAfterPromotion = verificationService.declareSkills(worker.getWorkerId(),
+                new DeclareSkillRequestDto(List.of(new DeclareSkillRequestDto.SkillItem(
+                        reception.getSkillId(), ExperienceLevel.ADVANCED)))).getFirst();
+        assertFalse(declaredAfterPromotion.isSelfDeclared());
+        assertEquals(ExperienceLevel.INTERMEDIATE, declaredAfterPromotion.getProficiency());
+        assertEquals(VerificationTier.PLATFORM_PROVEN, declaredAfterPromotion.getVerificationTier());
     }
 
     @Test

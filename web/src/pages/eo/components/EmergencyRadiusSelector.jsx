@@ -3,10 +3,10 @@ import { Radar } from 'lucide-react';
 import './EmergencyDispatch.css';
 
 const RADIUS_OPTIONS = [
-  { km: 15, label: '15 km', desc: 'Gần điểm tổ chức' },
-  { km: 25, label: '25 km', desc: 'Mặc định chuẩn' },
-  { km: 30, label: '30 km', desc: 'Mở rộng khu vực' },
-  { km: 50, label: '50 km', desc: 'Toàn thành phố' },
+  { km: 5, label: '5 km', desc: 'Rất gần · Kịp ngay' },
+  { km: 10, label: '10 km', desc: 'Nội thành gần' },
+  { km: 15, label: '15 km', desc: 'Mặc định chuẩn' },
+  { km: 20, label: '20 km', desc: 'Mở rộng tối đa' },
 ];
 
 /**

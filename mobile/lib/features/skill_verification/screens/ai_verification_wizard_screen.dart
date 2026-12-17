@@ -59,7 +59,7 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
     try {
       final result = await FilePickerPlatform.instance.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
+        allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
       );
       if (result.isNotEmpty) {
         final file = result.first;
@@ -246,7 +246,7 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Hỗ trợ: An toàn thực phẩm, Pha chế, Lễ tân - Bàn tiệc, Ngoại ngữ... (PNG, JPG, PDF - Tối đa 5MB)',
+                  'Hỗ trợ: An toàn thực phẩm, Pha chế, Lễ tân - Bàn tiệc, Ngoại ngữ... (PNG, JPG, WEBP, PDF - Tối đa 5MB)',
                   style: TextStyle(fontSize: 11.5, color: SkillHubColors.textSecondary, height: 1.4),
                   textAlign: TextAlign.center,
                 ),

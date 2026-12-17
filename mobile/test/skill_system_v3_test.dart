@@ -1,14 +1,85 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/skill_verification/data/skill_verification_repository.dart';
 import 'package:cani/features/skill_verification/models/skill_models.dart';
 import 'package:cani/features/skill_verification/widgets/skill_hub_theme.dart';
+import 'package:cani/features/skill_verification/widgets/dynamic_skill_matrix.dart';
+import 'package:cani/features/skill_verification/widgets/declare_skills_sheet.dart';
 
 void main() {
+  testWidgets('Tier 3 skills are excluded from the self-declaration picker', (tester) async {
+    final dio = Dio();
+    addTearDown(dio.close);
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
+      final data = switch (request.path) {
+        '/v1/workers/skills/taxonomy' => [
+          {'skillId': 'reception', 'name': 'Lễ tân / Check-in'},
+          {'skillId': 'barista', 'name': 'Pha chế'},
+        ],
+        '/v1/workers/skills/my-skills' => [
+          {'skillId': 'reception', 'skillName': 'Lễ tân / Check-in',
+            'verificationTier': 'PLATFORM_PROVEN', 'selfDeclared': false},
+        ],
+        _ => <Object>[],
+      };
+      handler.resolve(Response(requestOptions: request, data: {'data': data}));
+    }));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        skillVerificationRepositoryProvider.overrideWithValue(SkillVerificationRepository(dio)),
+      ],
+      child: const MaterialApp(home: Scaffold(body: DeclareSkillsSheet())),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Lễ tân / Check-in'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'Pha chế'), findsOneWidget);
+  });
+
+  testWidgets('Shows shift-earned points and keeps a Tier 3 self-declaration visible', (tester) async {
+    final proven = WorkerSkillItem.fromJson({
+      'skillId': 'barista',
+      'skillName': 'Pha chế',
+      'proficiency': 'ADVANCED',
+      'verificationTier': 'PLATFORM_PROVEN',
+      'selfDeclared': true,
+    });
+    const experience = WorkerSkillPointModel(
+      id: 'point-1',
+      skillId: 'reception',
+      jobType: 'Lễ tân / Check-in',
+      spVerify: 0,
+      spExperience: 20,
+      spRating: 0,
+      totalSp: 20,
+      tier: 'STARTER',
+      totalShiftsCompleted: 1,
+      avgRating: 0,
+    );
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: DynamicSkillMatrix(
+      mySkills: [proven],
+      skillPoints: const [experience],
+      onDeclareSkills: () => fail('Viewing experience should not start declaration'),
+      onStartAiVerification: () {},
+    ))));
+    expect(find.text('Tự khai báo · Nâng cao'), findsOneWidget);
+    expect(find.text('Đã chứng minh qua ca làm'), findsOneWidget);
+    expect(find.text('Khai báo lại'), findsNothing);
+    final earnedCard = find.ancestor(
+      of: find.text('Lễ tân / Check-in'),
+      matching: find.byType(Row),
+    ).first;
+    await tester.tap(find.descendant(of: earnedCard, matching: find.text('Xem tiến trình')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tiến trình kỹ năng: Lễ tân / Check-in'), findsOneWidget);
+    expect(find.text('20 điểm (1 ca hoàn thành, +20 điểm/ca)'), findsOneWidget);
+  });
+
   test('Certificate upload sends JPEG, PNG and PDF MIME types and waits for AI', () async {
     final requests = <RequestOptions>[];
     final dio = Dio(BaseOptions(receiveTimeout: const Duration(seconds: 10)));
@@ -41,6 +112,31 @@ void main() {
     await repository.retryVerification('verification-id');
     expect(requests.last.path, endsWith('/verification-id/retry'));
     expect(requests.last.receiveTimeout, const Duration(seconds: 100));
+  });
+
+  test('Certificate upload normalizes WebP image saved with .png extension to image/webp', () async {
+    final requests = <RequestOptions>[];
+    final dio = Dio();
+    addTearDown(dio.close);
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
+      requests.add(request);
+      handler.resolve(Response(
+        requestOptions: request,
+        data: {'data': {'id': 'verification-webp', 'status': 'APPROVED'}},
+      ));
+    }));
+    final repository = SkillVerificationRepository(dio);
+    final webpBytes = Uint8List.fromList('RIFF\x24\x00\x00\x00WEBPVP8 '.codeUnits);
+
+    final outcome = await repository.submitVerification(
+      fileBytes: webpBytes,
+      fileName: 'mhd1204.png',
+    );
+
+    expect(outcome.isApproved, isTrue);
+    final attachment = (requests.single.data as FormData).files.single.value;
+    expect(attachment.filename, 'mhd1204.webp');
+    expect(attachment.contentType.toString(), 'image/webp');
   });
 
   group('Skill System V3 - SkillHubColors mapping & hierarchy', () {

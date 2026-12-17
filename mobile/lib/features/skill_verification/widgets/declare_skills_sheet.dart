@@ -37,7 +37,18 @@ class _DeclareSkillsSheetState extends ConsumerState<DeclareSkillsSheet> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(skillVerificationProvider);
-    final declaredSkillIds = state.mySkills.map((s) => s.skillId).toSet();
+    final declaredSkillIds = state.mySkills
+        .where((skill) => skill.isSelfDeclared)
+        .map((skill) => skill.skillId)
+        .toSet();
+    final provenSkillIds = state.mySkills
+        .where((skill) => skill.isTier3PlatformProven)
+        .map((skill) => skill.skillId)
+        .toSet();
+    final declarableSkills = state.taxonomy
+        .where((skill) => !provenSkillIds.contains(skill.skillId))
+        .toList();
+    final selectionIsProven = provenSkillIds.contains(_selectedSkillId);
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.68,
@@ -97,21 +108,23 @@ class _DeclareSkillsSheetState extends ConsumerState<DeclareSkillsSheet> {
           // Step Body
           Expanded(
             child: _currentStep == 1
-                ? _buildStep1TagCloud(state.taxonomy, declaredSkillIds)
-                : _buildStep2LevelSelector(state.taxonomy),
+                ? _buildStep1TagCloud(declarableSkills, declaredSkillIds, state.isLoading)
+                : _buildStep2LevelSelector(declarableSkills),
           ),
 
           // Action Button
-          _buildActionButton(),
+          _buildActionButton(disabled: declarableSkills.isEmpty || selectionIsProven),
         ],
       ),
     );
   }
 
-  Widget _buildStep1TagCloud(List<SkillModel> taxonomy, Set<String> declaredIds) {
+  Widget _buildStep1TagCloud(List<SkillModel> taxonomy, Set<String> declaredIds, bool isLoading) {
     if (taxonomy.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: SkillHubColors.ctaPrimary),
+      return Center(
+        child: isLoading
+            ? const CircularProgressIndicator(color: SkillHubColors.ctaPrimary)
+            : const Text('Không có kỹ năng để tự khai.'),
       );
     }
 
@@ -133,7 +146,7 @@ class _DeclareSkillsSheetState extends ConsumerState<DeclareSkillsSheet> {
 
               return ChoiceChip(
                 label: Text(
-                  '${skill.name}${isAlreadyDeclared ? " (Đã có)" : ""}',
+                  '${skill.name}${isAlreadyDeclared ? " (Đã tự khai)" : ""}',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -225,7 +238,7 @@ class _DeclareSkillsSheetState extends ConsumerState<DeclareSkillsSheet> {
     );
   }
 
-  Widget _buildActionButton() {
+  Widget _buildActionButton({required bool disabled}) {
     return Row(
       children: [
         if (_currentStep == 2) ...[
@@ -244,7 +257,7 @@ class _DeclareSkillsSheetState extends ConsumerState<DeclareSkillsSheet> {
           child: SizedBox(
             height: 46,
             child: ElevatedButton(
-              onPressed: _isSaving
+              onPressed: _isSaving || disabled
                   ? null
                   : () {
                       if (_currentStep == 1) {

@@ -93,7 +93,9 @@ public class SkillVerificationService {
     private static final List<DateTimeFormatter> SUPPORTED_DATE_FORMATS = List.of(
             DateTimeFormatter.ISO_LOCAL_DATE,
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT),
-            DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT)
+            DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT),
+            DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT),
+            DateTimeFormatter.ofPattern("d-M-uuuu").withResolverStyle(ResolverStyle.STRICT)
     );
 
     private final WorkerRepository workerRepository;
@@ -1038,13 +1040,15 @@ public class SkillVerificationService {
             return Collections.emptyList();
         }
 
-        // Không chọn kỹ năng trước -> lấy các kỹ năng do nguồn tra cứu xác nhận khớp với danh mục CANi
+        // Không chọn kỹ năng trước -> lấy các kỹ năng do nguồn tra cứu xác nhận khớp với danh mục CANi (khử trùng theo skillId)
+        Map<UUID, Skill> deduplicated = new LinkedHashMap<>();
         for (String sourceSkillName : result.getMatchedSkillNames()) {
             if (sourceSkillName == null || sourceSkillName.isBlank()) continue;
             skillRepository.findByNameIgnoreCase(sourceSkillName.trim())
                     .or(() -> matchActiveSkillByAlias(sourceSkillName))
-                    .ifPresent(matched::add);
+                    .ifPresent(s -> deduplicated.putIfAbsent(s.getSkillId(), s));
         }
+        matched.addAll(deduplicated.values());
         return matched;
     }
 
@@ -1107,6 +1111,11 @@ public class SkillVerificationService {
                             .spVerifyAwarded(0)
                             .build()
                     );
+
+            if (ws.getVerificationTier() == VerificationTier.PLATFORM_PROVEN) {
+                resultList.add(ws);
+                continue;
+            }
 
             ws.setProficiency(item.getProficiency());
 
@@ -1659,6 +1668,7 @@ public class SkillVerificationService {
                 .category(ws.getSkill() != null ? ws.getSkill().getCategory() : null)
                 .proficiency(ws.getProficiency())
                 .verificationTier(ws.getVerificationTier())
+                .selfDeclared(ws.getVerificationTier() == VerificationTier.SELF_DECLARED)
                 .spVerifyAwarded(ws.getSpVerifyAwarded())
                 .verifiedAt(ws.getVerifiedAt())
                 .expiresAt(ws.getExpiresAt())

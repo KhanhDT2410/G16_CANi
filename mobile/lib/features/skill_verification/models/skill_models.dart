@@ -212,6 +212,7 @@ class WorkerSkillItem {
   final String? category;
   final String proficiency;
   final String verificationTier;
+  final bool? selfDeclared;
   final int spVerifyAwarded;
   final String? verifiedAt;
   final String? expiresAt;
@@ -224,6 +225,7 @@ class WorkerSkillItem {
     this.category,
     required this.proficiency,
     required this.verificationTier,
+    this.selfDeclared,
     required this.spVerifyAwarded,
     this.verifiedAt,
     this.expiresAt,
@@ -238,6 +240,7 @@ class WorkerSkillItem {
       category: json['category'] as String?,
       proficiency: json['proficiency'] as String? ?? 'BEGINNER',
       verificationTier: json['verificationTier'] as String? ?? 'SELF_DECLARED',
+      selfDeclared: json['selfDeclared'] as bool?,
       spVerifyAwarded: json['spVerifyAwarded'] as int? ?? 0,
       verifiedAt: json['verifiedAt'] as String?,
       expiresAt: json['expiresAt'] as String?,
@@ -247,6 +250,7 @@ class WorkerSkillItem {
 
   bool get isTier2AiVerified => verificationTier == 'AI_DOCUMENT';
   bool get isTier3PlatformProven => verificationTier == 'PLATFORM_PROVEN';
+  bool get isSelfDeclared => selfDeclared ?? verificationTier == 'SELF_DECLARED';
 
   String get tierBadgeLabel {
     if (isExpired && isTier2AiVerified) {
@@ -259,7 +263,7 @@ class WorkerSkillItem {
         return 'Đã xác thực tài liệu';
       case 'SELF_DECLARED':
       default:
-        return 'Tự khai báo';
+        return isSelfDeclared ? 'Tự khai báo' : 'Chưa xác minh';
     }
   }
 

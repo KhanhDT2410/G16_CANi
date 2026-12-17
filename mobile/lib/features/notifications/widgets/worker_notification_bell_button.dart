@@ -32,14 +32,20 @@ class WorkerNotificationBellButton extends ConsumerWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: onOpenScreen ??
-                () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const WorkerNotificationsScreen(),
-                    ),
-                  );
-                },
+            onTap: () {
+              if (hasUnread) {
+                ref.read(workerNotificationsProvider.notifier).markAllAsRead();
+              }
+              if (onOpenScreen != null) {
+                onOpenScreen!();
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const WorkerNotificationsScreen(),
+                  ),
+                );
+              }
+            },
             borderRadius: BorderRadius.circular(999),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 42, minHeight: 42),

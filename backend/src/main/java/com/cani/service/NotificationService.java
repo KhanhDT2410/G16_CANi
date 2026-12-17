@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -261,9 +262,11 @@ public class NotificationService {
                         org.springframework.data.domain.PageRequest.of(0, Math.min(limit, 200))
                 ).getContent()
                 : notificationRepository.findByUser_UserIdOrderByCreatedAtDesc(userId);
+        Instant retentionCutoff = Instant.now().minus(14, java.time.temporal.ChronoUnit.DAYS);
         boolean hasProposal = rows.stream().anyMatch(n -> n.getType() == NotificationType.PROPOSAL);
         boolean hideProposals = hasProposal && isWorkerJobReceivingDisabled(userId);
         return rows.stream()
+                .filter(n -> n.getCreatedAt() == null || !n.getCreatedAt().isBefore(retentionCutoff))
                 .filter(n -> !hideProposals || n.getType() != NotificationType.PROPOSAL)
                 .map(this::toDto)
                 .toList();
@@ -291,6 +294,19 @@ public class NotificationService {
     @Transactional
     public void markAllAsRead(UUID userId) {
         notificationRepository.markAllAsRead(userId);
+    }
+
+    /**
+     * Tự động xóa các thông báo cũ hơn 14 ngày (chạy lúc 03:00 sáng mỗi ngày).
+     */
+    @org.springframework.scheduling.annotation.Scheduled(cron = "0 0 3 * * *")
+    @Transactional
+    public void cleanupExpiredNotifications() {
+        Instant cutoff = Instant.now().minus(14, java.time.temporal.ChronoUnit.DAYS);
+        int deleted = notificationRepository.deleteOlderThan(cutoff);
+        if (deleted > 0) {
+            log.info("Đã tự động xóa {} thông báo cũ hơn 14 ngày (trước {})", deleted, cutoff);
+        }
     }
 
     private NotificationResponseDto toDto(Notification n) {

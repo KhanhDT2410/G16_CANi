@@ -772,7 +772,7 @@ public class DisputeService {
 
         notifyDisputeParties(dispute, null, "Tranh chấp đã có quyết định xử lý",
                 "Bộ phận Chăm sóc khách hàng / Quản trị viên đã quyết định tranh chấp " + dispute.getDisputeId()
-                        + " với kết quả: " + request.getOutcome().name()
+                        + " với kết quả: " + formatOutcomeLabel(request.getOutcome())
                         + ". Lý do: " + request.getRationale());
         recordAudit(actorId, isAdminFinal ? "DISPUTE_FINAL_DECISION" : "ISSUE_DISPUTE_DECISION", dispute,
                 Map.of("status", oldStatus.name()),
@@ -783,6 +783,19 @@ public class DisputeService {
         log.info("User {} (role {}) ra quyết định cho tranh chấp {}: outcome={}, effectiveOutcome={}, status={}, penalty={}",
                 actorId, actor.getRole(), disputeId, request.getOutcome(), effectiveOutcome, newStatus, penaltyApplied);
         return toDetailDto(dispute, actorId);
+    }
+
+    private String formatOutcomeLabel(DisputeOutcome outcome) {
+        if (outcome == null) {
+            return "Chưa xác định";
+        }
+        return switch (outcome) {
+            case EO_FAULT -> "Lỗi thuộc về Ban tổ chức";
+            case WORKER_FAULT -> "Lỗi thuộc về Nhân sự";
+            case PARTIAL -> "Lỗi từ cả hai phía";
+            case UNVERIFIED -> "Không đủ căn cứ xác minh";
+            case UPHOLD -> "Bác khiếu nại (Giữ nguyên phán quyết ban đầu)";
+        };
     }
 
     /**

@@ -17,6 +17,9 @@ class WorkerNotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _WorkerNotificationsScreenState extends ConsumerState<WorkerNotificationsScreen> {
+  static const int _pageSize = 5;
+  int _currentPage = 1;
+
   @override
   void initState() {
     super.initState();
@@ -270,22 +273,71 @@ class _WorkerNotificationsScreenState extends ConsumerState<WorkerNotificationsS
       );
     }
 
+    final int totalPages = (filtered.length / _pageSize).ceil().clamp(1, 999999);
+    final int safePage = _currentPage.clamp(1, totalPages);
+    final int startIndex = (safePage - 1) * _pageSize;
+    final List<WorkerNotification> pagedItems = filtered
+        .skip(startIndex)
+        .take(_pageSize)
+        .toList();
+
     return RefreshIndicator(
       onRefresh: () => ref.read(workerNotificationsProvider.notifier).loadNotifications(),
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-        itemCount: filtered.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final item = filtered[index];
-          return _NotificationCard(
-            item: item,
-            cani: cani,
-            isDark: isDark,
-            onTap: () => _handleSelectNotification(item),
-          );
-        },
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+              itemCount: pagedItems.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final item = pagedItems[index];
+                return _NotificationCard(
+                  item: item,
+                  cani: cani,
+                  isDark: isDark,
+                  onTap: () => _handleSelectNotification(item),
+                );
+              },
+            ),
+          ),
+          if (totalPages > 1)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark ? cani.surface : Colors.white,
+                border: Border(top: BorderSide(color: cani.border)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: safePage > 1
+                        ? () => setState(() => _currentPage = safePage - 1)
+                        : null,
+                    icon: const Icon(Icons.chevron_left_rounded, size: 18),
+                    label: const Text('Trước'),
+                  ),
+                  Text(
+                    'Trang $safePage / $totalPages',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: cani.textMain,
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: safePage < totalPages
+                        ? () => setState(() => _currentPage = safePage + 1)
+                        : null,
+                    icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                    label: const Text('Sau'),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

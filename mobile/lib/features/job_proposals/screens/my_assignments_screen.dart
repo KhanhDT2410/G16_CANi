@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/app/cani_tokens.dart';
 import 'package:cani/core/utils/app_error_formatter.dart';
+import 'package:cani/features/direct_chat/direct_chat.dart';
 import 'package:cani/features/notifications/widgets/worker_notification_bell_button.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
 import '../data/proposal_repository.dart';
@@ -326,6 +327,8 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const WorkerDirectChatButton(),
+              const SizedBox(width: 8),
               const WorkerNotificationBellButton(),
               const SizedBox(width: 8),
               Tooltip(

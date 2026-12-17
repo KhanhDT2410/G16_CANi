@@ -196,7 +196,7 @@ export const useDirectChat = (optionsOrInterval = {}) => {
         let res;
         if (detail.conversationId) {
           res = await directChatApi.getConversationDetail(detail.conversationId);
-        } else if (detail.preferDirect && detail.targetUserId) {
+        } else if (detail.targetUserId && !detail.forceShift) {
           res = await directChatApi.openDirectConversation(detail.targetUserId);
         } else if (detail.shiftId) {
           res = await directChatApi.openShiftConversation(detail.shiftId);

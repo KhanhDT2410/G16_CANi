@@ -197,28 +197,7 @@ public class DirectPaymentService {
             return null;
         }
 
-        // Tính thù lao dự kiến chuẩn xác qua BigDecimal (chống làm tròn sai số qua double)
-        BigDecimal agreedAmount = BigDecimal.ZERO;
-        if (shift.getHourlyWage() != null
-                && shift.getStartTime() != null
-                && shift.getEndTime() != null) {
-            long minutes = Math.max(
-                    30,
-                    Duration.between(shift.getStartTime(), shift.getEndTime()).toMinutes()
-            );
-            BigDecimal hours = BigDecimal.valueOf(minutes)
-                    .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-            BigDecimal shiftAllowance = shift.getAllowance() != null
-                    ? shift.getAllowance()
-                    : BigDecimal.ZERO;
-            BigDecimal emergencyBonus = assignment.getEmergencyBonus() != null
-                    ? assignment.getEmergencyBonus()
-                    : BigDecimal.ZERO;
-
-            agreedAmount = shift.getHourlyWage().multiply(hours)
-                    .add(shiftAllowance)
-                    .add(emergencyBonus);
-        }
+        BigDecimal agreedAmount = calculatePlannedAgreedAmount(shift, assignment);
 
         Payment payment = Payment.builder()
                 .eventId(event.getEventId())
@@ -233,6 +212,31 @@ public class DirectPaymentService {
                 .build();
 
         return paymentRepository.save(payment);
+    }
+
+    /**
+     * Tính thù lao dự kiến theo giờ kế hoạch của ca + phụ cấp + thưởng khẩn cấp.
+     */
+    private BigDecimal calculatePlannedAgreedAmount(Shift shift, ShiftAssignment assignment) {
+        if (shift == null || shift.getHourlyWage() == null
+                || shift.getStartTime() == null || shift.getEndTime() == null) {
+            return BigDecimal.ZERO;
+        }
+        long minutes = Math.max(
+                30,
+                Duration.between(shift.getStartTime(), shift.getEndTime()).toMinutes()
+        );
+        BigDecimal hours = BigDecimal.valueOf(minutes)
+                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        BigDecimal shiftAllowance = shift.getAllowance() != null
+                ? shift.getAllowance()
+                : BigDecimal.ZERO;
+        BigDecimal emergencyBonus = (assignment != null && assignment.getEmergencyBonus() != null)
+                ? assignment.getEmergencyBonus()
+                : BigDecimal.ZERO;
+        return shift.getHourlyWage().multiply(hours)
+                .add(shiftAllowance)
+                .add(emergencyBonus);
     }
 
     /**
@@ -364,6 +368,10 @@ public class DirectPaymentService {
         BigDecimal batchAmount = dto.getDeclaredAmount();
 
         BigDecimal agreed = payment.getAgreedAmount() != null ? payment.getAgreedAmount() : BigDecimal.ZERO;
+        BigDecimal plannedAgreed = calculatePlannedAgreedAmount(shift, assignment);
+        BigDecimal maxAllowedAgreed = (payment.getStatus() != PaymentStatus.DISPUTED && plannedAgreed.compareTo(agreed) > 0)
+                ? plannedAgreed
+                : agreed;
         BigDecimal confirmed = payment.getConfirmedReceivedAmount() != null
                 ? payment.getConfirmedReceivedAmount()
                 : BigDecimal.ZERO;
@@ -396,11 +404,11 @@ public class DirectPaymentService {
                     && (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL || payment.getStatus() == PaymentStatus.DISPUTED)) {
                 cumulativeDeclared = payment.getDeclaredAmount().add(batchAmount);
             }
-            if (agreed.compareTo(BigDecimal.ZERO) > 0 && cumulativeDeclared.compareTo(agreed) > 0) {
+            if (maxAllowedAgreed.compareTo(BigDecimal.ZERO) > 0 && cumulativeDeclared.compareTo(maxAllowedAgreed) > 0) {
                 throw new com.cani.exception.BadRequestException(
                         "Tổng số tiền khai báo (" + cumulativeDeclared.toPlainString()
                                 + " đ) không được vượt quá thù lao thỏa thuận ("
-                                + agreed.toPlainString() + " đ).");
+                                + maxAllowedAgreed.toPlainString() + " đ).");
             }
             PaymentTransaction tx = updatingPending ? latest : PaymentTransaction.builder()
                     .payment(payment)
@@ -420,12 +428,17 @@ public class DirectPaymentService {
                     && (payment.getStatus() == PaymentStatus.CONFIRMED_PARTIAL || payment.getStatus() == PaymentStatus.DISPUTED)) {
                 cumulativeDeclared = payment.getDeclaredAmount().add(batchAmount);
             }
-            if (agreed.compareTo(BigDecimal.ZERO) > 0 && cumulativeDeclared.compareTo(agreed) > 0) {
+            if (maxAllowedAgreed.compareTo(BigDecimal.ZERO) > 0 && cumulativeDeclared.compareTo(maxAllowedAgreed) > 0) {
                 throw new com.cani.exception.BadRequestException(
                         "Tổng số tiền khai báo (" + cumulativeDeclared.toPlainString()
                                 + " đ) không được vượt quá thù lao thỏa thuận ("
-                                + agreed.toPlainString() + " đ).");
+                                + maxAllowedAgreed.toPlainString() + " đ).");
             }
+        }
+
+        if (cumulativeDeclared.compareTo(agreed) > 0) {
+            agreed = cumulativeDeclared;
+            payment.setAgreedAmount(agreed);
         }
 
         payment.setDeclaredAmount(cumulativeDeclared);

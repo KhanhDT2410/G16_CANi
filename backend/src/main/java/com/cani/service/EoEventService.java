@@ -569,6 +569,10 @@ public class EoEventService {
         }
 
         int confirmed = getStaffingPolicy().resolveConfirmedWorkersCount(shift);
+        BigDecimal existingHourly = shift.getHourlyWage() != null ? shift.getHourlyWage() : BigDecimal.ZERO;
+        BigDecimal incomingHourly = dto.getHourlyWage() != null ? dto.getHourlyWage() : BigDecimal.ZERO;
+        BigDecimal existingAllowance = shift.getAllowance() != null ? shift.getAllowance() : BigDecimal.ZERO;
+
         if (isShiftStartedForEditLock(shift, Instant.now())) {
             Instant existingStart = shift.getStartTime();
             Instant existingEnd = shift.getEndTime();
@@ -581,9 +585,6 @@ public class EoEventService {
                 throw new BadRequestException("Ca làm việc đã vào giờ diễn ra, không thể chỉnh sửa thời gian của ca.");
             }
 
-            BigDecimal existingHourly = shift.getHourlyWage() != null ? shift.getHourlyWage() : BigDecimal.ZERO;
-            BigDecimal incomingHourly = dto.getHourlyWage() != null ? dto.getHourlyWage() : BigDecimal.ZERO;
-            BigDecimal existingAllowance = shift.getAllowance() != null ? shift.getAllowance() : BigDecimal.ZERO;
             if (incomingHourly.compareTo(existingHourly) != 0) {
                 throw new BadRequestException(
                         "Ca làm việc đã vào giờ diễn ra, không thể chỉnh sửa mức thù lao cơ bản.");
@@ -602,6 +603,15 @@ public class EoEventService {
                     shift.getJobType() != null ? shift.getJobType().trim() : null)) {
                 throw new BadRequestException(
                         "Ca làm việc đã vào giờ diễn ra, chỉ được thêm phụ cấp, không thể sửa vị trí công việc.");
+            }
+        } else if (confirmed > 0) {
+            if (incomingHourly.compareTo(existingHourly) < 0) {
+                throw new BadRequestException(
+                        "Ca làm việc đã có nhân sự xác nhận, không thể giảm mức thù lao cơ bản (chỉ được tăng lên).");
+            }
+            if (allowance.compareTo(existingAllowance) < 0) {
+                throw new BadRequestException(
+                        "Ca làm việc đã có nhân sự xác nhận, không thể giảm phụ cấp hiện tại (chỉ được tăng lên).");
             }
         }
 
@@ -989,7 +999,8 @@ public class EoEventService {
         if (shift != null && shift.getHourlyWage() != null) {
             BigDecimal hourly = shift.getHourlyWage();
             BigDecimal allowance = shift.getAllowance() != null ? shift.getAllowance() : BigDecimal.ZERO;
-            if (attOpt.get().getHoursWorked() != null) {
+            if (attOpt.get().getHoursWorked() != null
+                    && attOpt.get().getHoursWorked().compareTo(BigDecimal.ZERO) > 0) {
                 actualAmount = hourly.multiply(attOpt.get().getHoursWorked())
                         .add(allowance)
                         .add(assignmentBonus)

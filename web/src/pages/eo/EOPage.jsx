@@ -942,7 +942,7 @@ export default function EOPage() {
         context={ekycModalContext}
       />
       {/* Pop-up Messenger Dock trao đổi trực tiếp với Worker */}
-      {directChat.activeChat && (
+      {directChat.activeChat && activeTab !== 'messages' && (
         <DirectMessengerDock
           activeChat={directChat.activeChat}
           onClose={() => directChat.setActiveChat(null)}

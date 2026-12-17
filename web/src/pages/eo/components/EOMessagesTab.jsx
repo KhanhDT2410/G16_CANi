@@ -1,5 +1,5 @@
-import React from 'react';
-import { DirectChatInboxTable } from '../../../features/direct-chat';
+import React, { useEffect } from 'react';
+import { DirectChatSplitView } from '../../../features/direct-chat';
 
 /**
  * Tab Hộp Thư Trao Đổi Nhân Sự trong Portal Event Organizer.
@@ -17,8 +17,15 @@ export const EOMessagesTab = ({
     searchTerm,
     setSearchTerm,
     counts,
+    activeChat,
     setActiveChat,
   } = directChatState;
+
+  useEffect(() => {
+    if (!activeChat && conversations.length > 0) {
+      setActiveChat(conversations[0]);
+    }
+  }, [activeChat, conversations, setActiveChat]);
 
   return (
     <div className="eo-messages-tab animate-fade-in-up">
@@ -65,8 +72,8 @@ export const EOMessagesTab = ({
         </div>
       </div>
 
-      {/* 2. Bảng Hộp Thư Chiếm Trọn Chiều Rộng */}
-      <DirectChatInboxTable
+      {/* 2. Giao diện Split-View 2 cột */}
+      <DirectChatSplitView
         conversations={conversations}
         loading={loading}
         filterType={filterType}
@@ -74,7 +81,8 @@ export const EOMessagesTab = ({
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
         counts={counts}
-        onOpenChat={(conv) => setActiveChat(conv)}
+        activeChat={activeChat}
+        onSelectChat={(conv) => setActiveChat(conv)}
         onOpenShiftDetail={onOpenShiftDetail}
       />
     </div>

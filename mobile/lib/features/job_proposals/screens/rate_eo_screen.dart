@@ -1,4 +1,5 @@
 import 'package:cani/app/cani_tokens.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -75,13 +76,11 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
   }
 
   Future<void> _submit() async {
-    final cani = Theme.of(context).cani;
     if (_isAlreadyReviewed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Bạn đã gửi đánh giá cho ca làm việc này trước đó rồi.'),
-          backgroundColor: cani.warning,
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Bạn đã gửi đánh giá cho ca làm việc này trước đó rồi.',
+        tone: CaniNoticeTone.warning,
       );
       _goToCompletionSummary();
       return;
@@ -100,11 +99,10 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
           );
       if (mounted) {
         setState(() => _isAlreadyReviewed = true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Cảm ơn bạn đã hoàn thành ca và gửi đánh giá Ban tổ chức!'),
-            backgroundColor: cani.success,
-          ),
+        CaniSnackBar.show(
+          context,
+          message: 'Cảm ơn bạn đã hoàn thành ca và gửi đánh giá Ban tổ chức!',
+          tone: CaniNoticeTone.success,
         );
         _goToCompletionSummary(submittedRating: _rating);
       }
@@ -115,19 +113,17 @@ class _RateEoScreenState extends ConsumerState<RateEoScreen> {
             : e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
         if (cleanMsg.toLowerCase().contains('đã gửi đánh giá')) {
           setState(() => _isAlreadyReviewed = true);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(cleanMsg),
-              backgroundColor: cani.warning,
-            ),
+          CaniSnackBar.show(
+            context,
+            message: cleanMsg,
+            tone: CaniNoticeTone.warning,
           );
           _goToCompletionSummary(submittedRating: _rating);
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Gửi đánh giá thất bại: $cleanMsg'),
-              backgroundColor: cani.danger,
-            ),
+          CaniSnackBar.show(
+            context,
+            message: 'Gửi đánh giá thất bại: $cleanMsg',
+            tone: CaniNoticeTone.error,
           );
         }
       }

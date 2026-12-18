@@ -22,6 +22,7 @@ import 'package:cani/features/profile/widgets/profile_tokens.dart';
 import 'package:cani/features/skill_verification/providers/skill_verification_provider.dart';
 import 'package:cani/features/skill_verification/screens/skill_hub_screen.dart';
 import 'package:cani/features/skill_verification/widgets/skill_hub_theme.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class WorkerProfileScreen extends ConsumerStatefulWidget {
   const WorkerProfileScreen({super.key});
@@ -333,11 +334,10 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
   }
 
   void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF059669),
-      ),
+    CaniSnackBar.show(
+      context,
+      message: message,
+      tone: isError ? CaniNoticeTone.error : CaniNoticeTone.success,
     );
   }
 }

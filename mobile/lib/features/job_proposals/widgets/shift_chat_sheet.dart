@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:cani/shared/widgets/cani_snackbar.dart';
+
 import '../../auth/providers/auth_provider.dart';
 import '../data/proposal_repository.dart';
 import '../models/proposal_models.dart';
@@ -108,11 +110,10 @@ class _ShiftChatSheetState extends ConsumerState<ShiftChatSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSending = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Không gửi được tin nhắn: ${e.toString().replaceAll("Exception: ", "")}'),
-          backgroundColor: const Color(0xFFDC2626),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Không gửi được tin nhắn: ${e.toString().replaceAll("Exception: ", "")}',
+        tone: CaniNoticeTone.error,
       );
     }
   }

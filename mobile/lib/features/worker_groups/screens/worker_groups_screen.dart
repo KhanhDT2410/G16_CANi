@@ -5,6 +5,7 @@ import 'package:cani/features/worker_groups/models/worker_group_models.dart';
 import 'package:cani/features/worker_groups/providers/worker_group_provider.dart';
 import 'package:cani/features/worker_groups/screens/worker_group_detail_screen.dart';
 import 'package:cani/features/worker_groups/widgets/create_group_bottom_sheet.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class WorkerGroupsScreen extends ConsumerWidget {
   const WorkerGroupsScreen({super.key});
@@ -73,13 +74,14 @@ class WorkerGroupsScreen extends ConsumerWidget {
               final code = textController.text.trim();
               if (code.isEmpty) return;
               Navigator.of(dialogCtx).pop();
+              final messenger = ScaffoldMessenger.maybeOf(context);
               final error = await ref.read(workerGroupsProvider.notifier).joinGroupByCode(code);
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(error ?? 'Gia nhập đội nhóm thành công!'),
-                    backgroundColor: error == null ? colorScheme.primary : colorScheme.error,
-                  ),
+                CaniSnackBar.show(
+                  context,
+                  message: error ?? 'Gia nhập đội nhóm thành công!',
+                  tone: error == null ? CaniNoticeTone.success : CaniNoticeTone.error,
+                  messenger: messenger,
                 );
               }
             },

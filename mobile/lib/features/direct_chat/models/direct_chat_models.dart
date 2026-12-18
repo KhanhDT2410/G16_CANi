@@ -48,6 +48,20 @@ class DirectChatConversation {
       unreadCount: unread,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'type': type,
+        if (shiftId != null) 'shiftId': shiftId,
+        if (shiftCode != null) 'shiftCode': shiftCode,
+        if (shiftName != null) 'shiftName': shiftName,
+        if (targetUserId != null) 'targetUserId': targetUserId,
+        'targetUserName': targetUserName,
+        if (targetUserPhone != null) 'targetUserPhone': targetUserPhone,
+        if (lastMessagePreview != null) 'lastMessagePreview': lastMessagePreview,
+        if (lastMessageAt != null) 'lastMessageAt': lastMessageAt!.toUtc().toIso8601String(),
+        'unreadCount': unreadCount,
+      };
 }
 
 class DirectChatMessage {

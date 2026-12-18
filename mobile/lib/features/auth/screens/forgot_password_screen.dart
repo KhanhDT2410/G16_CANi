@@ -7,6 +7,7 @@ import 'package:cani/features/auth/data/auth_repository.dart';
 import 'package:cani/features/auth/widgets/password_reset_step.dart';
 import 'package:cani/features/auth/widgets/reset_password_form.dart';
 import 'package:cani/shared/widgets/app_back_button.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 enum _ResetStep { email, otp, password }
 
@@ -150,14 +151,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             newPassword: password,
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.isChangePassword
-                ? 'Đổi mật khẩu thành công!'
-                : 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập.',
-          ),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: widget.isChangePassword
+            ? 'Đổi mật khẩu thành công!'
+            : 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập.',
+        tone: CaniNoticeTone.success,
       );
       Navigator.of(context).pop(_sentEmail);
     });

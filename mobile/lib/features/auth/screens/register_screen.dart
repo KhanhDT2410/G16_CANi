@@ -9,6 +9,7 @@ import 'package:cani/features/auth/widgets/auth_text_field.dart';
 import 'package:cani/features/auth/widgets/terms_of_service_dialog.dart';
 import 'package:cani/shared/widgets/app_back_button.dart';
 import 'package:cani/shared/widgets/cani_brand_logo.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:cani/shared/widgets/registration_stepper.dart';
 
 /// RegisterScreen - Màn hình Đăng ký tài khoản Worker CANi
@@ -82,11 +83,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   void _showToast(String message, {required bool isError}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF10B981),
-      ),
+    CaniSnackBar.show(
+      context,
+      message: message,
+      tone: isError ? CaniNoticeTone.error : CaniNoticeTone.success,
     );
   }
 

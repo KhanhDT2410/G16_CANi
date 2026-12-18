@@ -42,6 +42,21 @@ class DisputeCard extends StatelessWidget {
     }
   }
 
+  static Color outcomeColorFor(WorkerDisputeItem item, CaniTokens cani) {
+    switch ((item.outcome ?? '').trim().toUpperCase()) {
+      case 'EO_FAULT':
+        return cani.success;
+      case 'WORKER_FAULT':
+      case 'UNVERIFIED':
+        return cani.danger;
+      case 'PARTIAL':
+      case 'UPHOLD':
+        return cani.warning;
+      default:
+        return statusColorFor(item.status, cani);
+    }
+  }
+
   static String formatDate(DateTime dt) {
     final l = dt.toLocal();
     return '${l.day.toString().padLeft(2, '0')}/${l.month.toString().padLeft(2, '0')}/${l.year}';
@@ -53,8 +68,11 @@ class DisputeCard extends StatelessWidget {
     final cani = theme.cani;
     final isDark = theme.brightness == Brightness.dark;
     final statusColor = statusColorFor(item.status, cani);
+    final outcomeColor = outcomeColorFor(item, cani);
     final canChat = !item.isChatLocked;
-    final chatLabel = canChat ? 'Trao đổi với Chăm sóc khách hàng' : 'Xem trao đổi';
+    final chatLabel = canChat ? 'Trao đổi CSKH' : 'Xem trao đổi';
+    final evidenceCount = item.allEvidences.length;
+    final desc = item.description.trim();
     final shiftContextParts = <String>[
       if (item.shiftTitle != null && item.shiftTitle!.trim().isNotEmpty) item.shiftTitle!.trim(),
       if (item.eventTitle != null && item.eventTitle!.trim().isNotEmpty) item.eventTitle!.trim(),
@@ -134,11 +152,27 @@ class DisputeCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (item.canEscalate)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF8B5CF6).withValues(alpha: isDark ? 0.2 : 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Có thể kháng nghị',
+                    style: TextStyle(
+                      fontSize: 10.8,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF8B5CF6),
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 10),
 
-          // 2. Tiêu đề hồ sơ
+          // 2. Tiêu đề & tóm tắt ngắn hồ sơ
           Text(
             item.title,
             maxLines: 2,
@@ -150,6 +184,19 @@ class DisputeCard extends StatelessWidget {
               height: 1.3,
             ),
           ),
+          if (desc.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Text(
+              desc,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.2,
+                color: cani.textMuted,
+                height: 1.35,
+              ),
+            ),
+          ],
 
           // 3. Ca hoặc sự kiện liên quan
           if (shiftContextParts.isNotEmpty) ...[
@@ -214,13 +261,29 @@ class DisputeCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+              if (evidenceCount > 0)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.attach_file_rounded, size: 13.5, color: cani.textMuted),
+                    const SizedBox(width: 2),
+                    Text(
+                      '$evidenceCount minh chứng',
+                      style: TextStyle(
+                        fontSize: 11.2,
+                        color: cani.textMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               if (item.hasResult && item.outcomeLabel.isNotEmpty)
                 Text(
                   'Kết quả: ${item.outcomeLabel}',
                   style: TextStyle(
                     fontSize: 11.2,
                     fontWeight: FontWeight.w700,
-                    color: cani.success,
+                    color: outcomeColor,
                   ),
                 ),
             ],
@@ -228,10 +291,11 @@ class DisputeCard extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // 5. Cụm nút thao tác: Xem chi tiết & Trao đổi với CSKH / Xem trao đổi
+          // 5. Cụm nút thao tác: Xem chi tiết & Trao đổi CSKH / Xem trao đổi
           Row(
             children: [
               Expanded(
+                flex: 2,
                 child: OutlinedButton.icon(
                   onPressed: onViewDetail,
                   icon: Icon(Icons.article_outlined, size: 15, color: cani.textBody),
@@ -256,6 +320,7 @@ class DisputeCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
+                flex: 3,
                 child: OutlinedButton.icon(
                   onPressed: onOpenChat,
                   icon: Icon(

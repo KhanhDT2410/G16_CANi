@@ -1,4 +1,5 @@
 import 'package:cani/app/cani_tokens.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -58,11 +59,10 @@ class _RateEoDialogState extends ConsumerState<RateEoDialog> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gửi đánh giá thất bại: ${e.toString().replaceFirst('Exception: ', '')}'),
-            backgroundColor: Colors.red,
-          ),
+        CaniSnackBar.show(
+          context,
+          message: 'Gửi đánh giá thất bại: ${e.toString().replaceFirst('Exception: ', '')}',
+          tone: CaniNoticeTone.error,
         );
       }
     } finally {

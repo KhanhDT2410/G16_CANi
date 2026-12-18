@@ -5,6 +5,7 @@ import 'package:cani/features/auth/providers/auth_provider.dart';
 import 'package:cani/features/auth/widgets/auth_error_banner.dart';
 import 'package:cani/features/auth/widgets/auth_text_field.dart';
 import 'package:cani/shared/widgets/cani_brand_logo.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:cani/shared/widgets/registration_stepper.dart';
 
 /// Màn hình Bắt buộc Bổ sung Thông tin sau khi Đăng nhập Google (Worker)
@@ -52,11 +53,10 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
 
     if (!mounted) return;
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cập nhật thông tin thành công!'),
-          backgroundColor: Color(0xFF10B981),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Cập nhật thông tin thành công!',
+        tone: CaniNoticeTone.success,
       );
     }
   }

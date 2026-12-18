@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cani/core/network/dio_client.dart';
+import 'package:cani/core/storage/worker_session_cache.dart';
 import 'package:cani/features/auth/providers/auth_provider.dart';
 import '../data/ekyc_repository.dart';
 import '../models/ekyc_models.dart';
@@ -66,6 +68,7 @@ class EkycState {
   final bool isTechnicalError;
   final EkycVerificationItem? result;
   final bool isEditingForm;
+  final bool hasResolvedStatus;
 
   final Uint8List? frontBytes;
   final String? frontFileName;
@@ -106,6 +109,7 @@ class EkycState {
     this.confirmedIssueDate,
     this.consentPolicy = EkycConsentPolicy.fallback,
     this.consentAccepted = false,
+    this.hasResolvedStatus = false,
   });
 
   bool get hasAllImages =>
@@ -145,6 +149,7 @@ class EkycState {
     String? confirmedIssueDate,
     EkycConsentPolicy? consentPolicy,
     bool? consentAccepted,
+    bool? hasResolvedStatus,
     bool clearError = false,
     bool clearResult = false,
     bool clearImages = false,
@@ -155,6 +160,7 @@ class EkycState {
       isTechnicalError: clearError ? false : (isTechnicalError ?? this.isTechnicalError),
       result: clearResult ? null : (result ?? this.result),
       isEditingForm: isEditingForm ?? this.isEditingForm,
+      hasResolvedStatus: hasResolvedStatus ?? this.hasResolvedStatus,
       frontBytes: clearImages ? null : (frontBytes ?? this.frontBytes),
       frontFileName: clearImages ? null : (frontFileName ?? this.frontFileName),
       backBytes: clearImages ? null : (backBytes ?? this.backBytes),
@@ -182,7 +188,7 @@ class EkycNotifier extends StateNotifier<EkycState> {
     _ref.listen<AuthState>(authStateProvider, (previous, next) {
       if (previous?.user?.id != next.user?.id) {
         // Chỉ xóa state cục bộ khi đổi tài khoản — TUYỆT ĐỐI không gọi API reset xóa dữ liệu server!
-        clearLocalForm();
+        state = const EkycState();
         if (next.isAuthenticated) {
           loadInitialData();
         }
@@ -190,7 +196,31 @@ class EkycNotifier extends StateNotifier<EkycState> {
     });
   }
 
+  WorkerSessionCache get _cache => _ref.read(workerSessionCacheProvider);
+  String? get _currentUserId => _ref.read(authStateProvider).user?.id;
+
+  Future<void> _hydrateFromCache() async {
+    final userId = _currentUserId;
+    if (userId == null || userId.isEmpty) return;
+    final cached = await _cache.readEkycStatus(userId);
+    if (!mounted || cached == null) return;
+    if (state.result == null && !state.isEditingForm) {
+      state = state.copyWith(
+        result: cached,
+        hasResolvedStatus: true,
+        clearError: true,
+      );
+    }
+  }
+
+  Future<void> _persistStatus(EkycVerificationItem? item) async {
+    final userId = _currentUserId;
+    if (userId == null || userId.isEmpty) return;
+    await _cache.saveEkycStatus(userId, item);
+  }
+
   Future<void> loadInitialData() async {
+    await _hydrateFromCache();
     await Future.wait([checkStatus(), loadConsentPolicy()]);
   }
 
@@ -218,8 +248,10 @@ class EkycNotifier extends StateNotifier<EkycState> {
           state = state.copyWith(
             result: status,
             isEditingForm: false,
+            hasResolvedStatus: true,
             clearError: true,
           );
+          unawaited(_persistStatus(status));
         }
       } catch (_) {
         // Bỏ qua lỗi ngầm khi đang bận thao tác form
@@ -233,13 +265,16 @@ class EkycNotifier extends StateNotifier<EkycState> {
         state = state.copyWith(
           result: status,
           isEditingForm: false,
+          hasResolvedStatus: true,
           clearError: true,
         );
+        unawaited(_persistStatus(status));
       } else {
-        state = state.copyWith(clearResult: true);
+        state = state.copyWith(clearResult: true, hasResolvedStatus: true);
+        unawaited(_persistStatus(null));
       }
     } catch (_) {
-      // Giữ nguyên state hiện tại nếu mất mạng trong lúc checkStatus nền
+      // Giữ nguyên state hiện tại (kể cả cache) nếu mất mạng trong lúc checkStatus nền
     }
   }
 
@@ -340,8 +375,10 @@ class EkycNotifier extends StateNotifier<EkycState> {
         isLoading: false,
         result: res,
         isEditingForm: false,
+        hasResolvedStatus: true,
         clearError: true,
       );
+      unawaited(_persistStatus(res));
       return true;
     } on EkycSubmitException catch (e) {
       if (e.isTechnicalError && await _reconcilePendingOrApprovedStatus()) {
@@ -374,8 +411,10 @@ class EkycNotifier extends StateNotifier<EkycState> {
         isLoading: false,
         result: latest,
         isEditingForm: false,
+        hasResolvedStatus: true,
         clearError: true,
       );
+      unawaited(_persistStatus(latest));
       return true;
     }
     return false;

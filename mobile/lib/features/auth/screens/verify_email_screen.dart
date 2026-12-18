@@ -10,6 +10,7 @@ import 'package:cani/features/auth/widgets/terms_of_service_dialog.dart';
 import 'package:cani/features/ekyc/screens/ekyc_verification_screen.dart';
 import 'package:cani/shared/widgets/app_back_button.dart';
 import 'package:cani/shared/widgets/cani_brand_logo.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:cani/shared/widgets/registration_stepper.dart';
 
 /// VerifyEmailScreen - Màn hình Xác thực mã OTP qua Email riêng biệt (UC-01)
@@ -134,12 +135,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   }
 
   void _showToast(String message, {required bool isError}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor:
-            isError ? const Color(0xFFDC2626) : const Color(0xFF10B981),
-      ),
+    CaniSnackBar.show(
+      context,
+      message: message,
+      tone: isError ? CaniNoticeTone.error : CaniNoticeTone.success,
     );
   }
 

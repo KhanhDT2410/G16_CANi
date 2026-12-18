@@ -129,40 +129,27 @@ Future<void> showJobRadarProposalDetails(
 }
 
 Future<void> showJobRadarInviteCodeDialog(BuildContext context, WidgetRef ref) async {
-  final result = await InviteCodeDialog.show(context);
-
-  if (result != null && result.isNotEmpty && context.mounted) {
-    try {
-      await ref.read(proposalRepositoryProvider).joinViaInviteCode(result);
-      if (!context.mounted) return;
-      ref.invalidate(proposalsListProvider);
-      ref.invalidate(assignmentsListProvider);
-      ref.invalidate(incomeSummaryProvider);
+  final joined = await InviteCodeDialog.show(
+    context,
+    repository: ref.read(proposalRepositoryProvider),
+  );
+  if (joined != true || !context.mounted) return;
+  ref.invalidate(proposalsListProvider);
+  ref.invalidate(assignmentsListProvider);
+  ref.invalidate(incomeSummaryProvider);
+  ref.read(assignmentsSubTabProvider.notifier).state = 0;
+  ref.read(jobRadarProvider.notifier).scanNearbyShifts();
+  CaniSnackBar.show(
+    context,
+    message: 'Đã nhận ca qua mã mời. Xem trong mục Ca làm.',
+    tone: CaniNoticeTone.success,
+    actionLabel: 'Xem ca',
+    bottomOffset: 76,
+    onAction: () {
+      ref.read(homeTabIndexProvider.notifier).state = 1;
       ref.read(assignmentsSubTabProvider.notifier).state = 0;
-      ref.read(jobRadarProvider.notifier).scanNearbyShifts();
-      CaniSnackBar.show(
-        context,
-        message: 'Đã nhận ca qua mã mời. Xem trong mục Ca làm.',
-        tone: CaniNoticeTone.success,
-        actionLabel: 'Xem ca',
-        bottomOffset: 76,
-        onAction: () {
-          ref.read(homeTabIndexProvider.notifier).state = 1;
-          ref.read(assignmentsSubTabProvider.notifier).state = 0;
-        },
-      );
-    } catch (err) {
-      if (context.mounted) {
-        final reason = AppErrorFormatter.format(err, fallback: 'Vui lòng thử lại.');
-        CaniSnackBar.show(
-          context,
-          message: 'Chưa tham gia được ca bằng mã mời. $reason',
-          tone: CaniNoticeTone.error,
-          bottomOffset: 76,
-        );
-      }
-    }
-  }
+    },
+  );
 }
 
 void showJobRadarProposalsSheet(BuildContext context) {
@@ -182,10 +169,11 @@ class JobRadarProposalsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final proposalsAsync = ref.watch(proposalsListProvider);
+    final cachedProposals = ref.watch(cachedProposalsProvider);
     final now = DateTime.now();
-    final active = (proposalsAsync.asData?.value ?? const <JobProposalItem>[])
-        .where((p) => p.isActiveAt(now))
-        .toList();
+    final effectiveProposals =
+        proposalsAsync.asData?.value ?? cachedProposals ?? const <JobProposalItem>[];
+    final active = effectiveProposals.where((p) => p.isActiveAt(now)).toList();
     final cani = Theme.of(context).cani;
 
     return SafeArea(
@@ -340,8 +328,10 @@ class _JobRadarProposalsExpiryWatcherState
       ekycProvider.select((s) => s.result?.isApproved ?? false),
     );
     final proposals = ref.watch(
-      proposalsListProvider.select((asyncVal) => asyncVal.asData?.value ?? const <JobProposalItem>[]),
-    );
+          proposalsListProvider.select((asyncVal) => asyncVal.asData?.value),
+        ) ??
+        ref.watch(cachedProposalsProvider) ??
+        const <JobProposalItem>[];
 
     if (isEkycApproved) {
       final now = DateTime.now();

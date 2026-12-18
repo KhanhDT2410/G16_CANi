@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/core/network/dio_client.dart';
+import 'package:cani/core/storage/worker_session_cache.dart';
 import 'package:cani/core/utils/app_error_formatter.dart';
+import 'package:cani/features/auth/providers/auth_provider.dart';
 import '../models/dispute_models.dart';
+import '../models/invite_preview.dart';
 import '../models/proposal_models.dart';
 
 class RepositoryException implements Exception {
@@ -18,6 +22,67 @@ class RepositoryException implements Exception {
   String toString() => message;
 }
 
+class CachedFeedNotifier<T> extends StateNotifier<List<T>?> {
+  CachedFeedNotifier({
+    required String? userId,
+    required Future<List<T>?> Function(String userId) reader,
+    required Future<void> Function(String userId, List<T> items) writer,
+  })  : _userId = userId,
+        _reader = reader,
+        _writer = writer,
+        super(null) {
+    unawaited(_hydrate());
+  }
+
+  final String? _userId;
+  final Future<List<T>?> Function(String userId) _reader;
+  final Future<void> Function(String userId, List<T> items) _writer;
+  bool _hasServerData = false;
+
+  Future<void> _hydrate() async {
+    final uid = _userId;
+    if (uid == null || uid.trim().isEmpty) return;
+    final cached = await _reader(uid);
+    if (!mounted || _hasServerData || cached == null) return;
+    state = cached;
+  }
+
+  void updateFromServer(List<T> items) {
+    _hasServerData = true;
+    state = items;
+    final uid = _userId;
+    if (uid != null && uid.trim().isNotEmpty) {
+      unawaited(_writer(uid, items));
+    }
+  }
+}
+
+final cachedAssignmentsProvider = StateNotifierProvider<
+    CachedFeedNotifier<ShiftAssignmentItem>, List<ShiftAssignmentItem>?>((ref) {
+  final userId = ref.watch(
+    authStateProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
+  final cache = ref.watch(workerSessionCacheProvider);
+  return CachedFeedNotifier<ShiftAssignmentItem>(
+    userId: userId,
+    reader: cache.readAssignments,
+    writer: cache.saveAssignments,
+  );
+});
+
+final cachedProposalsProvider = StateNotifierProvider<
+    CachedFeedNotifier<JobProposalItem>, List<JobProposalItem>?>((ref) {
+  final userId = ref.watch(
+    authStateProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
+  final cache = ref.watch(workerSessionCacheProvider);
+  return CachedFeedNotifier<JobProposalItem>(
+    userId: userId,
+    reader: cache.readProposals,
+    writer: cache.saveProposals,
+  );
+});
+
 final proposalRepositoryProvider = Provider<ProposalRepository>((ref) {
   final dio = ref.watch(dioProvider);
   return ProposalRepository(dio);
@@ -25,18 +90,44 @@ final proposalRepositoryProvider = Provider<ProposalRepository>((ref) {
 
 final assignmentsListProvider = FutureProvider<List<ShiftAssignmentItem>>((ref) async {
   final repo = ref.watch(proposalRepositoryProvider);
+  final userId = ref.watch(
+    authStateProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
   try {
-    return await repo.fetchAssignments();
+    final items = await repo.fetchAssignments();
+    if (userId != null && userId.trim().isNotEmpty) {
+      ref.read(cachedAssignmentsProvider.notifier).updateFromServer(items);
+    }
+    return items;
   } catch (_) {
+    if (userId != null && userId.trim().isNotEmpty) {
+      final inMemory = ref.read(cachedAssignmentsProvider);
+      if (inMemory != null) return inMemory;
+      final fromCache = await ref.read(workerSessionCacheProvider).readAssignments(userId);
+      if (fromCache != null) return fromCache;
+    }
     return const [];
   }
 });
 
 final proposalsListProvider = FutureProvider<List<JobProposalItem>>((ref) async {
   final repo = ref.watch(proposalRepositoryProvider);
+  final userId = ref.watch(
+    authStateProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
   try {
-    return await repo.fetchProposals();
+    final items = await repo.fetchProposals();
+    if (userId != null && userId.trim().isNotEmpty) {
+      ref.read(cachedProposalsProvider.notifier).updateFromServer(items);
+    }
+    return items;
   } catch (_) {
+    if (userId != null && userId.trim().isNotEmpty) {
+      final inMemory = ref.read(cachedProposalsProvider);
+      if (inMemory != null) return inMemory;
+      final fromCache = await ref.read(workerSessionCacheProvider).readProposals(userId);
+      if (fromCache != null) return fromCache;
+    }
     return const [];
   }
 });
@@ -421,6 +512,24 @@ class ProposalRepository {
     } catch (e) {
       throw RepositoryException(_extractErrorMessage(e, 'Không thể tải thống kê thu nhập.'), e);
     }
+  }
+
+  Future<InvitePreview> fetchInvitePreview(String code) async {
+    const fallback = 'Không thể tải thông tin sự kiện từ mã mời này.';
+    final encodedCode = Uri.encodeComponent(code.trim().toUpperCase());
+    try {
+      final response = await _dio.get<Map<String, Object?>>('/v1/invites/$encodedCode');
+      final data = response.data?['data'];
+      if (data is Map<String, Object?>) {
+        final preview = InvitePreview.fromJson(data);
+        if (preview.eventName.isNotEmpty) return preview;
+      }
+    } on DioException catch (error) {
+      throw RepositoryException(_extractErrorMessage(error, fallback), error);
+    } on TypeError catch (error) {
+      throw RepositoryException(fallback, error);
+    }
+    throw const RepositoryException(fallback);
   }
 
   // UC-73: Worker tham gia ca làm việc qua Mã mời hoặc Quét QR mời (Invite Mode)

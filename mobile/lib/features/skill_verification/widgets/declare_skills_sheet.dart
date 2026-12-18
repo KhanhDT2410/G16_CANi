@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/skill_verification/models/skill_models.dart';
 import 'package:cani/features/skill_verification/providers/skill_verification_provider.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'skill_hub_theme.dart';
 
 class DeclareSkillsSheet extends ConsumerStatefulWidget {
@@ -262,8 +263,10 @@ class _DeclareSkillsSheetState extends ConsumerState<DeclareSkillsSheet> {
                   : () {
                       if (_currentStep == 1) {
                         if (_selectedSkillId == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Vui lòng chọn một kỹ năng để tiếp tục!')),
+                          CaniSnackBar.show(
+                            context,
+                            message: 'Vui lòng chọn một kỹ năng để tiếp tục!',
+                            tone: CaniNoticeTone.warning,
                           );
                           return;
                         }
@@ -304,12 +307,13 @@ class _DeclareSkillsSheetState extends ConsumerState<DeclareSkillsSheet> {
     if (mounted) {
       setState(() => _isSaving = false);
       if (success) {
+        final messenger = ScaffoldMessenger.maybeOf(context);
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Cập nhật kỹ năng thành công! Hồ sơ của bạn đã sẵn sàng nhận việc.'),
-            backgroundColor: Colors.green,
-          ),
+        CaniSnackBar.show(
+          context,
+          message: 'Cập nhật kỹ năng thành công! Hồ sơ của bạn đã sẵn sàng nhận việc.',
+          tone: CaniNoticeTone.success,
+          messenger: messenger,
         );
       }
     }

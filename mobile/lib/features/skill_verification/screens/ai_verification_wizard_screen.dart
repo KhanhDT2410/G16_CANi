@@ -7,6 +7,7 @@ import 'package:cani/features/ekyc/screens/ekyc_verification_screen.dart';
 import 'package:cani/features/skill_verification/models/skill_models.dart';
 import 'package:cani/features/skill_verification/providers/skill_verification_provider.dart';
 import 'package:cani/features/skill_verification/widgets/skill_hub_theme.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class AiVerificationWizardScreen extends ConsumerStatefulWidget {
   final String? initialVerificationId;
@@ -74,8 +75,10 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không thể chọn tệp. Vui lòng thử lại.')),
+        CaniSnackBar.show(
+          context,
+          message: 'Không thể chọn tệp. Vui lòng thử lại.',
+          tone: CaniNoticeTone.error,
         );
       }
     }
@@ -86,15 +89,21 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
     final message = size == 0
         ? 'Tệp đã chọn không có nội dung.'
         : 'Tệp chứng chỉ vượt quá giới hạn 5 MB.';
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    CaniSnackBar.show(
+      context,
+      message: message,
+      tone: CaniNoticeTone.warning,
+    );
     return false;
   }
 
   Future<void> _startScanningAndSubmit() async {
     if (_step != 1) return;
     if (_fileBytes == null || _fileName == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vui lòng chọn ảnh chứng chỉ hoặc tệp PDF trước!')),
+      CaniSnackBar.show(
+        context,
+        message: 'Vui lòng chọn ảnh chứng chỉ hoặc tệp PDF trước!',
+        tone: CaniNoticeTone.warning,
       );
       return;
     }
@@ -129,8 +138,10 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
       } else {
         setState(() => _step = 1);
         final err = ref.read(skillVerificationProvider).errorMessage ?? 'Lỗi thẩm định';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể gửi tài liệu: $err'), backgroundColor: Colors.redAccent),
+        CaniSnackBar.show(
+          context,
+          message: 'Không thể gửi tài liệu: $err',
+          tone: CaniNoticeTone.error,
         );
       }
     }
@@ -143,8 +154,10 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
     setState(() => _step = 3);
     if (!success) {
       final err = ref.read(skillVerificationProvider).errorMessage ?? 'Lỗi khi thử lại xác minh';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err), backgroundColor: Colors.redAccent),
+      CaniSnackBar.show(
+        context,
+        message: err,
+        tone: CaniNoticeTone.error,
       );
     }
   }

@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:cani/core/utils/geo_utils.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class _DistrictHub {
   final String fullName;
@@ -209,8 +210,10 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Vui lòng bật định vị GPS trên thiết bị')),
+          CaniSnackBar.show(
+            context,
+            message: 'Vui lòng bật định vị GPS trên thiết bị',
+            tone: CaniNoticeTone.warning,
           );
         }
         return;
@@ -221,8 +224,10 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Ứng dụng cần quyền vị trí để xác định tọa độ')),
+            CaniSnackBar.show(
+              context,
+              message: 'Ứng dụng cần quyền vị trí để xác định tọa độ',
+              tone: CaniNoticeTone.warning,
             );
           }
           return;
@@ -261,22 +266,20 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
         _addressController.text = resolvedAddress;
         widget.onLocationChanged(resolvedAddress, position.latitude, position.longitude);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Đã nhận diện: $resolvedAddress'),
-              backgroundColor: const Color(0xFF0D9488),
-            ),
+          CaniSnackBar.show(
+            context,
+            message: 'Đã nhận diện: $resolvedAddress',
+            tone: CaniNoticeTone.success,
           );
         }
       } else {
         // Tọa độ GPS đã nhận nhưng chưa dịch được địa chỉ chữ: KHÔNG gán chuỗi rác vào text!
         widget.onLocationChanged(_addressController.text, position.latitude, position.longitude);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Đã định vị tọa độ GPS. Vui lòng nhập thêm số nhà/tên đường nếu cần.'),
-              backgroundColor: Color(0xFF2563EB),
-            ),
+          CaniSnackBar.show(
+            context,
+            message: 'Đã định vị tọa độ GPS. Vui lòng nhập thêm số nhà/tên đường nếu cần.',
+            tone: CaniNoticeTone.info,
           );
         }
       }
@@ -286,8 +289,10 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
       } catch (_) {}
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể lấy vị trí hiện tại: $e')),
+        CaniSnackBar.show(
+          context,
+          message: 'Không thể lấy vị trí hiện tại: $e',
+          tone: CaniNoticeTone.error,
         );
       }
     } finally {

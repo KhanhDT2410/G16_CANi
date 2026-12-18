@@ -104,9 +104,11 @@ class _WorkerWorkHistoryScreenState extends ConsumerState<WorkerWorkHistoryScree
     final t = Theme.of(context).cani;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final data = ref.watch(assignmentsListProvider);
+    final cachedList = ref.watch(cachedAssignmentsProvider);
     final summaryAsync = ref.watch(incomeSummaryProvider);
 
-    final allList = data.valueOrNull ?? const <ShiftAssignmentItem>[];
+    final isLoading = data.isLoading && !data.hasValue && cachedList == null;
+    final allList = data.valueOrNull ?? cachedList ?? const <ShiftAssignmentItem>[];
     final historyList = allList
         .where((a) =>
             a.status == 'COMPLETED' ||
@@ -137,7 +139,7 @@ class _WorkerWorkHistoryScreenState extends ConsumerState<WorkerWorkHistoryScree
         title: const Text('Lịch sử làm việc', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
         centerTitle: true,
       ),
-      body: data.isLoading
+      body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: () async {

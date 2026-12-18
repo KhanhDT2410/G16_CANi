@@ -8,6 +8,7 @@ import 'package:cani/features/auth/screens/register_screen.dart';
 import 'package:cani/features/auth/widgets/auth_text_field.dart';
 import 'package:cani/shared/widgets/app_back_button.dart';
 import 'package:cani/shared/widgets/cani_brand_logo.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:cani/shared/widgets/worker_illustration_card.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -39,11 +40,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
 
     if (success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đăng nhập thành công! Chào mừng bạn đến với CANi.'),
-          backgroundColor: Color(0xFF10B981),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Đăng nhập thành công! Chào mừng bạn đến với CANi.',
+        tone: CaniNoticeTone.success,
       );
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
@@ -301,11 +301,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             final success = await ref.read(authStateProvider.notifier).loginWithGoogle();
                             if (!context.mounted) return;
                             if (success) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Đăng nhập Google thành công!'),
-                                  backgroundColor: Color(0xFF10B981),
-                                ),
+                              CaniSnackBar.show(
+                                context,
+                                message: 'Đăng nhập Google thành công!',
+                                tone: CaniNoticeTone.success,
                               );
                               Navigator.of(context).popUntil((route) => route.isFirst);
                             } else {

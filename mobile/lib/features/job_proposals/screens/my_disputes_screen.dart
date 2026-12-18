@@ -37,7 +37,16 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
     (value: 'OTHER', label: 'Khác', icon: Icons.more_horiz_rounded),
   ];
 
+  final TextEditingController _searchCtrl = TextEditingController();
   DisputeListFilter _selectedFilter = DisputeListFilter.all;
+  String _searchQuery = '';
+  bool _isPreparingCreateDispute = false;
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
     ref.invalidate(myDisputesListProvider);
@@ -55,11 +64,23 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
   }
 
   List<WorkerDisputeItem> _sortAndFilter(List<WorkerDisputeItem> items) {
+    final normalizedQuery = _searchQuery.trim().toLowerCase();
     final filtered = switch (_selectedFilter) {
       DisputeListFilter.all => List<WorkerDisputeItem>.from(items),
       DisputeListFilter.inProgress => items.where((d) => d.isInProgress).toList(),
       DisputeListFilter.hasResult => items.where((d) => d.hasResult).toList(),
-    };
+    }.where((d) {
+      if (normalizedQuery.isEmpty) return true;
+      final haystack = [
+        d.title,
+        d.description,
+        d.eventTitle ?? '',
+        d.shiftTitle ?? '',
+        d.typeLabel,
+        d.statusLabel,
+      ].join(' ').toLowerCase();
+      return haystack.contains(normalizedQuery);
+    }).toList();
 
     // Trong mục Tất cả, đưa hồ sơ đang xử lý lên đầu
     filtered.sort((a, b) {
@@ -126,16 +147,20 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
   }
 
   Future<void> _showCreateDisputeDialog() async {
+    if (_isPreparingCreateDispute) return;
     final repo = ref.read(proposalRepositoryProvider);
 
     List<DisputeEligibleAssignmentItem> eligibleOptions = const [];
     String? selectedAssignmentId = widget.assignment?.assignmentId;
 
     if (selectedAssignmentId == null || selectedAssignmentId.isEmpty) {
+      setState(() => _isPreparingCreateDispute = true);
       try {
         eligibleOptions = await repo.fetchEligibleAssignmentsForDispute();
       } catch (_) {
         eligibleOptions = const [];
+      } finally {
+        if (mounted) setState(() => _isPreparingCreateDispute = false);
       }
       if (!mounted) return;
       if (eligibleOptions.isEmpty) {
@@ -243,68 +268,105 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
       width: double.infinity,
       color: cani.surface,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Row(
-        children: options.map((opt) {
-          final isSelected = _selectedFilter == opt.filter;
-          return Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(right: opt.filter != DisputeListFilter.hasResult ? 6 : 0),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => setState(() => _selectedFilter = opt.filter),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? cani.brand
-                        : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9)),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected ? cani.brand : cani.border,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          opt.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.8,
-                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                            color: isSelected ? Colors.white : cani.textBody,
-                          ),
-                        ),
-                      ),
-                      if (opt.count > 0) ...[
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? Colors.white.withValues(alpha: 0.22)
-                                : cani.borderStrong,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            '${opt.count}',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: isSelected ? Colors.white : cani.textMain,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+      child: Column(
+        children: [
+          if (scopedDisputes.length >= 2 || _searchQuery.isNotEmpty) ...[
+            TextField(
+              controller: _searchCtrl,
+              onChanged: (val) => setState(() => _searchQuery = val),
+              decoration: InputDecoration(
+                hintText: 'Tìm khiếu nại theo tiêu đề, sự kiện hoặc ca...',
+                hintStyle: TextStyle(fontSize: 12.8, color: cani.textMuted),
+                prefixIcon: Icon(Icons.search_rounded, size: 18, color: cani.textMuted),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                        icon: Icon(Icons.close_rounded, size: 18, color: cani.textMuted),
+                      )
+                    : null,
+                isDense: true,
+                filled: true,
+                fillColor: cani.canvas,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: cani.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: cani.border),
                 ),
               ),
             ),
-          );
-        }).toList(),
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: options.map((opt) {
+              final isSelected = _selectedFilter == opt.filter;
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: opt.filter != DisputeListFilter.hasResult ? 6 : 0),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _selectedFilter = opt.filter),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? cani.brand
+                            : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9)),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSelected ? cani.brand : cani.border,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              opt.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.8,
+                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                color: isSelected ? Colors.white : cani.textBody,
+                              ),
+                            ),
+                          ),
+                          if (opt.count > 0) ...[
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white.withValues(alpha: 0.22)
+                                    : cani.borderStrong,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                '${opt.count}',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: isSelected ? Colors.white : cani.textMain,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
@@ -330,6 +392,7 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
       backgroundColor: cani.canvas,
       appBar: AppBar(
         title: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const Text(
               'Khiếu Nại & Tranh Chấp',
@@ -512,6 +575,7 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
   }
 
   Widget _buildEmptyFilterState(CaniTokens cani) {
+    final hasSearch = _searchQuery.trim().isNotEmpty;
     final groupName = _selectedFilter == DisputeListFilter.inProgress
         ? 'đang xử lý'
         : 'đã có kết quả';
@@ -520,23 +584,37 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 36),
-        Icon(Icons.filter_list_off_rounded, size: 44, color: cani.textMuted),
+        Icon(
+          hasSearch ? Icons.search_off_rounded : Icons.filter_list_off_rounded,
+          size: 44,
+          color: cani.textMuted,
+        ),
         const SizedBox(height: 12),
         Text(
-          'Không có hồ sơ $groupName',
+          hasSearch
+              ? 'Không tìm thấy hồ sơ khớp từ khóa'
+              : 'Không có hồ sơ $groupName',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: cani.textMain),
         ),
         const SizedBox(height: 6),
         Text(
-          'Chuyển sang mục Tất cả để xem toàn bộ hồ sơ khiếu nại của bạn.',
+          hasSearch
+              ? 'Thử xóa từ khóa hoặc chuyển sang mục Tất cả.'
+              : 'Chuyển sang mục Tất cả để xem toàn bộ hồ sơ khiếu nại của bạn.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12.5, color: cani.textMuted),
         ),
         const SizedBox(height: 14),
         Center(
           child: TextButton.icon(
-            onPressed: () => setState(() => _selectedFilter = DisputeListFilter.all),
+            onPressed: () {
+              _searchCtrl.clear();
+              setState(() {
+                _searchQuery = '';
+                _selectedFilter = DisputeListFilter.all;
+              });
+            },
             icon: const Icon(Icons.list_alt_rounded, size: 16),
             label: const Text('Xem tất cả hồ sơ', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
@@ -570,12 +648,25 @@ class _MyDisputesScreenState extends ConsumerState<MyDisputesScreen> {
           width: double.infinity,
           height: 48,
           child: FilledButton.icon(
-            onPressed: canCreateDispute ? _showCreateDisputeDialog : null,
-            icon: const Icon(Icons.gavel_rounded, size: 18),
+            onPressed: (canCreateDispute && !_isPreparingCreateDispute)
+                ? _showCreateDisputeDialog
+                : null,
+            icon: _isPreparingCreateDispute
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.gavel_rounded, size: 18),
             label: Text(
-              hasActiveDisputeForShift
-                  ? 'Đang có khiếu nại chờ xử lý'
-                  : 'Tạo khiếu nại',
+              _isPreparingCreateDispute
+                  ? 'Đang kiểm tra ca làm...'
+                  : hasActiveDisputeForShift
+                      ? 'Đang có khiếu nại chờ xử lý'
+                      : 'Tạo khiếu nại',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cani/features/worker_groups/models/worker_group_models.dart';
 import 'package:cani/features/worker_groups/providers/worker_group_provider.dart';
 import 'package:cani/features/skill_verification/providers/skill_verification_provider.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class CreateGroupBottomSheet extends ConsumerStatefulWidget {
   final WorkerGroupModel? initialGroup;
@@ -83,28 +84,24 @@ class _CreateGroupBottomSheetState
     setState(() => _isSubmitting = false);
 
     if (result.success) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isEditMode
-                ? 'Đã cập nhật thông tin đội "$trimmedName"!'
-                : 'Lập đội "$trimmedName" thành công!',
-          ),
-          backgroundColor: Theme.of(context).colorScheme.primary,
-        ),
+      CaniSnackBar.show(
+        context,
+        message: _isEditMode
+            ? 'Đã cập nhật thông tin đội "$trimmedName"!'
+            : 'Lập đội "$trimmedName" thành công!',
+        tone: CaniNoticeTone.success,
+        messenger: messenger,
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result.message ??
-                (_isEditMode
-                    ? 'Cập nhật thông tin đội thất bại!'
-                    : 'Lập đội thất bại. Vui lòng kiểm tra lại thông tin!'),
-          ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
+      CaniSnackBar.show(
+        context,
+        message: result.message ??
+            (_isEditMode
+                ? 'Cập nhật thông tin đội thất bại!'
+                : 'Lập đội thất bại. Vui lòng kiểm tra lại thông tin!'),
+        tone: CaniNoticeTone.error,
       );
     }
   }

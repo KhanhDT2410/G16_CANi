@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:cani/features/worker_groups/models/worker_group_models.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class GroupHeroCard extends StatelessWidget {
   final WorkerGroupModel group;
@@ -153,12 +154,11 @@ class GroupHeroCard extends StatelessWidget {
                   InkWell(
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: group.inviteCode!));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('Đã sao chép mã mời vào bộ nhớ tạm!'),
-                          backgroundColor: primary,
-                          duration: const Duration(seconds: 2),
-                        ),
+                      CaniSnackBar.show(
+                        context,
+                        message: 'Đã sao chép mã mời vào bộ nhớ tạm!',
+                        tone: CaniNoticeTone.success,
+                        duration: const Duration(seconds: 2),
                       );
                     },
                     borderRadius: BorderRadius.circular(6),

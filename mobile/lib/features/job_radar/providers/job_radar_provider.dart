@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'package:cani/core/storage/worker_session_cache.dart';
+import 'package:cani/features/auth/providers/auth_provider.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
 import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/job_radar/data/job_radar_repository.dart';
@@ -114,6 +116,59 @@ class JobRadarNotifier extends StateNotifier<JobRadarState> {
 
   JobRadarNotifier(this._repo, this._proposalRepo, this._ref) : super(const JobRadarState()) {
     initLocationAndScan();
+    _ref.listen<AuthState>(authStateProvider, (previous, next) {
+      if (previous?.user?.id != next.user?.id) {
+        _hasUserToggledOnline = false;
+        _invalidateInFlightScans();
+        if (!next.isAuthenticated) {
+          state = const JobRadarState();
+        } else {
+          initLocationAndScan();
+        }
+      }
+    });
+  }
+
+  WorkerSessionCache get _cache => _ref.read(workerSessionCacheProvider);
+  String? get _currentUserId => _ref.read(authStateProvider).user?.id;
+
+  Future<void> _hydrateRadarPrefsFromCache() async {
+    final userId = _currentUserId;
+    if (userId == null || userId.isEmpty) return;
+    final cached = await _cache.readRadarPrefs(userId);
+    if (!mounted || cached == null) return;
+    final hasCachedPrefCenter =
+        cached.preferredLat != null && cached.preferredLng != null;
+    state = state.copyWith(
+      isOnline: _hasUserToggledOnline ? state.isOnline : cached.isOnline,
+      searchRadiusKm: cached.searchRadiusKm,
+      preferredLat: cached.preferredLat,
+      preferredLng: cached.preferredLng,
+      preferredAddress: cached.preferredAddress,
+      isRadarView: cached.isRadarView,
+      userLat: hasCachedPrefCenter ? cached.preferredLat! : state.userLat,
+      userLng: hasCachedPrefCenter ? cached.preferredLng! : state.userLng,
+      usingPreferenceLocation:
+          hasCachedPrefCenter ? true : state.usingPreferenceLocation,
+    );
+  }
+
+  void _persistRadarPrefs() {
+    final userId = _currentUserId;
+    if (userId == null || userId.isEmpty) return;
+    unawaited(
+      _cache.saveRadarPrefs(
+        userId,
+        CachedRadarPrefs(
+          isOnline: state.isOnline,
+          searchRadiusKm: state.searchRadiusKm,
+          preferredLat: state.preferredLat,
+          preferredLng: state.preferredLng,
+          preferredAddress: state.preferredAddress,
+          isRadarView: state.isRadarView,
+        ),
+      ),
+    );
   }
 
   String _buildScanKey(double lat, double lng, double radiusKm) =>
@@ -125,8 +180,10 @@ class JobRadarNotifier extends StateNotifier<JobRadarState> {
     _inFlightScanFuture = null;
   }
 
-  /// Khởi tạo: đồng bộ Preferences (tọa độ ưu tiên + bán kính + trạng thái isOnline thật) & vị trí GPS thực tế
+  /// Khởi tạo: khôi phục nhanh cache cục bộ, sau đó đồng bộ Preferences & vị trí GPS thực tế
   Future<void> initLocationAndScan({bool preferGpsCenter = false}) async {
+    await _hydrateRadarPrefsFromCache();
+    if (!mounted) return;
     state = state.copyWith(isLoading: true, errorMessage: null, clearRadarLoadError: true);
 
     WorkerPreferencesModel? prefs;
@@ -139,15 +196,20 @@ class JobRadarNotifier extends StateNotifier<JobRadarState> {
         preferredLng: prefs.baseLng,
         preferredAddress: prefs.baseAddress,
       );
+      _persistRadarPrefs();
     } catch (_) {
       // Bỏ qua nếu chưa lấy được preferences
     }
 
-    final hasPrefCenter = prefs?.baseLat != null && prefs?.baseLng != null;
-    if (!preferGpsCenter && hasPrefCenter) {
+    final hasPrefCenter =
+        (prefs?.baseLat != null && prefs?.baseLng != null) ||
+        (state.preferredLat != null && state.preferredLng != null);
+    final resolvedPrefLat = prefs?.baseLat ?? state.preferredLat;
+    final resolvedPrefLng = prefs?.baseLng ?? state.preferredLng;
+    if (!preferGpsCenter && hasPrefCenter && resolvedPrefLat != null && resolvedPrefLng != null) {
       state = state.copyWith(
-        userLat: prefs!.baseLat!,
-        userLng: prefs.baseLng!,
+        userLat: resolvedPrefLat,
+        userLng: resolvedPrefLng,
         usingPreferenceLocation: true,
       );
       _invalidateInFlightScans();
@@ -280,6 +342,7 @@ class JobRadarNotifier extends StateNotifier<JobRadarState> {
         usingPreferenceLocation: hasPrefCenter ? true : state.usingPreferenceLocation,
         clearSelectedShift: true,
       );
+      _persistRadarPrefs();
       _invalidateInFlightScans();
       await scanNearbyShifts(force: true);
       _ref.invalidate(proposalsListProvider);
@@ -312,6 +375,7 @@ class JobRadarNotifier extends StateNotifier<JobRadarState> {
           clearSelectedShift: !confirmedStatus,
           errorMessage: null,
         );
+        _persistRadarPrefs();
       }
       if (confirmedStatus) {
         await scanNearbyShifts(force: true);
@@ -336,12 +400,14 @@ class JobRadarNotifier extends StateNotifier<JobRadarState> {
   Future<void> setRadius(double radiusKm) async {
     if (state.searchRadiusKm == radiusKm) return;
     state = state.copyWith(searchRadiusKm: radiusKm);
+    _persistRadarPrefs();
     _invalidateInFlightScans();
     await scanNearbyShifts(force: true);
   }
 
   void toggleRadarView() {
     state = state.copyWith(isRadarView: !state.isRadarView);
+    _persistRadarPrefs();
   }
 
   void selectShift(NearbyShiftItem? shift) {

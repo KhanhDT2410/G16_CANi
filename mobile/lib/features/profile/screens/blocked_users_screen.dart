@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/profile/providers/block_list_provider.dart';
 import 'package:cani/features/profile/widgets/profile_tokens.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class BlockedUsersScreen extends ConsumerWidget {
   const BlockedUsersScreen({super.key});
@@ -131,12 +132,12 @@ class BlockedUsersScreen extends ConsumerWidget {
                                 final targetId = item.blockedUserId.isNotEmpty ? item.blockedUserId : item.id;
                                 final ok = await ref.read(blockListProvider.notifier).unblockUser(targetId);
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(ok
-                                          ? 'Đã bỏ chặn thành công'
-                                          : 'Không thể bỏ chặn người dùng'),
-                                    ),
+                                  CaniSnackBar.show(
+                                    context,
+                                    message: ok
+                                        ? 'Đã bỏ chặn thành công'
+                                        : 'Không thể bỏ chặn người dùng',
+                                    tone: ok ? CaniNoticeTone.success : CaniNoticeTone.error,
                                   );
                                 }
                               }

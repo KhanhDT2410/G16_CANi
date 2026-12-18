@@ -11,6 +11,7 @@ import 'package:cani/features/worker_groups/widgets/group_members_section.dart';
 import 'package:cani/features/worker_groups/widgets/group_proposal_member_sheet.dart';
 import 'package:cani/features/worker_groups/widgets/group_proposals_section.dart';
 import 'package:cani/features/worker_groups/widgets/group_shifts_section.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class WorkerGroupDetailScreen extends ConsumerStatefulWidget {
   final WorkerGroupModel group;
@@ -58,12 +59,10 @@ class _WorkerGroupDetailScreenState
 
   void _showSnack(String message, {required bool isError}) {
     if (!mounted) return;
-    final colorScheme = Theme.of(context).colorScheme;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? colorScheme.error : colorScheme.primary,
-      ),
+    CaniSnackBar.show(
+      context,
+      message: message,
+      tone: isError ? CaniNoticeTone.error : CaniNoticeTone.success,
     );
   }
 

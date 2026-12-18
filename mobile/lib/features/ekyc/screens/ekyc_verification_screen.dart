@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/skill_verification/screens/worker_settings_screen.dart';
 import 'package:cani/shared/widgets/app_back_button.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:cani/shared/widgets/registration_stepper.dart';
 import '../models/ekyc_models.dart';
 import '../providers/ekyc_provider.dart';
@@ -58,11 +59,10 @@ class _EkycVerificationScreenState
   ) {
     final err = setter(bytes, fileName);
     if (err != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(err),
-          backgroundColor: const Color(0xFFDC2626),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: err,
+        tone: CaniNoticeTone.error,
       );
     }
   }
@@ -81,9 +81,11 @@ class _EkycVerificationScreenState
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        CaniSnackBar.show(
           context,
-        ).showSnackBar(SnackBar(content: Text('Không thể chọn ảnh: $e')));
+          message: 'Không thể chọn ảnh: $e',
+          tone: CaniNoticeTone.error,
+        );
       }
     }
   }
@@ -1140,47 +1142,44 @@ class _EkycVerificationScreenState
                 final currentState = ref.read(ekycProvider);
                 final res = currentState.result;
                 if (success && res != null) {
-                  final (msg, bgColor) = res.isApproved
+                  final (msg, tone) = res.isApproved
                       ? (
                           'Xác thực danh tính VNPT thành công! Đã cấp tích xanh.',
-                          const Color(0xFF10B981),
+                          CaniNoticeTone.success,
                         )
                       : res.isPendingReview
                           ? (
                               'Hồ sơ chưa hoàn tất xác thực tự động qua hệ thống VNPT. Vui lòng chụp lại và gửi lại.',
-                              const Color(0xFFD97706),
+                              CaniNoticeTone.warning,
                             )
                           : res.isProcessing
                               ? (
                                   'Hồ sơ xác thực danh tính đang được xử lý tại hệ thống VNPT.',
-                                  const Color(0xFF0077FF),
+                                  CaniNoticeTone.info,
                                 )
                               : res.isTechnicalFailure
                                   ? (
                                       res.routingReason.isNotEmpty
                                           ? res.routingReason
                                           : 'Lỗi kỹ thuật tạm thời khi kết nối hệ thống VNPT. Bạn có thể thử lại ngay.',
-                                      const Color(0xFFEA580C),
+                                      CaniNoticeTone.warning,
                                     )
                                   : (
                                       res.routingReason.isNotEmpty
                                           ? res.routingReason
                                           : 'Xác minh danh tính chưa đạt yêu cầu. Vui lòng chụp lại ảnh rõ nét.',
-                                      const Color(0xFFDC2626),
+                                      CaniNoticeTone.error,
                                     );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(msg), backgroundColor: bgColor),
-                  );
+                  CaniSnackBar.show(context, message: msg, tone: tone);
                 } else {
                   final err = currentState.errorMessage ??
                       'Không thể kết nối máy chủ xác thực danh tính. Vui lòng thử lại.';
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(err),
-                      backgroundColor: currentState.isTechnicalError
-                          ? const Color(0xFFEA580C)
-                          : const Color(0xFFDC2626),
-                    ),
+                  CaniSnackBar.show(
+                    context,
+                    message: err,
+                    tone: currentState.isTechnicalError
+                        ? CaniNoticeTone.warning
+                        : CaniNoticeTone.error,
                   );
                 }
               }

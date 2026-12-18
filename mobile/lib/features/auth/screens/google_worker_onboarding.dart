@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'package:cani/core/storage/worker_session_cache.dart';
 import 'package:cani/features/ekyc/providers/ekyc_provider.dart';
 import 'package:cani/features/ekyc/screens/ekyc_verification_screen.dart';
 import 'package:cani/features/skill_verification/screens/worker_settings_screen.dart';
@@ -52,16 +53,23 @@ class _GoogleWorkerOnboardingState
       'complete' => _GoogleStep.complete,
       'preferences' => _GoogleStep.preferences,
       'identity' => _GoogleStep.identity,
-      _ =>
-        (await repository.getMyEkycStatus())?.isApproved == true
-            ? _GoogleStep.complete
-            : _GoogleStep.identity,
+      _ => await _resolveStepFromEkycCacheOrServer(repository),
     };
     if (!mounted) return;
-    if (saved == null && step == _GoogleStep.identity) {
+    if (saved == null && (step == _GoogleStep.identity || step == _GoogleStep.complete)) {
       await _saveProgress(step);
     }
     if (mounted) setState(() => _step = step);
+  }
+
+  Future<_GoogleStep> _resolveStepFromEkycCacheOrServer(dynamic repository) async {
+    final cached = await ref.read(workerSessionCacheProvider).readEkycStatus(widget.userId);
+    if (cached?.isApproved == true || ref.read(ekycProvider).result?.isApproved == true) {
+      return _GoogleStep.complete;
+    }
+    return (await repository.getMyEkycStatus())?.isApproved == true
+        ? _GoogleStep.complete
+        : _GoogleStep.identity;
   }
 
   Future<void> _saveProgress(_GoogleStep step) async {

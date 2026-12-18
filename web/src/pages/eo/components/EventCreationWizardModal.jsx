@@ -217,7 +217,9 @@ const EventCreationWizardModal = ({
       size="xl"
       tone="brand"
       eyebrow="Quy trình thiết lập sự kiện & ca làm việc"
-      title={activeName || 'Tạo Sự Kiện & Ca Làm Việc Mới'}
+      title={activeName ? (
+        <span className="ecw-truncated-title" title={activeName}>{activeName}</span>
+      ) : 'Tạo Sự Kiện & Ca Làm Việc Mới'}
     >
       {wizardMainContent}
     </BaseModal>

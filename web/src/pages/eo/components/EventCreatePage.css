@@ -43,13 +43,15 @@
 
 .ecw-header-left {
   display: flex;
+  flex: 1 1 16rem;
+  min-width: 0;
   align-items: center;
   gap: 1rem;
-  flex-wrap: wrap;
 }
 
 .ecw-back-btn {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
@@ -77,6 +79,14 @@
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  min-width: 0;
+}
+
+.ecw-truncated-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ecw-eyebrow {

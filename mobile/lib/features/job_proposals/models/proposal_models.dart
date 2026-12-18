@@ -379,6 +379,7 @@ class ShiftAssignmentItem {
         'eoConfirmed': eoConfirmed,
         if (paymentStatus != null) 'paymentStatus': paymentStatus,
         'declaredAmount': declaredAmount,
+        if (latestDeclaredAmount != null) 'latestDeclaredAmount': latestDeclaredAmount,
         'confirmedReceivedAmount': confirmedReceivedAmount,
         'remainingAmount': remainingAmount,
         if (paymentMethod != null) 'paymentMethod': paymentMethod,

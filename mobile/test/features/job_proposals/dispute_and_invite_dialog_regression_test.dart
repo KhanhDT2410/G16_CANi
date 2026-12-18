@@ -183,6 +183,8 @@ ShiftAssignmentItem _buildAssignment({
   bool eoConfirmed = false,
   String paymentStatus = 'NOT_DECLARED',
   DateTime? checkinTime,
+  DateTime? startTime,
+  DateTime? endTime,
 }) {
   return ShiftAssignmentItem(
     assignmentId: assignmentId,
@@ -191,8 +193,8 @@ ShiftAssignmentItem _buildAssignment({
     eventName: 'Tech Summit 2026',
     venueAddress: '123 Lê Lợi, Q.1',
     jobType: 'Lễ tân',
-    startTime: DateTime(2026, 11, 24, 8, 0),
-    endTime: DateTime(2026, 11, 24, 17, 0),
+    startTime: startTime ?? DateTime(2026, 11, 24, 8, 0),
+    endTime: endTime ?? DateTime(2026, 11, 24, 17, 0),
     hourlyWage: 50000,
     totalPay: 450000,
     status: status,
@@ -702,7 +704,10 @@ void main() {
 
   testWidgets('History hides stale payment actions for canceled shifts and keeps eligible ones', (tester) async {
     final repo = _FakeProposalRepository();
-    final checkin = DateTime(2026, 11, 24, 8);
+    final recentDay = DateTime.now().subtract(const Duration(days: 1));
+    final start = DateTime(recentDay.year, recentDay.month, recentDay.day, 8);
+    final end = DateTime(recentDay.year, recentDay.month, recentDay.day, 17);
+    final checkin = start;
     final assignments = [
       _buildAssignment(
         assignmentId: 'cancelled-with-stale-payment',
@@ -710,12 +715,16 @@ void main() {
         eoConfirmed: true,
         paymentStatus: 'DECLARED_PENDING_WORKER',
         checkinTime: checkin,
+        startTime: start,
+        endTime: end,
       ),
       _buildAssignment(
         assignmentId: 'completed',
         status: 'COMPLETED',
         paymentStatus: 'DECLARED_PENDING_WORKER',
         checkinTime: checkin,
+        startTime: start,
+        endTime: end,
       ),
     ];
     await tester.pumpWidget(

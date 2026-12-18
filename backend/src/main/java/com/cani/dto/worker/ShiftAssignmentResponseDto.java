@@ -60,6 +60,7 @@ public class ShiftAssignmentResponseDto {
     private Instant proofSubmittedAt;
     private String paymentStatus;
     private BigDecimal declaredAmount;
+    private BigDecimal latestDeclaredAmount;
     private BigDecimal confirmedReceivedAmount;
     private BigDecimal remainingAmount;
     private String paymentMethod;

@@ -484,21 +484,38 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                       children: [
                                         Flexible(
                                           child: Text(
-                                            'Ban tổ chức khai báo thanh toán',
+                                            a.confirmedReceivedAmount > 0
+                                                ? 'Ban tổ chức khai báo đợt mới'
+                                                : 'Ban tổ chức khai báo thanh toán',
                                             style: TextStyle(fontSize: 12.5, color: cani.textMuted),
                                           ),
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          a.declaredAmount > 0 ? formatVndCurrency(a.declaredAmount) : 'Chưa khai báo',
+                                          a.currentBatchDeclaredAmount > 0
+                                              ? formatVndCurrency(a.currentBatchDeclaredAmount)
+                                              : 'Chưa khai báo',
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w900,
-                                            color: a.declaredAmount > 0 ? cani.success : cani.textMuted,
+                                            color: a.currentBatchDeclaredAmount > 0 ? cani.success : cani.textMuted,
                                           ),
                                         ),
                                       ],
                                     ),
+                                    if (a.confirmedReceivedAmount > 0) ...[
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text('Đã xác nhận nhận trước đó', style: TextStyle(fontSize: 12.5, color: cani.textMuted)),
+                                          Text(
+                                            formatVndCurrency(a.confirmedReceivedAmount),
+                                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: cani.textMain),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                 if (a.paymentMethod != null && a.paymentMethod!.isNotEmpty) ...[
                                   const SizedBox(height: 6),
                                   Row(
@@ -613,7 +630,7 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
-                                            'Số tiền: ${formatVndCurrency(a.declaredAmount > 0 ? a.declaredAmount : a.totalPay)}',
+                                            'Số tiền: ${formatVndCurrency(a.currentBatchDeclaredAmount > 0 ? a.currentBatchDeclaredAmount : (a.remainingAmount > 0 ? a.remainingAmount : a.totalPay))}',
                                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
                                           ),
                                         ],
@@ -681,7 +698,10 @@ class _ShiftPaymentScreenState extends ConsumerState<ShiftPaymentScreen> {
                               );
                             }
 
-                            final qrAmount = (a.declaredAmount > 0 ? a.declaredAmount : a.totalPay).toInt();
+                            final qrAmount = (a.currentBatchDeclaredAmount > 0
+                                    ? a.currentBatchDeclaredAmount
+                                    : (a.remainingAmount > 0 ? a.remainingAmount : a.totalPay))
+                                .toInt();
                             final queryParts = <String>[
                               if (qrAmount > 0) 'amount=$qrAmount',
                               if (cleanName.isNotEmpty) 'accountName=${Uri.encodeComponent(cleanName)}',

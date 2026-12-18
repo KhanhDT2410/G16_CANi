@@ -95,6 +95,9 @@ public class WorkerJobService {
     private SkillProgressionService skillProgressionService;
 
     @Autowired(required = false)
+    private PaymentTransactionRepository paymentTransactionRepository;
+
+    @Autowired(required = false)
     private jakarta.persistence.EntityManager entityManager;
 
     @Autowired(required = false)
@@ -2262,7 +2265,23 @@ public class WorkerJobService {
                     : plannedTotalPay;
         }
         BigDecimal declaredAmt = p != null && p.getDeclaredAmount() != null ? p.getDeclaredAmount() : BigDecimal.ZERO;
-        BigDecimal qrAmount = (declaredAmt != null && declaredAmt.compareTo(BigDecimal.ZERO) > 0) ? declaredAmt : totalPay;
+        BigDecimal latestDeclaredAmt = declaredAmt;
+        if (paymentTransactionRepository != null && p != null && p.getPaymentId() != null) {
+            PaymentTransaction latestTx = paymentTransactionRepository
+                    .findTopByPayment_PaymentIdOrderBySequenceNoDesc(p.getPaymentId())
+                    .orElse(null);
+            if (latestTx != null && latestTx.getDeclaredAmount() != null) {
+                latestDeclaredAmt = latestTx.getDeclaredAmount();
+            }
+        }
+        BigDecimal resolvedRemainingAmount = (isNoShowOrCancelled && !hasRealPaymentActivity)
+                ? BigDecimal.ZERO
+                : (p != null && p.getRemainingAmount() != null ? p.getRemainingAmount() : totalPay);
+        BigDecimal qrAmount = (latestDeclaredAmt != null && latestDeclaredAmt.compareTo(BigDecimal.ZERO) > 0)
+                ? latestDeclaredAmt
+                : (resolvedRemainingAmount != null && resolvedRemainingAmount.compareTo(BigDecimal.ZERO) > 0
+                        ? resolvedRemainingAmount
+                        : totalPay);
         Worker workerEntity = a.getWorker();
         String bCode = workerEntity != null ? workerEntity.getBankCode() : null;
         String bAccNum = workerEntity != null ? workerEntity.getBankAccountNumber() : null;
@@ -2278,9 +2297,6 @@ public class WorkerJobService {
         String resolvedPaymentStatus = suppressUnpaidPaymentDisplay
                 ? null
                 : (p != null && p.getStatus() != null ? p.getStatus().name() : "NOT_DECLARED");
-        BigDecimal resolvedRemainingAmount = (isNoShowOrCancelled && !hasRealPaymentActivity)
-                ? BigDecimal.ZERO
-                : (p != null && p.getRemainingAmount() != null ? p.getRemainingAmount() : totalPay);
 
         return ShiftAssignmentResponseDto.builder()
                 .assignmentId(a.getAssignmentId())
@@ -2335,6 +2351,7 @@ public class WorkerJobService {
                 .proofSubmittedAt(att != null ? att.getProofSubmittedAt() : null)
                 .paymentStatus(resolvedPaymentStatus)
                 .declaredAmount(declaredAmt)
+                .latestDeclaredAmount(latestDeclaredAmt)
                 .confirmedReceivedAmount(p != null && p.getConfirmedReceivedAmount() != null ? p.getConfirmedReceivedAmount() : BigDecimal.ZERO)
                 .remainingAmount(resolvedRemainingAmount)
                 .paymentMethod(p != null ? p.getPaymentMethod() : null)

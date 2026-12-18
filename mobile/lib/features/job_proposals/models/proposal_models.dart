@@ -148,6 +148,7 @@ class ShiftAssignmentItem {
   final bool eoConfirmed;
   final String? paymentStatus; // null (chưa phát sinh), NOT_DECLARED, DECLARED_PENDING_WORKER, CONFIRMED_FULL, CONFIRMED_PARTIAL, DISPUTED, UNVERIFIED
   final double declaredAmount;
+  final double? latestDeclaredAmount;
   final double confirmedReceivedAmount;
   final double remainingAmount;
   final String? paymentMethod;
@@ -205,6 +206,7 @@ class ShiftAssignmentItem {
     this.eoConfirmed = false,
     this.paymentStatus,
     required this.declaredAmount,
+    this.latestDeclaredAmount,
     this.confirmedReceivedAmount = 0.0,
     this.remainingAmount = 0.0,
     this.paymentMethod,
@@ -271,6 +273,7 @@ class ShiftAssignmentItem {
       declaredAmount: (json['declaredAmount'] is num)
           ? (json['declaredAmount'] as num).toDouble()
           : (double.tryParse(json['declaredAmount']?.toString() ?? '') ?? 0.0),
+      latestDeclaredAmount: _parseDouble(json['latestDeclaredAmount']),
       confirmedReceivedAmount: _parseDouble(json['confirmedReceivedAmount']) ?? 0.0,
       remainingAmount: _parseDouble(json['remainingAmount']) ?? 0.0,
       paymentMethod: json['paymentMethod']?.toString(),
@@ -342,6 +345,12 @@ class ShiftAssignmentItem {
     final rawHours = math.max(0.5, end.difference(checkinTime!).inMinutes / 60.0);
     return (rawHours * 100).round() / 100.0;
   }
+
+  /// Số tiền đợt mới nhất đang khai báo (nếu chưa có thì dùng tổng declaredAmount).
+  double get currentBatchDeclaredAmount =>
+      (latestDeclaredAmount != null && latestDeclaredAmount! > 0)
+          ? latestDeclaredAmount!
+          : declaredAmount;
 
   /// Thù lao thực tính theo giờ thực tế, phụ cấp và thưởng khẩn cấp.
   double resolveActualPay({DateTime? now}) {

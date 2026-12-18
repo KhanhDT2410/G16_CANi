@@ -447,6 +447,7 @@ public class DirectPaymentService {
         payment.setPaymentProofUrl(dto.getPaymentProofUrl());
         payment.setDeclaredAt(now);
         payment.setWorkerConfirmStatus(null);
+        payment.setWorkerComment(null);
         payment.setRemainingAmount(agreed.subtract(confirmed).max(BigDecimal.ZERO));
         payment.setStatus(PaymentStatus.DECLARED_PENDING_WORKER);
 

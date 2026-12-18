@@ -10,6 +10,7 @@ final assignmentScheduleProvider = Provider.autoDispose((ref) {
       ref.watch(assignmentsListProvider).valueOrNull ??
       const <ShiftAssignmentItem>[];
   final now = DateTime.now();
+  final historyCutoff = now.subtract(const Duration(days: 7));
   final active = <ShiftAssignmentItem>[];
   final history = <ShiftAssignmentItem>[];
   DateTime? nextEnd;
@@ -21,7 +22,7 @@ final assignmentScheduleProvider = Provider.autoDispose((ref) {
           (nextEnd == null || assignment.endTime.isBefore(nextEnd))) {
         nextEnd = assignment.endTime;
       }
-    } else {
+    } else if (!assignment.endTime.isBefore(historyCutoff)) {
       history.add(assignment);
     }
   }

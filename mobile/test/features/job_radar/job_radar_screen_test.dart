@@ -660,6 +660,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Radar pins incoming matching proposals with coordinates and opens their details', (tester) async {
+    final proposalRepo = _FakeProposalRepository();
+    final radarRepo = _FakeJobRadarRepository();
+    final container = await _pumpRadarScreen(tester, proposalRepo: proposalRepo, radarRepo: radarRepo);
+    addTearDown(container.dispose);
+
+    final incoming = JobProposalItem.fromJson({
+      'proposalId': 'incoming',
+      'shiftId': 'matching-shift',
+      'eventName': 'Gala có vị trí',
+      'venueLat': 10.785,
+      'venueLng': '106.71',
+      'hourlyWage': 80000,
+    });
+    final expired = JobProposalItem.fromJson({
+      'proposalId': 'expired',
+      'shiftId': 'expired-shift',
+      'venueLat': 10.782,
+      'venueLng': 106.705,
+      'expiresAt': DateTime.now().subtract(const Duration(minutes: 2)).toIso8601String(),
+    });
+    proposalRepo.proposals = [incoming, expired, _makeProposal('without-location')];
+    container.invalidate(proposalsListProvider);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final pin = find.byKey(const ValueKey('incoming'));
+    expect(pin, findsOneWidget);
+    expect(find.byKey(const ValueKey('expired')), findsNothing);
+    expect(find.byKey(const ValueKey('without-location')), findsNothing);
+
+    await tester.tap(find.descendant(of: pin, matching: find.byIcon(Icons.location_on_rounded)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(JobProposalDetailBottomSheet), findsOneWidget);
+    expect(proposalRepo.acceptCalled, isFalse);
+    expect(radarRepo.appliedShiftIds, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Tapping Nhận ca asks for yes/no confirmation before accepting proposal or shift', (tester) async {
     final proposalRepo = _FakeProposalRepository()
       ..proposals = [_makeProposal('p-confirm', eventName: 'Gala Xác Nhận')];

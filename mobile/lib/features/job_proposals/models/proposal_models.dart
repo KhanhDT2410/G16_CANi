@@ -10,6 +10,8 @@ class JobProposalItem {
   final bool eoVerified;
   final double? eoRatingAvg;
   final String venueAddress;
+  final double? venueLat;
+  final double? venueLng;
   final String jobType;
   final String description;
   final DateTime startTime;
@@ -50,6 +52,8 @@ class JobProposalItem {
     this.eoVerified = false,
     this.eoRatingAvg,
     required this.venueAddress,
+    this.venueLat,
+    this.venueLng,
     required this.jobType,
     required this.description,
     required this.startTime,
@@ -86,6 +90,8 @@ class JobProposalItem {
       eoVerified: json['eoVerified'] == true,
       eoRatingAvg: (json['eoRatingAvg'] is num) ? (json['eoRatingAvg'] as num).toDouble() : null,
       venueAddress: json['venueAddress'] ?? '',
+      venueLat: double.tryParse(json['venueLat']?.toString() ?? ''),
+      venueLng: double.tryParse(json['venueLng']?.toString() ?? ''),
       jobType: json['jobType'] ?? '',
       description: json['description'] ?? '',
       startTime: json['startTime'] != null ? DateTime.tryParse(json['startTime'])?.toLocal() ?? DateTime.now() : DateTime.now(),

@@ -26,6 +26,8 @@ public class JobProposalResponseDto {
     private Boolean eoVerified;
     private BigDecimal eoRatingAvg;
     private String venueAddress;
+    private Double venueLat;
+    private Double venueLng;
     private String jobType;
     private String description;
     private Instant startTime;

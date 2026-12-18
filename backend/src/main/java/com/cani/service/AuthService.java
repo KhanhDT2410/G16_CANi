@@ -236,6 +236,9 @@ public class AuthService {
                 ));
 
         checkUserNotLocked(user);
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new BadRequestException("Tài khoản chưa xác thực email. Vui lòng xác thực email trước khi đăng nhập.");
+        }
 
         user.setLastLoginAt(Instant.now());
         userRepository.save(user);
@@ -374,6 +377,7 @@ public class AuthService {
                                         .build()));
             }
 
+            user.setEmailVerified(true);
             user.setLastLoginAt(Instant.now());
             User finalSavedUser = userRepository.save(user);
 

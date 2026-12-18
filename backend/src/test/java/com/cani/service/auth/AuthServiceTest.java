@@ -347,6 +347,7 @@ class AuthServiceTest {
                     .email("active@cani.vn")
                     .role(UserRole.WORKER)
                     .status(UserStatus.ACTIVE)
+                    .emailVerified(true)
                     .build();
 
             when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -474,6 +475,7 @@ class AuthServiceTest {
                     .email("test@cani.vn")
                     .role(UserRole.WORKER)
                     .status(UserStatus.ACTIVE)
+                    .emailVerified(true)
                     .build();
 
             when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -507,6 +509,7 @@ class AuthServiceTest {
                     .email("local@cani.vn")
                     .role(UserRole.WORKER)
                     .status(UserStatus.ACTIVE)
+                    .emailVerified(true)
                     .build();
 
             when(userRepository.findByEmail("local@cani.vn")).thenReturn(Optional.of(localUser));

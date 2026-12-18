@@ -27,7 +27,9 @@ export default function WizardStepperHeader({
             <span>Quay lại</span>
           </button>
           <div className="ecw-header-titles">
-            <h1>{title || 'Tạo sự kiện mới'}</h1>
+            <h1 className="ecw-truncated-title" title={title || undefined}>
+              {title || 'Tạo sự kiện mới'}
+            </h1>
           </div>
         </div>
         {helpLink}

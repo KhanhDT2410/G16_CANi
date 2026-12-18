@@ -26,6 +26,7 @@ import {
 } from '../../../pages/eo/utils/eventHelpers';
 import { getCoordinatesFromAddress } from '../../../pages/eo/utils/geoUtils';
 import { computeShiftCost, getShiftBillableHours } from '../../../pages/eo/utils/wageCalculationHelpers';
+import { EVENT_DESCRIPTION_MAX_LENGTH } from '../types/eventCreation.constants';
 import {
   buildShiftPayload,
   computeShiftedArrivalTime,
@@ -544,8 +545,11 @@ export function useEventCreationWizard({
       errs.name = 'Tên sự kiện không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa (vui lòng nhập tên có nghĩa).';
     }
 
-    const desc = data.description?.trim() || '';
-    if (desc) {
+    const description = data.description || '';
+    const desc = description.trim();
+    if (description.length > EVENT_DESCRIPTION_MAX_LENGTH) {
+      errs.description = `Mô tả sự kiện không được vượt quá ${EVENT_DESCRIPTION_MAX_LENGTH} ký tự.`;
+    } else if (desc) {
       if (desc.length < 3) errs.description = 'Mô tả sự kiện quá ngắn (tối thiểu 3 ký tự nếu nhập).';
       else if (isGibberishOrSpam(desc)) {
         errs.description = 'Mô tả sự kiện không hợp lệ hoặc chứa chuỗi ký tự vô nghĩa.';

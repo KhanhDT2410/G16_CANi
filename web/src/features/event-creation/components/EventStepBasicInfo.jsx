@@ -4,6 +4,7 @@ import VenueLocationPicker from '../../../pages/eo/components/VenueLocationPicke
 import { isGibberishOrSpam } from '../../../pages/eo/utils/shiftValidation';
 import { toDateTimeLocalInput, validateEventTimeRange } from '../../../pages/eo/utils/eventHelpers';
 import DateTime24hInput from '../../../components/common/DateTime24hInput';
+import { EVENT_DESCRIPTION_MAX_LENGTH } from '../types/eventCreation.constants';
 
 /**
  * EventStepBasicInfo - Bước 1 tạo sự kiện:
@@ -113,9 +114,13 @@ export default function EventStepBasicInfo({
               )}
 
               <div className="eo-form-group ecw-no-mb">
-                <label>Mô Tả Quy Mô Sự Kiện</label>
+                <label htmlFor="ecw-event-description">
+                  Mô Tả Quy Mô Sự Kiện (tối đa {EVENT_DESCRIPTION_MAX_LENGTH} ký tự)
+                </label>
                 <textarea
+                  id="ecw-event-description"
                   rows="3"
+                  maxLength={EVENT_DESCRIPTION_MAX_LENGTH}
                   className={`eo-form-textarea ${step1Errors.description ? 'has-error' : ''}`}
                   placeholder="Mô tả quy mô (ví dụ: hội nghị 300 khách, khu vực sảnh A, yêu cầu tác phong...)"
                   value={newEvent.description}

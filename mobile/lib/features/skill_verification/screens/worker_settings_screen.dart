@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:cani/app/cani_tokens.dart';
 import 'package:cani/app/home_screen.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
 import 'package:cani/features/job_proposals/models/proposal_models.dart';
@@ -352,34 +353,35 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).cani;
     final scaffold = Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: t.canvas,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: t.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: Icon(Icons.arrow_back_rounded, color: t.textMain),
           onPressed: _handleExit,
         ),
-        title: const Text(
+        title: Text(
           'Tiêu Chí & Lịch Nhận Việc',
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 17,
-            color: Color(0xFF0F172A),
+            color: t.textMain,
           ),
         ),
         actions: [
           if (widget.isOnboarding)
             TextButton(
               onPressed: _isSaving ? null : _navigateToHome,
-              child: const Text(
+              child: Text(
                 'Để sau',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13.5,
-                  color: Color(0xFF0066FF),
+                  color: t.brand,
                 ),
               ),
             ),
@@ -433,7 +435,7 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
                 ),
 
                 // Thanh điều hướng lưu cố định ở đáy (Sticky Bottom Action)
-                _buildStickyBottomBar(),
+                _buildStickyBottomBar(t),
               ],
             ),
     );
@@ -500,17 +502,18 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
     );
   }
 
-  Widget _buildStickyBottomBar() {
+  Widget _buildStickyBottomBar(CaniTokens t) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: const Color(0xFFE2E8F0))),
-        boxShadow: const [
+        color: t.surface,
+        border: Border(top: BorderSide(color: t.border)),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x08000000),
+            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.04),
             blurRadius: 8,
-            offset: Offset(0, -3),
+            offset: const Offset(0, -3),
           ),
         ],
       ),
@@ -536,6 +539,7 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
             ),
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF0066FF),
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),

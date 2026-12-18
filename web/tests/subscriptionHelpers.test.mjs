@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  formatSubscriptionPlanDisplay,
   getFreeTrialNote,
   isSubscriptionActive,
   isSubscriptionExpired,
@@ -52,4 +53,31 @@ test('Trial eligibility accounts for past trials and distinguishes active trial 
   assert.equal(getFreeTrialNote({ ...trial, remainingEvents: 0 }, [], now),
     'Đã sử dụng hết lượt trải nghiệm');
   assert.equal(getFreeTrialNote({ ...paid, planType: 'INVITE_ONLY' }, [], now), null);
+});
+
+test('formatSubscriptionPlanDisplay strips stacked suffix/parentheses and uses unified label for multi-plan pools', () => {
+  assert.equal(
+    formatSubscriptionPlanDisplay({ ...paid, planName: 'Mid size (4 gói cộng dồn)' }, [], now),
+    'Gói tuyển dụng tổng hợp',
+  );
+  assert.equal(
+    formatSubscriptionPlanDisplay(
+      { ...paid, planName: 'Mid size' },
+      [paid, { ...trial, subscriptionId: 'paid-2' }],
+      now,
+    ),
+    'Gói tuyển dụng tổng hợp',
+  );
+  assert.equal(
+    formatSubscriptionPlanDisplay({ ...paid, planName: 'Mid size' }, [paid], now),
+    'Mid size',
+  );
+  assert.equal(
+    formatSubscriptionPlanDisplay({ ...paid, planName: 'Gói Cơ Bản (Đã hết hạn)' }, [], now),
+    'Gói Cơ Bản',
+  );
+  assert.equal(
+    formatSubscriptionPlanDisplay(null, [], now),
+    'Chưa có gói dịch vụ',
+  );
 });

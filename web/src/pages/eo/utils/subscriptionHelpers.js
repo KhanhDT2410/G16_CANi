@@ -32,3 +32,24 @@ export function getFreeTrialNote(current, history, now = Date.now()) {
     ? 'Đã kích hoạt gói dùng thử trước đây'
     : null;
 }
+
+const POOLED_SUFFIX_REGEX = /\s*\(\d+\s*gói\s*cộng\s*dồn\)/gi;
+
+export function formatSubscriptionPlanDisplay(subscription, history = [], now = Date.now()) {
+  const rawName = String(subscription?.planName || '').trim();
+  const isPooledByName = POOLED_SUFFIX_REGEX.test(rawName);
+  const activeCount = Array.isArray(history)
+    ? history.filter((item) => isSubscriptionActive(item, now)).length
+    : 0;
+  const isPooled = isPooledByName || activeCount > 1;
+
+  if (isPooled) {
+    return 'Gói tuyển dụng tổng hợp';
+  }
+
+  const withoutPoolSuffix = rawName.replace(POOLED_SUFFIX_REGEX, '').trim();
+  if (!withoutPoolSuffix) {
+    return 'Chưa có gói dịch vụ';
+  }
+  return withoutPoolSuffix.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+}

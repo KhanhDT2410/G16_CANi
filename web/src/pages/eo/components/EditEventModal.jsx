@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { eoService } from '../../../services/eoService';
 import { showToast } from '../../../components/common/Toast';
 import DateTime24hInput from '../../../components/common/DateTime24hInput';
+import VenueLocationPicker from './VenueLocationPicker';
 import { hasActiveMatchingQuota, toDateTimeLocalInput, validateEventTimeRange } from '../utils/eventHelpers';
 import { getCoordinatesFromAddress } from '../utils/geoUtils';
 
@@ -22,6 +23,7 @@ const EditEventModal = ({
     venueAddress: '',
     venueLat: null,
     venueLng: null,
+    venueCoordinatesConfirmed: false,
     eventDate: '',
     startTime: '',
     endTime: '',
@@ -50,8 +52,13 @@ const EditEventModal = ({
         name: event.name || '',
         description: event.description || '',
         venueAddress: event.venueAddress || '',
-        venueLat: event.venueLat || 10.7328,
-        venueLng: event.venueLng || 106.7214,
+        venueLat: event.venueLat ?? 10.7328,
+        venueLng: event.venueLng ?? 106.7214,
+        venueCoordinatesConfirmed: Boolean(
+          event.venueLat != null &&
+          event.venueLng != null &&
+          (event.venueAddress || '').trim()
+        ),
         eventDate: event.eventDate ? event.eventDate.substring(0, 10) : '',
         startTime: event.startTime ? toDateTimeInputVal(event.startTime) : '',
         endTime: event.endTime ? toDateTimeInputVal(event.endTime) : '',
@@ -116,12 +123,20 @@ const EditEventModal = ({
       showToast(liveTimeError, 'error');
       return;
     }
+    if (!formData.venueAddress?.trim()) {
+      showToast('Vui lòng chọn hoặc nhập địa điểm tổ chức sự kiện', 'error');
+      return;
+    }
     let nextLat = formData.venueLat;
     let nextLng = formData.venueLng;
-    if (formData.venueAddress && formData.venueAddress.trim() !== (event.venueAddress || '').trim()) {
+    if (
+      !formData.venueCoordinatesConfirmed &&
+      formData.venueAddress &&
+      formData.venueAddress.trim() !== (event.venueAddress || '').trim()
+    ) {
       try {
         const coords = await getCoordinatesFromAddress(formData.venueAddress);
-        if (coords?.lat && coords?.lng) {
+        if (coords?.lat != null && coords?.lng != null) {
           nextLat = coords.lat;
           nextLng = coords.lng;
         }
@@ -129,8 +144,10 @@ const EditEventModal = ({
         // Giữ nguyên tọa độ cũ nếu geocoding lỗi
       }
     }
+    const { venueCoordinatesConfirmed: _ignoredConfirmed, ...submitFields } = formData;
     const payload = {
-      ...formData,
+      ...submitFields,
+      venueAddress: formData.venueAddress.trim(),
       venueLat: nextLat,
       venueLng: nextLng,
       eventDate: formData.startTime ? formData.startTime.substring(0, 10) : formData.eventDate,
@@ -143,7 +160,7 @@ const EditEventModal = ({
 
   return (
     <div className="eo-modal-overlay">
-      <div className="eo-modal-box">
+      <div className="eo-modal-box" style={{ maxWidth: '680px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
           <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#1e293b' }}>Chỉnh Sửa Thông Tin Sự Kiện</h3>
           <button
@@ -184,16 +201,22 @@ const EditEventModal = ({
             />
           </div>
 
-          <div className="eo-form-group">
-            <label>Địa Điểm Tổ Chức *</label>
-            <input
-              type="text"
-              required
-              className="eo-form-input"
-              value={formData.venueAddress}
-              onChange={(e) => setFormData({ ...formData, venueAddress: e.target.value })}
-            />
-          </div>
+          <VenueLocationPicker
+            address={formData.venueAddress}
+            lat={formData.venueLat ?? 10.7328}
+            lng={formData.venueLng ?? 106.7214}
+            coordinatesConfirmed={formData.venueCoordinatesConfirmed}
+            onLocationChange={({ address, lat, lng, venueCoordinatesConfirmed }) => {
+              setFormData((prev) => ({
+                ...prev,
+                venueAddress: address,
+                venueLat: lat,
+                venueLng: lng,
+                venueCoordinatesConfirmed: Boolean(venueCoordinatesConfirmed),
+              }));
+            }}
+            required
+          />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div className="eo-form-group">

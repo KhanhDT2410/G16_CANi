@@ -172,7 +172,7 @@ export const DirectChatConversationPane = ({ activeChat, onOpenShiftDetail }) =>
           <div className="direct-split-hint">Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện với nhân sự.</div>
         ) : (
           messages.map((m) => (
-            <div key={m.id} className={`dock-msg-row ${m.isMe ? 'me' : 'other'}`}>
+            <div key={m.id} className={`dock-msg-item ${m.isMe ? 'me' : 'other'}`}>
               <div className="dock-msg-bubble">{m.messageText}</div>
               <div className="dock-msg-time">
                 {m.createdAt

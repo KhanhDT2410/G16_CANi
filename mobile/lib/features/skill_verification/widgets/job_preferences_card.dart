@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'package:cani/app/cani_tokens.dart';
 import 'package:cani/core/utils/geo_utils.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
 
@@ -302,20 +303,29 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).cani;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentDisplayWage = widget.isWagePerShift ? (widget.minWage * 4).round() : widget.minWage.round();
     final currentPresets = widget.isWagePerShift ? _shiftPresets : _hourlyPresets;
+    final accentBlue = isDark ? const Color(0xFF60A5FA) : const Color(0xFF0066FF);
+    final accentBlueBg = isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.35) : const Color(0xFFEFF6FF);
+    final accentBlueBorder = isDark ? const Color(0xFF3B82F6).withValues(alpha: 0.45) : const Color(0xFFBFDBFE);
+    final accentGreen = isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
+    final accentGreenBg = isDark ? const Color(0xFF064E3B).withValues(alpha: 0.45) : const Color(0xFFF0FDF4);
+    final accentGreenBorder = isDark ? const Color(0xFF22C55E).withValues(alpha: 0.4) : const Color(0xFFBBF7D0);
+    final accentTeal = isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0D9488);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: t.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [
+        border: Border.all(color: t.border),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x06000000),
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.04),
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -330,13 +340,13 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: accentBlueBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.tune_rounded, color: Color(0xFF0066FF), size: 18),
+                child: Icon(Icons.tune_rounded, color: accentBlue, size: 18),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -345,12 +355,12 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
-                        color: Color(0xFF0F172A),
+                        color: t.textMain,
                       ),
                     ),
                     Text(
                       'Định hình phạm vi địa lý và mức thù lao nhận việc',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 12, color: t.textMuted),
                     ),
                   ],
                 ),
@@ -358,7 +368,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
             ],
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          Divider(height: 1, color: t.border),
           const SizedBox(height: 16),
 
           // ---------------------------------------------------------------
@@ -366,27 +376,27 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           // ---------------------------------------------------------------
           Row(
             children: [
-              const Icon(Icons.radar_rounded, color: Color(0xFF0066FF), size: 18),
+              Icon(Icons.radar_rounded, color: accentBlue, size: 18),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Bán kính nhận việc tối đa',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Color(0xFF1E293B)),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: t.textMain),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: accentBlueBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: accentBlueBorder),
                 ),
                 child: Text(
                   '${widget.maxDistanceKm.round()} km',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
-                    color: Color(0xFF0066FF),
+                    color: accentBlue,
                   ),
                 ),
               ),
@@ -396,7 +406,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: const Color(0xFF0066FF),
-              inactiveTrackColor: const Color(0xFFE2E8F0),
+              inactiveTrackColor: t.border,
               thumbColor: const Color(0xFF0066FF),
               overlayColor: const Color(0x220066FF),
               trackHeight: 4,
@@ -423,10 +433,10 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFF0066FF) : const Color(0xFFF8FAFC),
+                        color: isSelected ? const Color(0xFF0066FF) : t.canvas,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF0066FF) : const Color(0xFFE2E8F0),
+                          color: isSelected ? const Color(0xFF0066FF) : t.border,
                         ),
                       ),
                       child: Text(
@@ -434,7 +444,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: isSelected ? Colors.white : const Color(0xFF475569),
+                          color: isSelected ? Colors.white : t.textBody,
                         ),
                       ),
                     ),
@@ -445,7 +455,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           ),
 
           const SizedBox(height: 20),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          Divider(height: 1, color: t.border),
           const SizedBox(height: 16),
 
           // ---------------------------------------------------------------
@@ -453,27 +463,27 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           // ---------------------------------------------------------------
           Row(
             children: [
-              const Icon(Icons.payments_outlined, color: Color(0xFF16A34A), size: 18),
+              Icon(Icons.payments_outlined, color: accentGreen, size: 18),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Mức thù lao tối thiểu',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Color(0xFF1E293B)),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: t.textMain),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
+                  color: accentGreenBg,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: accentGreenBorder),
                 ),
                 child: Text(
                   widget.isWagePerShift ? 'Theo ca (4 giờ)' : 'Theo giờ (đ/giờ)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 11.5,
-                    color: Color(0xFF16A34A),
+                    color: accentGreen,
                   ),
                 ),
               ),
@@ -485,14 +495,17 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: t.canvas,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: t.border),
             ),
             padding: const EdgeInsets.all(3),
             child: Row(
               children: [
                 Expanded(
                   child: _buildUnitTogglePill(
+                    t: t,
+                    isDark: isDark,
                     label: 'Theo giờ (đ/giờ)',
                     isSelected: !widget.isWagePerShift,
                     onTap: () => widget.onWageUnitChanged(false),
@@ -501,6 +514,8 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                 const SizedBox(width: 4),
                 Expanded(
                   child: _buildUnitTogglePill(
+                    t: t,
+                    isDark: isDark,
                     label: 'Theo ca (4 giờ)',
                     isSelected: widget.isWagePerShift,
                     onTap: () => widget.onWageUnitChanged(true),
@@ -515,18 +530,18 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: t.canvas,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: t.borderStrong),
             ),
             child: Row(
               children: [
-                const Text(
+                Text(
                   '₫',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF16A34A),
+                    color: accentGreen,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -538,20 +553,20 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                       FilteringTextInputFormatter.digitsOnly,
                     ],
                     onChanged: _onWageTextChanged,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: t.textMain,
                     ),
                     decoration: InputDecoration(
                       border: InputBorder.none,
                       hintText: widget.isWagePerShift ? 'Nhập mức thù lao theo ca...' : 'Nhập mức thù lao theo giờ...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8), fontWeight: FontWeight.normal),
+                      hintStyle: TextStyle(fontSize: 13, color: t.textMuted, fontWeight: FontWeight.normal),
                       suffixText: widget.isWagePerShift ? 'đ / ca' : 'đ / giờ',
-                      suffixStyle: const TextStyle(
+                      suffixStyle: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF16A34A),
+                        color: accentGreen,
                       ),
                     ),
                   ),
@@ -567,10 +582,10 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
               padding: const EdgeInsets.only(left: 4, bottom: 8),
               child: Text(
                 '≈ ${_formatNumber(widget.minWage)} đ/giờ (Quy đổi cho ca tiêu chuẩn 4 giờ)',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0D9488),
+                  color: accentTeal,
                 ),
               ),
             ),
@@ -594,10 +609,10 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFF1F5F9),
+                    color: isSelected ? const Color(0xFF16A34A) : t.canvas,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFE2E8F0),
+                      color: isSelected ? const Color(0xFF16A34A) : t.border,
                     ),
                   ),
                   child: Text(
@@ -605,7 +620,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? Colors.white : const Color(0xFF334155),
+                      color: isSelected ? Colors.white : t.textBody,
                     ),
                   ),
                 ),
@@ -614,7 +629,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           ),
 
           const SizedBox(height: 20),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          Divider(height: 1, color: t.border),
           const SizedBox(height: 16),
 
           // ---------------------------------------------------------------
@@ -622,19 +637,19 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           // ---------------------------------------------------------------
           Row(
             children: [
-              const Icon(Icons.location_on_rounded, color: Color(0xFF0D9488), size: 18),
+              Icon(Icons.location_on_rounded, color: accentTeal, size: 18),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Vị trí neo nhận việc',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Color(0xFF1E293B)),
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: t.textMain),
                     ),
                     Text(
                       'Địa chỉ xuất phát để hệ thống tính bán kính nhận việc',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 11, color: t.textMuted),
                     ),
                   ],
                 ),
@@ -647,22 +662,22 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: t.canvas,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: t.borderStrong),
             ),
             child: Row(
               children: [
-                const Icon(Icons.search_rounded, size: 18, color: Color(0xFF64748B)),
+                Icon(Icons.search_rounded, size: 18, color: t.textMuted),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextFormField(
                     controller: _addressController,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
-                    decoration: const InputDecoration(
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: t.textMain),
+                    decoration: InputDecoration(
                       border: InputBorder.none,
                       hintText: 'Ví dụ: Goldmark City, Chung cư Vinhomes, Cầu Giấy...',
-                      hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8), fontWeight: FontWeight.normal),
+                      hintStyle: TextStyle(fontSize: 12, color: t.textMuted, fontWeight: FontWeight.normal),
                     ),
                     onChanged: (val) {
                       setState(() {});
@@ -671,10 +686,10 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                   ),
                 ),
                 if (_isSearchingAddress)
-                  const SizedBox(
+                  SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0066FF)),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: accentBlue),
                   )
                 else if (_addressController.text.isNotEmpty)
                   GestureDetector(
@@ -683,9 +698,9 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                       setState(() => _suggestions = []);
                       widget.onLocationChanged('', widget.baseLat, widget.baseLng);
                     },
-                    child: const Padding(
-                      padding: EdgeInsets.all(4.0),
-                      child: Icon(Icons.close_rounded, size: 16, color: Color(0xFF64748B)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4.0),
+                      child: Icon(Icons.close_rounded, size: 16, color: t.textMuted),
                     ),
                   ),
               ],
@@ -697,11 +712,11 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
             const SizedBox(height: 6),
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: t.surface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x0C000000), blurRadius: 6, offset: Offset(0, 2)),
+                border: Border.all(color: t.border),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05), blurRadius: 6, offset: const Offset(0, 2)),
                 ],
               ),
               child: Column(
@@ -719,7 +734,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       child: Row(
                         children: [
-                          const Icon(Icons.place_outlined, size: 16, color: Color(0xFF0D9488)),
+                          Icon(Icons.place_outlined, size: 16, color: accentTeal),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(
@@ -727,13 +742,13 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                               children: [
                                 Text(
                                   sug.title,
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.textMain),
                                 ),
                                 Text(
                                   sug.fullAddress,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                  style: TextStyle(fontSize: 11, color: t.textMuted),
                                 ),
                               ],
                             ),
@@ -755,19 +770,19 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
             child: OutlinedButton.icon(
               onPressed: _isGettingGps ? null : _captureGpsLocation,
               icon: _isGettingGps
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0066FF)),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: accentBlue),
                     )
-                  : const Icon(Icons.my_location_rounded, size: 16, color: Color(0xFF0066FF)),
+                  : Icon(Icons.my_location_rounded, size: 16, color: accentBlue),
               label: Text(
                 _isGettingGps ? 'Đang xác định vị trí...' : 'Lấy vị trí hiện tại',
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0066FF)),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: accentBlue),
               ),
               style: OutlinedButton.styleFrom(
-                backgroundColor: const Color(0xFFEFF6FF),
-                side: const BorderSide(color: Color(0xFFBFDBFE)),
+                backgroundColor: accentBlueBg,
+                side: BorderSide(color: accentBlueBorder),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
@@ -775,9 +790,9 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           const SizedBox(height: 12),
 
           // Chọn nhanh theo các quận lớn: Hà Nội đưa lên trước, tiếp đến TP. Hồ Chí Minh
-          const Text(
+          Text(
             'Chọn nhanh theo quận huyện:',
-            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: t.textBody),
           ),
           const SizedBox(height: 6),
           SingleChildScrollView(
@@ -804,10 +819,10 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFF0D9488) : const Color(0xFFF1F5F9),
+                        color: isSelected ? const Color(0xFF0D9488) : t.canvas,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF0D9488) : const Color(0xFFCBD5E1),
+                          color: isSelected ? const Color(0xFF0D9488) : t.borderStrong,
                         ),
                       ),
                       child: Text(
@@ -815,7 +830,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: isSelected ? Colors.white : const Color(0xFF334155),
+                          color: isSelected ? Colors.white : t.textBody,
                         ),
                       ),
                     ),
@@ -835,7 +850,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
             child: Container(
               height: 180,
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: t.borderStrong),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Stack(
@@ -902,23 +917,24 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
+                        color: t.surface.withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: t.border.withValues(alpha: isDark ? 0.8 : 0.0)),
                         boxShadow: const [
                           BoxShadow(color: Color(0x15000000), blurRadius: 4, offset: Offset(0, 1)),
                         ],
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.touch_app_rounded, size: 14, color: Color(0xFF0066FF)),
+                          Icon(Icons.touch_app_rounded, size: 14, color: accentBlue),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               'Chạm bản đồ để đổi vị trí neo (Bán kính: ${widget.maxDistanceKm.round()} km)',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: t.textBody,
                               ),
                             ),
                           ),
@@ -939,14 +955,15 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
+                        decoration: BoxDecoration(
+                          color: t.surface,
                           shape: BoxShape.circle,
-                          boxShadow: [
+                          border: isDark ? Border.all(color: t.border) : null,
+                          boxShadow: const [
                             BoxShadow(color: Color(0x20000000), blurRadius: 4, offset: Offset(0, 2)),
                           ],
                         ),
-                        child: const Icon(Icons.my_location_rounded, size: 18, color: Color(0xFF0066FF)),
+                        child: Icon(Icons.my_location_rounded, size: 18, color: accentBlue),
                       ),
                     ),
                   ),
@@ -960,6 +977,8 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
   }
 
   Widget _buildUnitTogglePill({
+    required CaniTokens t,
+    required bool isDark,
     required String label,
     required bool isSelected,
     required VoidCallback onTap,
@@ -970,14 +989,14 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
         padding: const EdgeInsets.symmetric(vertical: 7),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
+          color: isSelected ? t.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           boxShadow: isSelected
-              ? const [
+              ? [
                   BoxShadow(
-                    color: Color(0x10000000),
+                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
                     blurRadius: 4,
-                    offset: Offset(0, 2),
+                    offset: const Offset(0, 2),
                   ),
                 ]
               : null,
@@ -988,7 +1007,7 @@ class _JobPreferencesCardState extends State<JobPreferencesCard> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+            color: isSelected ? t.textMain : t.textMuted,
           ),
         ),
       ),

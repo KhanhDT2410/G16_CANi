@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { eoService } from '../../../services/eoService';
 import { DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM } from '../../../utils/shiftRecruitmentRadius';
 import { hasActiveMatchingQuota } from '../utils/eventHelpers';
+import { formatSubscriptionPlanDisplay } from '../utils/subscriptionHelpers';
 
 /**
  * PublishEventModal
@@ -49,7 +50,7 @@ const PublishEventModal = ({
   const hasActiveQuota = hasActiveMatchingQuota(currentSub);
   const isOutOfQuota = !isInviteMode && currentSub && currentSub.subscriptionId && (remainingQuota <= 0 || currentSub.status === 'EXPIRED');
   const hasNoPlan = !isInviteMode && (!currentSub || !currentSub.subscriptionId);
-  const planName = currentSub?.planName || 'Chưa có gói dịch vụ';
+  const planName = formatSubscriptionPlanDisplay(currentSub);
 
   return (
     <div className="eo-modal-overlay">

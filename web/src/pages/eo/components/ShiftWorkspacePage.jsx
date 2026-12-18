@@ -302,9 +302,6 @@ export default function ShiftWorkspacePage({
   const isShortage = dynStatus.isCritical || dynStatus.isEmergency || dynStatus.isUrgent || shiftConfirmed < shiftRequired;
 
   const checkedInCount = attendanceList.filter((a) => hasWorkerAttended(a)).length;
-  const completedCount = attendanceList.filter(
-    (a) => hasWorkerAttended(a) && (a.assignmentStatus === 'COMPLETED' || a.checkoutTime != null)
-  ).length;
   const hasPendingCheckout = attendanceList.some((a) => hasWorkerAttended(a) && !a.checkoutTime);
   const canOpenPostShiftCheckoutQr =
     isShiftClosed &&
@@ -312,8 +309,6 @@ export default function ShiftWorkspacePage({
     dynStatus.code !== 'SUSPENDED' &&
     shift.status !== 'SUSPENDED' &&
     hasPendingCheckout;
-  const paidCount = attendanceList.filter((a) => a.paymentStatus === 'CONFIRMED_FULL').length;
-  const pendingPayCount = attendanceList.filter((a) => a.paymentStatus === 'DECLARED_PENDING_WORKER').length;
   const allShifts = (event.shifts || []).filter((s) => s.status !== 'CANCELLED');
   const endSummaryBanner = isShiftReadyForEndSummary({
     shift,
@@ -393,19 +388,29 @@ export default function ShiftWorkspacePage({
   };
 
   const handleMessageWorker = (item) => {
-    const targetUserId = item.userId || item.workerId;
-    window.dispatchEvent(
-      new CustomEvent('cani_open_direct_chat', {
-        detail: targetUserId
-          ? {
-              conversationId: item.directConversationId || undefined,
-              targetUserId,
-              shiftId: shift.shiftId,
-              preferDirect: true,
-            }
-          : { shiftId: shift.shiftId },
-      })
-    );
+    if (shift?.shiftId) {
+      window.dispatchEvent(
+        new CustomEvent('cani_open_direct_chat', {
+          detail: {
+            shiftId: shift.shiftId,
+            forceShift: true,
+          },
+        })
+      );
+      return;
+    }
+    const targetUserId = item?.userId || item?.workerId;
+    if (targetUserId) {
+      window.dispatchEvent(
+        new CustomEvent('cani_open_direct_chat', {
+          detail: {
+            conversationId: item.directConversationId || undefined,
+            targetUserId,
+            preferDirect: true,
+          },
+        })
+      );
+    }
   };
 
   // Selection & Bulk Actions (chỉ hiện checkbox khi có nhân sự đủ điều kiện duyệt công hoặc chờ khai báo lương)
@@ -710,37 +715,6 @@ export default function ShiftWorkspacePage({
             {refreshingAttendance ? 'Đang đồng bộ...' : 'Làm mới số liệu'}
           </button>
         </div>
-
-        {/* Dải tóm tắt tiến độ vận hành trên số nhân sự đã nhận ca */}
-        {attendanceList.length > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: '0.6rem 1.15rem',
-              paddingTop: '0.65rem',
-              borderTop: '1px solid #f1f5f9',
-              fontSize: '0.78rem',
-              color: '#475569',
-            }}
-          >
-            <span style={{ fontWeight: 700, color: '#0f172a' }}>
-              Vận hành ({attendanceList.length} người đã nhận):
-            </span>
-            <span>Đã vào ca: <strong>{checkedInCount}</strong> ({completedCount} kết ca)</span>
-            <span style={{ color: workerFilterCounts.NEED_ATTENTION > 0 ? '#b45309' : '#64748b' }}>
-              Cần xử lý: <strong>{workerFilterCounts.NEED_ATTENTION}</strong>
-            </span>
-            <button type="button" className="ev-workforce-filter-link" onClick={() => openWorkerFilter('NEED_VERIFY')}>
-              Chờ duyệt công <strong>{workerFilterCounts.NEED_VERIFY}</strong>
-            </button>
-            <button type="button" className="ev-workforce-filter-link" onClick={() => openWorkerFilter('NEED_PAYMENT')}>
-              Chưa hoàn tất thanh toán <strong>{workerFilterCounts.NEED_PAYMENT}</strong> ({pendingPayCount} chờ nhân sự xác nhận)
-            </button>
-            <span style={{ color: '#059669', fontWeight: 600 }}>Đã trả đủ: <strong>{paidCount}</strong></span>
-          </div>
-        )}
         </div>
       </div>
 
@@ -786,9 +760,13 @@ export default function ShiftWorkspacePage({
         <div className="table-card-header-bar">
           <div className="table-header-title-group">
             <h3 ref={workforceHeadingRef} tabIndex={-1} className="table-card-heading">
-              Danh sách nhân sự ca ({filteredWorkers.length})
+              Danh sách nhân sự ca
             </h3>
-            <span className="ev-result-count">Tổng {attendanceList.length} người</span>
+            <span className="ev-result-count">
+              {filteredWorkers.length === attendanceList.length
+                ? `${attendanceList.length} nhân sự`
+                : `${filteredWorkers.length} / ${attendanceList.length} nhân sự`}
+            </span>
           </div>
 
           <div className="table-header-actions-group" style={{ gap: '0.5rem' }}>
@@ -824,44 +802,52 @@ export default function ShiftWorkspacePage({
               aria-label="Tìm nhân sự trong ca"
             />
 
-            <select
-              value={pageSize}
-              onChange={(e) => setPageSize(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
-              className="table-filter-select"
-              style={{ minHeight: '38px', height: '38px' }}
-              aria-label="Số nhân sự hiển thị mỗi trang"
-              title="Chọn số lượng nhân sự hiển thị trên mỗi trang"
-            >
-              <option value={15}>Hiển thị 15 người / trang</option>
-              <option value={30}>Hiển thị 30 người / trang</option>
-              <option value="ALL">Hiển thị tất cả</option>
-            </select>
+            {attendanceList.length > 0 && (
+              <select
+                value={workerFilter}
+                onChange={(e) => setWorkerFilter(e.target.value)}
+                className="table-filter-select"
+                style={{ minHeight: '38px', height: '38px' }}
+                aria-label="Lọc nhân sự theo tiến độ"
+              >
+                <option value="ALL">Trạng thái: Tất cả ({workerFilterCounts.ALL})</option>
+                <option value="NEED_ATTENTION">Cần xử lý ({workerFilterCounts.NEED_ATTENTION})</option>
+                <option value="NEED_VERIFY">Chờ duyệt công ({workerFilterCounts.NEED_VERIFY})</option>
+                <option value="NEED_PAYMENT">Chưa hoàn tất thanh toán ({workerFilterCounts.NEED_PAYMENT})</option>
+                <option value="SETTLED">Đã trả đủ ({workerFilterCounts.SETTLED})</option>
+              </select>
+            )}
+
+            {attendanceList.length > 15 && (
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
+                className="table-filter-select"
+                style={{ minHeight: '38px', height: '38px' }}
+                aria-label="Số nhân sự hiển thị mỗi trang"
+                title="Chọn số lượng nhân sự hiển thị trên mỗi trang"
+              >
+                <option value={15}>Hiển thị 15 người / trang</option>
+                <option value={30}>Hiển thị 30 người / trang</option>
+                <option value="ALL">Hiển thị tất cả</option>
+              </select>
+            )}
+
+            {(searchWorker.trim() !== '' || workerFilter !== 'ALL') && (
+              <button
+                type="button"
+                className="eo-btn-secondary"
+                style={{ minHeight: '38px', height: '38px', fontSize: '0.8rem', padding: '0 0.75rem', borderRadius: 8 }}
+                onClick={() => {
+                  setSearchWorker('');
+                  setWorkerFilter('ALL');
+                }}
+              >
+                Đặt lại
+              </button>
+            )}
           </div>
         </div>
-
-        {/* Bộ lọc trạng thái */}
-        {attendanceList.length > 0 && (
-          <div className="ev-filter-chips-bar" role="tablist" aria-label="Lọc nhân sự theo tiến độ">
-            {[
-              { key: 'ALL', label: `Tất cả (${workerFilterCounts.ALL})` },
-              { key: 'NEED_ATTENTION', label: `Cần xử lý (${workerFilterCounts.NEED_ATTENTION})` },
-              { key: 'NEED_VERIFY', label: `Chờ duyệt công (${workerFilterCounts.NEED_VERIFY})` },
-              { key: 'NEED_PAYMENT', label: `Chưa hoàn tất thanh toán (${workerFilterCounts.NEED_PAYMENT})` },
-              { key: 'SETTLED', label: `Đã trả đủ (${workerFilterCounts.SETTLED})` },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={workerFilter === tab.key}
-                className={`ev-filter-chip ${workerFilter === tab.key ? 'is-active' : ''}`}
-                onClick={() => setWorkerFilter(tab.key)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Thanh Thao Tác Hàng Loạt khi đã tích Checkbox */}
         {(selectedIds.length > 0 || bulkProgress) && (
@@ -1204,7 +1190,7 @@ export default function ShiftWorkspacePage({
                             title={
                               hasUnreadChat
                                 ? `${unreadMessagesCount} tin nhắn mới từ ${item.workerName}`
-                                : `Nhắn tin trực tiếp với ${item.workerName}`
+                                : `Mở khung chat ca làm việc (${item.workerName})`
                             }
                             style={{
                               display: 'inline-flex',

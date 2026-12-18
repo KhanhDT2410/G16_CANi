@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import {
   Search,
   X,
+  Filter,
   SlidersHorizontal,
   ArrowUpDown,
   RotateCcw,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 const STATUS_FILTER_OPTIONS = [
-  { key: 'ALL', label: 'Tất cả' },
+  { key: 'ALL', label: 'Tất cả trạng thái' },
   { key: 'IN_PROGRESS', label: 'Đang diễn ra' },
   { key: 'RECRUITING', label: 'Đang tìm nhân sự' },
   { key: 'READY', label: 'Đủ nhân sự' },
@@ -33,15 +33,13 @@ export default function EventsFilterToolbar({
   onResetFilters,
   resultCount,
 }) {
-  const [showAdvanced, setShowAdvanced] = useState(false);
-
-  const activeAdvancedCount = modeFilter !== 'ALL' ? 1 : 0;
-
   const hasAnyFilter =
     Boolean(searchQuery) ||
     statusFilter !== 'ALL' ||
     modeFilter !== 'ALL' ||
     understaffedOnly;
+
+  const showUnderstaffedBtn = understaffedCount > 0 || understaffedOnly;
 
   return (
     <div className="ev-toolbar-shell">
@@ -74,26 +72,47 @@ export default function EventsFilterToolbar({
             )}
           </div>
 
-          <button type="button" className={`ev-adv-toggle-btn ${understaffedOnly ? 'is-active' : ''}`}
-            aria-pressed={understaffedOnly} onClick={() => onUnderstaffedOnlyChange(!understaffedOnly)}>
-            <AlertTriangle size={15} aria-hidden="true" />
-            <span>Thiếu người sát giờ ({understaffedCount})</span>
-          </button>
+          <div className="ev-sort-wrap">
+            <Filter size={14} className="ev-sort-icon" aria-hidden="true" />
+            <select
+              className={`ev-sort-select ${statusFilter !== 'ALL' ? 'is-filtered' : ''}`}
+              aria-label="Lọc theo trạng thái sự kiện"
+              value={statusFilter}
+              onChange={(e) => onStatusChange(e.target.value)}
+            >
+              {STATUS_FILTER_OPTIONS.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {`${opt.label} (${statusCounts[opt.key] ?? 0})`}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <button
-            type="button"
-            className={`ev-adv-toggle-btn ${
-              showAdvanced || activeAdvancedCount > 0 ? 'is-active' : ''
-            }`}
-            onClick={() => setShowAdvanced((prev) => !prev)}
-            aria-expanded={showAdvanced}
-          >
-            <SlidersHorizontal size={15} />
-            <span>Bộ lọc nâng cao</span>
-            {activeAdvancedCount > 0 && (
-              <span className="ev-adv-badge">{activeAdvancedCount}</span>
-            )}
-          </button>
+          <div className="ev-sort-wrap">
+            <SlidersHorizontal size={14} className="ev-sort-icon" aria-hidden="true" />
+            <select
+              className={`ev-sort-select ${modeFilter !== 'ALL' ? 'is-filtered' : ''}`}
+              aria-label="Lọc theo hình thức tuyển dụng"
+              value={modeFilter}
+              onChange={(e) => onModeFilterChange(e.target.value)}
+            >
+              <option value="ALL">Hình thức: Tất cả</option>
+              <option value="MATCHING">Điều phối tự động</option>
+              <option value="INVITE">Mời trực tiếp</option>
+            </select>
+          </div>
+
+          {showUnderstaffedBtn && (
+            <button
+              type="button"
+              className={`ev-understaffed-btn ${understaffedOnly ? 'is-active' : ''}`}
+              aria-pressed={understaffedOnly}
+              onClick={() => onUnderstaffedOnlyChange(!understaffedOnly)}
+            >
+              <AlertTriangle size={14} aria-hidden="true" />
+              <span>Thiếu người ({understaffedCount})</span>
+            </button>
+          )}
 
           <div className="ev-sort-wrap">
             <ArrowUpDown size={14} className="ev-sort-icon" aria-hidden="true" />
@@ -110,62 +129,19 @@ export default function EventsFilterToolbar({
               <option value="NAME">Tên A–Z</option>
             </select>
           </div>
-        </div>
-      </div>
-
-      {showAdvanced && (
-        <div className="ev-advanced-drawer">
-          <div className="ev-adv-group">
-            <span className="ev-adv-label">Chế độ tuyển dụng</span>
-            <div className="ev-adv-segmented" role="group" aria-label="Chế độ tuyển dụng">
-              {[
-                { key: 'ALL', label: 'Tất cả' },
-                { key: 'MATCHING', label: 'Điều phối tự động' },
-                { key: 'INVITE', label: 'Mời trực tiếp' },
-              ].map((opt) => (
-                <button
-                  key={opt.key}
-                  type="button"
-                  className={`ev-adv-seg-btn ${modeFilter === opt.key ? 'is-active' : ''}`}
-                  onClick={() => onModeFilterChange(opt.key)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
 
           {hasAnyFilter && (
             <button
               type="button"
               className="ev-adv-reset-btn"
               onClick={onResetFilters}
+              title="Đặt lại bộ lọc"
             >
               <RotateCcw size={13} />
-              <span>Đặt lại bộ lọc</span>
+              <span>Đặt lại</span>
             </button>
           )}
         </div>
-      )}
-
-      <div className="ev-status-pills" role="tablist" aria-label="Lọc theo trạng thái">
-        {STATUS_FILTER_OPTIONS.map((opt) => {
-          const count = statusCounts[opt.key] ?? 0;
-          const isActive = statusFilter === opt.key;
-          return (
-            <button
-              key={opt.key}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              className={`ev-status-pill ${isActive ? 'is-active' : ''}`}
-              onClick={() => onStatusChange(opt.key)}
-            >
-              <span>{opt.label}</span>
-              <span className="ev-status-pill-count">{count}</span>
-            </button>
-          );
-        })}
       </div>
     </div>
   );

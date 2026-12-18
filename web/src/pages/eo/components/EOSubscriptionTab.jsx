@@ -1,6 +1,11 @@
 import React from 'react';
 import { useSubscription } from '../hooks/useSubscription';
-import { getFreeTrialNote, isSubscriptionActive, isSubscriptionExpired } from '../utils/subscriptionHelpers';
+import {
+  formatSubscriptionPlanDisplay,
+  getFreeTrialNote,
+  isSubscriptionActive,
+  isSubscriptionExpired,
+} from '../utils/subscriptionHelpers';
 import PayOSQrModal from './PayOSQrModal';
 import './EOSubscriptionTab.css';
 
@@ -27,9 +32,9 @@ function getRecruitmentModeLabel(isActive, planType) {
     case 'ENTERPRISE':
       return 'Ưu tiên & hỗ trợ khẩn cấp';
     case 'MATCHING_PLUS':
-      return 'Tìm tự động (Tiêu chuẩn)';
+      return 'Đề xuất nhân sự tự động';
     case 'FREE_TRIAL':
-      return 'Tìm tự động (Dùng thử)';
+      return 'Đề xuất tự động · Dùng thử';
     default:
       return 'Mời trực tiếp';
   }
@@ -39,7 +44,7 @@ function getHeroStatusMeta(currentSubscription, isCurrentActive) {
   if (isCurrentActive) {
     return {
       variant: 'status-active',
-      label: `Đang hoạt động: ${currentSubscription.planName}`,
+      label: 'Đang hoạt động',
     };
   }
   if (isSubscriptionExpired(currentSubscription)) {
@@ -128,6 +133,7 @@ export default function EOSubscriptionTab({
   const freeTrialNote = getFreeTrialNote(currentSubscription, history);
 
   const statusMeta = getHeroStatusMeta(currentSubscription, isCurrentActive);
+  const displayPlanName = formatSubscriptionPlanDisplay(currentSubscription, history);
   const recruitmentLabel = getRecruitmentModeLabel(isCurrentActive, currentSubscription?.planType);
   const expiryValue =
     currentSubscription?.expiresAt || currentSubscription?.endDate
@@ -152,7 +158,7 @@ export default function EOSubscriptionTab({
               <span className="sub-hero-eyebrow">GÓI DỊCH VỤ SỰ KIỆN</span>
               <h2>
                 {isCurrentActive
-                  ? `Đang sử dụng ${currentSubscription.planName}`
+                  ? `Đang sử dụng ${displayPlanName}`
                   : 'Chọn gói phù hợp cho tổ chức của bạn'}
               </h2>
               <p className="sub-hero-subtitle">

@@ -48,16 +48,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
-    } else if (!success && mounted) {
-      final lockedEmail = ref.read(authStateProvider).lockedAccountEmail;
-      if (lockedEmail != null && lockedEmail.isNotEmpty) {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => AccountAppealScreen(initialEmail: lockedEmail),
-          ),
-        );
-      }
+    } else if (mounted) {
+      _openLockedAccountAppeal();
     }
+  }
+
+  void _openLockedAccountAppeal() {
+    final authState = ref.read(authStateProvider);
+    final lockedEmail = authState.lockedAccountEmail;
+    if (lockedEmail == null || lockedEmail.isEmpty) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AccountAppealScreen(
+          initialEmail: lockedEmail,
+          initialMessage: authState.errorMessage,
+        ),
+      ),
+    );
   }
 
   @override
@@ -125,15 +133,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           if (authState.lockedAccountEmail != null) ...[
                             const SizedBox(height: 8),
                             TextButton.icon(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => AccountAppealScreen(
-                                      initialEmail: authState.lockedAccountEmail!,
-                                    ),
-                                  ),
-                                );
-                              },
+                              onPressed: _openLockedAccountAppeal,
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: Size.zero,
@@ -308,6 +308,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                               );
                               Navigator.of(context).popUntil((route) => route.isFirst);
+                            } else {
+                              _openLockedAccountAppeal();
                             }
                           },
                     icon: authState.isLoading

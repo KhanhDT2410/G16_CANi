@@ -7,6 +7,7 @@ import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/job_radar/providers/job_radar_provider.dart';
 import 'package:cani/features/skill_verification/widgets/job_preferences_card.dart';
 import 'package:cani/features/skill_verification/widgets/weekly_availability_card.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:cani/shared/widgets/registration_stepper.dart';
 
 /// Màn hình Hợp nhất: Tiêu chí Tìm việc & Lịch rảnh nhận ca (Hỗ trợ nhiều ca trong ngày)
@@ -299,39 +300,26 @@ class _WorkerSettingsScreenState extends ConsumerState<WorkerSettingsScreen> {
 
       if (mounted) {
         setState(() => _isSaving = false);
+        final messenger = ScaffoldMessenger.maybeOf(context);
         if (widget.isOnboarding) {
           _navigateToHome();
         } else {
           Navigator.pop(context, true);
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Đã lưu tiêu chí & lịch rảnh (${availSlots.length} ca rảnh/tuần)!',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: const Color(0xFF0D9488),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
+        CaniSnackBar.show(
+          context,
+          message: 'Đã lưu tiêu chí & lịch rảnh (${availSlots.length} ca rảnh/tuần)!',
+          tone: CaniNoticeTone.success,
+          messenger: messenger,
         );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Lỗi khi lưu cài đặt: $e'),
-            backgroundColor: const Color(0xFFDC2626),
-          ),
+        CaniSnackBar.show(
+          context,
+          message: 'Lỗi khi lưu cài đặt: $e',
+          tone: CaniNoticeTone.error,
         );
       }
     }

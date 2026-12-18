@@ -2,6 +2,8 @@ import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
+import 'package:cani/shared/widgets/cani_snackbar.dart';
+
 enum ScanType {
   cccdFront,
   cccdBack,
@@ -61,8 +63,10 @@ class _CardScannerScreenState extends State<CardScannerScreen>
       _cameras = await availableCameras();
       if (_cameras.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Không tìm thấy camera trên thiết bị')),
+          CaniSnackBar.show(
+            context,
+            message: 'Không tìm thấy camera trên thiết bị',
+            tone: CaniNoticeTone.warning,
           );
         }
         return;
@@ -80,8 +84,10 @@ class _CardScannerScreenState extends State<CardScannerScreen>
       await _setupCameraController(_cameras[_selectedCameraIndex]);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi khởi động camera: $e')),
+        CaniSnackBar.show(
+          context,
+          message: 'Lỗi khởi động camera: $e',
+          tone: CaniNoticeTone.error,
         );
       }
     }
@@ -112,8 +118,10 @@ class _CardScannerScreenState extends State<CardScannerScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể truy cập camera: $e')),
+        CaniSnackBar.show(
+          context,
+          message: 'Không thể truy cập camera: $e',
+          tone: CaniNoticeTone.error,
         );
       }
     }
@@ -164,8 +172,10 @@ class _CardScannerScreenState extends State<CardScannerScreen>
         _isCapturing = false;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Chụp ảnh thất bại: $e')),
+        CaniSnackBar.show(
+          context,
+          message: 'Chụp ảnh thất bại: $e',
+          tone: CaniNoticeTone.error,
         );
       }
     }

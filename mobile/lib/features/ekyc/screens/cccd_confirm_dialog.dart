@@ -1,3 +1,4 @@
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:flutter/material.dart';
 import '../providers/ekyc_provider.dart';
 import 'cccd_qr_scanner_screen.dart';
@@ -91,12 +92,13 @@ class _CccdConfirmDialogState extends State<CccdConfirmDialog> {
         residenceAddress: _addressController.text.trim(),
         issueDate: _issueDateController.text.trim(),
       );
+      final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã cập nhật thông tin CCCD xác nhận thành công!'),
-          backgroundColor: Colors.green,
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Đã cập nhật thông tin CCCD xác nhận thành công!',
+        tone: CaniNoticeTone.success,
+        messenger: messenger,
       );
     }
   }

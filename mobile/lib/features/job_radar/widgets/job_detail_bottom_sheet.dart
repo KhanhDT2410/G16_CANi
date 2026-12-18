@@ -1,6 +1,7 @@
 import 'package:cani/app/cani_tokens.dart';
 import 'package:cani/features/job_proposals/widgets/eo_public_profile_sheet.dart';
 import 'package:cani/features/job_radar/models/job_radar_models.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -37,11 +38,10 @@ class JobDetailBottomSheet extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Không thể mở Google Maps: $e'),
-            backgroundColor: Colors.red,
-          ),
+        CaniSnackBar.show(
+          context,
+          message: 'Không thể mở Google Maps: $e',
+          tone: CaniNoticeTone.error,
         );
       }
     }

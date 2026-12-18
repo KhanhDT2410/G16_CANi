@@ -290,8 +290,10 @@ class _JobRadarUnifiedBottomCardState extends ConsumerState<JobRadarUnifiedBotto
       ),
     );
     final proposals = ref.watch(
-      proposalsListProvider.select((asyncVal) => asyncVal.asData?.value ?? const <JobProposalItem>[]),
-    );
+          proposalsListProvider.select((asyncVal) => asyncVal.asData?.value),
+        ) ??
+        ref.watch(cachedProposalsProvider) ??
+        const <JobProposalItem>[];
     if (!shiftSlice.isOnline) {
       return const SizedBox.shrink();
     }
@@ -404,17 +406,19 @@ class JobRadarShiftListView extends ConsumerWidget {
       ),
     );
     final proposalsAsync = ref.watch(proposalsListProvider);
+    final cachedProposals = ref.watch(cachedProposalsProvider);
     final notifier = ref.read(jobRadarProvider.notifier);
     final cani = Theme.of(context).cani;
 
     final now = DateTime.now();
+    final effectiveProposals =
+        proposalsAsync.asData?.value ?? cachedProposals ?? const <JobProposalItem>[];
     final activeProposals = listSlice.isOnline
-        ? (proposalsAsync.asData?.value ?? const <JobProposalItem>[])
-            .where((p) => p.isActiveAt(now))
-            .toList()
+        ? effectiveProposals.where((p) => p.isActiveAt(now)).toList()
         : const <JobProposalItem>[];
 
-    final isLoadingAny = listSlice.isLoading || proposalsAsync.isLoading;
+    final isLoadingAny = listSlice.isLoading ||
+        (proposalsAsync.isLoading && !proposalsAsync.hasValue && cachedProposals == null);
     final hasAnyError = proposalsAsync.hasError || listSlice.radarLoadError != null;
     final hasAnyVisibleData = activeProposals.isNotEmpty || listSlice.nearbyShifts.isNotEmpty;
 

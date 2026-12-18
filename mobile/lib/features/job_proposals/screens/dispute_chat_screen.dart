@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cani/app/cani_tokens.dart';
 import 'package:cani/core/utils/app_error_formatter.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
+import 'package:cani/shared/widgets/chat_date_separator.dart';
 import '../data/proposal_repository.dart';
 import '../models/dispute_models.dart';
 import '../widgets/dispute_chat_bubble.dart';
@@ -32,6 +33,7 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
   late String _disputeStatus;
   bool _isLoading = true;
   bool _isSending = false;
+  String? _initialError;
 
   @override
   void initState() {
@@ -58,6 +60,7 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
       setState(() {
         _messages = data.messages;
         _disputeStatus = data.disputeStatus;
+        _initialError = null;
         if (initial) _isLoading = false;
       });
 
@@ -67,8 +70,16 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
       } else if (data.messages.length > oldLen) {
         _scrollToBottom();
       }
-    } catch (_) {
-      if (initial && mounted) setState(() => _isLoading = false);
+    } catch (e) {
+      if (initial && mounted) {
+        setState(() {
+          _isLoading = false;
+          _initialError = AppErrorFormatter.format(
+            e,
+            fallback: 'Không thể tải lịch sử trao đổi. Vui lòng thử lại.',
+          );
+        });
+      }
     }
   }
 
@@ -118,11 +129,16 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isSending = false);
+        setState(() {
+          _messages = _messages.where((m) => m.id != tempMsg.id).toList();
+          _isSending = false;
+        });
         CaniSnackBar.show(
           context,
           message: AppErrorFormatter.format(e, fallback: 'Chưa gửi được tin nhắn. Vui lòng thử lại.'),
           tone: CaniNoticeTone.error,
+          actionLabel: 'Gửi lại',
+          onAction: () => _handleSend(text, attachmentUrl),
         );
       }
     }
@@ -131,14 +147,13 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
   @override
   Widget build(BuildContext context) {
     final cani = Theme.of(context).cani;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isClosed = WorkerDisputeItem.isChatLockedStatus(_disputeStatus);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: cani.canvas,
       appBar: AppBar(
         elevation: 0.5,
-        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        backgroundColor: cani.surface,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -154,14 +169,18 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
                   width: 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: isClosed ? const Color(0xFF16A34A) : const Color(0xFF0284C7),
+                    color: isClosed ? cani.success : cani.brand,
                     shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: 5),
-                Text(
-                  isClosed ? 'Đã phán quyết cuối cùng' : 'Trực tiếp với Trọng tài Chăm sóc khách hàng',
-                  style: TextStyle(fontSize: 11, color: cani.textMuted, fontWeight: FontWeight.w600),
+                Flexible(
+                  child: Text(
+                    isClosed ? 'Đã phán quyết cuối cùng' : 'Trực tiếp với Trọng tài Chăm sóc khách hàng',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: cani.textMuted, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),
@@ -172,7 +191,7 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFEFF6FF),
+            color: cani.brandSoft,
             child: Row(
               children: [
                 Icon(Icons.shield_outlined, size: 16, color: cani.brand),
@@ -189,32 +208,86 @@ class _DisputeChatScreenState extends ConsumerState<DisputeChatScreen> {
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : _messages.isEmpty
+                : _initialError != null && _messages.isEmpty
                     ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.forum_outlined, size: 48, color: cani.textMuted),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Chưa có trao đổi nào',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: cani.textMain),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Hãy gửi ý kiến giải trình hoặc chứng cứ bổ sung để Chăm sóc khách hàng hỗ trợ đối soát.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: cani.textMuted),
-                            ),
-                          ],
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.cloud_off_rounded, size: 42, color: cani.danger),
+                              const SizedBox(height: 10),
+                              Text(
+                                _initialError!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: cani.textMain,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _isLoading = true;
+                                    _initialError = null;
+                                  });
+                                  _fetchChat(initial: true);
+                                },
+                                icon: const Icon(Icons.refresh_rounded, size: 17),
+                                label: const Text('Thử lại'),
+                                style: FilledButton.styleFrom(backgroundColor: cani.brand),
+                              ),
+                            ],
+                          ),
                         ),
                       )
-                    : ListView.builder(
-                        controller: _scrollCtrl,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        itemCount: _messages.length,
-                        itemBuilder: (_, idx) => DisputeChatBubble(message: _messages[idx]),
-                      ),
+                    : _messages.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.forum_outlined, size: 48, color: cani.textMuted),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'Chưa có trao đổi nào',
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: cani.textMain),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Hãy gửi ý kiến giải trình hoặc chứng cứ bổ sung để Chăm sóc khách hàng hỗ trợ đối soát.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 12, color: cani.textMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: _scrollCtrl,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            itemCount: _messages.length,
+                            itemBuilder: (_, idx) {
+                              final msg = _messages[idx];
+                              final prevMsg = idx > 0 ? _messages[idx - 1] : null;
+                              final showDateHeader = msg.createdAt != null &&
+                                  (prevMsg == null ||
+                                      !ChatDateUtils.isSameLocalDay(
+                                        prevMsg.createdAt,
+                                        msg.createdAt,
+                                      ));
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (showDateHeader) ChatDateSeparator(date: msg.createdAt!),
+                                  DisputeChatBubble(message: msg),
+                                ],
+                              );
+                            },
+                          ),
           ),
           SafeArea(
             top: false,

@@ -8,6 +8,7 @@ import 'package:cani/features/help_center/providers/help_center_providers.dart';
 import 'package:cani/features/help_center/widgets/support_chat_bubble.dart';
 import 'package:cani/features/help_center/widgets/support_chat_input_bar.dart';
 import 'package:cani/features/help_center/widgets/support_topic_chips.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class CustomerCareChatScreen extends ConsumerStatefulWidget {
   final String? initialShiftId;
@@ -80,8 +81,10 @@ class _CustomerCareChatScreenState
       _scrollToBottom();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppErrorFormatter.format(e, fallback: 'Không thể gửi tin nhắn.'))),
+        CaniSnackBar.show(
+          context,
+          message: AppErrorFormatter.format(e, fallback: 'Không thể gửi tin nhắn.'),
+          tone: CaniNoticeTone.error,
         );
       }
     } finally {

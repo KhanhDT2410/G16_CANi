@@ -78,36 +78,22 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
   }
 
   Future<void> _openInviteCodeDialog() async {
-    final result = await InviteCodeDialog.show(
+    final joined = await InviteCodeDialog.show(
       context,
+      repository: ref.read(proposalRepositoryProvider),
       title: 'Nhập Mã Mời Tham Gia Ca',
       titleFontSize: 18,
     );
 
-    if (result != null && result.isNotEmpty && mounted) {
-      try {
-        await ref.read(proposalRepositoryProvider).joinViaInviteCode(result);
-        if (mounted) {
-          CaniSnackBar.show(
-            context,
-            message: 'Tham gia ca làm việc thành công!',
-            tone: CaniNoticeTone.success,
-          );
-          ref.invalidate(assignmentsListProvider);
-          ref.invalidate(incomeSummaryProvider);
-          ref.read(assignmentsSubTabProvider.notifier).state = 0;
-        }
-      } catch (err) {
-        if (mounted) {
-          final reason = AppErrorFormatter.format(err, fallback: 'Vui lòng thử lại.');
-          CaniSnackBar.show(
-            context,
-            message: 'Chưa thể tham gia ca làm. $reason',
-            tone: CaniNoticeTone.error,
-          );
-        }
-      }
-    }
+    if (joined != true || !mounted) return;
+    CaniSnackBar.show(
+      context,
+      message: 'Tham gia ca làm việc thành công!',
+      tone: CaniNoticeTone.success,
+    );
+    ref.invalidate(assignmentsListProvider);
+    ref.invalidate(incomeSummaryProvider);
+    ref.read(assignmentsSubTabProvider.notifier).state = 0;
   }
 
   Future<void> _openExecutionScreen(ShiftAssignmentItem a) async {
@@ -177,11 +163,12 @@ class _MyAssignmentsScreenState extends ConsumerState<MyAssignmentsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final data = ref.watch(assignmentsListProvider);
+    final cachedList = ref.watch(cachedAssignmentsProvider);
     final summaryAsync = ref.watch(incomeSummaryProvider);
     final currentSubTab = ref.watch(assignmentsSubTabProvider);
 
-    final isLoading = data.isLoading && !data.hasValue;
-    final allList = data.valueOrNull ?? const <ShiftAssignmentItem>[];
+    final isLoading = data.isLoading && !data.hasValue && cachedList == null;
+    final allList = data.valueOrNull ?? cachedList ?? const <ShiftAssignmentItem>[];
 
     final (active: activeList, history: historyList) =
         ref.watch(assignmentScheduleProvider);

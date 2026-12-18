@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/help_center/data/help_center_repository.dart';
 import 'package:cani/features/help_center/providers/help_center_providers.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class CreateTicketScreen extends ConsumerStatefulWidget {
   const CreateTicketScreen({super.key});
@@ -50,22 +51,22 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
 
       if (mounted) {
         setState(() => _isSubmitting = false);
+        final messenger = ScaffoldMessenger.maybeOf(context);
         Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Đã tạo yêu cầu hỗ trợ mã số: ${ticket.referenceNo}'),
-            backgroundColor: const Color(0xFF16A34A),
-          ),
+        CaniSnackBar.show(
+          context,
+          message: 'Đã tạo yêu cầu hỗ trợ mã số: ${ticket.referenceNo}',
+          tone: CaniNoticeTone.success,
+          messenger: messenger,
         );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: const Color(0xFFDC2626),
-          ),
+        CaniSnackBar.show(
+          context,
+          message: e.toString().replaceAll('Exception: ', ''),
+          tone: CaniNoticeTone.error,
         );
       }
     }

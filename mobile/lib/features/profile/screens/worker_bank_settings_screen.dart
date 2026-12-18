@@ -8,6 +8,7 @@ import 'package:cani/core/network/dio_client.dart';
 import 'package:cani/core/utils/app_error_formatter.dart';
 import 'package:cani/features/auth/providers/auth_provider.dart';
 import 'package:cani/features/profile/providers/worker_bank_provider.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class WorkerBankSettingsScreen extends ConsumerStatefulWidget {
   const WorkerBankSettingsScreen({super.key});
@@ -114,11 +115,10 @@ class _WorkerBankSettingsScreenState extends ConsumerState<WorkerBankSettingsScr
   Future<void> _saveBankInfo() async {
     if (!_formKey.currentState!.validate()) return;
     if (!_consentAgreed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Vui lòng đồng ý điều khoản xử lý và bảo mật dữ liệu thanh toán trước khi lưu'),
-          backgroundColor: Color(0xFFDC2626),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Vui lòng đồng ý điều khoản xử lý và bảo mật dữ liệu thanh toán trước khi lưu',
+        tone: CaniNoticeTone.warning,
       );
       return;
     }
@@ -153,22 +153,20 @@ class _WorkerBankSettingsScreenState extends ConsumerState<WorkerBankSettingsScr
       if (!mounted) return;
       setState(() => _isSaving = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã mã hóa bảo mật và lưu thông tin tài khoản ngân hàng thành công'),
-          backgroundColor: Color(0xFF059669),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Đã mã hóa bảo mật và lưu thông tin tài khoản ngân hàng thành công',
+        tone: CaniNoticeTone.success,
       );
     } catch (e) {
       debugPrint('Lỗi lưu thông tin ngân hàng lên máy chủ: $e');
       if (!mounted) return;
       setState(() => _isSaving = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppErrorFormatter.format(e, fallback: 'Không thể cập nhật tài khoản ngân hàng.')),
-          backgroundColor: const Color(0xFFDC2626),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: AppErrorFormatter.format(e, fallback: 'Không thể cập nhật tài khoản ngân hàng.'),
+        tone: CaniNoticeTone.error,
       );
     }
   }

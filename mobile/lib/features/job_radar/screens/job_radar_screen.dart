@@ -101,18 +101,20 @@ class _JobRadarMapSection extends ConsumerWidget {
       ),
     );
     final proposalsAsync = ref.watch(proposalsListProvider);
+    final cachedProposals = ref.watch(cachedProposalsProvider);
     final notifier = ref.read(jobRadarProvider.notifier);
     final cani = Theme.of(context).cani;
 
     final now = DateTime.now();
+    final effectiveProposals =
+        proposalsAsync.asData?.value ?? cachedProposals ?? const <JobProposalItem>[];
     final activeProposals = mapSlice.isOnline
-        ? (proposalsAsync.asData?.value ?? const <JobProposalItem>[])
-            .where((p) => p.isActiveAt(now))
-            .toList()
+        ? effectiveProposals.where((p) => p.isActiveAt(now)).toList()
         : const <JobProposalItem>[];
     final hasActiveProposals = activeProposals.isNotEmpty;
 
-    final isLoadingAny = mapSlice.isLoading || (proposalsAsync.isLoading && !proposalsAsync.hasValue);
+    final isLoadingAny = mapSlice.isLoading ||
+        (proposalsAsync.isLoading && !proposalsAsync.hasValue && cachedProposals == null);
     final hasAnyError = mapSlice.radarLoadError != null;
     final hasAnyVisibleData = hasActiveProposals || mapSlice.nearbyShifts.isNotEmpty;
 

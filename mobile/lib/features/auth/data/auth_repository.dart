@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:cani/core/constants/api_constants.dart';
 import 'package:cani/core/network/auth_interceptor.dart';
+import 'package:cani/core/storage/worker_session_cache.dart';
 import 'package:cani/core/utils/app_error_formatter.dart';
 
 import 'package:cani/features/auth/data/auth_api.dart';
@@ -102,17 +103,17 @@ class AuthRepository {
       // 2. Chặn tài khoản ngoài vai trò WORKER (Admin, EO, CSKH) đăng nhập vào Mobile App
       await _ensureWorkerRoleOrThrow(response.user);
 
-      // 3. Persist tokens in secure storage & in-memory cache
+      // 3. Persist tokens & cached worker profile
+      final authenticatedUser = response.user.copyWith(authProvider: 'password');
       AuthInterceptor.inMemoryToken = response.token;
       await _storage.write(key: _tokenKey, value: response.token);
       await _storage.write(key: _authProviderKey, value: 'password');
       if (response.refreshToken != null) {
         await _storage.write(key: _refreshTokenKey, value: response.refreshToken);
       }
+      await WorkerSessionCache(_storage).saveCachedUser(authenticatedUser);
 
-      return response.copyWith(
-        user: response.user.copyWith(authProvider: 'password'),
-      );
+      return response.copyWith(user: authenticatedUser);
     } on DioException catch (e) {
       _handleLockedLogin(e, email: email);
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.'));
@@ -246,22 +247,45 @@ class AuthRepository {
       // 5. Kiểm tra vai trò: App di động dành riêng cho Nhân sự
       await _ensureWorkerRoleOrThrow(response.user);
 
-      // 6. Lưu trữ token
+      // 6. Lưu trữ token & cached worker profile
+      final authenticatedUser = response.user.copyWith(authProvider: 'google');
       AuthInterceptor.inMemoryToken = response.token;
       await _storage.write(key: _tokenKey, value: response.token);
       await _storage.write(key: _authProviderKey, value: 'google');
       if (response.refreshToken != null) {
         await _storage.write(key: _refreshTokenKey, value: response.refreshToken);
       }
+      await WorkerSessionCache(_storage).saveCachedUser(authenticatedUser);
 
-      return response.copyWith(
-        user: response.user.copyWith(authProvider: 'google'),
-      );
+      return response.copyWith(user: authenticatedUser);
     } on DioException catch (e) {
       _handleLockedLogin(e);
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đồng bộ tài khoản Google với hệ thống CANi thất bại.'));
     } catch (e) {
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đăng nhập Google thất bại. Vui lòng thử lại.'));
+    }
+  }
+
+  Future<bool> hasStoredToken() async {
+    try {
+      final token = await _storage.read(key: _tokenKey);
+      return token != null && token.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Đọc nhanh hồ sơ đã lưu cục bộ khi còn token hợp lệ để không kẹt màn hình chờ lúc khởi động.
+  Future<UserDto?> readCachedUser() async {
+    try {
+      final token = await _storage.read(key: _tokenKey);
+      if (token == null || token.isEmpty) return null;
+      final cached = await WorkerSessionCache(_storage).readCachedUser();
+      if (cached == null || !_isWorkerRole(cached.role)) return null;
+      final authProvider = await _storage.read(key: _authProviderKey);
+      return cached.copyWith(authProvider: cached.authProvider ?? authProvider);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -275,7 +299,9 @@ class AuthRepository {
         await clearSession();
         return null;
       }
-      return user.copyWith(authProvider: authProvider);
+      final hydratedUser = user.copyWith(authProvider: authProvider);
+      await WorkerSessionCache(_storage).saveCachedUser(hydratedUser);
+      return hydratedUser;
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       if (status == 401 || status == 403) {
@@ -310,6 +336,8 @@ class AuthRepository {
 
   Future<void> clearSession() async {
     AuthInterceptor.inMemoryToken = null;
+    final cache = WorkerSessionCache(_storage);
+    final cachedUser = await cache.readCachedUser();
     await Future.wait([
       _storage.delete(key: _tokenKey),
       _storage.delete(key: _refreshTokenKey),
@@ -317,6 +345,7 @@ class AuthRepository {
       _storage.delete(key: 'cani_worker_bank_code'),
       _storage.delete(key: 'cani_worker_bank_account'),
       _storage.delete(key: 'cani_worker_bank_owner'),
+      cache.clearUserSnapshots(cachedUser?.id),
     ]);
   }
 

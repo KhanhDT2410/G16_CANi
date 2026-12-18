@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/core/network/dio_client.dart';
 import 'package:cani/core/notifications/fcm_service.dart';
+import 'package:cani/core/storage/worker_session_cache.dart';
 import 'package:cani/features/auth/data/auth_repository.dart';
 import 'package:cani/features/auth/models/user_dto.dart';
 import 'package:cani/features/auth/widgets/terms_of_service_dialog.dart';
@@ -40,27 +42,66 @@ class AuthState {
 final authStateProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final repository = ref.watch(authRepositoryProvider);
   final dio = ref.watch(dioProvider);
-  return AuthNotifier(repository, dio);
+  final cache = ref.watch(workerSessionCacheProvider);
+  return AuthNotifier(repository, dio, cache: cache);
 });
 
 class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier(this._repository, this._dio) : super(const AuthState()) {
+  AuthNotifier(this._repository, this._dio, {WorkerSessionCache? cache})
+      : _cache = cache ?? const WorkerSessionCache(),
+        super(const AuthState()) {
     checkAuthStatus();
   }
 
   final AuthRepository _repository;
   final Dio _dio;
+  final WorkerSessionCache _cache;
 
   Future<void> checkAuthStatus() async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    UserDto? cachedUser;
     try {
-      final user = await _repository.getSavedUser();
-      state = state.copyWith(isLoading: false, user: user);
-      if (user != null) {
-        FcmService.syncTokenWithBackend(_dio, explicitUserId: user.id);
+      cachedUser = await _repository.readCachedUser();
+    } catch (_) {
+      cachedUser = null;
+    }
+
+    if (cachedUser != null) {
+      // Khôi phục tức thì phiên làm việc gần nhất mà không kẹt màn hình chờ
+      state = state.copyWith(isLoading: false, user: cachedUser);
+      FcmService.syncTokenWithBackend(_dio, explicitUserId: cachedUser.id);
+    } else {
+      state = state.copyWith(isLoading: true, errorMessage: null);
+    }
+
+    try {
+      final freshUser = await _repository.getSavedUser();
+      if (freshUser != null) {
+        state = state.copyWith(isLoading: false, user: freshUser);
+        if (cachedUser?.id != freshUser.id) {
+          FcmService.syncTokenWithBackend(_dio, explicitUserId: freshUser.id);
+        }
+        return;
+      }
+
+      bool tokenStillPresent = false;
+      if (cachedUser != null) {
+        try {
+          tokenStillPresent = await _repository.hasStoredToken();
+        } catch (_) {
+          tokenStillPresent = false;
+        }
+      }
+
+      if (tokenStillPresent && cachedUser != null) {
+        // Mất mạng tạm thời lúc khởi động: giữ nguyên phiên cache thay vì đá ra màn Intro
+        state = state.copyWith(isLoading: false, user: cachedUser);
+      } else {
+        state = const AuthState(isLoading: false, user: null);
       }
     } catch (_) {
-      state = state.copyWith(isLoading: false, user: null);
+      if (cachedUser == null) {
+        state = const AuthState(isLoading: false, user: null);
+      }
     }
   }
 
@@ -182,10 +223,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
         phone: phone,
       );
       final currentProvider = state.user?.authProvider;
+      final hydratedUser = updatedUser.copyWith(
+        authProvider: currentProvider ?? updatedUser.authProvider,
+      );
       state = state.copyWith(
         isLoading: false,
-        user: updatedUser.copyWith(authProvider: currentProvider ?? updatedUser.authProvider),
+        user: hydratedUser,
       );
+      unawaited(_cache.saveCachedUser(hydratedUser));
       return true;
     } on AccountLockedAuthException catch (e) {
       state = state.copyWith(
@@ -208,7 +253,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final url = await _repository.uploadWorkerAvatar(bytes, fileName);
       if (url.isNotEmpty && state.user != null) {
-        state = state.copyWith(user: state.user!.copyWith(avatarUrl: url));
+        final nextUser = state.user!.copyWith(avatarUrl: url);
+        state = state.copyWith(user: nextUser);
+        unawaited(_cache.saveCachedUser(nextUser));
       }
       return url;
     } catch (e) {
@@ -224,7 +271,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       await _repository.removeWorkerAvatar();
       if (state.user != null) {
-        state = state.copyWith(user: state.user!.copyWith(clearAvatarUrl: true));
+        final nextUser = state.user!.copyWith(clearAvatarUrl: true);
+        state = state.copyWith(user: nextUser);
+        unawaited(_cache.saveCachedUser(nextUser));
       }
       return true;
     } catch (e) {

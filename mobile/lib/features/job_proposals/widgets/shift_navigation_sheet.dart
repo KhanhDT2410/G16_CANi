@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:cani/app/cani_tokens.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -116,11 +117,10 @@ class _ShiftNavigationSheetState extends State<ShiftNavigationSheet> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Không thể mở Google Maps: $e'),
-            backgroundColor: Colors.red,
-          ),
+        CaniSnackBar.show(
+          context,
+          message: 'Không thể mở Google Maps: $e',
+          tone: CaniNoticeTone.error,
         );
       }
     }

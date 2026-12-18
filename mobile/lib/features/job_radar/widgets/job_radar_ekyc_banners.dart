@@ -76,6 +76,7 @@ class JobRadarEkycWarningBanner extends ConsumerWidget {
       ekycProvider.select(
         (s) => (
           isApproved: s.result?.isApproved ?? false,
+          hasResolvedStatus: s.hasResolvedStatus,
           isPending: s.result?.isPending ?? false,
           isTechnicalFailure: s.result?.isTechnicalFailure ?? false,
           isRejected: s.result?.isRejected ?? false,
@@ -83,7 +84,8 @@ class JobRadarEkycWarningBanner extends ConsumerWidget {
       ),
     );
 
-    if (!isAuthenticated || ekycSummary.isApproved) {
+    // Chưa hydrate xong kết quả eKYC -> không chớp banner cảnh báo giả trên tài khoản đã xác thực
+    if (!isAuthenticated || ekycSummary.isApproved || !ekycSummary.hasResolvedStatus) {
       return const SizedBox.shrink();
     }
 

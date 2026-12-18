@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:cani/core/utils/app_error_formatter.dart';
 import '../data/proposal_repository.dart';
+import '../widgets/invite_code_dialog.dart';
 
 /// Chuẩn hóa mã mời từ chuỗi QR do Ban tổ chức phát hành.
 /// Hỗ trợ các định dạng: `CANI_INVITE:CANI-XXXXXX`, `CANI-XXXXXX`, hoặc URL có query `code=...`.
@@ -90,9 +91,19 @@ class _InviteQrScannerScreenState extends ConsumerState<InviteQrScannerScreen> {
     setState(() => _isProcessing = true);
     try {
       await _controller.stop();
-      await ref.read(proposalRepositoryProvider).joinViaInviteCode(code);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      final joined = await InviteCodeDialog.show(
+        context,
+        repository: ref.read(proposalRepositoryProvider),
+        initialCode: code,
+      );
+      if (!mounted) return;
+      if (joined == true) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      setState(() => _isProcessing = false);
+      await _controller.start();
     } catch (e) {
       if (!mounted) return;
       await _showRetryDialog(

@@ -135,6 +135,30 @@ class EkycVerificationItem {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        'verificationId': verificationId,
+        'workerId': workerId,
+        'workerName': workerName,
+        'cccdNumberMasked': cccdNumberMasked,
+        'fullName': fullName,
+        if (dob != null) 'dob': dob,
+        if (gender != null) 'gender': gender,
+        if (nationality != null) 'nationality': nationality,
+        if (residenceAddress != null) 'residenceAddress': residenceAddress,
+        if (expiryDate != null) 'expiryDate': expiryDate,
+        'retryable': retryable,
+        'retryCount': retryCount,
+        'imagesAvailable': imagesAvailable,
+        'imagesExpired': imagesExpired,
+        if (meetsMinimumAge != null) 'meetsMinimumAge': meetsMinimumAge,
+        if (consentNoticeVersion != null) 'consentNoticeVersion': consentNoticeVersion,
+        if (consentedAt != null) 'consentedAt': consentedAt!.toUtc().toIso8601String(),
+        'routingDecision': routingDecision,
+        'routingReason': routingReason,
+        'status': status,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+
   bool get isApproved => status == 'APPROVED';
   bool get isPendingReview => status == 'PENDING_REVIEW';
   bool get isExpiredPending => isPendingReview && (imagesExpired || !imagesAvailable);

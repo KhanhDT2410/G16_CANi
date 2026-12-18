@@ -5,14 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cani/app/home_screen.dart';
 import 'package:cani/app/theme.dart';
+import 'package:cani/features/direct_chat/direct_chat.dart';
 import 'package:cani/features/job_proposals/data/proposal_repository.dart';
 import 'package:cani/features/job_proposals/models/dispute_models.dart';
+import 'package:cani/features/job_proposals/models/invite_preview.dart';
 import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:cani/features/job_proposals/screens/invite_qr_scanner_screen.dart';
 import 'package:cani/features/job_proposals/screens/my_assignments_screen.dart';
 import 'package:cani/features/job_proposals/screens/my_disputes_screen.dart';
 import 'package:cani/features/job_proposals/screens/shift_payment_screen.dart';
 import 'package:cani/features/job_proposals/widgets/history_shift_card.dart';
+import 'package:cani/features/job_proposals/widgets/invite_code_dialog.dart';
 import 'package:cani/features/job_proposals/widgets/shift_assignment_card.dart';
 import 'package:cani/features/job_radar/widgets/job_radar_proposals_sheet.dart';
 import 'package:cani/shared/widgets/cani_snackbar.dart';
@@ -21,6 +24,8 @@ class _FakeProposalRepository extends ProposalRepository {
   _FakeProposalRepository() : super(Dio());
 
   String? lastJoinedInviteCode;
+  String? lastPreviewedInviteCode;
+  bool shouldFailInvitePreview = false;
   CreateDisputePayload? lastCreatedDispute;
   String? lastEscalatedDisputeId;
   String? lastEscalateReason;
@@ -28,6 +33,7 @@ class _FakeProposalRepository extends ProposalRepository {
   String? lastPaymentComment;
   bool shouldFailDisputes = false;
   bool shouldFailAcceptProposal = false;
+  bool shouldFailSendDisputeChat = false;
   List<WorkerDisputeItem> disputes = [];
   Map<String, DisputeChatData> chatsByDisputeId = {};
 
@@ -52,6 +58,28 @@ class _FakeProposalRepository extends ProposalRepository {
 
   @override
   Future<void> markDisputeChatRead(String disputeId) async {}
+
+  @override
+  Future<DisputeChatMessageItem> sendDisputeChatMessage(
+    String disputeId,
+    String messageText, {
+    String? attachmentUrl,
+  }) async {
+    if (shouldFailSendDisputeChat) {
+      throw const RepositoryException('Mất kết nối máy chủ chat.');
+    }
+    return DisputeChatMessageItem(
+      id: 'sent-${DateTime.now().millisecondsSinceEpoch}',
+      conversationId: 'c1',
+      senderId: 'me',
+      senderName: 'Tôi',
+      senderRole: 'WORKER',
+      messageText: messageText,
+      attachmentUrl: attachmentUrl,
+      isMe: true,
+      createdAt: DateTime.now(),
+    );
+  }
 
   @override
   Future<WorkerDisputeItem> escalateDispute(String disputeId, String reason) async {
@@ -112,6 +140,22 @@ class _FakeProposalRepository extends ProposalRepository {
         totalEarnings: 0,
         pendingEarnings: 0,
       );
+
+  @override
+  Future<InvitePreview> fetchInvitePreview(String code) async {
+    lastPreviewedInviteCode = code;
+    if (shouldFailInvitePreview) {
+      throw const RepositoryException('Mã mời này đã hết hạn sử dụng');
+    }
+    return InvitePreview(
+      eventName: 'Triển lãm CANi',
+      jobType: 'Đón khách',
+      venueAddress: '123 Lê Lợi',
+      hourlyWage: 50000,
+      startTime: DateTime(2027, 1, 12, 8),
+      endTime: DateTime(2027, 1, 12, 12),
+    );
+  }
 
   @override
   Future<bool> joinViaInviteCode(String code, {String? token}) async {
@@ -265,6 +309,44 @@ void main() {
       Navigator.of(ctx).pop();
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('CaniSnackBar vuốt nhẹ xuống ngay trên thẻ là đóng và giữ màu xanh/đỏ theo theme', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () {
+                  CaniSnackBar.show(
+                    context,
+                    message: 'Đã nhận ca thành công!',
+                    tone: CaniNoticeTone.success,
+                    duration: const Duration(seconds: 10),
+                  );
+                },
+                child: const Text('Hiện thông báo'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Hiện thông báo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Đã nhận ca thành công!'), findsOneWidget);
+
+    // Kéo nhẹ xuống ngay trên thẻ thông báo (36px tính cả 18px touch slop) -> đóng ngay lập tức
+    await tester.drag(
+      find.text('Đã nhận ca thành công!'),
+      const Offset(0, 36),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Đã nhận ca thành công!'), findsNothing);
   });
 
   testWidgets('Nghiệm thu 2: Khi nhận ca thành công, nút Xem ca mở đúng mục Ca làm; khi lỗi nêu rõ thao tác thất bại', (tester) async {
@@ -443,8 +525,8 @@ void main() {
     expect(appealPos, lessThan(resolvedPos));
     expect(openPos, lessThan(resolvedPos));
 
-    // Nhãn nút trao đổi giữ nguyên mở chat cho cả OPEN, ESCALATED và RESOLVED
-    expect(find.text('Trao đổi với Chăm sóc khách hàng'), findsNWidgets(3));
+    // Nhãn nút trao đổi gọn cho cả OPEN, ESCALATED và RESOLVED
+    expect(find.text('Trao đổi CSKH'), findsNWidgets(3));
 
     // 2. Chuyển sang bộ lọc "Đang xử lý" -> chỉ hiển thị OPEN + ESCALATED
     await tester.tap(find.text('Đang xử lý'));
@@ -457,7 +539,7 @@ void main() {
     await tester.tap(find.text('Xem chi tiết').last);
     await tester.pumpAndSettle();
     expect(find.text('Chi tiết hồ sơ khiếu nại'), findsOneWidget);
-    expect(find.text('Mô tả chi tiết lỗi máy quét QR tại cổng B.'), findsOneWidget);
+    expect(find.text('Mô tả chi tiết lỗi máy quét QR tại cổng B.'), findsWidgets);
     expect(find.textContaining('Log check-in cổng B lúc 07:55'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
@@ -470,7 +552,7 @@ void main() {
     expect(find.text('Hồ sơ mới gửi đang chờ'), findsNothing);
     expect(find.text('Hồ sơ đang kháng nghị Admin'), findsNothing);
     // Phân biệt rõ RESOLVED còn trao đổi được vs FINAL_RESOLVED đã đóng chat
-    expect(find.text('Trao đổi với Chăm sóc khách hàng'), findsOneWidget);
+    expect(find.text('Trao đổi CSKH'), findsOneWidget);
     expect(find.text('Xem trao đổi'), findsOneWidget);
 
     // Xem chi tiết quyết định của hồ sơ RESOLVED -> có nút Kháng nghị lên Quản trị viên (UC-101)
@@ -582,7 +664,7 @@ void main() {
     expect(find.text('Khiếu nại của ca A2'), findsNothing);
   });
 
-  testWidgets('MyAssignmentsScreen uses a labeled invite-code button in the header', (tester) async {
+  testWidgets('MyAssignmentsScreen previews the invite before joining on confirmation', (tester) async {
     final repo = _FakeProposalRepository();
     await tester.pumpWidget(
       ProviderScope(
@@ -600,8 +682,18 @@ void main() {
     await tester.tap(find.byTooltip('Nhập mã mời ca làm'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), 'CANI-8XK2PW');
-    await tester.tap(find.text('Tham Gia'));
+    await tester.enterText(find.byType(TextField), ' cani-8xk2pw ');
+    await tester.tap(find.text('Xem thông tin'));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastPreviewedInviteCode, 'CANI-8XK2PW');
+    expect(repo.lastJoinedInviteCode, isNull);
+    expect(find.text('Triển lãm CANi'), findsOneWidget);
+    expect(find.text('Ca làm: Đón khách'), findsOneWidget);
+    expect(find.text('Địa điểm: 123 Lê Lợi'), findsOneWidget);
+    expect(find.textContaining('08:00'), findsOneWidget);
+    expect(find.textContaining('50.000'), findsOneWidget);
+    await tester.tap(find.text('Xác nhận tham gia'));
     await tester.pumpAndSettle();
 
     expect(repo.lastJoinedInviteCode, 'CANI-8XK2PW');
@@ -690,8 +782,8 @@ void main() {
     expect(parseInviteCodeFromQr('CANI_CHECKOUT:123'), isNull);
   });
 
-  testWidgets('JobRadar invite code dialog closes cleanly after submit', (tester) async {
-    final repo = _FakeProposalRepository();
+  testWidgets('JobRadar retries a failed preview and cancelling leaves the invite unused', (tester) async {
+    final repo = _FakeProposalRepository()..shouldFailInvitePreview = true;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [proposalRepositoryProvider.overrideWithValue(repo)],
@@ -712,11 +804,43 @@ void main() {
     await tester.tap(find.text('Mở mã mời'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'CANI-999AAA');
-    await tester.tap(find.text('Tham Gia'));
+    await tester.tap(find.text('Xem thông tin'));
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Mã mời này đã hết hạn sử dụng'), findsOneWidget);
+    expect(find.text('Xác nhận tham gia'), findsNothing);
+    expect(repo.lastJoinedInviteCode, isNull);
 
-    expect(repo.lastJoinedInviteCode, 'CANI-999AAA');
+    repo.shouldFailInvitePreview = false;
+    await tester.tap(find.text('Xem thông tin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Triển lãm CANi'), findsOneWidget);
+    expect(repo.lastPreviewedInviteCode, 'CANI-999AAA');
+    await tester.tap(find.text('Hủy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Triển lãm CANi'), findsNothing);
+    expect(repo.lastJoinedInviteCode, isNull);
+  });
+
+  testWidgets('An invite code supplied by the QR scanner opens the preview without joining', (tester) async {
+    final repo = _FakeProposalRepository();
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Builder(builder: (context) => Scaffold(
+        body: TextButton(
+          onPressed: () => InviteCodeDialog.show(context, repository: repo, initialCode: 'CANI-QR1234'),
+          child: const Text('Mở lời mời QR'),
+        ),
+      )),
+    ));
+
+    await tester.tap(find.text('Mở lời mời QR'));
+    await tester.pumpAndSettle();
+    expect(repo.lastPreviewedInviteCode, 'CANI-QR1234');
+    expect(repo.lastJoinedInviteCode, isNull);
+    expect(find.text('Triển lãm CANi'), findsOneWidget);
+    await tester.tap(find.text('Xác nhận tham gia'));
+    await tester.pumpAndSettle();
+    expect(repo.lastJoinedInviteCode, 'CANI-QR1234');
   });
 
   testWidgets('ShiftPaymentScreen report not-received dialog closes cleanly after submit', (tester) async {
@@ -835,4 +959,189 @@ void main() {
     await tester.pump();
     expect(qrOpened, isTrue);
   });
+
+  testWidgets('WorkerDirectChat inbox shows retry on error, filters conversations, and opens thread with quick replies', (tester) async {
+    final chatRepo = _FakeDirectChatRepository()
+      ..shouldFailLoad = true
+      ..conversations = [
+        DirectChatConversation(
+          id: 'conv-1',
+          type: 'SHIFT',
+          shiftId: 's-1',
+          shiftCode: 'SH-101',
+          shiftName: 'Lễ tân VIP',
+          targetUserName: 'BTC TechFest',
+          lastMessagePreview: 'Nhớ mang thẻ nhân sự nhé',
+          lastMessageAt: DateTime.now(),
+          unreadCount: 2,
+        ),
+        DirectChatConversation(
+          id: 'conv-2',
+          type: 'DIRECT',
+          targetUserName: 'BTC Gala 2026',
+          lastMessagePreview: 'Cảm ơn bạn',
+          lastMessageAt: DateTime.now().subtract(const Duration(days: 1)),
+          unreadCount: 0,
+        ),
+      ]
+      ..messagesByConvId['conv-1'] = [
+        DirectChatMessage(
+          id: 'm-1',
+          conversationId: 'conv-1',
+          senderId: 'eo-1',
+          senderName: 'BTC TechFest',
+          senderRole: 'EO',
+          messageText: 'Nhớ mang thẻ nhân sự nhé',
+          createdAt: DateTime.now(),
+          isMe: false,
+        ),
+      ];
+
+    final container = ProviderContainer(
+      overrides: [
+        directChatRepositoryProvider.overrideWithValue(chatRepo),
+        workerDirectChatProvider.overrideWith(
+          (ref) => WorkerDirectChatNotifier(chatRepo, isAuthenticated: false),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const WorkerDirectChatInboxScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Khi API lỗi hiện thông báo lỗi + nút Thử lại thay vì rỗng
+    expect(find.text('Không thể tải danh sách tin nhắn'), findsOneWidget);
+    chatRepo.shouldFailLoad = false;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('BTC TechFest'), findsOneWidget);
+    expect(find.text('BTC Gala 2026'), findsOneWidget);
+    expect(find.text('Hôm qua'), findsOneWidget);
+
+    // 2. Lọc theo "Chưa đọc" -> chỉ còn conv-1
+    await tester.tap(find.text('Chưa đọc'));
+    await tester.pumpAndSettle();
+    expect(find.text('BTC TechFest'), findsOneWidget);
+    expect(find.text('BTC Gala 2026'), findsNothing);
+
+    // 3. Mở thread -> thấy phân cách "Hôm nay" và chip mẫu trả lời nhanh
+    await tester.tap(find.text('BTC TechFest'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Hôm nay'), findsOneWidget);
+    expect(find.text('Nhớ mang thẻ nhân sự nhé'), findsWidgets);
+    expect(find.text('Tôi đã có mặt tại điểm tập kết sự kiện'), findsOneWidget);
+  });
+
+  testWidgets('MyDisputes search, outcome error color semantics, and DisputeChat failed-send cleanup work properly', (tester) async {
+    final repo = _FakeProposalRepository()
+      ..shouldFailSendDisputeChat = true
+      ..disputes = [
+        WorkerDisputeItem(
+          id: 'd-worker-fault',
+          assignmentId: 'a1',
+          eventTitle: 'Tech Summit',
+          shiftTitle: 'Âm thanh',
+          type: 'WORK_QUALITY',
+          status: 'RESOLVED',
+          outcome: 'WORKER_FAULT',
+          title: 'Sai vị trí trực cổng A',
+          description: 'Mô tả tóm tắt hiển thị trên thẻ khiếu nại.',
+          evidences: const [
+            DisputeEvidenceItem(id: 'ev1', fileType: 'TEXT', fileUrl: 'Log ca'),
+          ],
+          createdAt: DateTime(2026, 12, 10),
+        ),
+        WorkerDisputeItem(
+          id: 'd-other',
+          assignmentId: 'a2',
+          eventTitle: 'Gala Mùa Xuân',
+          shiftTitle: 'Check-in',
+          type: 'PAYMENT',
+          status: 'OPEN',
+          title: 'Chưa nhận thù lao ca tối',
+          description: 'Chờ đối soát.',
+          createdAt: DateTime(2026, 12, 12),
+        ),
+      ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [proposalRepositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const MyDisputesScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Hiển thị mô tả ngắn, số minh chứng, nút kháng nghị và màu kết quả WORKER_FAULT (đỏ danger, không phải xanh lá)
+    expect(find.text('Mô tả tóm tắt hiển thị trên thẻ khiếu nại.'), findsOneWidget);
+    expect(find.text('1 minh chứng'), findsOneWidget);
+    expect(find.text('Có thể kháng nghị'), findsOneWidget);
+    final outcomeWidget = tester.widget<Text>(find.text('Kết quả: Lỗi từ phía Nhân sự'));
+    expect(outcomeWidget.style?.color, isNot(equals(const Color(0xFF10B981))));
+
+    // Tìm kiếm theo tên sự kiện
+    await tester.enterText(find.byType(TextField), 'Gala');
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa nhận thù lao ca tối'), findsOneWidget);
+    expect(find.text('Sai vị trí trực cổng A'), findsNothing);
+
+    // Vào DisputeChatScreen và test gửi lỗi -> xóa tempMsg, hiện nút Gửi lại
+    await tester.tap(find.text('Trao đổi CSKH'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.enterText(find.byType(TextField).last, 'Tin nhắn gửi thử bị lỗi');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Tin nhắn gửi thử bị lỗi'), findsNothing);
+    expect(find.text('Gửi lại'), findsOneWidget);
+  });
+}
+
+class _FakeDirectChatRepository extends DirectChatRepository {
+  _FakeDirectChatRepository() : super(Dio());
+
+  bool shouldFailLoad = false;
+  List<DirectChatConversation> conversations = [];
+  Map<String, List<DirectChatMessage>> messagesByConvId = {};
+
+  @override
+  Future<int> fetchUnreadCount() async =>
+      conversations.fold<int>(0, (sum, c) => sum + c.unreadCount);
+
+  @override
+  Future<List<DirectChatConversation>> fetchMyConversations() async {
+    if (shouldFailLoad) {
+      throw Exception('Network error');
+    }
+    return conversations;
+  }
+
+  @override
+  Future<DirectChatDetail?> fetchConversationDetail(String conversationId) async {
+    final conv = conversations.firstWhere(
+      (c) => c.id == conversationId,
+      orElse: () => conversations.first,
+    );
+    return DirectChatDetail(
+      conversation: conv,
+      messages: messagesByConvId[conversationId] ?? const [],
+    );
+  }
 }

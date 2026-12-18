@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cani/features/auth/data/auth_repository.dart';
 import 'package:cani/features/auth/models/account_appeal_model.dart';
 import 'package:cani/features/auth/widgets/auth_error_banner.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class AccountAppealScreen extends ConsumerStatefulWidget {
   const AccountAppealScreen({super.key, this.initialEmail = '', this.initialMessage});
@@ -114,11 +115,10 @@ class _AccountAppealScreenState extends ConsumerState<AccountAppealScreen> {
 
   void _showMsg(String msg, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: isError ? Theme.of(context).colorScheme.error : Colors.green,
-      ),
+    CaniSnackBar.show(
+      context,
+      message: msg,
+      tone: isError ? CaniNoticeTone.error : CaniNoticeTone.success,
     );
   }
 

@@ -33,6 +33,10 @@ class JobRadarCompactHeader extends ConsumerWidget {
     final isEkycApproved = ref.watch(
       ekycProvider.select((s) => s.result?.isApproved ?? false),
     );
+    final hasResolvedEkyc = ref.watch(
+      ekycProvider.select((s) => s.hasResolvedStatus),
+    );
+    final isEkycChecking = !isEkycApproved && !hasResolvedEkyc;
     final isOnline = ref.watch(
       jobRadarProvider.select((s) => s.isOnline),
     );
@@ -151,15 +155,19 @@ class JobRadarCompactHeader extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
-                                color: !isEkycApproved
-                                    ? cani.warning
-                                    : (isReceiving ? cani.success : cani.textMain),
+                                color: isEkycChecking
+                                    ? cani.textMain
+                                    : !isEkycApproved
+                                        ? cani.warning
+                                        : (isReceiving ? cani.success : cani.textMain),
                               ),
                             ),
                             Text(
-                              !isEkycApproved
-                                  ? 'Chưa xác thực'
-                                  : (isReceiving ? 'Đang bật' : 'Tạm tắt'),
+                              isEkycChecking
+                                  ? 'Đang kiểm tra'
+                                  : !isEkycApproved
+                                      ? 'Chưa xác thực'
+                                      : (isReceiving ? 'Đang bật' : 'Tạm tắt'),
                               style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w600,
@@ -465,14 +473,17 @@ class JobRadarMapTopOverlay extends ConsumerWidget {
       ),
     );
     final proposalsAsync = ref.watch(proposalsListProvider);
+    final cachedProposals = ref.watch(cachedProposalsProvider);
     final cani = Theme.of(context).cani;
 
     final now = DateTime.now();
+    final effectiveProposals =
+        proposalsAsync.asData?.value ?? cachedProposals ?? const <JobProposalItem>[];
     final hasActiveProposals = overlaySlice.isOnline &&
-        (proposalsAsync.asData?.value ?? const <JobProposalItem>[])
-            .any((p) => p.isActiveAt(now));
+        effectiveProposals.any((p) => p.isActiveAt(now));
 
-    final isLoadingAny = overlaySlice.isLoading || proposalsAsync.isLoading;
+    final isLoadingAny = overlaySlice.isLoading ||
+        (proposalsAsync.isLoading && !proposalsAsync.hasValue && cachedProposals == null);
     final hasAnyError = overlaySlice.radarLoadError != null;
     final hasAnyVisibleData = hasActiveProposals || overlaySlice.hasNearbyShifts;
 

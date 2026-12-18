@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/worker_groups/models/group_proposal_models.dart';
 import 'package:cani/features/worker_groups/providers/worker_group_provider.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'package:cani/shared/widgets/confirm_accept_shift_dialog.dart';
 
 /// Bottom sheet Interactive (Flexible Roster Squad Picker):
@@ -83,19 +84,20 @@ class _GroupProposalMemberSheetState
     if (!mounted) return;
     setState(() => _isSubmitting = false);
     if (result.success) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Đội của bạn đã nhận ca cho ${chosen.length} thành viên!'),
-          backgroundColor: const Color(0xFF0D9488),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Đội của bạn đã nhận ca cho ${chosen.length} thành viên!',
+        tone: CaniNoticeTone.success,
+        icon: Icons.groups_rounded,
+        messenger: messenger,
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result.message ?? 'Không thể xác nhận nhận ca cho đội.'),
-          backgroundColor: Colors.redAccent,
-        ),
+      CaniSnackBar.show(
+        context,
+        message: result.message ?? 'Không thể xác nhận nhận ca cho đội.',
+        tone: CaniNoticeTone.error,
       );
     }
   }

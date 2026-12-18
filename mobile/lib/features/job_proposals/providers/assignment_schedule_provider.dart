@@ -8,6 +8,7 @@ import '../models/proposal_models.dart';
 final assignmentScheduleProvider = Provider.autoDispose((ref) {
   final assignments =
       ref.watch(assignmentsListProvider).valueOrNull ??
+      ref.watch(cachedAssignmentsProvider) ??
       const <ShiftAssignmentItem>[];
   final now = DateTime.now();
   final active = <ShiftAssignmentItem>[];

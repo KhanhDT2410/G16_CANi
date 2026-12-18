@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cani/features/profile/models/worker_experience_model.dart';
 import 'package:cani/features/profile/providers/worker_experience_provider.dart';
 import 'package:cani/features/profile/widgets/profile_tokens.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 
 class WorkerExperienceEditSheet extends ConsumerStatefulWidget {
   const WorkerExperienceEditSheet({
@@ -63,19 +64,19 @@ class _WorkerExperienceEditSheetState extends ConsumerState<WorkerExperienceEdit
     setState(() => _isSaving = false);
 
     if (success) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cập nhật giới thiệu bản thân thành công!'),
-          backgroundColor: Color(0xFF059669),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Cập nhật giới thiệu bản thân thành công!',
+        tone: CaniNoticeTone.success,
+        messenger: messenger,
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Có lỗi xảy ra khi cập nhật giới thiệu.'),
-          backgroundColor: Color(0xFFDC2626),
-        ),
+      CaniSnackBar.show(
+        context,
+        message: 'Có lỗi xảy ra khi cập nhật giới thiệu.',
+        tone: CaniNoticeTone.error,
       );
     }
   }

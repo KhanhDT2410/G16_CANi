@@ -105,9 +105,12 @@ class _JobRadarMapSection extends ConsumerWidget {
     final cani = Theme.of(context).cani;
 
     final now = DateTime.now();
-    final hasActiveProposals = mapSlice.isOnline &&
-        (proposalsAsync.asData?.value ?? const <JobProposalItem>[])
-            .any((p) => p.isActiveAt(now));
+    final activeProposals = mapSlice.isOnline
+        ? (proposalsAsync.asData?.value ?? const <JobProposalItem>[])
+            .where((p) => p.isActiveAt(now))
+            .toList()
+        : const <JobProposalItem>[];
+    final hasActiveProposals = activeProposals.isNotEmpty;
 
     final isLoadingAny = mapSlice.isLoading || (proposalsAsync.isLoading && !proposalsAsync.hasValue);
     final hasAnyError = mapSlice.radarLoadError != null;
@@ -138,6 +141,7 @@ class _JobRadarMapSection extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: JobRadarMapWidget(
         shifts: mapSlice.nearbyShifts,
+        proposals: activeProposals,
         selectedShift: mapSlice.selectedShift,
         maxRadiusKm: mapSlice.searchRadiusKm,
         isOnline: mapSlice.isOnline,
@@ -145,6 +149,7 @@ class _JobRadarMapSection extends ConsumerWidget {
         userLng: mapSlice.userLng,
         onRecenterGps: () => notifier.refreshCurrentLocation(),
         onSelectShift: (shift) => notifier.selectShift(shift),
+        onSelectProposal: (proposal) => showJobRadarProposalDetails(context, ref, proposal),
         topOverlay: showTopOverlay ? const JobRadarMapTopOverlay() : null,
         bottomOverlay: showBottomOverlay ? const JobRadarUnifiedBottomCard() : null,
       ),

@@ -1,4 +1,5 @@
 import 'package:cani/app/cani_tokens.dart';
+import 'package:cani/features/job_proposals/models/proposal_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -7,8 +8,10 @@ import 'package:cani/features/job_radar/models/job_radar_models.dart';
 
 class JobRadarMapWidget extends StatefulWidget {
   final List<NearbyShiftItem> shifts;
+  final List<JobProposalItem> proposals;
   final NearbyShiftItem? selectedShift;
   final ValueChanged<NearbyShiftItem> onSelectShift;
+  final ValueChanged<JobProposalItem> onSelectProposal;
   final double maxRadiusKm;
   final bool isOnline;
   final double userLat;
@@ -20,8 +23,10 @@ class JobRadarMapWidget extends StatefulWidget {
   const JobRadarMapWidget({
     super.key,
     required this.shifts,
+    required this.proposals,
     this.selectedShift,
     required this.onSelectShift,
+    required this.onSelectProposal,
     this.maxRadiusKm = 15.0,
     this.isOnline = true,
     this.userLat = 10.7769,
@@ -110,6 +115,30 @@ class _JobRadarMapWidgetState extends State<JobRadarMapWidget> with SingleTicker
   Widget build(BuildContext context) {
     final cani = Theme.of(context).cani;
     final userPos = LatLng(widget.userLat, widget.userLng);
+    final proposalMarkers = <String, Marker>{};
+    for (final proposal in widget.proposals) {
+      final lat = proposal.venueLat;
+      final lng = proposal.venueLng;
+      if (lat == null ||
+          lng == null ||
+          !lat.isFinite ||
+          !lng.isFinite ||
+          lat.abs() > 90 ||
+          lng.abs() > 180) {
+        continue;
+      }
+      proposalMarkers.putIfAbsent(
+        proposal.shiftId,
+        () => _buildJobMarker(
+          cani,
+          key: ValueKey(proposal.proposalId),
+          point: LatLng(lat, lng),
+          hourlyWage: proposal.hourlyWage,
+          isConflicting: proposal.isConflicting,
+          onTap: () => widget.onSelectProposal(proposal),
+        ),
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -237,69 +266,17 @@ class _JobRadarMapWidgetState extends State<JobRadarMapWidget> with SingleTicker
                     ),
                   ),
                 ),
-                ...widget.shifts.map((shift) {
-                  final isSelected = widget.selectedShift?.shiftId == shift.shiftId;
-                  final shiftPos = LatLng(shift.locationLat, shift.locationLng);
-
-                  return Marker(
-                    point: shiftPos,
-                    width: 88,
-                    height: 68,
-                    child: GestureDetector(
+                for (final shift in widget.shifts)
+                  if (!proposalMarkers.containsKey(shift.shiftId))
+                    _buildJobMarker(
+                      cani,
+                      point: LatLng(shift.locationLat, shift.locationLng),
+                      hourlyWage: shift.hourlyWage,
+                      isConflicting: shift.isConflicting,
+                      isSelected: widget.selectedShift?.shiftId == shift.shiftId,
                       onTap: () => widget.onSelectShift(shift),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                            decoration: BoxDecoration(
-                              color: isSelected ? cani.textMain : Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSelected
-                                    ? cani.accent
-                                    : (shift.isConflicting ? cani.warning : const Color(0xFFCBD5E1)),
-                                width: isSelected ? 2 : 1,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.15),
-                                  blurRadius: 5,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                '${(shift.hourlyWage / 1000).toInt()}k/h',
-                                maxLines: 1,
-                                softWrap: false,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : (shift.isConflicting ? cani.warning : cani.textMain),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.location_on_rounded,
-                            size: isSelected ? 34 : 26,
-                            color: isSelected
-                                ? cani.brand
-                                : (shift.isConflicting ? cani.warning : const Color(0xFF2563EB)),
-                            shadows: [
-                              Shadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 4),
-                            ],
-                          ),
-                        ],
-                      ),
                     ),
-                  );
-                }),
+                ...proposalMarkers.values,
               ],
             ),
           ],
@@ -351,6 +328,75 @@ class _JobRadarMapWidgetState extends State<JobRadarMapWidget> with SingleTicker
       ],
     );
       },
+    );
+  }
+
+  Marker _buildJobMarker(
+    CaniTokens cani, {
+    Key? key,
+    required LatLng point,
+    required double hourlyWage,
+    required bool isConflicting,
+    bool isSelected = false,
+    required VoidCallback onTap,
+  }) {
+    return Marker(
+      key: key,
+      point: point,
+      width: 88,
+      height: 68,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: isSelected ? cani.textMain : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected
+                      ? cani.accent
+                      : (isConflicting ? cani.warning : const Color(0xFFCBD5E1)),
+                  width: isSelected ? 2 : 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${(hourlyWage / 1000).toInt()}k/h',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: isSelected ? Colors.white : (isConflicting ? cani.warning : cani.textMain),
+                  ),
+                ),
+              ),
+            ),
+            Icon(
+              Icons.location_on_rounded,
+              size: isSelected ? 34 : 26,
+              color: isSelected
+                  ? cani.brand
+                  : (isConflicting ? cani.warning : const Color(0xFF2563EB)),
+              shadows: [
+                Shadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 4),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 

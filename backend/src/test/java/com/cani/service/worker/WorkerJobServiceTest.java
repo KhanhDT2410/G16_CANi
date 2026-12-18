@@ -265,6 +265,8 @@ class WorkerJobServiceTest {
     @DisplayName("UTC004 - getMyProposals() - Normal: Lấy danh sách đề xuất việc làm đang chờ hợp lệ")
     void getMyProposals_Success_ReturnsPendingUnexpiredProposals() {
         mockEvent.setImageUrl("/api/v1/eo/events/images/tech-expo.jpg");
+        activeShift.setLocationLat(10.785);
+        activeShift.setLocationLng(106.71);
         when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
         when(dispatchProposalRepository.findByWorker_WorkerIdAndStatusOrderByCreatedAtDesc(worker.getWorkerId(), ProposalStatus.PENDING))
                 .thenReturn(List.of(pendingProposal));
@@ -275,6 +277,23 @@ class WorkerJobServiceTest {
         assertThat(result.get(0).getProposalId()).isEqualTo(pendingProposal.getProposalId());
         assertThat(result.get(0).getJobType()).isEqualTo("Bảo vệ sự kiện");
         assertThat(result.get(0).getImageUrl()).isEqualTo(mockEvent.getImageUrl());
+        assertThat(result.get(0).getVenueLat()).isEqualTo(10.785);
+        assertThat(result.get(0).getVenueLng()).isEqualTo(106.71);
+    }
+
+    @Test
+    void getMyProposals_WhenShiftCoordinatesAreIncomplete_UsesEventCoordinates() {
+        activeShift.setLocationLat(10.785);
+        activeShift.setLocationLng(null);
+        when(workerRepository.findByUser_UserId(userId)).thenReturn(Optional.of(worker));
+        when(dispatchProposalRepository.findByWorker_WorkerIdAndStatusOrderByCreatedAtDesc(worker.getWorkerId(), ProposalStatus.PENDING))
+                .thenReturn(List.of(pendingProposal));
+
+        List<JobProposalResponseDto> result = workerJobService.getMyProposals(userId);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getVenueLat()).isEqualTo(mockEvent.getVenueLat());
+        assertThat(result.get(0).getVenueLng()).isEqualTo(mockEvent.getVenueLng());
     }
 
     @Test

@@ -1952,6 +1952,7 @@ public class WorkerJobService {
             imageUrl = e.getImageUrl();
         }
 
+        boolean hasShiftCoordinates = s != null && s.getLocationLat() != null && s.getLocationLng() != null;
         return JobProposalResponseDto.builder()
                 .proposalId(p.getProposalId())
                 .shiftId(s != null ? s.getShiftId() : null)
@@ -1962,6 +1963,8 @@ public class WorkerJobService {
                 .eoVerified(eo != null && eo.getVerificationStatus() == com.cani.entity.enums.VerificationStatus.APPROVED)
                 .eoRatingAvg(eo != null ? eo.getRatingAvg() : null)
                 .venueAddress(s != null && s.getLocationAddress() != null ? s.getLocationAddress() : (e != null ? e.getVenueAddress() : ""))
+                .venueLat(hasShiftCoordinates ? s.getLocationLat() : (e != null ? e.getVenueLat() : null))
+                .venueLng(hasShiftCoordinates ? s.getLocationLng() : (e != null ? e.getVenueLng() : null))
                 .jobType(s != null ? s.getJobType() : "")
                 .description(s != null ? s.getDescription() : "")
                 .startTime(s != null ? s.getStartTime() : null)

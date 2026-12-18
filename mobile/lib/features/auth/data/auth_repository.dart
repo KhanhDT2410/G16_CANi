@@ -48,15 +48,48 @@ class AuthRepository {
   static const _tokenKey = 'cani_token';
   static const _refreshTokenKey = 'cani_refresh_token';
   static const _authProviderKey = 'cani_auth_provider';
+  static const _invalidCredentials = 'Email hoặc mật khẩu không chính xác';
+  static const _organizerWebLogin =
+      'Tài khoản Ban tổ chức (EO) vui lòng đăng nhập trên website CANi.';
 
   static bool _isWorkerRole(String role) => role.trim().toUpperCase() == 'WORKER';
 
   /// App di động chỉ dành riêng cho tài khoản Nhân sự (WORKER).
-  /// Trả thông báo chung để tránh lộ vai trò tài khoản (Admin, EO, CSKH).
   Future<void> _ensureWorkerRoleOrThrow(UserDto user) async {
     if (_isWorkerRole(user.role)) return;
     await clearSession();
-    throw Exception('Thông tin đăng nhập không hợp lệ.');
+    throw Exception(switch (user.role.trim().toUpperCase()) {
+      'EVENT_ORGANIZER' => _organizerWebLogin,
+      'ADMIN' => _invalidCredentials,
+      _ => 'Thông tin đăng nhập không hợp lệ.',
+    });
+  }
+
+  void _handleLockedLogin(DioException error, {String email = ''}) {
+    final response = error.response?.data;
+    if (response is! Map<String, Object?>) return;
+    final details = response['data'];
+    if (details is! Map<String, Object?> || details['code'] != 'ACCOUNT_LOCKED') return;
+
+    final role = details['role']?.toString().trim().toUpperCase();
+    if (role == 'ADMIN') throw Exception(_invalidCredentials);
+
+    final lockedEmail = details['email']?.toString().trim() ?? '';
+    final lockReason = details['lockReason']?.toString().trim() ?? '';
+    final statusMessage = switch (details['status']) {
+      'LOCKED' => 'Tài khoản của bạn đã bị khóa.',
+      'SUSPENDED' => 'Tài khoản của bạn đang bị tạm ngưng hoạt động.',
+      _ => 'Tài khoản của bạn đã bị khóa hoặc tạm ngưng hoạt động.',
+    };
+    throw AccountLockedAuthException(
+      email: lockedEmail.isNotEmpty ? lockedEmail : email.trim(),
+      message: [
+        statusMessage,
+        if (lockReason.isNotEmpty) 'Lý do: $lockReason',
+        if (role == 'EVENT_ORGANIZER') _organizerWebLogin,
+      ].join('\n'),
+      lockReason: lockReason,
+    );
   }
 
   Future<LoginResponseModel> login(String email, String password) async {
@@ -81,22 +114,7 @@ class AuthRepository {
         user: response.user.copyWith(authProvider: 'password'),
       );
     } on DioException catch (e) {
-      final respData = e.response?.data;
-      if (respData is Map) {
-        final inner = respData['data'];
-        if (inner is Map && inner['code']?.toString() == 'ACCOUNT_LOCKED') {
-          final lockedEmail = (inner['email']?.toString() ?? '').trim();
-          final lockReason = (inner['lockReason']?.toString() ?? '').trim();
-          final msg = (respData['message']?.toString() ??
-                  'Tài khoản của bạn đã bị khóa hoặc tạm ngưng hoạt động')
-              .trim();
-          throw AccountLockedAuthException(
-            email: lockedEmail.isNotEmpty ? lockedEmail : email.trim(),
-            message: lockReason.isNotEmpty ? '$msg\nLý do: $lockReason' : msg,
-            lockReason: lockReason,
-          );
-        }
-      }
+      _handleLockedLogin(e, email: email);
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.'));
     } catch (e) {
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đăng nhập không thành công. Vui lòng thử lại.'));
@@ -240,6 +258,7 @@ class AuthRepository {
         user: response.user.copyWith(authProvider: 'google'),
       );
     } on DioException catch (e) {
+      _handleLockedLogin(e);
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đồng bộ tài khoản Google với hệ thống CANi thất bại.'));
     } catch (e) {
       throw Exception(AppErrorFormatter.format(e, fallback: 'Đăng nhập Google thất bại. Vui lòng thử lại.'));

@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:cani/features/auth/data/auth_repository.dart';
 import 'package:cani/features/auth/models/account_appeal_model.dart';
+import 'package:cani/features/auth/widgets/auth_error_banner.dart';
 
 class AccountAppealScreen extends ConsumerStatefulWidget {
-  const AccountAppealScreen({super.key, this.initialEmail = ''});
+  const AccountAppealScreen({super.key, this.initialEmail = '', this.initialMessage});
 
   final String initialEmail;
+  final String? initialMessage;
 
   @override
   ConsumerState<AccountAppealScreen> createState() => _AccountAppealScreenState();
@@ -130,6 +132,10 @@ class _AccountAppealScreenState extends ConsumerState<AccountAppealScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.initialMessage case final String message) ...[
+              AuthErrorBanner(errorMessage: message),
+              const SizedBox(height: 16),
+            ],
             Row(
               children: [
                 Expanded(

@@ -691,8 +691,8 @@ void main() {
     expect(repo.lastPreviewedInviteCode, 'CANI-8XK2PW');
     expect(repo.lastJoinedInviteCode, isNull);
     expect(find.text('Triển lãm CANi'), findsOneWidget);
-    expect(find.text('Ca làm: Đón khách'), findsOneWidget);
-    expect(find.text('Địa điểm: 123 Lê Lợi'), findsOneWidget);
+    expect(find.text('Đón khách'), findsOneWidget);
+    expect(find.text('123 Lê Lợi'), findsOneWidget);
     expect(find.textContaining('08:00'), findsOneWidget);
     expect(find.textContaining('50.000'), findsOneWidget);
     await tester.tap(find.text('Xác nhận tham gia'));

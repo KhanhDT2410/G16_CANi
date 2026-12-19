@@ -10,7 +10,6 @@ import { usePayments } from './hooks/usePayments';
 import EOSidebar from './components/EOSidebar';
 import EORightSidebar from './components/EORightSidebar';
 import EOEventDataState from './components/EOEventDataState';
-import EOMetricsGrid from './components/EOMetricsGrid';
 import EOOverviewAnalytics from './components/EOOverviewAnalytics';
 import { EOOverviewHero } from './components/overview';
 import EOModals from './components/EOModals';
@@ -198,7 +197,7 @@ export default function EOPage() {
   useEffect(() => {
     const handleDomainEvent = () => {
       loadEvents({ silent: true });
-      if (activeTab === 'payments') {
+      if (activeTab === 'payments' || activeTab === 'overview') {
         loadEoPayments({ silent: true });
       }
     };
@@ -578,20 +577,13 @@ export default function EOPage() {
               {events.loading || events.loadError ? (
                 <EOEventDataState loading={events.loading} onRetry={events.loadEvents} />
               ) : (
-                <>
-                  <EOMetricsGrid
-                    metrics={events.metrics}
-                    onOpenActiveEventDetail={() => {
-                      const active = events.events.find((event) => event.status === 'ACTIVE' || event.status === 'APPROVED');
-                      if (active) handleOpenEventDetailPage(active);
-                    }}
-                  />
-                  <EOOverviewAnalytics
-                    events={events.events}
-                    onSelectEvent={handleOpenEventDetailPage}
-                    onCreateEvent={handleOpenCreateEvent}
-                  />
-                </>
+                <EOOverviewAnalytics
+                  events={events.events}
+                  payments={payments.payments}
+                  onSelectEvent={handleOpenEventDetailPage}
+                  onCreateEvent={handleOpenCreateEvent}
+                  onOpenPayments={() => switchTab('payments')}
+                />
               )}
             </>
           )}

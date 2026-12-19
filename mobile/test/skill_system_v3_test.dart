@@ -12,6 +12,11 @@ import 'package:cani/features/skill_verification/widgets/skill_hub_theme.dart';
 import 'package:cani/features/skill_verification/widgets/dynamic_skill_matrix.dart';
 import 'package:cani/features/skill_verification/widgets/declare_skills_sheet.dart';
 import 'package:cani/features/skill_verification/widgets/hero_tier_card.dart';
+import 'package:cani/features/skill_verification/widgets/skill_stats_row.dart';
+import 'package:cani/features/skill_verification/widgets/certificate_vault_sheet.dart';
+import 'package:cani/features/skill_verification/screens/ai_verification_wizard_screen.dart';
+import 'package:cani/features/profile/widgets/profile_block_trust.dart';
+import 'package:cani/app/theme.dart';
 
 void main() {
   testWidgets('Tier 3 skills are excluded from the self-declaration picker', (tester) async {
@@ -414,6 +419,177 @@ void main() {
       });
       expect(ekycReq.isEkycRequired, isTrue);
       expect(ekycReq.isUnsupportedIssuer, isFalse);
+    });
+  });
+
+  group('QA Regression Tests - CertificateVaultSheet, SkillStatsRow, Wizard & ProfileTrustSkillStrip', () {
+    testWidgets('CertificateVaultSheet renders Admin revocation reviewNotes and Retry button for VERIFICATION_FAILED', (tester) async {
+      final retriedIds = <String>[];
+      final dio = Dio();
+      addTearDown(dio.close);
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
+        if (request.path.endsWith('/verifications/ver-fail/retry')) {
+          retriedIds.add('ver-fail');
+          handler.resolve(Response(
+            requestOptions: request,
+            data: {
+              'data': {
+                'id': 'ver-fail',
+                'workerId': 'w-1',
+                'skillName': 'Pha chế',
+                'jobType': 'Pha chế',
+                'status': 'APPROVED',
+                'spAwarded': 25,
+                'routingReason': 'Thẩm định thành công sau thử lại',
+              }
+            },
+          ));
+          return;
+        }
+        final data = switch (request.path) {
+          '/v1/workers/skills/history' => [
+            {
+              'id': 'ver-revoked',
+              'workerId': 'w-1',
+              'skillName': 'Phục vụ bàn',
+              'jobType': 'Phục vụ bàn',
+              'status': 'REVOKED',
+              'spAwarded': 0,
+              'routingReason': 'Chứng chỉ đã được AI Vision thẩm định hợp lệ',
+              'reviewNotes': 'THU HỒI BỞI QUẢN TRỊ VIÊN: Phát hiện chỉnh sửa tên trên ảnh',
+            },
+            {
+              'id': 'ver-fail',
+              'workerId': 'w-1',
+              'skillName': 'Pha chế',
+              'jobType': 'Pha chế',
+              'status': 'VERIFICATION_FAILED',
+              'failureCode': 'TEMPORARY_FAILURE',
+              'spAwarded': 0,
+              'routingReason': 'Dịch vụ AI tạm thời quá tải',
+            },
+          ],
+          _ => <Object>[],
+        };
+        handler.resolve(Response(requestOptions: request, data: {'data': data}));
+      }));
+
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          skillVerificationRepositoryProvider.overrideWithValue(SkillVerificationRepository(dio)),
+        ],
+        child: const MaterialApp(home: Scaffold(body: CertificateVaultSheet())),
+      ));
+      await tester.pumpAndSettle();
+
+      // Hồ sơ REVOKED phải hiện lý do thu hồi (reviewNotes), KHÔNG hiện câu duyệt cũ
+      expect(find.text('Đã thu hồi'), findsOneWidget);
+      expect(find.text('THU HỒI BỞI QUẢN TRỊ VIÊN: Phát hiện chỉnh sửa tên trên ảnh'), findsOneWidget);
+      expect(find.text('Chứng chỉ đã được AI Vision thẩm định hợp lệ'), findsNothing);
+
+      // Hồ sơ VERIFICATION_FAILED phải có nút Thử lại và bấm được
+      expect(find.text('Thử lại'), findsOneWidget);
+      await tester.tap(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(retriedIds, ['ver-fail']);
+    });
+
+    testWidgets('SkillStatsRow counts shift-earned unlinked skills without double-counting declared skills', (tester) async {
+      final declared = WorkerSkillItem.fromJson({
+        'id': 'ws-1',
+        'skillId': 'sk-1',
+        'skillName': 'Phục vụ bàn',
+        'verificationTier': 'SELF_DECLARED',
+      });
+      const points = [
+        WorkerSkillPointModel(
+          id: 'p-1',
+          skillId: 'sk-1',
+          jobType: 'Phục vụ bàn',
+          spVerify: 0,
+          spExperience: 20,
+          spRating: 0,
+          totalSp: 20,
+          tier: 'STARTER',
+          totalShiftsCompleted: 1,
+          avgRating: 0,
+        ),
+        WorkerSkillPointModel(
+          id: 'p-2',
+          skillId: 'sk-2',
+          jobType: 'Lễ tân / Check-in',
+          spVerify: 0,
+          spExperience: 20,
+          spRating: 0,
+          totalSp: 20,
+          tier: 'STARTER',
+          totalShiftsCompleted: 1,
+          avgRating: 0,
+        ),
+      ];
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SkillStatsRow(
+            totalSp: 40,
+            mySkills: [declared],
+            skillPoints: points,
+          ),
+        ),
+      ));
+
+      expect(find.text('40 điểm'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget); // 1 tự khai + 1 tích lũy ca làm (không đếm trùng sk-1)
+      expect(find.text('0'), findsOneWidget);
+    });
+
+    testWidgets('AiVerificationWizardScreen handles initialSkillId absent from taxonomy safely without crash', (tester) async {
+      final dio = Dio();
+      addTearDown(dio.close);
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (request, handler) {
+        final data = switch (request.path) {
+          '/v1/workers/skills/taxonomy' => [
+            {'skillId': 'sk-active', 'name': 'Phục vụ bàn'},
+          ],
+          _ => <Object>[],
+        };
+        handler.resolve(Response(requestOptions: request, data: {'data': data}));
+      }));
+
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          skillVerificationRepositoryProvider.overrideWithValue(SkillVerificationRepository(dio)),
+        ],
+        child: const MaterialApp(
+          home: AiVerificationWizardScreen(
+            initialVerificationId: 'ver-old',
+            initialSkillId: 'sk-deactivated-missing',
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nộp Chứng Chỉ Xác Minh Kỹ Năng'), findsOneWidget);
+      expect(find.text('Đang nộp lại tệp mới để cập nhật đè vào hồ sơ trước đó.'), findsOneWidget);
+    });
+
+    testWidgets('ProfileTrustSkillStrip renders clean 2-axis rank label without legacy 3-level prefix', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(
+          body: ProfileTrustSkillStrip(
+            totalSp: 140,
+            tier: 'BRONZE',
+            avgRating: 4.8,
+            nextThreshold: 200,
+            nextTierLabel: 'Hạng Bạc',
+          ),
+        ),
+      ));
+
+      expect(find.text('Hạng Đồng'), findsOneWidget);
+      expect(find.text('Mới bắt đầu (Đồng)'), findsNothing);
+      expect(find.text('Cần 60 điểm kỹ năng để lên Hạng Bạc'), findsOneWidget);
     });
   });
 }

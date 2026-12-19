@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cani/features/skill_verification/models/skill_models.dart';
 import 'package:cani/features/skill_verification/providers/skill_verification_provider.dart';
 import 'package:cani/features/skill_verification/screens/ai_verification_wizard_screen.dart';
+import 'package:cani/shared/widgets/cani_snackbar.dart';
 import 'skill_hub_theme.dart';
 
 class CertificateVaultSheet extends ConsumerWidget {
@@ -81,7 +82,7 @@ class CertificateVaultSheet extends ConsumerWidget {
                     separatorBuilder: (context, index) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final item = historyList[index];
-                      return _buildVaultCard(context, item);
+                      return _buildVaultCard(context, ref, item, state.isSubmitting);
                     },
                   ),
           ),
@@ -90,7 +91,12 @@ class CertificateVaultSheet extends ConsumerWidget {
     );
   }
 
-  Widget _buildVaultCard(BuildContext context, SkillVerificationResult item) {
+  Widget _buildVaultCard(
+    BuildContext context,
+    WidgetRef ref,
+    SkillVerificationResult item,
+    bool isSubmitting,
+  ) {
     final statusUpper = item.status.toUpperCase();
     final isApproved = item.isApproved;
     final isRevoked = statusUpper == 'REVOKED';
@@ -99,7 +105,8 @@ class CertificateVaultSheet extends ConsumerWidget {
     final isFailed = item.isTempFailure;
     final isLegacyPending = statusUpper == 'PENDING_REVIEW';
     final isUnsupported = item.isUnsupportedIssuer;
-    final canResubmit = !isApproved && !isRevoked && !isUnsupported && !isFailed;
+    final canRetry = isFailed;
+    final canResubmit = !isApproved && !isRevoked && !isUnsupported;
     final statusColor = isApproved
         ? SkillHubColors.successText
         : ((isFailed || isNeedsInfo || isLegacyPending) ? SkillHubColors.warningText : SkillHubColors.dangerText);
@@ -118,6 +125,15 @@ class CertificateVaultSheet extends ConsumerWidget {
                             : (isUnsupported
                                 ? 'Chưa hỗ trợ đơn vị cấp'
                                 : (item.isSelfDeclaredCv ? 'CV tự khai (0 điểm)' : 'Không hợp lệ')))))));
+
+    final String detailText;
+    if (isRevoked && item.reviewNotes != null && item.reviewNotes!.trim().isNotEmpty) {
+      detailText = item.reviewNotes!.trim();
+    } else if (item.routingReason.isNotEmpty) {
+      detailText = item.routingReason;
+    } else {
+      detailText = 'CANi chưa hỗ trợ tra cứu chứng chỉ của đơn vị này.';
+    }
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -145,6 +161,7 @@ class CertificateVaultSheet extends ConsumerWidget {
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: SkillHubColors.textPrimary),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -166,41 +183,86 @@ class CertificateVaultSheet extends ConsumerWidget {
             ),
           const SizedBox(height: 4),
           Text(
-            item.routingReason.isNotEmpty
-                ? item.routingReason
-                : 'CANi chưa hỗ trợ tra cứu chứng chỉ của đơn vị này.',
-            style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.grey),
+            detailText,
+            style: TextStyle(
+              fontSize: 11,
+              fontStyle: FontStyle.italic,
+              color: isRevoked ? SkillHubColors.dangerText : Colors.grey.shade700,
+              height: 1.35,
+            ),
           ),
-          if (item.createdAt != null || canResubmit) ...[
+          if (item.createdAt != null || canRetry || canResubmit) ...[
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                if (canResubmit)
-                  OutlinedButton(
-                    onPressed: () {
-                      final navigator = Navigator.of(context);
-                      navigator.pop();
-                      navigator.push(
-                        MaterialPageRoute(
-                          builder: (_) => AiVerificationWizardScreen(
-                            initialVerificationId: item.id,
-                            initialSkillId: item.skillId,
-                          ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (canRetry)
+                      ElevatedButton(
+                        onPressed: isSubmitting
+                            ? null
+                            : () async {
+                                final ok = await ref
+                                    .read(skillVerificationProvider.notifier)
+                                    .retryVerification(item.id);
+                                if (!context.mounted) return;
+                                final latest = ref.read(skillVerificationProvider).lastResult;
+                                final err = ref.read(skillVerificationProvider).errorMessage;
+                                CaniSnackBar.show(
+                                  context,
+                                  message: ok
+                                      ? (latest?.isApproved == true
+                                          ? 'Thử lại thành công! Đã cộng +${latest!.spAwarded} điểm kỹ năng.'
+                                          : (latest?.routingReason.isNotEmpty == true
+                                              ? latest!.routingReason
+                                              : 'Đã cập nhật kết quả thử lại.'))
+                                      : (err ?? 'Không thể thử lại xác minh.'),
+                                  tone: ok && latest?.isApproved == true
+                                      ? CaniNoticeTone.success
+                                      : CaniNoticeTone.warning,
+                                );
+                              },
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          minimumSize: const Size(0, 30),
+                          backgroundColor: SkillHubColors.warningText,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
-                      );
-                    },
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      minimumSize: const Size(0, 30),
-                      side: const BorderSide(color: SkillHubColors.ctaPrimary),
-                      foregroundColor: SkillHubColors.ctaHover,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    child: const Text('Nộp lại', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-                  )
-                else
-                  const SizedBox.shrink(),
+                        child: Text(
+                          isSubmitting ? 'Đang thử...' : 'Thử lại',
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    if (canResubmit)
+                      OutlinedButton(
+                        onPressed: isSubmitting
+                            ? null
+                            : () {
+                                final navigator = Navigator.of(context);
+                                navigator.pop();
+                                navigator.push(
+                                  MaterialPageRoute(
+                                    builder: (_) => AiVerificationWizardScreen(
+                                      initialVerificationId: item.id,
+                                      initialSkillId: item.skillId,
+                                    ),
+                                  ),
+                                );
+                              },
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          minimumSize: const Size(0, 30),
+                          side: const BorderSide(color: SkillHubColors.ctaPrimary),
+                          foregroundColor: SkillHubColors.ctaHover,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: const Text('Nộp lại', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      ),
+                  ],
+                ),
                 if (item.createdAt != null)
                   Text(
                     'Đã nộp: ${item.createdAt!.split("T").first}',

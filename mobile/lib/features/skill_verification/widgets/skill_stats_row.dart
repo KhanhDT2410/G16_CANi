@@ -6,16 +6,28 @@ import 'skill_hub_theme.dart';
 class SkillStatsRow extends StatelessWidget {
   final int totalSp;
   final List<WorkerSkillItem> mySkills;
+  final List<WorkerSkillPointModel> skillPoints;
 
   const SkillStatsRow({
     super.key,
     required this.totalSp,
     required this.mySkills,
+    this.skillPoints = const [],
   });
+
+  int _resolveTotalUniqueSkills() {
+    final linkedIds = <String>{for (final s in mySkills) s.skillId};
+    final linkedNames = <String>{for (final s in mySkills) s.skillName.trim().toLowerCase()};
+    final unlinkedCount = skillPoints.where((p) {
+      if (p.skillId != null) return !linkedIds.contains(p.skillId);
+      return !linkedNames.contains(p.jobType.trim().toLowerCase());
+    }).length;
+    return mySkills.length + unlinkedCount;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final int activeCount = mySkills.length;
+    final int activeCount = _resolveTotalUniqueSkills();
     final int verifiedCount = mySkills
         .where((s) => (s.isTier2AiVerified && !s.isExpired) || s.isTier3PlatformProven)
         .length;

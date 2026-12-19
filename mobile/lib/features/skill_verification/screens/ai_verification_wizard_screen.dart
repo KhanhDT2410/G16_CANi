@@ -43,10 +43,21 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
     _scannerAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
+    );
     _laserAnim = Tween<double>(begin: 0.15, end: 0.85).animate(
       CurvedAnimation(parent: _scannerAnimController, curve: Curves.easeInOut),
     );
+  }
+
+  void _setStep(int nextStep) {
+    if (nextStep == 2) {
+      if (!_scannerAnimController.isAnimating) {
+        _scannerAnimController.repeat(reverse: true);
+      }
+    } else if (_scannerAnimController.isAnimating) {
+      _scannerAnimController.stop();
+    }
+    setState(() => _step = nextStep);
   }
 
   @override
@@ -108,7 +119,7 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
       return;
     }
 
-    setState(() => _step = 2);
+    _setStep(2);
 
     final notifier = ref.read(skillVerificationProvider.notifier);
     final bool success;
@@ -131,12 +142,10 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
 
     if (mounted) {
       if (success) {
-        setState(() {
-          _resubmitVerificationId = null;
-          _step = 3;
-        });
+        _resubmitVerificationId = null;
+        _setStep(3);
       } else {
-        setState(() => _step = 1);
+        _setStep(1);
         final err = ref.read(skillVerificationProvider).errorMessage ?? 'Lỗi thẩm định';
         CaniSnackBar.show(
           context,
@@ -148,10 +157,10 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
   }
 
   Future<void> _retryFailedVerification(String verificationId) async {
-    setState(() => _step = 2);
+    _setStep(2);
     final success = await ref.read(skillVerificationProvider.notifier).retryVerification(verificationId);
     if (!mounted) return;
-    setState(() => _step = 3);
+    _setStep(3);
     if (!success) {
       final err = ref.read(skillVerificationProvider).errorMessage ?? 'Lỗi khi thử lại xác minh';
       CaniSnackBar.show(
@@ -312,7 +321,11 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
                   ),
                 const SizedBox(height: 20),
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedSkillId,
+                  key: ValueKey('skill-dropdown-${state.taxonomy.length}-${_selectedSkillId ?? 'auto'}'),
+                  initialValue: (_selectedSkillId != null &&
+                          state.taxonomy.any((s) => s.skillId == _selectedSkillId))
+                      ? _selectedSkillId
+                      : null,
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Kỹ năng mục tiêu',
@@ -724,10 +737,16 @@ class _AiVerificationWizardScreenState extends ConsumerState<AiVerificationWizar
       padding: const EdgeInsets.only(bottom: 10.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(k, style: const TextStyle(fontSize: 11.5, color: SkillHubColors.textSecondary)),
+          const SizedBox(width: 12),
           Flexible(
-            child: Text(v, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: SkillHubColors.textPrimary)),
+            child: Text(
+              v,
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: SkillHubColors.textPrimary),
+            ),
           ),
         ],
       ),

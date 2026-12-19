@@ -63,6 +63,7 @@ class SkillVerificationResult {
   final String status;
   final String? failureCode;
   final String? failureReason;
+  final String? reviewNotes;
   final int spAwarded;
   final int currentTotalSp;
   final String currentTier;
@@ -89,6 +90,7 @@ class SkillVerificationResult {
     required this.status,
     this.failureCode,
     this.failureReason,
+    this.reviewNotes,
     required this.spAwarded,
     required this.currentTotalSp,
     required this.currentTier,
@@ -144,6 +146,7 @@ class SkillVerificationResult {
       status: json['status'] as String? ?? 'REJECTED',
       failureCode: json['failureCode'] as String?,
       failureReason: json['failureReason'] as String?,
+      reviewNotes: json['reviewNotes'] as String?,
       spAwarded: json['spAwarded'] as int? ?? 0,
       currentTotalSp: json['currentTotalSp'] as int? ?? 0,
       currentTier: json['currentTier'] as String? ?? 'STARTER',

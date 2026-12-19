@@ -100,11 +100,11 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
               onAvatarTap: () => _handleAvatarTap(data.user?.avatarUrl),
             ),
             ProfileTrustSkillStrip(
-              totalSp: data.totalSp,
+              totalSp: data.topSkillSp,
               tier: data.tier,
               avgRating: data.avgRating,
-              nextThreshold: SkillHubColors.getNextTierThreshold(data.totalSp),
-              nextTierLabel: SkillHubColors.getNextTierName(data.totalSp),
+              nextThreshold: SkillHubColors.getNextTierThreshold(data.topSkillSp),
+              nextTierLabel: SkillHubColors.getNextTierName(data.topSkillSp),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SkillHubScreen()),
               ),

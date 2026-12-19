@@ -69,7 +69,7 @@ class ProfileTrustSkillStrip extends StatelessWidget {
                         border: Border.all(color: tierColor),
                       ),
                       child: Text(
-                        SkillHubColors.getDevelopmentAndTierLabel(tier),
+                        'Hạng ${SkillHubColors.getTierTitle(tier)}',
                         style: Theme.of(context)
                             .textTheme
                             .labelSmall

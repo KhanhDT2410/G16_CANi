@@ -119,6 +119,7 @@ class _SkillHubScreenState extends ConsumerState<SkillHubScreen> {
                     SkillStatsRow(
                       totalSp: totalAllSp,
                       mySkills: state.mySkills,
+                      skillPoints: state.skillPoints,
                     ),
                     const SizedBox(height: 12),
                     QuickActionBar(

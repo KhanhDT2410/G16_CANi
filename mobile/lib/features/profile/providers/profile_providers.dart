@@ -24,7 +24,12 @@ class ProfileData {
   int get totalSp =>
       skillPoints.fold(0, (sum, point) => sum + point.totalSp);
 
-  String get tier => SkillHubColors.resolveHighestTier(skillPoints);
+  WorkerSkillPointModel? get topSkillPoint =>
+      SkillHubColors.resolveTopSkillPoint(skillPoints);
+
+  int get topSkillSp => topSkillPoint?.totalSp ?? 0;
+
+  String get tier => topSkillPoint?.tier ?? 'STARTER';
 
   double get avgRating {
     double weightedSum = 0.0;

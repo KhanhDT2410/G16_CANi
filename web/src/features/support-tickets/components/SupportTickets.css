@@ -746,6 +746,7 @@
   right: 24px;
   width: 470px;
   max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
   background: #ffffff;
   border: 1px solid #bae6fd;
   border-radius: 16px; /* Bo tròn cả 4 góc */
@@ -868,7 +869,7 @@
 .dock-body {
   background: #f8fafc;
   padding: 0.85rem;
-  height: 280px;
+  height: clamp(380px, 52vh, 520px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;

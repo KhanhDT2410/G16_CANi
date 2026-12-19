@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -120,17 +121,34 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
     @Query("SELECT sa.shift.shiftId FROM ShiftAssignment sa WHERE sa.worker.workerId = :workerId")
     List<UUID> findShiftIdsByWorkerId(@Param("workerId") UUID workerId);
 
-    @Query("SELECT sa.shift.shiftId AS shiftId, " +
-           "COUNT(sa) AS totalCount, " +
-           "COUNT(CASE WHEN sa.status IN :validStatuses THEN sa.assignmentId END) AS confirmedCount, " +
-           "COUNT(CASE WHEN CAST(sa.status AS string) = 'CHECKED_IN' THEN sa.assignmentId END) AS checkedInCount " +
-           "FROM ShiftAssignment sa " +
-           "WHERE sa.shift.shiftId IN :shiftIds " +
-           "GROUP BY sa.shift.shiftId")
-    List<ShiftAssignmentCountProjection> countAssignmentsByShiftIds(
+    @Query(value = "SELECT sa.shift_id AS shiftId, " +
+                   "COUNT(*) AS totalCount, " +
+                   "COUNT(CASE WHEN CAST(sa.status AS VARCHAR) IN (:validStatuses) THEN sa.assignment_id END) AS confirmedCount, " +
+                   "COUNT(CASE WHEN CAST(sa.status AS VARCHAR) = 'CHECKED_IN' THEN sa.assignment_id END) AS checkedInCount " +
+                   "FROM shift_assignments sa " +
+                   "WHERE sa.shift_id IN (:shiftIds) " +
+                   "GROUP BY sa.shift_id",
+           nativeQuery = true)
+    List<ShiftAssignmentCountProjection> countAssignmentsByShiftIdsNative(
             @Param("shiftIds") Collection<UUID> shiftIds,
-            @Param("validStatuses") Collection<AssignmentStatus> validStatuses
+            @Param("validStatuses") Collection<String> validStatuses
     );
+
+    default List<ShiftAssignmentCountProjection> countAssignmentsByShiftIds(
+            Collection<UUID> shiftIds,
+            Collection<AssignmentStatus> validStatuses
+    ) {
+        if (shiftIds == null || shiftIds.isEmpty()) {
+            return List.of();
+        }
+        List<String> statusNames = validStatuses == null
+                ? List.of()
+                : validStatuses.stream().filter(Objects::nonNull).map(Enum::name).toList();
+        return countAssignmentsByShiftIdsNative(
+                shiftIds,
+                statusNames.isEmpty() ? List.of("__NONE__") : statusNames
+        );
+    }
 
     @Query(value = "SELECT sa FROM ShiftAssignment sa " +
                    "JOIN FETCH sa.shift s " +
@@ -257,7 +275,7 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
            "LEFT JOIN FETCH w.user wu " +
            "JOIN FETCH sa.shift s " +
            "LEFT JOIN FETCH s.event e " +
-           "WHERE sa.status = com.cani.entity.enums.AssignmentStatus.COMPLETED " +
+           "WHERE CAST(sa.status AS string) = 'COMPLETED' " +
            "AND (sa.eoConfirmed = false OR sa.eoConfirmed IS NULL) " +
            "AND (sa.spExperienceAwarded = false OR sa.spExperienceAwarded IS NULL)")
     List<ShiftAssignment> findCompletedPendingSpAutoConfirm();

@@ -87,17 +87,17 @@ export const DisputeConversationWorkspace = ({
                   Thời hạn xử lý: {new Date(dispute.slaDeadline).toLocaleString('vi-VN')}
                 </span>
               )}
-              {(dispute.complainantName || dispute.respondentName) && (
-                <>
-                  <span className="workspace-parties-summary">
-                    Bên khiếu nại: <strong>{dispute.complainantName || 'Người gửi'}</strong>
-                  </span>
-                  <span className="workspace-parties-summary">
-                    Bên bị khiếu nại: <strong>{dispute.respondentName || 'Đối tác'}</strong>
-                  </span>
-                </>
-              )}
             </div>
+            {(dispute.complainantName || dispute.respondentName) && (
+              <div className="workspace-parties-row">
+                <span className="workspace-parties-summary">
+                  Bên khiếu nại: <strong>{dispute.complainantName || 'Người gửi'}</strong>
+                </span>
+                <span className="workspace-parties-summary">
+                  Bên bị khiếu nại: <strong>{dispute.respondentName || 'Đối tác'}</strong>
+                </span>
+              </div>
+            )}
           </div>
         </div>
 

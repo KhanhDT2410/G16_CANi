@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -118,5 +120,31 @@ class AdminDashboardControllerTest {
                 .andExpect(jsonPath("$.data[0].action").value("UPDATE_USER_STATUS"))
                 .andExpect(jsonPath("$.data[0].actionDescription").value("Cập nhật trạng thái người dùng"))
                 .andExpect(jsonPath("$.data[0].adminName").value("Admin Quản Trị"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/admin/dashboard/activities - Phân trang nhật ký quản trị 10 bản ghi/trang")
+    @WithMockUser(roles = "ADMIN")
+    void testGetActivitiesPage_Success() throws Exception {
+        UUID activityId = UUID.randomUUID();
+        AdminRecentActivityResponseDto activity = AdminRecentActivityResponseDto.builder()
+                .id(activityId)
+                .adminName("Admin Quản Trị")
+                .action("WAGE_REVIEW_APPROVED")
+                .entityType("SHIFT_WAGE_REVIEW")
+                .createdAt(Instant.now())
+                .build();
+
+        when(adminDashboardService.getActivitiesPage(PageRequest.of(0, 10)))
+                .thenReturn(new PageImpl<>(List.of(activity), PageRequest.of(0, 10), 15));
+
+        mockMvc.perform(get("/api/v1/admin/dashboard/activities?page=0&size=10")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.content[0].id").value(activityId.toString()))
+                .andExpect(jsonPath("$.data.pageSize").value(10))
+                .andExpect(jsonPath("$.data.totalElements").value(15))
+                .andExpect(jsonPath("$.data.totalPages").value(2));
     }
 }

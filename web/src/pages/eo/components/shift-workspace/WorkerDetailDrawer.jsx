@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { eoService } from '../../../../services/eoService';
 import { formatVndWhole } from '../../utils/eventHelpers';
 import { resolveAssetUrl, buildWorkerVietQrUrl } from '../../utils/resolveAssetUrl';
@@ -205,24 +206,34 @@ export default function WorkerDetailDrawer({
                     <button
                       type="button"
                       onClick={() => setShowFullPhone((v) => !v)}
+                      title={showFullPhone ? 'Ẩn số điện thoại' : 'Hiện số điện thoại'}
+                      aria-label={showFullPhone ? 'Ẩn số điện thoại' : 'Hiện số điện thoại'}
+                      aria-pressed={showFullPhone}
                       style={{
                         background: '#ffffff',
                         border: '1px solid #cbd5e1',
-                        borderRadius: 4,
-                        padding: '1px 6px',
-                        fontSize: '0.7rem',
-                        fontWeight: 600,
+                        borderRadius: 6,
+                        width: 24,
+                        height: 24,
+                        padding: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                         color: '#334155',
                         cursor: 'pointer',
                       }}
                     >
-                      {showFullPhone ? 'Che SĐT' : 'Hiện SĐT'}
+                      {showFullPhone ? (
+                        <EyeOff size={14} aria-hidden="true" />
+                      ) : (
+                        <Eye size={14} aria-hidden="true" />
+                      )}
                     </button>
                   </>
                 ) : (
                   <span>Chưa có SĐT</span>
                 )}
-                <span>• Đánh giá {item.workerRatingAvg || 5.0} ★ • Uy tín {item.workerReliabilityScore || 100}/100</span>
+                <span>• Uy tín {item.workerReliabilityScore || 100}/100</span>
               </div>
 
               <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 4 }}>

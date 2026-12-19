@@ -844,6 +844,77 @@
   color: #b45309;
 }
 
+.eod-finance-card.is-interactive {
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.eod-finance-card.is-interactive:hover,
+.eod-finance-card.is-interactive:focus-visible {
+  border-color: #93c5fd;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.eod-range-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.eod-range-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.34rem 0.78rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.eod-range-btn:hover {
+  color: #0f172a;
+}
+
+.eod-range-btn.is-active {
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.eod-chart-group.is-static {
+  cursor: default;
+}
+
+.eod-timeline-bar {
+  width: min(28px, 68%);
+  border-radius: 6px 6px 0 0;
+  transition: height 0.25s ease, opacity 0.15s ease;
+}
+
+.eod-timeline-bar.is-budget {
+  background: #5B86E5;
+}
+
+.eod-timeline-bar.is-paid {
+  background: #10b981;
+}
+
+.eod-chart-group.is-hovered .eod-timeline-bar.is-budget {
+  background: #3b6fd8;
+}
+
+.eod-chart-group.is-hovered .eod-timeline-bar.is-paid {
+  background: #059669;
+}
+
 /* Role Cost Breakdown */
 .eod-role-count-pill {
   padding: 0.16rem 0.52rem;
@@ -1096,9 +1167,37 @@
 .eod-evt-meta {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  flex-wrap: wrap;
+  gap: 0.45rem;
   font-size: 0.71rem;
   color: #64748b;
+}
+
+.eod-evt-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.eod-evt-status-pill.is-in_progress {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.eod-evt-status-pill.is-recruiting {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.eod-evt-status-pill.is-ready {
+  background: #ccfbf1;
+  color: #0f766e;
 }
 
 .eod-evt-meta-item {

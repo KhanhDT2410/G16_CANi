@@ -1,48 +1,55 @@
-import { CheckCircle2, Clock, Info, TrendingUp, Wallet } from 'lucide-react';
+import { Activity, Calendar, CheckCircle2, Clock, Info } from 'lucide-react';
 import { formatCurrencyVnd } from './overviewHelpers';
 
-export default function OverviewBudgetSummary({ summary, eventsCount }) {
-  const {
-    totalEstimatedBudget = 0,
-    totalPaidAmount = 0,
-    totalRemainingAmount = 0,
-    totalRequired = 0,
-    totalConfirmed = 0,
-    overallFillRate = 0,
-  } = summary || {};
+export default function OverviewBudgetSummary({
+  totalEvents = 0,
+  completedEventsCount = 0,
+  draftEventsCount = 0,
+  activeEventsCount = 0,
+  confirmedPaidInRange = 0,
+  windowLabel = '',
+  pendingPaymentsCount = 0,
+  onOpenActiveEvents,
+  onOpenPayments,
+}) {
+  const eventBreakdownParts = [];
+  if (completedEventsCount > 0) eventBreakdownParts.push(`${completedEventsCount} đã kết thúc`);
+  if (draftEventsCount > 0) eventBreakdownParts.push(`${draftEventsCount} bản nháp`);
 
   const items = [
     {
-      key: 'estimated',
-      label: 'Chi phí nhân sự dự kiến',
-      value: formatCurrencyVnd(totalEstimatedBudget),
-      sub: `${eventsCount} sự kiện đang hoạt động`,
-      icon: Wallet,
+      key: 'total-events',
+      label: 'Tổng sự kiện',
+      value: String(totalEvents),
+      sub: eventBreakdownParts.length > 0 ? eventBreakdownParts.join(' • ') : 'Không gồm sự kiện đã hủy',
+      icon: Calendar,
       tone: 'primary',
     },
     {
-      key: 'paid',
+      key: 'active-events',
+      label: 'Sự kiện đang hoạt động',
+      value: String(activeEventsCount),
+      sub: 'Đang tuyển, chờ hoặc đang diễn ra',
+      icon: Activity,
+      tone: 'cyan',
+      onClick: onOpenActiveEvents,
+    },
+    {
+      key: 'confirmed-paid',
       label: 'Đã xác nhận thanh toán',
-      value: formatCurrencyVnd(totalPaidAmount),
-      sub: '',
+      value: formatCurrencyVnd(confirmedPaidInRange),
+      sub: windowLabel ? `Trong ${windowLabel.toLowerCase()}` : '',
       icon: CheckCircle2,
       tone: 'success',
     },
     {
-      key: 'outstanding',
-      label: 'Chi phí dự kiến còn lại',
-      value: formatCurrencyVnd(totalRemainingAmount),
-      sub: 'Chi phí dự kiến trừ số tiền đã trả',
+      key: 'pending-payments',
+      label: 'Khoản chờ thanh toán',
+      value: String(pendingPaymentsCount),
+      sub: pendingPaymentsCount > 0 ? 'Cần xử lý hoặc chờ nhân sự xác nhận' : 'Không còn khoản tồn đọng',
       icon: Clock,
-      tone: totalRemainingAmount > 0 ? 'warning' : 'neutral',
-    },
-    {
-      key: 'fill',
-      label: 'Vị trí đã có người',
-      value: `${overallFillRate}%`,
-      sub: `${totalConfirmed}/${totalRequired} vị trí cần tuyển`,
-      icon: TrendingUp,
-      tone: 'cyan',
+      tone: pendingPaymentsCount > 0 ? 'warning' : 'neutral',
+      onClick: onOpenPayments,
     },
   ];
 
@@ -51,8 +58,25 @@ export default function OverviewBudgetSummary({ summary, eventsCount }) {
       <div className="eod-finance-grid">
         {items.map((item) => {
           const Icon = item.icon;
+          const isInteractive = Boolean(item.onClick);
           return (
-            <div key={item.key} className="eod-finance-card">
+            <div
+              key={item.key}
+              className={`eod-finance-card ${isInteractive ? 'is-interactive' : ''}`}
+              role={isInteractive ? 'button' : undefined}
+              tabIndex={isInteractive ? 0 : undefined}
+              onClick={item.onClick}
+              onKeyDown={
+                isInteractive
+                  ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        item.onClick();
+                      }
+                    }
+                  : undefined
+              }
+            >
               <div className="eod-finance-top">
                 <span className="eod-finance-label">{item.label}</span>
                 <span className={`eod-finance-icon is-${item.tone}`} aria-hidden="true">

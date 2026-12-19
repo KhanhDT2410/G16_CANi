@@ -7,6 +7,7 @@ export default function OverviewRoleCostCard({ roleCostBreakdown = [] }) {
       <div className="eod-panel-head">
         <div>
           <h3 className="eod-panel-title">Chi phí theo vị trí</h3>
+          <p className="eod-panel-sub">Theo các sự kiện đã xuất bản</p>
         </div>
         <span className="eod-role-count-pill">{roleCostBreakdown.length} vị trí</span>
       </div>

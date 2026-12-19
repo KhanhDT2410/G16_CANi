@@ -16,10 +16,8 @@ const PAGE_SIZE = 5;
 const STATUS_OPTIONS = [
   { key: 'ALL', label: 'Tất cả trạng thái' },
   { key: 'IN_PROGRESS', label: 'Đang diễn ra' },
-  { key: 'RECRUITING', label: 'Đang tuyển' },
-  { key: 'READY', label: 'Đủ nhân sự' },
-  { key: 'DRAFT', label: 'Bản nháp' },
-  { key: 'COMPLETED', label: 'Đã kết thúc' },
+  { key: 'RECRUITING', label: 'Đang tìm kiếm nhân sự' },
+  { key: 'READY', label: 'Đủ nhân sự • Chờ diễn ra' },
 ];
 
 export default function OverviewEventsTable({
@@ -41,13 +39,8 @@ export default function OverviewEventsTable({
         if (!hit) return false;
       }
 
-      if (statusFilter !== 'ALL') {
-        const code = item.dynamicStatus?.code;
-        if (statusFilter === 'DRAFT') {
-          if (code !== 'DRAFT' && code !== 'DRAFT_EXPIRED') return false;
-        } else if (code !== statusFilter) {
-          return false;
-        }
+      if (statusFilter !== 'ALL' && item.dynamicStatus?.code !== statusFilter) {
+        return false;
       }
       return true;
     });
@@ -85,7 +78,7 @@ export default function OverviewEventsTable({
       <div className="eod-panel-head eod-table-head-wrap">
         <div>
           <h3 className="eod-panel-title">
-            Hiệu suất sự kiện <span className="eod-role-count-pill">{filteredAndSorted.length}</span>
+            Sự kiện đang hoạt động <span className="eod-role-count-pill">{filteredAndSorted.length}</span>
           </h3>
         </div>
 
@@ -136,7 +129,7 @@ export default function OverviewEventsTable({
             <ArrowUpDown size={13} className="eod-table-sort-icon" aria-hidden="true" />
             <select
               className="eod-table-select is-with-icon"
-              aria-label="Sắp xếp bảng hiệu suất"
+              aria-label="Sắp xếp danh sách sự kiện đang hoạt động"
               value={sortBy}
               onChange={(e) => {
                 setSortBy(e.target.value);
@@ -155,8 +148,16 @@ export default function OverviewEventsTable({
 
       {rows.length === 0 ? (
         <div className="eod-panel-empty">
-          <strong>Không tìm thấy sự kiện theo bộ lọc đã chọn</strong>
-          <span>Thử thay đổi từ khóa hoặc chọn lại trạng thái hiển thị.</span>
+          <strong>
+            {eventsFinancialData.length === 0
+              ? 'Chưa có sự kiện đang hoạt động'
+              : 'Không tìm thấy sự kiện theo bộ lọc đã chọn'}
+          </strong>
+          <span>
+            {eventsFinancialData.length === 0
+              ? 'Các sự kiện bản nháp hoặc đã kết thúc nằm ở mục Quản lý sự kiện.'
+              : 'Thử thay đổi từ khóa hoặc chọn lại trạng thái hiển thị.'}
+          </span>
         </div>
       ) : (
         <div className="eod-table-wrap">
@@ -208,6 +209,13 @@ export default function OverviewEventsTable({
                             <Calendar size={11} aria-hidden="true" />
                             <span>{dateLabel}</span>
                           </span>
+                          {item.dynamicStatus?.label && (
+                            <span
+                              className={`eod-evt-status-pill is-${item.dynamicStatus.code.toLowerCase()}`}
+                            >
+                              {item.dynamicStatus.label}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>

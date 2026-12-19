@@ -103,36 +103,13 @@ export default function EOOverviewAnalytics({
         />
       </section>
 
-      <section aria-labelledby="eo-activity-title" className="eod-section-block">
-        <div className="eod-section-header">
-          <h2 id="eo-activity-title" className="eod-section-title">
-            <span className="eod-section-accent" aria-hidden="true" />
-            <span>Hoạt động &amp; Thanh toán theo thời gian</span>
-          </h2>
-
-          <div className="eod-range-toggle" role="tablist" aria-label="Chọn khung thời gian thống kê">
-            {OVERVIEW_TIME_RANGE_LIST.map((opt) => {
-              const active = range === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={`eod-range-btn ${active ? 'is-active' : ''}`}
-                  onClick={() => setRange(opt.key)}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <OverviewActivityCharts timeline={timeline} />
-      </section>
-
-      <section aria-label="Chi phí theo vị trí">
+      <section aria-label="Hoạt động, thanh toán và chi phí theo vị trí" className="eod-charts-grid is-weighted">
+        <OverviewActivityCharts
+          timeline={timeline}
+          range={range}
+          rangeOptions={OVERVIEW_TIME_RANGE_LIST}
+          onRangeChange={setRange}
+        />
         <OverviewRoleCostCard roleCostBreakdown={roleCostBreakdown} />
       </section>
 

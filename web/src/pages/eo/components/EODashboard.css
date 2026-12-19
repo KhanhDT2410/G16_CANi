@@ -590,6 +590,10 @@
   gap: 1rem;
 }
 
+.eod-charts-grid.is-weighted {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+
 .eod-panel-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -857,62 +861,90 @@
   outline: none;
 }
 
-.eod-range-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.2rem;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-}
-
-.eod-range-btn {
-  border: none;
-  background: transparent;
-  color: #64748b;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 0.34rem 0.78rem;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.eod-range-btn:hover {
-  color: #0f172a;
-}
-
-.eod-range-btn.is-active {
-  background: #ffffff;
-  color: #1d4ed8;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+.eod-range-select {
+  min-width: 96px;
 }
 
 .eod-chart-group.is-static {
   cursor: default;
 }
 
-.eod-timeline-bar {
-  width: min(28px, 68%);
-  border-radius: 6px 6px 0 0;
-  transition: height 0.25s ease, opacity 0.15s ease;
+.eod-dual-head {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.eod-timeline-bar.is-budget {
+.eod-dual-title-block {
+  min-width: 0;
+}
+
+.eod-dual-controls {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.eod-dual-legend {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: -0.25rem;
+}
+
+.eod-chart-canvas.is-dual {
+  padding: 0.65rem 3.4rem 2.3rem 2.2rem;
+  height: 235px;
+}
+
+.eod-chart-gridlines.is-dual {
+  inset: 0.65rem 3.4rem 2.3rem 2.2rem;
+}
+
+.eod-chart-y-label.is-left-axis {
+  left: -2.2rem;
+  width: 1.85rem;
+  text-align: right;
+  color: #3b6fd8;
+  font-weight: 600;
+}
+
+.eod-chart-y-label.is-right-axis {
+  left: auto;
+  right: -3.4rem;
+  width: 3.05rem;
+  text-align: left;
+  color: #059669;
+  font-weight: 600;
+}
+
+.eod-chart-bars-pair.is-dual {
+  gap: 4px;
+}
+
+.eod-dual-bar {
+  width: min(20px, 42%);
+  border-radius: 5px 5px 0 0;
+  transition: height 0.25s ease, background-color 0.15s ease;
+}
+
+.eod-dual-bar.is-budget {
   background: #5B86E5;
 }
 
-.eod-timeline-bar.is-paid {
+.eod-dual-bar.is-paid {
   background: #10b981;
 }
 
-.eod-chart-group.is-hovered .eod-timeline-bar.is-budget {
+.eod-chart-group.is-hovered .eod-dual-bar.is-budget {
   background: #3b6fd8;
 }
 
-.eod-chart-group.is-hovered .eod-timeline-bar.is-paid {
+.eod-chart-group.is-hovered .eod-dual-bar.is-paid {
   background: #059669;
+}
+
+.eod-tooltip-row strong.is-primary {
+  color: #1d4ed8;
 }
 
 /* Role Cost Breakdown */

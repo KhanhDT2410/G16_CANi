@@ -47,6 +47,9 @@ public class CreateBulkShiftsRequestDto {
 
     private UUID performedSkillId;
 
+    /** Khi true, EO chủ động tắt tự động gắn kỹ năng tích lũy SP từ jobType (ca phổ thông). */
+    private Boolean disableAutoPerformedSkill;
+
     private List<ShiftSkillRequirementDto> skillRequirements;
 
     private String customSkillNotes;

@@ -1,15 +1,14 @@
 import React from 'react';
 import {
-  getDevelopmentLevelInfo,
+  getSkillTierInfo,
   getVerificationTierInfo,
 } from '../../utils/skillDisplayUtils';
 
 /**
- * WorkerSkillsSection V3 (Web EO):
- * Hiển thị song song nhưng độc lập 2 khái niệm:
+ * WorkerSkillsSection (Web EO):
+ * Hiển thị song song 2 trục trực giao:
+ * - Hạng năng lực theo SP: Khởi đầu / Đồng / Bạc / Vàng / Bạch kim / Kim cương / Tinh anh
  * - Mức xác minh: Tự khai báo / Đã xác thực tài liệu / Đã chứng minh qua ca làm
- * - Mức phát triển: Mới bắt đầu / Có kinh nghiệm / Thành thạo
- * Kèm số ca hoàn thành, đánh giá thật & trạng thái chứng chỉ còn hạn (KHÔNG lộ URL tài liệu riêng tư).
  */
 export const WorkerSkillsSection = ({ skills = [] }) => {
   if (!skills || skills.length === 0) {
@@ -34,7 +33,7 @@ export const WorkerSkillsSection = ({ skills = [] }) => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
       {skills.map((s) => {
         const verInfo = getVerificationTierInfo(s.verificationTier);
-        const devInfo = getDevelopmentLevelInfo(s.skillTier);
+        const tierInfo = getSkillTierInfo(s.skillTier);
         const completed = s.totalShiftsCompleted || 0;
         const ratingCount = s.ratingCount || 0;
         const hasRealRating = ratingCount > 0 && Number(s.avgRating || 0) > 0;
@@ -69,11 +68,11 @@ export const WorkerSkillsSection = ({ skills = [] }) => {
                     fontWeight: 700,
                     padding: '2px 8px',
                     borderRadius: 999,
-                    background: devInfo.bg,
-                    color: devInfo.color,
+                    background: tierInfo.bg,
+                    color: tierInfo.color,
                   }}
                 >
-                  {devInfo.label} ({devInfo.tierName})
+                  {tierInfo.label}
                 </span>
                 <span
                   style={{

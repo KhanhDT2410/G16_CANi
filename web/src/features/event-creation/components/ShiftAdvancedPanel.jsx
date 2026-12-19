@@ -95,11 +95,8 @@ export default function ShiftAdvancedPanel({
 
           {activeTab === 'SKILLS' && (
             <ShiftSkillSelector
-              jobType={shiftData.jobType}
               selectedSkillIds={shiftData.requiredSkills}
               onChange={(nextSkills) => setShiftData((prev) => ({ ...prev, requiredSkills: nextSkills }))}
-              performedSkillId={shiftData.performedSkillId}
-              onPerformedSkillChange={(nextId) => setShiftData((prev) => ({ ...prev, performedSkillId: nextId }))}
               skillRequirements={shiftData.skillRequirements}
               onSkillRequirementsChange={(nextReqs) => setShiftData((prev) => ({ ...prev, skillRequirements: nextReqs }))}
               customSkillNotes={shiftData.customSkillNotes}

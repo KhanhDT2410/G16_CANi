@@ -128,26 +128,25 @@ class _SkillPointPolicyDialogState extends State<SkillPointPolicyDialog> {
                         _buildSection(
                           '2. Cơ Chế Tính Điểm Minh Bạch Theo Từng Kỹ Năng',
                           'Tổng điểm kỹ năng = Điểm xác minh + Điểm kinh nghiệm + Điểm đánh giá\n\n'
-                          '• Điểm xác minh: +25 điểm kỹ năng khi chứng chỉ hợp lệ được xác minh tự động qua nguồn tra cứu chính thức và khớp hồ sơ; nâng lên +50 điểm kỹ năng khi kỹ năng được chứng minh qua ca làm thực tế.\n'
-                          '• Điểm kinh nghiệm (+20 điểm kỹ năng/ca): Tự động tích lũy cho đúng kỹ năng thực hiện chính sau mỗi ca hoàn thành và được Ban tổ chức xác nhận.\n'
-                          '• Điểm đánh giá (+15 điểm cho 5 sao, +5 điểm cho 4 sao): Chỉ tính từ đánh giá thật do Ban tổ chức gửi sau ca làm.',
+                          '• Điểm xác minh: +25 điểm kỹ năng khi chứng chỉ hợp lệ được thẩm định tự động qua AI Vision và khớp danh tính eKYC; nâng lên +50 điểm kỹ năng khi đạt chuẩn chứng minh qua ca làm thực tế.\n'
+                          '• Điểm kinh nghiệm (+20 điểm kỹ năng/ca): Tự động tích lũy cho kỹ năng gắn với ca sau khi hoàn thành và được Ban tổ chức xác nhận (hoặc hệ thống tự động ghi nhận sau 24 giờ nếu không phát sinh tranh chấp).\n'
+                          '• Điểm đánh giá (+15 điểm cho 5 sao, +5 điểm cho 4 sao): Chỉ tính từ đánh giá thật do Ban tổ chức gửi sau ca làm (đánh giá thấp không trừ điểm kỹ năng).',
                         ),
                         _buildSection(
-                          '3. Phân Biệt Mức Phát Triển & Mức Xác Minh',
-                          'Hai khái niệm này hoạt động độc lập cho từng kỹ năng:\n\n'
-                          'A. 3 Mức phát triển trên giao diện (quy đổi từ 7 hạng điểm kỹ năng):\n'
-                          '• Mới bắt đầu (Khởi đầu 0-99 điểm · Đồng 100-199 điểm)\n'
-                          '• Có kinh nghiệm (Bạc 200-349 điểm · Vàng 350-499 điểm · Bạch kim 500-699 điểm)\n'
-                          '• Thành thạo (Kim cương 700-899 điểm · Tinh anh 900+ điểm)\n\n'
+                          '3. Phân Biệt 2 Trục: Hạng Kỹ Năng & Mức Xác Minh',
+                          'Hai hệ thống này hoạt động hoàn toàn độc lập cho từng kỹ năng:\n\n'
+                          'A. 7 Hạng năng lực (tính theo Tổng điểm của riêng từng kỹ năng):\n'
+                          '• Khởi đầu (0–99) · Đồng (100–199) · Bạc (200–349) · Vàng (350–499)\n'
+                          '• Bạch kim (500–699) · Kim cương (700–899) · Tinh anh (900+ điểm)\n\n'
                           'B. 3 Mức xác minh bằng chứng:\n'
-                          '• Tự khai báo: Bạn tự thêm kỹ năng vào hồ sơ.\n'
-                          '• Đã xác thực tài liệu: Chứng chỉ được xác minh tự động qua nguồn tra cứu chính thức (hiệu lực tối đa 24 tháng).\n'
-                          '• Đã chứng minh qua ca làm: Từ 3 ca hoàn thành trở lên, tỷ lệ hoàn thành ≥ 85%, điểm uy tín ≥ 70, tỷ lệ vắng mặt ≤ 5% và đánh giá thật ≥ 4.5 sao.',
+                          '• Tự khai báo (0 điểm xác minh): Bạn tự thêm kỹ năng vào hồ sơ.\n'
+                          '• Đã xác thực tài liệu (+25 điểm): Chứng chỉ được thẩm định tự động qua AI Vision (hiệu lực tối đa 24 tháng).\n'
+                          '• Đã chứng minh qua ca làm (+50 điểm): Đạt tối thiểu 3 ca hoàn thành, tỷ lệ hoàn thành ≥ 85%, điểm uy tín ≥ 70, tỷ lệ vắng mặt ≤ 5% và đánh giá thật ≥ 4.5 sao.',
                         ),
                         _buildSection(
-                          '4. Chế Tài Kỷ Luật (Vắng mặt không báo trước)',
-                          '• Đã xác nhận ca nhưng vắng mặt không báo trước sẽ bị trừ 30 - 50 điểm kỹ năng và có nguy cơ bị hạ bậc hạng.\n'
-                          '• Đi muộn không lý do chính đáng hoặc vi phạm quy định trang phục sẽ làm giảm điểm đánh giá uy tín.',
+                          '4. Chế Tài Kỷ Luật (Hủy ca & Vắng mặt không báo trước)',
+                          '• Hệ thống tách biệt Điểm Kỹ Năng (năng lực) và Điểm Uy Tín (kỷ luật): vắng mặt không báo trước (No-Show) hoặc hủy ca sát giờ sẽ bị trừ Điểm Uy Tín (RS) — KHÔNG trừ Điểm Kỹ Năng đã tích lũy.\n'
+                          '• Tuy nhiên, tự hủy ca nhiều lần (tỷ lệ hoàn thành < 85%), Điểm Uy Tín < 70 hoặc tỷ lệ vắng mặt > 5% sẽ khiến kỹ năng không đủ điều kiện thăng bậc "Đã chứng minh qua ca làm".',
                         ),
                         _buildSection(
                           '5. Tiêu Chuẩn Thẩm Định Chứng Chỉ',

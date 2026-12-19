@@ -1184,12 +1184,22 @@ public class WorkerJobService {
             }
         }
 
+        boolean wasConfirmed = assignment.getStatus() == AssignmentStatus.CONFIRMED;
         assignment.setStatus(AssignmentStatus.CANCELLED);
         assignment.setCancellationReason(reason != null && !reason.isBlank() ? reason : "Nhân sự tự hủy ca");
         assignment.setCancelledBy(worker.getUser() != null ? worker.getUser().getUserId() : userId);
         assignment.setCancelledAt(now);
         assignment.setCancellationType("WORKER_CANCELLED");
         shiftAssignmentRepository.save(assignment);
+
+        if (wasConfirmed && skillProgressionService != null) {
+            try {
+                skillProgressionService.recordCancelledShiftForAssignment(assignment);
+            } catch (Exception ex) {
+                log.warn("Không thể ghi nhận hủy ca vào WorkerSkillPoint cho assignment {}: {}",
+                        assignment.getAssignmentId(), ex.getMessage());
+            }
+        }
 
         if (directPaymentService != null) {
             directPaymentService.deleteUndeclaredPaymentForAssignment(assignment.getAssignmentId());

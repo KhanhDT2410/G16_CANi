@@ -55,17 +55,27 @@ class SkillHubColors {
 
   /// Lấy hạng cao nhất hợp lệ trong danh sách kỹ năng (tránh dùng .first gây lệch theo thứ tự).
   static String resolveHighestTier(Iterable<dynamic> skillPoints) {
-    String highest = 'STARTER';
-    int highestRank = 0;
-    for (final p in skillPoints) {
-      final tierCode = (p.tier as String?) ?? 'STARTER';
+    final top = resolveTopSkillPoint(skillPoints);
+    if (top == null) return 'STARTER';
+    return ((top.tier as String?) ?? 'STARTER').toUpperCase();
+  }
+
+  /// Trả về kỹ năng có điểm SP cao nhất (để HeroTierCard đồng nhất 1-1 giữa hạng và thanh tiến độ).
+  static T? resolveTopSkillPoint<T>(Iterable<T> skillPoints) {
+    T? best;
+    int bestRank = -1;
+    int bestSp = -1;
+    for (final dynamic p in skillPoints) {
+      final tierCode = ((p.tier as String?) ?? 'STARTER').toUpperCase();
       final rank = tierRank(tierCode);
-      if (rank > highestRank) {
-        highestRank = rank;
-        highest = tierCode.toUpperCase();
+      final sp = (p.totalSp as int?) ?? 0;
+      if (best == null || rank > bestRank || (rank == bestRank && sp > bestSp)) {
+        best = p as T;
+        bestRank = rank;
+        bestSp = sp;
       }
     }
-    return highest;
+    return best;
   }
 
   /// Quy đổi 7 hạng chi tiết trong DB -> 3 Mức phát triển dễ hiểu cho người dùng Việt Nam.
@@ -157,6 +167,26 @@ class SkillHubColors {
     }
   }
 
+  static Color getTierBgColor(String tier) {
+    switch (tier.toUpperCase()) {
+      case 'MASTER':
+        return const Color(0xFFF3E8FF);
+      case 'DIAMOND':
+        return const Color(0xFFCFFAFE);
+      case 'PLATINUM':
+        return const Color(0xFFCCFBF1);
+      case 'GOLD':
+        return const Color(0xFFFEF3C7);
+      case 'SILVER':
+        return const Color(0xFFF1F5F9);
+      case 'BRONZE':
+        return const Color(0xFFFFEDD5);
+      case 'STARTER':
+      default:
+        return const Color(0xFFE0F2FE);
+    }
+  }
+
   static Color getTierColor(String tier) {
     switch (tier.toUpperCase()) {
       case 'MASTER':
@@ -243,20 +273,20 @@ class SkillHubColors {
   static String getTierBenefit(String tier) {
     switch (tier.toUpperCase()) {
       case 'MASTER':
-        return 'Thành thạo cao nhất — ưu tiên hàng đầu cho các ca sự kiện yêu cầu cao';
+        return 'Hạng Tinh anh — ưu tiên hàng đầu cho các ca sự kiện yêu cầu cao';
       case 'DIAMOND':
-        return 'Thành thạo — hồ sơ nổi bật và độ tin cậy thực chiến vượt trội';
+        return 'Hạng Kim cương — hồ sơ nổi bật và độ tin cậy thực chiến vượt trội';
       case 'PLATINUM':
-        return 'Có kinh nghiệm vững vàng — nhận đề xuất ca khẩn cấp và sự kiện quy mô lớn';
+        return 'Hạng Bạch kim — ưu tiên nhận đề xuất ca khẩn cấp và sự kiện quy mô lớn';
       case 'GOLD':
-        return 'Có kinh nghiệm — ưu tiên đề xuất các ca có thù lao cạnh tranh';
+        return 'Hạng Vàng — ưu tiên đề xuất các ca có thù lao cạnh tranh';
       case 'SILVER':
-        return 'Có kinh nghiệm — tăng tỷ lệ ghép nối với nhiều nhà tổ chức uy tín';
+        return 'Hạng Bạc — tăng tỷ lệ ghép nối với nhiều nhà tổ chức uy tín';
       case 'BRONZE':
-        return 'Mới bắt đầu — đủ nền tảng nhận các ca sự kiện tiêu chuẩn';
+        return 'Hạng Đồng — nền tảng vững chắc để nhận các ca sự kiện tiêu chuẩn';
       case 'STARTER':
       default:
-        return 'Mới bắt đầu — tích lũy điểm qua ca hoàn thành và xác thực chứng chỉ';
+        return 'Hạng Khởi đầu — tích lũy điểm qua ca hoàn thành và xác thực chứng chỉ';
     }
   }
 }

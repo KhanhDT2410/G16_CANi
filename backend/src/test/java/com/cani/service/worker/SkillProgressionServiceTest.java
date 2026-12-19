@@ -275,8 +275,8 @@ class SkillProgressionServiceTest {
     }
 
     @Test
-    @DisplayName("V3 Ambiguous Legacy Shift: Shift cũ thiếu performed_skill_id và có >= 2 requiredSkills chờ EO xác nhận")
-    void recordCompletedShiftForAssignment_ambiguousLegacyShiftWaitsForEoConfirmation() {
+    @DisplayName("Legacy Shift thiếu performed_skill_id và có >= 2 requiredSkills: Fallback tất định sang requiredSkills[0] thay vì treo 0 SP")
+    void recordCompletedShiftForAssignment_legacyMultiSkillShiftFallsBackDeterministically() {
         ShiftAssignmentRepository mockSaRepo = mock(ShiftAssignmentRepository.class);
         ReflectionTestUtils.setField(skillProgressionService, "shiftAssignmentRepository", mockSaRepo);
 
@@ -297,15 +297,84 @@ class SkillProgressionServiceTest {
                 .build();
 
         when(mockSaRepo.findByIdForUpdate(sa.getAssignmentId())).thenReturn(Optional.of(sa));
+        when(mockSaRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(skillRepository.findByNameIgnoreCase("Nhân sự sự kiện tổng hợp")).thenReturn(Optional.empty());
+        when(skillRepository.findByIsActiveTrue()).thenReturn(List.of(skill));
+        when(skillRepository.findById(skill.getSkillId())).thenReturn(Optional.of(skill));
+        when(workerSkillPointRepository.findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), skill.getSkillId()))
+                .thenReturn(Optional.empty());
+        when(workerSkillPointRepository.findByWorker_WorkerIdAndJobType(worker.getWorkerId(), "Phục vụ bàn"))
+                .thenReturn(Optional.empty());
+        when(workerSkillPointRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        // Chưa có EO confirm -> không tự đoán, không block, chờ xác nhận
-        boolean beforeConfirm = skillProgressionService.recordCompletedShiftForAssignment(sa, null);
-        assertFalse(beforeConfirm);
-        assertFalse(Boolean.TRUE.equals(sa.getSpExperienceAwarded()));
-        verify(workerSkillPointRepository, never()).save(any());
+        boolean awarded = skillProgressionService.recordCompletedShiftForAssignment(sa, null);
+        assertTrue(awarded);
+        assertTrue(Boolean.TRUE.equals(sa.getSpExperienceAwarded()));
+        assertEquals(skill.getSkillId(), sa.getConfirmedPerformedSkillId());
+        verify(workerSkillPointRepository, times(1)).save(any(WorkerSkillPoint.class));
+    }
 
-        // Khi EO xác nhận performedSkillId -> cộng ngay +20 SP đúng skill và đánh dấu idempotent
+    @Test
+    @DisplayName("Worker tự hủy ca tăng totalShiftsCancelled để cổng completionRate >= 85% hoạt động thực tế")
+    void recordCancelledShiftForAssignment_incrementsCancelledCounter() {
+        ShiftAssignmentRepository mockSaRepo = mock(ShiftAssignmentRepository.class);
+        ReflectionTestUtils.setField(skillProgressionService, "shiftAssignmentRepository", mockSaRepo);
+
+        Shift shiftWithSkill = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .jobType("Phục vụ bàn")
+                .performedSkillId(skill.getSkillId())
+                .build();
+
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .worker(worker)
+                .shift(shiftWithSkill)
+                .status(AssignmentStatus.CANCELLED)
+                .build();
+
+        WorkerSkillPoint existing = WorkerSkillPoint.builder()
+                .worker(worker)
+                .skill(skill)
+                .jobType("Phục vụ bàn")
+                .totalShiftsCompleted(3)
+                .totalShiftsCancelled(0)
+                .build();
+
+        when(mockSaRepo.findByIdForUpdate(sa.getAssignmentId())).thenReturn(Optional.of(sa));
+        when(skillRepository.findById(skill.getSkillId())).thenReturn(Optional.of(skill));
+        when(workerSkillPointRepository.findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), skill.getSkillId()))
+                .thenReturn(Optional.of(existing));
+        when(workerSkillPointRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        boolean recorded = skillProgressionService.recordCancelledShiftForAssignment(sa);
+        assertTrue(recorded);
+        assertEquals(1, existing.getTotalShiftsCancelled());
+        verify(workerSkillPointRepository, times(1)).save(existing);
+    }
+
+    @Test
+    @DisplayName("Ca không có requiredSkills nhưng có performedSkillId (tự map từ jobType): Vẫn cộng +20 SP không cần Hard Filter")
+    void recordCompletedShiftForAssignment_performedSkillWithoutRequiredSkills_awardsSp() {
+        ShiftAssignmentRepository mockSaRepo = mock(ShiftAssignmentRepository.class);
+        ReflectionTestUtils.setField(skillProgressionService, "shiftAssignmentRepository", mockSaRepo);
+
+        Shift openShiftWithPerformedSkill = Shift.builder()
+                .shiftId(UUID.randomUUID())
+                .jobType("Phục vụ bàn")
+                .performedSkillId(skill.getSkillId())
+                .requiredSkills(new UUID[0])
+                .build();
+
+        ShiftAssignment sa = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID())
+                .worker(worker)
+                .shift(openShiftWithPerformedSkill)
+                .status(AssignmentStatus.COMPLETED)
+                .spExperienceAwarded(false)
+                .build();
+
+        when(mockSaRepo.findByIdForUpdate(sa.getAssignmentId())).thenReturn(Optional.of(sa));
         when(mockSaRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(skillRepository.findById(skill.getSkillId())).thenReturn(Optional.of(skill));
         when(workerSkillPointRepository.findByWorker_WorkerIdAndSkill_SkillId(worker.getWorkerId(), skill.getSkillId()))
@@ -314,9 +383,10 @@ class SkillProgressionServiceTest {
                 .thenReturn(Optional.empty());
         when(workerSkillPointRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        boolean afterConfirm = skillProgressionService.recordCompletedShiftForAssignment(sa, skill.getSkillId());
-        assertTrue(afterConfirm);
+        boolean awarded = skillProgressionService.recordCompletedShiftForAssignment(sa, null);
+        assertTrue(awarded);
         assertTrue(Boolean.TRUE.equals(sa.getSpExperienceAwarded()));
+        assertEquals(skill.getSkillId(), sa.getConfirmedPerformedSkillId());
     }
 
     @Test

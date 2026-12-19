@@ -356,36 +356,48 @@ class _ShiftCompletionSummaryScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (a.spExperienceAwarded || performedSkill != null) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: a.spExperienceAwarded ? cani.successBg : cani.brandSoft,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.military_tech_rounded,
-                            size: 22,
-                            color: a.spExperienceAwarded ? cani.success : cani.brand,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (a.spExperienceAwarded)
-                                  Text(
-                                    '+20 điểm kỹ năng',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w800,
-                                      color: cani.success,
-                                    ),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: a.spExperienceAwarded
+                          ? cani.successBg
+                          : (performedSkill != null ? cani.brandSoft : cani.canvas),
+                      borderRadius: BorderRadius.circular(12),
+                      border: (!a.spExperienceAwarded && performedSkill == null)
+                          ? Border.all(color: cani.border)
+                          : null,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          a.spExperienceAwarded
+                              ? Icons.military_tech_rounded
+                              : (performedSkill != null
+                                  ? Icons.schedule_rounded
+                                  : Icons.check_circle_outline_rounded),
+                          size: 22,
+                          color: a.spExperienceAwarded
+                              ? cani.success
+                              : (performedSkill != null ? cani.brand : cani.textMuted),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (a.spExperienceAwarded) ...[
+                                Text(
+                                  '+20 điểm kỹ năng đã được cộng',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: cani.success,
                                   ),
-                                if (performedSkill != null)
+                                ),
+                                if (performedSkill != null) ...[
+                                  const SizedBox(height: 2),
                                   Text(
                                     'Kỹ năng thực hiện: $performedSkill',
                                     style: TextStyle(
@@ -394,14 +406,51 @@ class _ShiftCompletionSummaryScreenState
                                       color: cani.textBody,
                                     ),
                                   ),
+                                ],
+                              ] else if (performedSkill != null) ...[
+                                Text(
+                                  'Chờ Ban tổ chức xác nhận công (+20 điểm kỹ năng)',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: cani.brand,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Kỹ năng: $performedSkill · Hệ thống tự động ghi nhận sau 24 giờ nếu không phát sinh tranh chấp.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: cani.textBody,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ] else ...[
+                                Text(
+                                  'Ca phổ thông (không tính điểm kỹ năng chuyên môn)',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: cani.textMain,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Đã ghi nhận +1 ca hoàn thành vào hồ sơ hoạt động của bạn.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: cani.textMuted,
+                                  ),
+                                ),
                               ],
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                  ],
+                  ),
+                  const SizedBox(height: 12),
                   _ReviewRow(
                     cani: cani,
                     title: 'Đánh giá bạn đã gửi Ban tổ chức',

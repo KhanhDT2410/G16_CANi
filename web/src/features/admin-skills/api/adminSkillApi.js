@@ -43,4 +43,31 @@ export const adminSkillApi = {
     const response = await apiClient.patch(`/v1/admin/skills/${id}/toggle-status`);
     return response.data?.data;
   },
+
+  /**
+   * Lấy toàn bộ lịch sử thẩm định chứng chỉ AI để Admin/CC hậu kiểm (UC-47)
+   */
+  getSkillVerifications: async (status = null) => {
+    const params = status && status !== 'ALL' ? { status } : {};
+    const response = await apiClient.get('/v1/workers/skills/admin/all', { params });
+    return response.data?.data || [];
+  },
+
+  /**
+   * Xem chi tiết một hồ sơ thẩm định chứng chỉ (kèm Signed URL tài liệu)
+   */
+  getSkillVerificationDetail: async (id) => {
+    const response = await apiClient.get(`/v1/workers/skills/admin/${id}`);
+    return response.data?.data;
+  },
+
+  /**
+   * Thu hồi chứng nhận kỹ năng đã duyệt & khấu trừ SP_verify (BR-65, BR-68, BR-70)
+   */
+  revokeSkillVerification: async (id, reason) => {
+    const response = await apiClient.post(`/v1/workers/skills/admin/${id}/revoke`, null, {
+      params: { reason },
+    });
+    return response.data?.data;
+  },
 };

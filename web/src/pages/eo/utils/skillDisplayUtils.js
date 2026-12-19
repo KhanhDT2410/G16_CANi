@@ -1,6 +1,7 @@
 /**
- * Single Source of Truth cho ánh xạ Skill Rank (7 hạng DB -> 3 Mức phát triển UI)
- * và 3 Verification Tiers tiếng Việt trên Web EO CANi.
+ * Single Source of Truth cho 2 trục độc lập trên Web EO CANi:
+ * 1) 7 Hạng năng lực theo điểm SP (SkillTier: Khởi đầu -> Tinh anh)
+ * 2) 3 Mức xác minh bằng chứng (VerificationTier: Tự khai báo / Chứng chỉ AI / Chứng minh qua ca làm)
  */
 
 export const TIER_TITLE_VI = {
@@ -13,27 +14,51 @@ export const TIER_TITLE_VI = {
   MASTER: 'Tinh anh',
 };
 
+const SKILL_TIER_STYLE = {
+  STARTER: { color: '#0284c7', bg: '#e0f2fe' },
+  BRONZE: { color: '#b45309', bg: '#ffedd5' },
+  SILVER: { color: '#475569', bg: '#f1f5f9' },
+  GOLD: { color: '#d97706', bg: '#fef3c7' },
+  PLATINUM: { color: '#0f766e', bg: '#ccfbf1' },
+  DIAMOND: { color: '#0e7490', bg: '#cffafe' },
+  MASTER: { color: '#6d28d9', bg: '#f3e8ff' },
+};
+
+/**
+ * 2 mức Hard Filter khi EO tạo ca (bỏ PLATFORM_PROVEN để tránh lỗi chết thanh khoản matching;
+ * nhân sự đạt PLATFORM_PROVEN đương nhiên vượt qua mốc AI_DOCUMENT và được cộng Soft Boost 1.0).
+ */
 export const VERIFICATION_TIER_OPTIONS = [
-  { value: 'SELF_DECLARED', label: 'Tự khai báo (Mặc định)' },
-  { value: 'AI_DOCUMENT', label: 'Đã xác thực tài liệu' },
-  { value: 'PLATFORM_PROVEN', label: 'Đã chứng minh qua ca làm' },
+  { value: 'SELF_DECLARED', label: 'Có kỹ năng (chấp nhận tự khai)' },
+  { value: 'AI_DOCUMENT', label: 'Đã xác thực (Chứng chỉ AI / Thực chiến)' },
 ];
 
-export const getDevelopmentLevelInfo = (skillTier) => {
+export const getSkillTierInfo = (skillTier) => {
   const code = (skillTier || 'STARTER').toUpperCase();
   const tierName = TIER_TITLE_VI[code] || 'Khởi đầu';
-  if (code === 'DIAMOND' || code === 'MASTER') {
-    return { code: 'PROVEN', label: 'Thành thạo', tierName, color: '#047857', bg: '#d1fae5' };
-  }
-  if (code === 'SILVER' || code === 'GOLD' || code === 'PLATINUM') {
-    return { code: 'RELIABLE', label: 'Có kinh nghiệm', tierName, color: '#b45309', bg: '#fef3c7' };
-  }
-  return { code: 'NOVICE', label: 'Mới bắt đầu', tierName, color: '#0369a1', bg: '#e0f2fe' };
+  const style = SKILL_TIER_STYLE[code] || SKILL_TIER_STYLE.STARTER;
+  return {
+    code,
+    tierName,
+    label: `Hạng ${tierName}`,
+    color: style.color,
+    bg: style.bg,
+  };
+};
+
+export const getDevelopmentLevelInfo = (skillTier) => {
+  const info = getSkillTierInfo(skillTier);
+  return {
+    code: info.code,
+    label: info.label,
+    tierName: info.tierName,
+    color: info.color,
+    bg: info.bg,
+  };
 };
 
 export const formatDevelopmentAndRank = (skillTier) => {
-  const info = getDevelopmentLevelInfo(skillTier);
-  return `${info.label} (${info.tierName})`;
+  return getSkillTierInfo(skillTier).label;
 };
 
 export const getVerificationTierInfo = (verificationTier) => {
@@ -60,17 +85,27 @@ export const normalizeVietnameseText = (str = '') => {
     .trim();
 };
 
+const NEGATION_PATTERN = /(^|\s)(khong can|khong yeu cau|khong phai)(\s|$)/;
+
 const JOB_ALIAS_HINTS = {
-  'phuc vu ban': ['phuc vu', 'chay ban', 'waiter', 'waitress', 'tiec', 'nha hang'],
-  'phu bep': ['bep', 'kitchen', 'che bien'],
-  'pha che': ['bartender', 'barista', 'pha che', 'do uong'],
-  'thu ngan': ['cashier', 'thu ngan', 'pos', 'thanh toan'],
-  'le tan': ['le tan', 'check in', 'checkin', 'don khach', 'vip', 'mc'],
-  'dieu phoi su kien': ['dieu phoi', 'coordinator', 'quan ly', 'ho tro'],
-  'ky thuat am thanh': ['am thanh', 'anh sang', 'sound', 'lighting', 'av', 'ky thuat'],
+  'phuc vu ban': ['phuc vu ban', 'phuc vu tiec', 'phuc vu', 'chay ban', 'waiter', 'waitress'],
+  'phu bep': ['phu bep', 'kitchen'],
+  'pha che': ['pha che', 'bartender', 'barista'],
+  'thu ngan': ['thu ngan', 'cashier'],
+  'le tan': ['le tan', 'check in', 'checkin', 'don khach'],
+  'dieu phoi su kien': ['dieu phoi su kien', 'dieu phoi', 'coordinator'],
+  'ky thuat am thanh': ['ky thuat am thanh', 'am thanh', 'anh sang', 'sound', 'lighting'],
   'bao ve': ['bao ve', 'an ninh', 'security'],
-  'hau can': ['hau can', 'setup', 'logistics', 'kho', 'van chuyen'],
-  'pg': ['pg', 'pb', 'model', 'sampling', 'booth'],
+  'hau can': ['hau can', 'setup', 'logistics'],
+  'pg': ['pg', 'pb'],
+  'an toan ve sinh thuc pham': ['an toan ve sinh thuc pham', 'atvstp'],
+};
+
+const matchesWholePhrase = (text, phrase) => {
+  if (!text || !phrase) return false;
+  if (text === phrase) return true;
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|\\s)${escaped}(\\s|$)`).test(text);
 };
 
 /**
@@ -86,8 +121,9 @@ export const suggestSkillsForQuery = (query, taxonomy = []) => {
 
   for (const sk of list) {
     const skNorm = normalizeVietnameseText(sk.name);
+    const primarySeg = normalizeVietnameseText(String(sk.name || '').split(/[/(]/, 1)[0]);
     if (!skNorm) continue;
-    if (skNorm === qNorm || skNorm.includes(qNorm) || qNorm.includes(skNorm)) {
+    if (skNorm === qNorm || (primarySeg && primarySeg === qNorm)) {
       if (!seen.has(sk.skillId)) {
         seen.add(sk.skillId);
         matched.push(sk);
@@ -95,17 +131,40 @@ export const suggestSkillsForQuery = (query, taxonomy = []) => {
     }
   }
 
-  for (const sk of list) {
-    if (seen.has(sk.skillId)) continue;
-    const skNorm = normalizeVietnameseText(sk.name);
-    for (const [key, hints] of Object.entries(JOB_ALIAS_HINTS)) {
-      if (skNorm.includes(key) && hints.some((h) => qNorm.includes(h) || h.includes(qNorm))) {
-        seen.add(sk.skillId);
-        matched.push(sk);
-        break;
+  if (!NEGATION_PATTERN.test(qNorm)) {
+    for (const sk of list) {
+      if (seen.has(sk.skillId)) continue;
+      const skNorm = normalizeVietnameseText(sk.name);
+      for (const [key, hints] of Object.entries(JOB_ALIAS_HINTS)) {
+        if (skNorm.includes(key) && hints.some((h) => matchesWholePhrase(qNorm, h))) {
+          seen.add(sk.skillId);
+          matched.push(sk);
+          break;
+        }
       }
     }
   }
 
   return matched;
+};
+
+/**
+ * Tự động suy luận kỹ năng tích lũy +20 SP cho ca (khớp logic Backend EoEventService):
+ * 1) Khớp jobType với Taxonomy chuẩn
+ * 2) Fallback sang requiredSkills[0] nếu jobType tự do không khớp alias nào
+ */
+export const resolveAutoPerformedSkill = (jobType, requiredSkills = [], taxonomy = []) => {
+  const active = Array.isArray(taxonomy) ? taxonomy.filter((s) => s && s.skillId && s.isActive !== false) : [];
+  if (active.length === 0) return null;
+
+  const byJob = suggestSkillsForQuery(jobType, active);
+  if (byJob.length > 0) {
+    return byJob[0];
+  }
+
+  const reqIds = Array.isArray(requiredSkills) ? requiredSkills.filter(Boolean) : [];
+  if (reqIds.length > 0) {
+    return active.find((sk) => sk.skillId === reqIds[0]) || null;
+  }
+  return null;
 };

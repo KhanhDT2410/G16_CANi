@@ -48,6 +48,7 @@ const EditShiftModal = ({
     dressCode: '',
     requiredSkills: [],
     performedSkillId: null,
+    disableAutoPerformedSkill: false,
     skillRequirements: [],
     customSkillNotes: '',
     checklistItems: [],
@@ -66,7 +67,7 @@ const EditShiftModal = ({
       .then((res) => {
         if (!cancelled && res) setApiResolvedRegion(res);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -82,8 +83,8 @@ const EditShiftModal = ({
     const dur = getShiftBillableHours(sTime, eTime);
     const defaultArrival =
       shift.arrivalTime &&
-      shift.startTime &&
-      new Date(shift.arrivalTime).getTime() !== new Date(shift.startTime).getTime()
+        shift.startTime &&
+        new Date(shift.arrivalTime).getTime() !== new Date(shift.startTime).getTime()
         ? toDateTimeInputVal(shift.arrivalTime)
         : '';
 
@@ -102,6 +103,7 @@ const EditShiftModal = ({
       dressCode: shift.dressCode || '',
       requiredSkills: Array.isArray(shift.requiredSkills) ? shift.requiredSkills : [],
       performedSkillId: shift.performedSkillId || null,
+      disableAutoPerformedSkill: !shift.performedSkillId,
       skillRequirements: Array.isArray(shift.skillRequirements) ? shift.skillRequirements : [],
       customSkillNotes: shift.customSkillNotes || '',
       checklistItems: normalizeChecklistItems(shift.checklistItems || shift.checklist),
@@ -168,8 +170,8 @@ const EditShiftModal = ({
     const tErr = lockTimeAndMoney
       ? null
       : validateShiftTimeRange(formData.startTime, formData.endTime, shift?.eventStartTime, shift?.eventEndTime, {
-          allowPastStart: true,
-        });
+        allowPastStart: true,
+      });
     const aErr = lockTimeAndMoney || !formData.arrivalTime
       ? null
       : validateShiftArrivalTime(formData.arrivalTime, formData.startTime);
@@ -216,7 +218,8 @@ const EditShiftModal = ({
       requiredSkills: lockTimeAndMoney
         ? (Array.isArray(shift.requiredSkills) ? shift.requiredSkills : [])
         : (Array.isArray(formData.requiredSkills) ? formData.requiredSkills : []),
-      performedSkillId: lockTimeAndMoney ? (shift.performedSkillId || null) : (formData.performedSkillId || null),
+      performedSkillId: lockTimeAndMoney ? (shift.performedSkillId || null) : null,
+      disableAutoPerformedSkill: lockTimeAndMoney ? false : Boolean(formData.disableAutoPerformedSkill),
       skillRequirements: lockTimeAndMoney
         ? (Array.isArray(shift.skillRequirements) ? shift.skillRequirements : [])
         : (Array.isArray(formData.skillRequirements) ? formData.skillRequirements : []),

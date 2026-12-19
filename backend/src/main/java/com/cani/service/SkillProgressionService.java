@@ -18,6 +18,7 @@ import com.cani.repository.SystemConfigRepository;
 import com.cani.repository.WorkerRepository;
 import com.cani.repository.WorkerSkillPointRepository;
 import com.cani.repository.WorkerSkillRepository;
+import com.cani.service.skill.SkillAliasResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,9 @@ public class SkillProgressionService {
 
     @Autowired(required = false)
     private SystemConfigRepository systemConfigRepository;
+
+    @Autowired(required = false)
+    private SkillAliasResolver skillAliasResolver;
 
     private int getPlatformProvenSp() {
         if (systemConfigRepository == null) {
@@ -117,12 +121,6 @@ public class SkillProgressionService {
 
         PrimarySkillTarget target = resolvePrimaryPerformedSkill(shift, effectiveConfirmedSkillId);
         if (target == null) {
-            return false;
-        }
-
-        if (target.ambiguousLegacyShift()) {
-            log.info("Assignment {} (Shift {}) chưa có performed_skill_id và có nhiều kỹ năng yêu cầu — giữ SP ở trạng thái chờ EO xác nhận.",
-                    targetAssignment.getAssignmentId(), shift.getShiftId());
             return false;
         }
 
@@ -202,12 +200,48 @@ public class SkillProgressionService {
         applyRatingPoint(targetAssignment.getWorker(), target.skill(), target.canonicalJobType(), rating);
 
         targetAssignment.setSpRatingAwarded(true);
+        if (target.skill() != null && target.skill().getSkillId() != null
+                && targetAssignment.getConfirmedPerformedSkillId() == null) {
+            targetAssignment.setConfirmedPerformedSkillId(target.skill().getSkillId());
+        }
         if (shiftAssignmentRepository != null && targetAssignment.getAssignmentId() != null) {
             shiftAssignmentRepository.save(targetAssignment);
         }
         if (assignment != targetAssignment) {
             assignment.setSpRatingAwarded(true);
         }
+        return true;
+    }
+
+    /**
+     * Ghi nhận 1 lần Worker tự hủy ca đã xác nhận vào totalShiftsCancelled của kỹ năng chính
+     * để cổng kiểm định completionRate >= 85% của Tier 3 (PLATFORM_PROVEN) hoạt động thực tế.
+     * Không áp dụng khi EO/Admin hủy ca.
+     */
+    @Transactional
+    public boolean recordCancelledShiftForAssignment(ShiftAssignment assignment) {
+        if (assignment == null || assignment.getWorker() == null || assignment.getShift() == null) {
+            return false;
+        }
+        ShiftAssignment targetAssignment = assignment;
+        if (shiftAssignmentRepository != null && assignment.getAssignmentId() != null) {
+            targetAssignment = shiftAssignmentRepository.findByIdForUpdate(assignment.getAssignmentId())
+                    .orElse(assignment);
+        }
+        Shift shift = targetAssignment.getShift();
+        UUID effectiveSkillId = targetAssignment.getConfirmedPerformedSkillId() != null
+                ? targetAssignment.getConfirmedPerformedSkillId()
+                : shift.getPerformedSkillId();
+        PrimarySkillTarget target = resolvePrimaryPerformedSkill(shift, effectiveSkillId);
+        if (target == null) {
+            return false;
+        }
+        WorkerSkillPoint wsp = findOrCreateSkillPoint(targetAssignment.getWorker(), target.skill(), target.canonicalJobType());
+        int cancelled = (wsp.getTotalShiftsCancelled() != null ? wsp.getTotalShiftsCancelled() : 0) + 1;
+        wsp.setTotalShiftsCancelled(cancelled);
+        workerSkillPointRepository.save(wsp);
+        log.info("Ghi nhận Worker {} tự hủy ca cho kỹ năng '{}' (totalShiftsCancelled={})",
+                targetAssignment.getWorker().getWorkerId(), wsp.getJobType(), cancelled);
         return true;
     }
 
@@ -432,7 +466,7 @@ public class SkillProgressionService {
         String rawJobType = (shift.getJobType() != null && !shift.getJobType().isBlank())
                 ? shift.getJobType().trim()
                 : null;
-        Skill byJobType = rawJobType != null ? lookupSkillByName(rawJobType) : null;
+        Skill byJobType = rawJobType != null ? lookupSkillByNameOrAlias(rawJobType) : null;
 
         if (reqCount == 1 && reqIds[0] != null) {
             Skill singleReqSkill = lookupSkillById(reqIds[0]);
@@ -444,17 +478,40 @@ public class SkillProgressionService {
             }
         }
 
+        // Ca cũ (legacy) có >= 2 requiredSkills mà thiếu performed_skill_id:
+        // Fallback tất định (không treo 0 SP, không yêu cầu EO chọn tay khi duyệt công):
+        // 1. Ưu tiên kỹ năng khớp jobType trong taxonomy/alias
+        // 2. Sau đó lấy requiredSkills[0] hợp lệ đầu tiên
         if (byJobType != null) {
-            boolean ambiguous = reqCount > 1;
-            return new PrimarySkillTarget(byJobType, byJobType.getName().trim(), ambiguous);
+            return new PrimarySkillTarget(byJobType, byJobType.getName().trim(), false);
+        }
+
+        for (UUID reqId : reqIds) {
+            if (reqId == null) {
+                continue;
+            }
+            Skill fallbackSkill = lookupSkillById(reqId);
+            if (fallbackSkill != null && fallbackSkill.getName() != null && !fallbackSkill.getName().isBlank()) {
+                return new PrimarySkillTarget(fallbackSkill, fallbackSkill.getName().trim(), false);
+            }
         }
 
         if (rawJobType != null) {
-            boolean ambiguous = reqCount > 1;
-            return new PrimarySkillTarget(null, rawJobType, ambiguous);
+            return new PrimarySkillTarget(null, rawJobType, false);
         }
 
         return null;
+    }
+
+    private Skill lookupSkillByNameOrAlias(String rawName) {
+        Skill exact = lookupSkillByName(rawName);
+        if (exact != null) {
+            return exact;
+        }
+        SkillAliasResolver resolver = skillAliasResolver != null
+                ? skillAliasResolver
+                : new SkillAliasResolver(skillRepository);
+        return resolver.resolveActiveSkill(rawName).orElse(null);
     }
 
     private Skill lookupSkillById(UUID skillId) {

@@ -247,4 +247,18 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
            "WHERE w.workerId = :workerId " +
            "ORDER BY s.startTime DESC")
     List<ShiftAssignment> findAllWithDetailsByWorkerId(@Param("workerId") UUID workerId);
+
+    /**
+     * Tìm các phân công đã COMPLETED (Worker đã check-out) nhưng EO chưa xác nhận công
+     * và chưa được cộng SP_experience để quét tự động ghi nhận SP sau grace period (24h).
+     */
+    @Query("SELECT sa FROM ShiftAssignment sa " +
+           "JOIN FETCH sa.worker w " +
+           "LEFT JOIN FETCH w.user wu " +
+           "JOIN FETCH sa.shift s " +
+           "LEFT JOIN FETCH s.event e " +
+           "WHERE sa.status = com.cani.entity.enums.AssignmentStatus.COMPLETED " +
+           "AND (sa.eoConfirmed = false OR sa.eoConfirmed IS NULL) " +
+           "AND (sa.spExperienceAwarded = false OR sa.spExperienceAwarded IS NULL)")
+    List<ShiftAssignment> findCompletedPendingSpAutoConfirm();
 }

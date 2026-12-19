@@ -1,12 +1,18 @@
 package com.cani.service;
 
+import com.cani.entity.AttendanceLog;
+import com.cani.entity.Dispute;
 import com.cani.entity.Event;
 import com.cani.entity.Shift;
+import com.cani.entity.ShiftAssignment;
+import com.cani.entity.enums.DisputeStatus;
 import com.cani.entity.enums.EventMode;
 import com.cani.entity.enums.EventStatus;
 import com.cani.entity.enums.NotificationType;
 import com.cani.entity.enums.ShiftStatus;
+import com.cani.repository.AttendanceLogRepository;
 import com.cani.repository.DispatchProposalRepository;
+import com.cani.repository.DisputeRepository;
 import com.cani.repository.EventRepository;
 import com.cani.repository.ShiftAssignmentRepository;
 import com.cani.repository.ShiftRepository;
@@ -18,6 +24,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -28,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -59,6 +67,12 @@ public class ShiftLifecycleService {
             EventStatus.COMPLETED
     );
 
+    private static final List<DisputeStatus> OPEN_DISPUTE_STATUSES = List.of(
+            DisputeStatus.OPEN,
+            DisputeStatus.INVESTIGATING,
+            DisputeStatus.ESCALATED
+    );
+
     private final ShiftRepository shiftRepository;
     private final EventRepository eventRepository;
 
@@ -74,8 +88,24 @@ public class ShiftLifecycleService {
     @Autowired(required = false)
     private ShiftStaffingPolicy shiftStaffingPolicy;
 
+    @Autowired(required = false)
+    private AttendanceLogRepository attendanceLogRepository;
+
+    @Autowired(required = false)
+    private DisputeRepository disputeRepository;
+
+    @Autowired(required = false)
+    private SkillProgressionService skillProgressionService;
+
     @Value("${cani.shift-lifecycle.understaffed-alert-hours:4}")
     private int understaffedAlertHours = ShiftStaffingPolicy.DEFAULT_UNDERSTAFFED_ALERT_HOURS;
+
+    @Value("${cani.shift-lifecycle.sp-auto-confirm-hours:24}")
+    private long spAutoConfirmHours = 24L;
+
+    public void setSpAutoConfirmHours(long spAutoConfirmHours) {
+        this.spAutoConfirmHours = Math.max(1L, spAutoConfirmHours);
+    }
 
     public void setUnderstaffedAlertHours(int understaffedAlertHours) {
         this.understaffedAlertHours = understaffedAlertHours;
@@ -260,17 +290,121 @@ public class ShiftLifecycleService {
             }
         }
 
+        int spAutoConfirmedCount = autoConfirmPendingSkillPoints(effectiveNow);
+
         if (shiftsCompleted > 0 || shiftsInProgress > 0
-                || eventsCompleted > 0 || eventsOngoing > 0 || understaffedAlertsSent > 0) {
+                || eventsCompleted > 0 || eventsOngoing > 0 || understaffedAlertsSent > 0
+                || spAutoConfirmedCount > 0) {
             log.info(
                     "ShiftLifecycleService: Cập nhật trạng thái vòng đời: {} ca hoàn thành, {} ca vào giờ làm, "
-                            + "{} cảnh báo thiếu người sát giờ, {} sự kiện kết thúc, {} sự kiện đang diễn ra",
+                            + "{} cảnh báo thiếu người sát giờ, {} sự kiện kết thúc, {} sự kiện đang diễn ra, "
+                            + "{} ca tự động cộng SP sau {}h",
                     shiftsCompleted,
                     shiftsInProgress,
                     understaffedAlertsSent,
                     eventsCompleted,
-                    eventsOngoing
+                    eventsOngoing,
+                    spAutoConfirmedCount,
+                    spAutoConfirmHours
             );
+        }
+    }
+
+    /**
+     * Tự động ghi nhận +20 SP_experience sau grace period (mặc định 24h) đối với các ca
+     * mà Worker đã Check-in & Check-out hợp lệ nhưng EO quên bấm xác nhận công và không có tranh chấp mở.
+     */
+    public int autoConfirmPendingSkillPoints(Instant effectiveNow) {
+        if (shiftAssignmentRepository == null || attendanceLogRepository == null || skillProgressionService == null) {
+            return 0;
+        }
+        List<ShiftAssignment> candidates = shiftAssignmentRepository.findCompletedPendingSpAutoConfirm();
+        if (candidates == null || candidates.isEmpty()) {
+            return 0;
+        }
+        List<UUID> assignmentIds = candidates.stream()
+                .map(ShiftAssignment::getAssignmentId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (assignmentIds.isEmpty()) {
+            return 0;
+        }
+
+        List<AttendanceLog> logs = attendanceLogRepository.findByShiftAssignment_AssignmentIdIn(assignmentIds);
+        Map<UUID, AttendanceLog> attendanceByAssignmentId = new HashMap<>();
+        if (logs != null) {
+            for (AttendanceLog att : logs) {
+                if (att != null && att.getShiftAssignment() != null && att.getShiftAssignment().getAssignmentId() != null) {
+                    attendanceByAssignmentId.putIfAbsent(att.getShiftAssignment().getAssignmentId(), att);
+                }
+            }
+        }
+
+        Set<UUID> disputedAssignmentIds = Collections.emptySet();
+        if (disputeRepository != null) {
+            List<Dispute> openDisputes = disputeRepository.findByAssignmentIdInAndStatusIn(assignmentIds, OPEN_DISPUTE_STATUSES);
+            if (openDisputes != null && !openDisputes.isEmpty()) {
+                disputedAssignmentIds = openDisputes.stream()
+                        .map(Dispute::getAssignmentId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
+            }
+        }
+
+        Instant cutoff = effectiveNow.minus(Duration.ofHours(Math.max(1L, spAutoConfirmHours)));
+        int awardedCount = 0;
+
+        for (ShiftAssignment sa : candidates) {
+            UUID assignmentId = sa.getAssignmentId();
+            if (assignmentId == null || disputedAssignmentIds.contains(assignmentId)) {
+                continue;
+            }
+            AttendanceLog att = attendanceByAssignmentId.get(assignmentId);
+            if (att == null || att.getCheckinTime() == null || att.getCheckoutTime() == null) {
+                continue;
+            }
+            if (att.getCheckoutTime().isAfter(cutoff)) {
+                continue;
+            }
+            try {
+                boolean awarded = skillProgressionService.recordCompletedShiftForAssignment(sa, sa.getConfirmedPerformedSkillId());
+                if (awarded) {
+                    awardedCount++;
+                    notifyWorkerSpAutoConfirmed(sa);
+                }
+            } catch (Exception ex) {
+                log.warn("Lỗi tự động ghi nhận SP sau {}h cho assignment {}: {}",
+                        spAutoConfirmHours, assignmentId, ex.getMessage());
+            }
+        }
+        return awardedCount;
+    }
+
+    private void notifyWorkerSpAutoConfirmed(ShiftAssignment sa) {
+        if (notificationService == null || sa == null || sa.getWorker() == null
+                || sa.getWorker().getUser() == null || sa.getWorker().getUser().getUserId() == null) {
+            return;
+        }
+        Shift shift = sa.getShift();
+        String jobLabel = (shift != null && shift.getJobType() != null && !shift.getJobType().isBlank())
+                ? shift.getJobType()
+                : "Ca làm việc";
+        try {
+            notificationService.createAndSend(
+                    sa.getWorker().getUser().getUserId(),
+                    "Đã cộng +20 điểm kỹ năng tự động",
+                    "Hệ thống đã tự động ghi nhận +20 điểm kỹ năng kinh nghiệm cho ca \"" + jobLabel
+                            + "\" sau " + spAutoConfirmHours + " giờ hoàn thành không phát sinh tranh chấp.",
+                    NotificationType.ASSIGNMENT,
+                    "ASSIGNMENT",
+                    sa.getAssignmentId(),
+                    Map.of(
+                            "assignmentId", sa.getAssignmentId().toString(),
+                            "type", "SP_AUTO_CONFIRMED"
+                    )
+            );
+        } catch (Exception ex) {
+            log.warn("Lỗi gửi thông báo tự động cộng SP cho assignment {}: {}", sa.getAssignmentId(), ex.getMessage());
         }
     }
 

@@ -11,6 +11,7 @@ import 'package:cani/features/skill_verification/models/skill_models.dart';
 import 'package:cani/features/skill_verification/widgets/skill_hub_theme.dart';
 import 'package:cani/features/skill_verification/widgets/dynamic_skill_matrix.dart';
 import 'package:cani/features/skill_verification/widgets/declare_skills_sheet.dart';
+import 'package:cani/features/skill_verification/widgets/hero_tier_card.dart';
 
 void main() {
   testWidgets('Tier 3 skills are excluded from the self-declaration picker', (tester) async {
@@ -67,9 +68,26 @@ void main() {
       onDeclareSkills: () => fail('Viewing experience should not start declaration'),
       onStartAiVerification: () {},
     ))));
-    expect(find.text('Tự khai báo · Nâng cao'), findsOneWidget);
+    // Bề mặt thẻ chính chỉ hiển thị 2 trục (Hạng thật + Mức xác minh), không hiện proficiency gây mâu thuẫn
+    expect(find.text('Tự khai báo · Nâng cao'), findsNothing);
     expect(find.text('Đã chứng minh qua ca làm'), findsOneWidget);
+    expect(find.text('Hạng Khởi đầu'), findsNWidgets(2));
+    expect(find.text('Tích lũy từ ca làm'), findsOneWidget);
     expect(find.text('Khai báo lại'), findsNothing);
+
+    // Kiểm tra sheet chi tiết của kỹ năng tự khai vẫn hiển thị "Mức tự đánh giá: Nâng cao"
+    final provenCard = find.ancestor(
+      of: find.text('Pha chế'),
+      matching: find.byType(Row),
+    ).first;
+    await tester.tap(find.descendant(of: provenCard, matching: find.text('Xem tiến trình')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mức tự đánh giá:'), findsOneWidget);
+    expect(find.text('Nâng cao'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
+    await tester.pumpAndSettle();
+
+    // Kiểm tra thẻ kỹ năng tích lũy từ ca làm dùng cùng layout chuẩn và mở được tiến trình
     final earnedCard = find.ancestor(
       of: find.text('Lễ tân / Check-in'),
       matching: find.byType(Row),
@@ -78,6 +96,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tiến trình kỹ năng: Lễ tân / Check-in'), findsOneWidget);
     expect(find.text('20 điểm (1 ca hoàn thành, +20 điểm/ca)'), findsOneWidget);
+  });
+
+  testWidgets('HeroTierCard aligns displayed rank with top skill SP threshold', (tester) async {
+    const points = [
+      WorkerSkillPointModel(
+        id: 'sp-a',
+        jobType: 'Phục vụ bàn',
+        spVerify: 25,
+        spExperience: 20,
+        spRating: 0,
+        totalSp: 45,
+        tier: 'STARTER',
+        totalShiftsCompleted: 1,
+        avgRating: 0,
+      ),
+      WorkerSkillPointModel(
+        id: 'sp-b',
+        jobType: 'Lễ tân / Check-in',
+        spVerify: 25,
+        spExperience: 40,
+        spRating: 15,
+        totalSp: 80,
+        tier: 'STARTER',
+        totalShiftsCompleted: 2,
+        avgRating: 5.0,
+        ratingCount: 1,
+      ),
+    ];
+
+    final top = SkillHubColors.resolveTopSkillPoint(points)!;
+    expect(top.jobType, 'Lễ tân / Check-in');
+    expect(top.totalSp, 80);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: HeroTierCard(
+          totalSp: top.totalSp,
+          currentTier: top.tier,
+          topSkillName: top.jobType,
+        ),
+      ),
+    ));
+
+    expect(find.text('Hạng Khởi đầu'), findsOneWidget);
+    expect(find.text('Dẫn đầu: Lễ tân / Check-in'), findsOneWidget);
+    expect(find.text('Tiến độ lên Hạng Đồng'), findsOneWidget);
+    expect(find.text('80 / 100 điểm kỹ năng'), findsOneWidget);
   });
 
   test('Certificate upload sends JPEG, PNG and PDF MIME types and waits for AI', () async {

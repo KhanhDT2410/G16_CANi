@@ -7,16 +7,13 @@ import {
 } from '../utils/skillDisplayUtils';
 
 /**
- * ShiftSkillSelector V3:
- * 1. Chọn kỹ năng thực hiện chính (nhận +20 SP kinh nghiệm/ca).
- * 2. Chọn kỹ năng Bắt buộc / Ưu tiên từ danh mục chuẩn, kèm mức xác minh & chứng chỉ còn hạn.
- * 3. Gợi ý chuẩn hóa/alias khi nhập tự do, không tự ý tạo skill active tràn lan vào taxonomy chính.
+ * ShiftSkillSelector:
+ * 1. Chọn kỹ năng Bắt buộc (Hard Filter) / Ưu tiên từ danh mục chuẩn, kèm 2 mức xác minh (Tự khai / Đã xác thực) & chứng chỉ còn hạn.
+ * 2. Kỹ năng tích lũy +20 SP sau ca được hệ thống tự động suy luận từ Vị trí / Vai trò (không cần EO chọn lại).
  */
 const ShiftSkillSelector = ({
   selectedSkillIds = [],
   onChange,
-  performedSkillId = null,
-  onPerformedSkillChange,
   skillRequirements = [],
   onSkillRequirementsChange,
   customSkillNotes = '',
@@ -68,7 +65,9 @@ const ShiftSkillSelector = ({
           skillId: r.skillId,
           skillName: r.skillName || skillMap.get(r.skillId)?.name || '',
           requirementType: r.requirementType === 'PREFERRED' ? 'PREFERRED' : 'REQUIRED',
-          minVerificationTier: r.minVerificationTier || 'SELF_DECLARED',
+          minVerificationTier: r.minVerificationTier === 'PLATFORM_PROVEN'
+            ? 'AI_DOCUMENT'
+            : (r.minVerificationTier || 'SELF_DECLARED'),
           requiresValidCertificate: Boolean(r.requiresValidCertificate),
         }));
     }
@@ -184,29 +183,7 @@ const ShiftSkillSelector = ({
 
   return (
     <div className="eo-form-group ecw-no-mb">
-      {/* 1. KỸ NĂNG THỰC HIỆN CHÍNH */}
-      {typeof onPerformedSkillChange === 'function' && (
-        <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ display: 'block', fontWeight: 600, fontSize: '0.82rem', color: '#1e293b', marginBottom: '0.3rem' }}>
-            Kỹ năng thực hiện chính
-          </label>
-          <select
-            className="eo-form-input"
-            value={performedSkillId || ''}
-            onChange={(e) => onPerformedSkillChange(e.target.value || null)}
-            style={{ backgroundColor: '#ffffff', fontSize: '0.83rem' }}
-          >
-            <option value="">Không yêu cầu</option>
-            {activeTaxonomy.map((sk) => (
-              <option key={sk.skillId} value={sk.skillId}>
-                {sk.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {/* 2. DANH SÁCH YÊU CẦU ĐÃ CHỌN */}
+      {/* 1. DANH SÁCH YÊU CẦU ĐÃ CHỌN */}
       {normalizedRequirements.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.85rem' }}>
           {normalizedRequirements.map((req) => {

@@ -5,18 +5,20 @@ import 'skill_hub_theme.dart';
 class HeroTierCard extends StatelessWidget {
   final int totalSp;
   final String currentTier;
+  final String? topSkillName;
 
   const HeroTierCard({
     super.key,
     required this.totalSp,
     required this.currentTier,
+    this.topSkillName,
   });
 
   @override
   Widget build(BuildContext context) {
-    final tierColor = SkillHubColors.getDevelopmentLevelColor(currentTier);
+    final tierColor = SkillHubColors.getTierColor(currentTier);
+    final tierBg = SkillHubColors.getTierBgColor(currentTier);
     final tierIcon = SkillHubColors.getTierIcon(currentTier);
-    final devLabel = SkillHubColors.getDevelopmentLevelLabel(currentTier);
     final rankLabel = SkillHubColors.getTierTitle(currentTier);
     final tierBenefit = SkillHubColors.getTierBenefit(currentTier);
     final nextThreshold = SkillHubColors.getNextTierThreshold(totalSp);
@@ -67,32 +69,35 @@ class HeroTierCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                           decoration: BoxDecoration(
-                            color: SkillHubColors.getDevelopmentLevelBg(currentTier),
+                            color: tierBg,
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
-                            devLabel,
+                            'Hạng $rankLabel',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w800,
                               color: tierColor,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Hạng $rankLabel',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: SkillHubColors.textSecondary,
+                        if (topSkillName != null && topSkillName!.trim().isNotEmpty)
+                          Text(
+                            'Dẫn đầu: ${topSkillName!.trim()}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: SkillHubColors.textSecondary,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -117,7 +122,7 @@ class HeroTierCard extends StatelessWidget {
               value: progress,
               minHeight: 9,
               backgroundColor: const Color(0xFFE0F2FE),
-              valueColor: const AlwaysStoppedAnimation<Color>(SkillHubColors.ctaPrimary),
+              valueColor: AlwaysStoppedAnimation<Color>(tierColor),
             ),
           ),
           const SizedBox(height: 6),

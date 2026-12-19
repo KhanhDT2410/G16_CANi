@@ -436,3 +436,113 @@
   background-color: #f8fafc;
   border-top: 1px solid #e2e8f0;
 }
+
+/* Tabs & AI Certificate Audit */
+.admin-skills-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-skills-tabs {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 3px;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.admin-skills-tab-btn {
+  padding: 6px 14px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #475569;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.admin-skills-tab-btn.is-active {
+  background-color: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.skill-badge-status.revoked {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.skill-audit-modal {
+  max-width: 680px;
+}
+
+.skill-audit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 1rem;
+  font-size: 0.83rem;
+  color: #1e293b;
+}
+
+.skill-audit-note-box {
+  padding: 0.75rem 0.9rem;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.82rem;
+}
+
+.skill-audit-note-box.warning {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.skill-audit-note-box p {
+  margin: 0.3rem 0 0;
+  line-height: 1.45;
+}
+
+.skill-audit-doc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.skill-audit-doc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+}
+
+.skill-audit-doc-preview {
+  max-height: 260px;
+  width: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+}
+
+.skill-audit-revoke-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border-radius: 6px;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+}
+
+.skill-audit-revoke-actions {
+  display: flex;
+  justify-content: flex-end;
+}

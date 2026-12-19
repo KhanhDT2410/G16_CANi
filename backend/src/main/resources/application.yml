@@ -184,6 +184,7 @@ cani:
     cron: ${SHIFT_LIFECYCLE_CRON:0 */1 * * * *}
     understaffed-alert-hours: ${SHIFT_UNDERSTAFFED_ALERT_HOURS:4}
     emergency-default-radius-km: ${SHIFT_EMERGENCY_DEFAULT_RADIUS_KM:15}
+    sp-auto-confirm-hours: ${SHIFT_SP_AUTO_CONFIRM_HOURS:24}
 
 springdoc:
   api-docs:

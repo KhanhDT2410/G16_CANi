@@ -16,6 +16,7 @@ import ShiftArrivalTimeField from '../../../pages/eo/components/ShiftArrivalTime
 import DateTime24hInput from '../../../components/common/DateTime24hInput';
 import ShiftChecklistEditor from '../../../pages/eo/components/ShiftChecklistEditor';
 import WageBenchmarkBox from '../../../pages/eo/components/WageBenchmarkBox';
+import { resolveAutoPerformedSkill } from '../../../pages/eo/utils/skillDisplayUtils';
 import ShiftAdvancedPanel from './ShiftAdvancedPanel';
 
 /**
@@ -56,6 +57,22 @@ export default function ShiftFormPanel({
   const billableHours = getShiftBillableHours(shiftData.startTime, shiftData.endTime);
   const minimumBillableMinutes = MIN_BILLABLE_HOURS * 60;
 
+  const activeTaxonomyRoles = Array.isArray(skillTaxonomy)
+    ? skillTaxonomy
+        .filter((s) => s && s.isActive !== false && s.name)
+        .map((s) => s.name)
+    : [];
+  const mergedRoleSuggestions = activeTaxonomyRoles.length > 0
+    ? Array.from(new Set([...activeTaxonomyRoles, ...(Array.isArray(roles) ? roles : [])]))
+    : roles;
+
+  const autoMatchedSkill = resolveAutoPerformedSkill(
+    shiftData.jobType,
+    shiftData.requiredSkills,
+    skillTaxonomy
+  );
+  const isAutoSkillDisabled = Boolean(shiftData.disableAutoPerformedSkill);
+
   const liveTimeError = lockTimeAndMoney
     ? null
     : validateShiftTimeRange(shiftData.startTime, shiftData.endTime, eventStartTime, eventEndTime, {
@@ -91,11 +108,53 @@ export default function ShiftFormPanel({
               required
             />
             <datalist id={datalistId}>
-              {roles.map((role) => (
+              {mergedRoleSuggestions.map((role) => (
                 <option key={role} value={role} />
               ))}
             </datalist>
             {errors.jobType && <div className="ecw-field-error">{errors.jobType}</div>}
+            {autoMatchedSkill && !lockTimeAndMoney && (
+              <div
+                style={{
+                  marginTop: '0.35rem',
+                  fontSize: '0.75rem',
+                  color: isAutoSkillDisabled ? '#64748b' : '#0369a1',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span>
+                  {isAutoSkillDisabled
+                    ? 'Ca phổ thông — không gắn kỹ năng tích lũy SP sau ca.'
+                    : `Tích lũy sau ca: +20 điểm kỹ năng "${autoMatchedSkill.name}" (không lọc đầu vào)`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShiftData((prev) => ({
+                      ...prev,
+                      disableAutoPerformedSkill: !prev.disableAutoPerformedSkill,
+                      performedSkillId: !prev.disableAutoPerformedSkill ? null : prev.performedSkillId,
+                    }))
+                  }
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    padding: 0,
+                    fontSize: '0.73rem',
+                    fontWeight: 600,
+                    color: '#475569',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isAutoSkillDisabled ? 'Bật lại' : 'Bỏ gắn'}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="eo-form-group ecw-no-mb">

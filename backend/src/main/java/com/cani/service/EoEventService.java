@@ -23,6 +23,7 @@ import com.cani.exception.BadRequestException;
 import com.cani.exception.ResourceNotFoundException;
 import com.cani.repository.*;
 import com.cani.service.ekyc.EkycConsentAndAgeHelper;
+import com.cani.service.skill.SkillAliasResolver;
 import com.cani.util.VietQrUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -97,6 +98,9 @@ public class EoEventService {
 
     @Autowired(required = false)
     private DisputeRepository disputeRepository;
+
+    @Autowired(required = false)
+    private SkillAliasResolver skillAliasResolver;
 
     private static final String EVENT_UPLOAD_DIR = "uploads/events";
     private static final Set<String> ALLOWED_IMAGE_EXTS = Set.of("jpg", "jpeg", "png", "webp", "gif");
@@ -339,12 +343,14 @@ public class EoEventService {
         event.setStatus(EventStatus.CANCELLED);
         event = eventRepository.save(event);
 
-        // Chỉ trả lại 1 quota khi hủy MATCHING & ACTIVE trước giờ bắt đầu, trong <= 1 giờ từ lúc publish và chưa có nhân sự join
+        // Chỉ trả lại 1 quota khi hủy MATCHING & ACTIVE trước giờ bắt đầu, trong <= 1
+        // giờ từ lúc publish và chưa có nhân sự join
         if (isMatching && notStartedYet && prevStatus == EventStatus.ACTIVE
                 && withinOneHourFromPublish && !hasJoinedWorkers && subscriptionService != null) {
             try {
                 subscriptionService.refundEventQuota(eo);
-                log.info("Hoàn trả 1 quota sự kiện cho EO {} do hủy sự kiện {} trong vòng 1 giờ sau publish và chưa có nhân sự tham gia",
+                log.info(
+                        "Hoàn trả 1 quota sự kiện cho EO {} do hủy sự kiện {} trong vòng 1 giờ sau publish và chưa có nhân sự tham gia",
                         eo.getEoId(), eventId);
             } catch (Exception ex) {
                 log.warn("Không thể hoàn trả quota khi hủy sự kiện: {}", ex.getMessage());
@@ -366,7 +372,8 @@ public class EoEventService {
 
     /**
      * EO chủ động đóng / kết thúc sự kiện đang mở (ACTIVE / ONGOING -> COMPLETED).
-     * Đóng các ca còn mở và hết hạn các đề xuất đang chờ, vẫn giữ nguyên quyền đối soát công & thanh toán cho nhân sự đã tham gia.
+     * Đóng các ca còn mở và hết hạn các đề xuất đang chờ, vẫn giữ nguyên quyền đối
+     * soát công & thanh toán cho nhân sự đã tham gia.
      */
     @Transactional
     public EventResponseDto closeEvent(UUID userId, UUID eventId) {
@@ -443,7 +450,9 @@ public class EoEventService {
                 workers, allowance);
 
         PreparedShiftSkillConfig skillConfig = prepareShiftSkillConfig(
+                dto.getJobType(),
                 dto.getPerformedSkillId(),
+                dto.getDisableAutoPerformedSkill(),
                 dto.getRequiredSkills(),
                 dto.getSkillRequirements(),
                 dto.getCustomSkillNotes());
@@ -539,7 +548,9 @@ public class EoEventService {
             seenSlots.add(slot);
         }
         PreparedShiftSkillConfig skillConfig = prepareShiftSkillConfig(
+                dto.getJobType(),
                 dto.getPerformedSkillId(),
+                dto.getDisableAutoPerformedSkill(),
                 dto.getRequiredSkills(),
                 dto.getSkillRequirements(),
                 dto.getCustomSkillNotes());
@@ -684,18 +695,30 @@ public class EoEventService {
                 .subtract(shift.getTotalCost() != null ? shift.getTotalCost() : BigDecimal.ZERO);
         int workerDiff = workers - (shift.getRequiredWorkers() != null ? shift.getRequiredWorkers() : 0);
 
+        boolean jobTypeChanged = !Objects.equals(
+                dto.getJobType() != null ? dto.getJobType().trim() : null,
+                shift.getJobType() != null ? shift.getJobType().trim() : null);
         shift.setJobType(dto.getJobType());
         shift.setDescription(dto.getDescription());
         shift.setStartTime(dto.getStartTime());
         shift.setEndTime(dto.getEndTime());
         shift.setArrivalTime(dto.getArrivalTime() != null ? dto.getArrivalTime() : dto.getStartTime());
+        UUID candidatePerformedSkillId = Boolean.TRUE.equals(dto.getDisableAutoPerformedSkill())
+                ? null
+                : (dto.getPerformedSkillId() != null
+                        ? dto.getPerformedSkillId()
+                        : (jobTypeChanged ? null : shift.getPerformedSkillId()));
         PreparedShiftSkillConfig skillConfig = prepareShiftSkillConfig(
-                dto.getPerformedSkillId() != null ? dto.getPerformedSkillId() : shift.getPerformedSkillId(),
+                dto.getJobType(),
+                candidatePerformedSkillId,
+                dto.getDisableAutoPerformedSkill(),
                 dto.getRequiredSkills(),
                 dto.getSkillRequirements(),
                 dto.getCustomSkillNotes() != null ? dto.getCustomSkillNotes() : shift.getCustomSkillNotes());
         shift.setRequiredSkills(skillConfig.requiredSkillIdsArray());
-        if (dto.getPerformedSkillId() != null) {
+        if (Boolean.TRUE.equals(dto.getDisableAutoPerformedSkill())) {
+            shift.setPerformedSkillId(null);
+        } else if (dto.getPerformedSkillId() != null || jobTypeChanged || shift.getPerformedSkillId() == null) {
             shift.setPerformedSkillId(skillConfig.performedSkillId());
         }
         if (dto.getCustomSkillNotes() != null) {
@@ -774,8 +797,8 @@ public class EoEventService {
                 : (int) existingAssignments.stream()
                         .filter(sa -> sa != null && sa.getStatus() == AssignmentStatus.CHECKED_IN)
                         .count();
-        ShiftStaffingPolicy.CancelShiftEligibility cancelEligibility =
-                getStaffingPolicy().evaluateCancelEligibility(shift.getEvent(), shift, checkedInCount, Instant.now());
+        ShiftStaffingPolicy.CancelShiftEligibility cancelEligibility = getStaffingPolicy()
+                .evaluateCancelEligibility(shift.getEvent(), shift, checkedInCount, Instant.now());
         if (!cancelEligibility.canCancel()) {
             throw new BadRequestException(cancelEligibility.blockReason());
         }
@@ -797,7 +820,8 @@ public class EoEventService {
         shift.setCancellationReason(finalReason);
         shift = shiftRepository.save(shift);
 
-        int cancelledConfirmedCount = cancelActiveAssignmentsForShift(shiftId, cancelledBy, finalReason, CANCEL_TYPE_SHIFT);
+        int cancelledConfirmedCount = cancelActiveAssignmentsForShift(shiftId, cancelledBy, finalReason,
+                CANCEL_TYPE_SHIFT);
         expirePendingProposalsForShift(shiftId);
         recalculateEventAggregatesAfterShiftCancel(
                 shift.getEvent(),
@@ -823,7 +847,8 @@ public class EoEventService {
             throw new BadRequestException("Không thể mở mã QR điểm danh cho ca làm việc đã bị hủy.");
         }
         if ((event != null && event.getStatus() == EventStatus.DRAFT) || shift.getStatus() == ShiftStatus.DRAFT) {
-            throw new BadRequestException("Không thể mở mã QR điểm danh khi sự kiện hoặc ca làm việc đang ở trạng thái Bản nháp.");
+            throw new BadRequestException(
+                    "Không thể mở mã QR điểm danh khi sự kiện hoặc ca làm việc đang ở trạng thái Bản nháp.");
         }
         boolean ended = isEventEndedOrCancelledForOperationalChanges(event)
                 || shift.getStatus() == ShiftStatus.COMPLETED
@@ -866,7 +891,8 @@ public class EoEventService {
                 return true;
             }
             if (sa.getStatus() == AssignmentStatus.COMPLETED && attendanceLogRepository != null) {
-                Optional<AttendanceLog> attOpt = attendanceLogRepository.findByShiftAssignment_AssignmentId(sa.getAssignmentId());
+                Optional<AttendanceLog> attOpt = attendanceLogRepository
+                        .findByShiftAssignment_AssignmentId(sa.getAssignmentId());
                 if (attOpt.isPresent()
                         && attOpt.get().getCheckinTime() != null
                         && attOpt.get().getCheckoutTime() == null) {
@@ -1211,7 +1237,8 @@ public class EoEventService {
         Shift shift = sa.getShift();
         if (shift != null && shift.getStartTime() != null) {
             if (Instant.now().isBefore(shift.getStartTime())) {
-                throw new BadRequestException("Ca làm việc chưa đến giờ bắt đầu, chưa thể báo cáo vắng mặt không báo trước.");
+                throw new BadRequestException(
+                        "Ca làm việc chưa đến giờ bắt đầu, chưa thể báo cáo vắng mặt không báo trước.");
             }
         }
 
@@ -1622,8 +1649,7 @@ public class EoEventService {
     public Map<String, Object> triggerEmergencyDispatchWithOptions(
             UUID userId,
             UUID shiftId,
-            EmergencyDispatchRequestDto request
-    ) {
+            EmergencyDispatchRequestDto request) {
         EventOrganizer eo = getEoOrThrow(userId);
         Shift shift = shiftRepository.findByIdForUpdate(shiftId)
                 .orElseGet(() -> shiftRepository.findById(shiftId)
@@ -1658,14 +1684,14 @@ public class EoEventService {
     }
 
     /**
-     * UC-59: EO cập nhật cấu hình (bán kính, nới lỏng kỹ năng, phụ cấp) và quét lại khẩn cấp (có cooldown)
+     * UC-59: EO cập nhật cấu hình (bán kính, nới lỏng kỹ năng, phụ cấp) và quét lại
+     * khẩn cấp (có cooldown)
      */
     @Transactional
     public Map<String, Object> redispatchEmergencyDispatch(
             UUID userId,
             UUID shiftId,
-            EmergencyDispatchRequestDto request
-    ) {
+            EmergencyDispatchRequestDto request) {
         EventOrganizer eo = getEoOrThrow(userId);
         Shift shift = shiftRepository.findByIdForUpdate(shiftId)
                 .orElseGet(() -> shiftRepository.findById(shiftId)
@@ -1722,13 +1748,13 @@ public class EoEventService {
             ShiftStaffingPolicy policy,
             double effectiveRadiusKm,
             EmergencyDispatchRequestDto request,
-            boolean keepExistingWhenNull
-    ) {
+            boolean keepExistingWhenNull) {
         shift.setEmergency(true);
         shift.setEmergencyRadiusKm(effectiveRadiusKm);
         shift.setEmergencyTriggeredAt(Instant.now());
 
-        // Chế độ khẩn cấp KHÔNG nới lỏng kỹ năng hay hạ sàn điểm uy tín (tránh biến điều phối khẩn cấp thành sửa tiêu chí ca).
+        // Chế độ khẩn cấp KHÔNG nới lỏng kỹ năng hay hạ sàn điểm uy tín (tránh biến
+        // điều phối khẩn cấp thành sửa tiêu chí ca).
         shift.setEmergencySkillRelaxation(EmergencySkillRelaxation.NONE);
         shift.setEmergencyMinRs(null);
 
@@ -1744,8 +1770,7 @@ public class EoEventService {
             Shift shift,
             double effectiveRadiusKm,
             int dispatched,
-            boolean isRedispatch
-    ) {
+            boolean isRedispatch) {
         if (notificationService == null || eo.getUser() == null || eo.getUser().getUserId() == null) {
             return;
         }
@@ -1788,8 +1813,7 @@ public class EoEventService {
             Shift shift,
             double effectiveRadiusKm,
             int dispatched,
-            int missingWorkers
-    ) {
+            int missingWorkers) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("shiftId", shift.getShiftId());
         result.put("dispatchedCount", dispatched);
@@ -2018,8 +2042,7 @@ public class EoEventService {
             String lettersOnly = token.replaceAll("[^\\p{L}]", "");
             if (lettersOnly.length() >= 3 && !lettersOnly.matches(vowelRegex)) {
                 throw new BadRequestException(
-                        "Tên vị trí chứa từ vô nghĩa hoặc sai định dạng (không có nguyên âm)."
-                );
+                        "Tên vị trí chứa từ vô nghĩa hoặc sai định dạng (không có nguyên âm).");
             }
         }
         if (!hasValidLetterToken) {
@@ -2447,7 +2470,8 @@ public class EoEventService {
             }
         }
 
-        // 4c. Batch Direct Chat metadata (EO <-> Worker) cho cột Tin nhắn ở Danh sách nhân sự ca
+        // 4c. Batch Direct Chat metadata (EO <-> Worker) cho cột Tin nhắn ở Danh sách
+        // nhân sự ca
         Map<UUID, WorkerChatMeta> chatMetaByWorkerUserId = loadDirectChatMetaByWorkerUserId(eoUserId, assignments);
 
         // 5. Batch Skill Names & Precomputed Shift wages
@@ -2705,14 +2729,15 @@ public class EoEventService {
                 || saStatus == AssignmentStatus.CANCELLED;
         boolean hasCheckin = attOpt != null && attOpt.isPresent() && attOpt.get().getCheckinTime() != null;
         Payment rawPayment = payOpt != null ? payOpt.orElse(null) : null;
-        boolean hasRealPaymentActivity = rawPayment != null && (
-                (rawPayment.getDeclaredAmount() != null && rawPayment.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0)
-                || (rawPayment.getConfirmedReceivedAmount() != null && rawPayment.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0)
+        boolean hasRealPaymentActivity = rawPayment != null && ((rawPayment.getDeclaredAmount() != null
+                && rawPayment.getDeclaredAmount().compareTo(BigDecimal.ZERO) > 0)
+                || (rawPayment.getConfirmedReceivedAmount() != null
+                        && rawPayment.getConfirmedReceivedAmount().compareTo(BigDecimal.ZERO) > 0)
                 || (rawPayment.getStatus() != null
                         && rawPayment.getStatus() != com.cani.entity.enums.PaymentStatus.NOT_DECLARED
-                        && rawPayment.getStatus() != com.cani.entity.enums.PaymentStatus.UNVERIFIED)
-        );
-        boolean isNotCheckedInPreShift = (saStatus == AssignmentStatus.CONFIRMED || saStatus == AssignmentStatus.PENDING)
+                        && rawPayment.getStatus() != com.cani.entity.enums.PaymentStatus.UNVERIFIED));
+        boolean isNotCheckedInPreShift = (saStatus == AssignmentStatus.CONFIRMED
+                || saStatus == AssignmentStatus.PENDING)
                 && !hasCheckin && !hasRealPaymentActivity;
         boolean suppressPaymentStatus = (isNoShowOrCancelled && !hasRealPaymentActivity) || isNotCheckedInPreShift;
         boolean suppressVietQr = (isNoShowOrCancelled || !hasCheckin) && !hasRealPaymentActivity;
@@ -2757,8 +2782,8 @@ public class EoEventService {
         if (latestDispute != null) {
             com.cani.entity.enums.DisputeOutcome effective = (latestDispute.getFinalOutcome() != null
                     && latestDispute.getFinalOutcome() != com.cani.entity.enums.DisputeOutcome.UPHOLD)
-                    ? latestDispute.getFinalOutcome()
-                    : latestDispute.getOutcome();
+                            ? latestDispute.getFinalOutcome()
+                            : latestDispute.getOutcome();
             if (effective != null) {
                 disputeOutcome = effective.name();
             }
@@ -2892,8 +2917,7 @@ public class EoEventService {
                 com.cani.service.media.MediaValidationHelper.MAX_IMAGE_5MB,
                 ALLOWED_IMAGE_EXTS,
                 false,
-                "Tệp ảnh tải lên không được để trống"
-        );
+                "Tệp ảnh tải lên không được để trống");
         try {
             String savedFilename = "event_" + UUID.randomUUID().toString().replace("-", "") + "." + ext;
             if (cloudinaryStorageService != null) {
@@ -2935,12 +2959,15 @@ public class EoEventService {
     }
 
     private PreparedShiftSkillConfig prepareShiftSkillConfig(
+            String jobType,
             UUID performedSkillId,
+            Boolean disableAutoPerformedSkill,
             UUID[] legacyRequiredSkills,
             List<ShiftSkillRequirementDto> structuredReqs,
             String customSkillNotes) {
-        if (performedSkillId != null) {
-            validateAndResolveActiveSkill(performedSkillId, "Kỹ năng thực hiện chính");
+        UUID resolvedPerformedSkillId = performedSkillId;
+        if (resolvedPerformedSkillId != null) {
+            validateAndResolveActiveSkill(resolvedPerformedSkillId, "Kỹ năng thực hiện chính");
         }
 
         Map<UUID, PreparedRequirementEntry> entriesBySkillId = new LinkedHashMap<>();
@@ -3011,8 +3038,20 @@ public class EoEventService {
                 ? customSkillNotes.trim()
                 : null;
 
-        return new PreparedShiftSkillConfig(performedSkillId, requiredArray, new ArrayList<>(entriesBySkillId.values()),
-                trimmedNotes);
+        // Tự động xác định kỹ năng tích lũy SP sau ca (không bật Hard Filter):
+        // 1. Khớp jobType với Taxonomy chuẩn qua SkillAliasResolver
+        // 2. Fallback sang requiredSkills[0] nếu jobType tự do không khớp alias nào
+        if (resolvedPerformedSkillId == null && !Boolean.TRUE.equals(disableAutoPerformedSkill)) {
+            SkillAliasResolver resolver = skillAliasResolver != null
+                    ? skillAliasResolver
+                    : new SkillAliasResolver(skillRepository);
+            resolvedPerformedSkillId = resolver.resolveActiveSkill(jobType)
+                    .map(Skill::getSkillId)
+                    .orElseGet(() -> (requiredArray != null && requiredArray.length > 0) ? requiredArray[0] : null);
+        }
+
+        return new PreparedShiftSkillConfig(resolvedPerformedSkillId, requiredArray,
+                new ArrayList<>(entriesBySkillId.values()), trimmedNotes);
     }
 
     private void persistShiftSkillRequirements(Shift shift, PreparedShiftSkillConfig config, boolean clearExisting) {
@@ -3279,16 +3318,17 @@ public class EoEventService {
                 throw new BadRequestException(
                         "Đã tồn tại ca làm việc vị trí \"" + jobType.trim()
                                 + "\" trong cùng khung giờ này. "
-                                + "Vui lòng chọn khung giờ khác hoặc tăng số nhân sự cần tuyển ở ca đã có."
-                );
+                                + "Vui lòng chọn khung giờ khác hoặc tăng số nhân sự cần tuyển ở ca đã có.");
             }
         }
     }
 
-    private record WorkerChatMeta(UUID conversationId, int unreadCount, String lastMessagePreview, Instant lastMessageAt) {
+    private record WorkerChatMeta(UUID conversationId, int unreadCount, String lastMessagePreview,
+            Instant lastMessageAt) {
     }
 
-    private Map<UUID, WorkerChatMeta> loadDirectChatMetaByWorkerUserId(UUID eoUserId, List<ShiftAssignment> assignments) {
+    private Map<UUID, WorkerChatMeta> loadDirectChatMetaByWorkerUserId(UUID eoUserId,
+            List<ShiftAssignment> assignments) {
         if (eoUserId == null || assignments == null || assignments.isEmpty()
                 || chatParticipantRepository == null || chatConversationRepository == null) {
             return Collections.emptyMap();
@@ -3367,7 +3407,8 @@ public class EoEventService {
         }
         if (auditLogRepository != null && event.getEventId() != null) {
             Optional<AuditLog> publishLog = auditLogRepository
-                    .findTopByEntityTypeAndEntityIdAndActionOrderByCreatedAtDesc("EVENT", event.getEventId(), "EVENT_PUBLISHED");
+                    .findTopByEntityTypeAndEntityIdAndActionOrderByCreatedAtDesc("EVENT", event.getEventId(),
+                            "EVENT_PUBLISHED");
             if (publishLog.isPresent() && publishLog.get().getCreatedAt() != null) {
                 return publishLog.get().getCreatedAt();
             }

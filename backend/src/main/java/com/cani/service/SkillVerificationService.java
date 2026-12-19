@@ -36,6 +36,7 @@ import com.cani.repository.WorkerSkillRepository;
 import com.cani.service.skill.CertificateStorageService;
 import com.cani.service.skill.DocumentAccessTokenService;
 import com.cani.service.skill.FileSecurityValidator;
+import com.cani.service.skill.SkillAliasResolver;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -70,14 +71,14 @@ import com.cani.service.skill.eval.SkillDocumentExtractor;
 /**
  * Orchestrator cho module Xác minh tự động Chứng chỉ Kỹ năng Worker (UC-43 & UC-46).
  * - FileSecurityValidator + CertificateStorageService + DocumentAccessTokenService (Bảo mật tệp)
- * - SkillDocumentExtractor (OCR / Vision đa phương thức không dùng Gemini, tách biệt hoàn toàn với VNPT eKYC):
- *   Chỉ trích xuất dữ liệu có cấu trúc; confidence hay kỹ năng tự khai trên CV không tự cấp điểm SP.
- * - CertificateLookupSource (Nguồn tra cứu chứng chỉ chính thức):
- *   Chỉ cấp trạng thái APPROVED & SP_verify khi nguồn chính thức trả VERIFIED, Worker có danh tính eKYC đã xác thực
- *   khớp tên người nhận, hạn hiệu lực hợp lệ (strict date / nguồn xác nhận vô thời hạn) & khớp kỹ năng yêu cầu.
- * - Khi chưa tích hợp nguồn cấp chính thức hoặc thiếu AI provider/credentials:
- *   trả "Chưa thể xác minh tự động" (0 SP) một cách trung thực (không đưa vào hàng đợi duyệt tay).
- * - Khi nguồn tra cứu lỗi tạm thời: trả VERIFICATION_FAILED để Worker thử lại (retry).
+ * - SkillDocumentExtractor (OCR / Vision tùy chọn khi bật SKILL_AI_ENABLED):
+ *   Chỉ trích xuất dữ liệu có cấu trúc; kỹ năng tự khai trên CV không tự cấp điểm SP.
+ * - CertificateLookupSource (RoutingCertificateLookupSource → GeminiSkillCertificateLookupSource AI Vision
+ *   hoặc các adapter tra cứu đơn vị cấp chứng chỉ, tách biệt hoàn toàn với VNPT eKYC):
+ *   Chỉ cấp trạng thái APPROVED & SP_verify khi kết quả trả VERIFIED, Worker có danh tính eKYC đã xác thực
+ *   khớp tên người nhận, hạn hiệu lực hợp lệ (strict date / xác nhận vô thời hạn) & khớp kỹ năng trong Taxonomy.
+ * - Khi chưa cấu hình AI provider/credentials: trả "Chưa thể xác minh tự động" (0 SP) trung thực (không tạo hàng đợi duyệt tay).
+ * - Khi dịch vụ AI/tra cứu lỗi tạm thời: trả VERIFICATION_FAILED để Worker thử lại (retry).
  */
 @Service
 @RequiredArgsConstructor
@@ -119,6 +120,9 @@ public class SkillVerificationService {
 
     @Autowired(required = false)
     private SkillDocumentExtractor skillDocumentExtractor;
+
+    @Autowired(required = false)
+    private SkillAliasResolver skillAliasResolver;
 
     public void setSystemConfigRepository(SystemConfigRepository systemConfigRepository) {
         this.systemConfigRepository = systemConfigRepository;
@@ -1869,69 +1873,10 @@ public class SkillVerificationService {
     }
 
     private Optional<Skill> matchActiveSkillByAlias(String rawName) {
-        String normalizedInput = normalizeName(rawName);
-        if (normalizedInput.isBlank()) {
-            return Optional.empty();
-        }
-        List<Skill> activeSkills = skillRepository.findByIsActiveTrue();
-        if (activeSkills == null || activeSkills.isEmpty()) {
-            return Optional.empty();
-        }
-
-        for (Skill skill : activeSkills) {
-            if (skill.getName() == null) {
-                continue;
-            }
-            String normSkill = normalizeName(skill.getName());
-            if (normSkill.equals(normalizedInput)) {
-                return Optional.of(skill);
-            }
-        }
-
-        // Alias chuẩn cho các tên gọi phổ biến tại Việt Nam -> ánh xạ về Skill chuẩn đang active
-        Map<String, String> aliasHints = Map.ofEntries(
-                Map.entry("waiter", "phuc vu ban"),
-                Map.entry("waitress", "phuc vu ban"),
-                Map.entry("chay ban", "phuc vu ban"),
-                Map.entry("phuc vu", "phuc vu ban"),
-                Map.entry("bartender", "pha che"),
-                Map.entry("barista", "pha che"),
-                Map.entry("pha che", "pha che"),
-                Map.entry("check in", "le tan"),
-                Map.entry("checkin", "le tan"),
-                Map.entry("le tan", "le tan"),
-                Map.entry("cashier", "thu ngan"),
-                Map.entry("thu ngan", "thu ngan"),
-                Map.entry("security", "bao ve"),
-                Map.entry("bao ve", "bao ve"),
-                Map.entry("setup", "hau can"),
-                Map.entry("hau can", "hau can"),
-                Map.entry("logistics", "hau can"),
-                Map.entry("coordinator", "dieu phoi su kien"),
-                Map.entry("dieu phoi", "dieu phoi su kien"),
-                Map.entry("sound", "ky thuat am thanh"),
-                Map.entry("lighting", "ky thuat am thanh"),
-                Map.entry("am thanh", "ky thuat am thanh"),
-                Map.entry("anh sang", "ky thuat am thanh"),
-                Map.entry("phu bep", "phu bep"),
-                Map.entry("pg", "pg / pb"),
-                Map.entry("pb", "pg / pb")
-        );
-
-        String targetHint = null;
-        for (Map.Entry<String, String> entry : aliasHints.entrySet()) {
-            if (normalizedInput.equals(entry.getKey()) || normalizedInput.contains(entry.getKey())) {
-                targetHint = entry.getValue();
-                break;
-            }
-        }
-        if (targetHint != null) {
-            final String hint = targetHint;
-            return activeSkills.stream()
-                    .filter(s -> s.getName() != null && normalizeName(s.getName()).contains(hint))
-                    .findFirst();
-        }
-        return Optional.empty();
+        SkillAliasResolver resolver = skillAliasResolver != null
+                ? skillAliasResolver
+                : new SkillAliasResolver(skillRepository);
+        return resolver.resolveActiveSkill(rawName);
     }
 
     @Transactional(readOnly = true)

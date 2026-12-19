@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:cani/features/skill_verification/models/skill_models.dart';
 import 'skill_hub_theme.dart';
 
-/// Danh sách kỹ năng thống nhất của Worker: hiển thị tách bạch Mức phát triển (SP)
-/// và Mức xác minh (Tự khai báo / Đã xác thực tài liệu / Đã chứng minh qua ca làm),
-/// số ca thực tế, đánh giá thật (không giả 5.0) và bottom-sheet Xem tiến trình.
+/// Danh sách kỹ năng thống nhất của Worker theo đúng 2 trục trực giao:
+/// 1) Hạng năng lực (7 hạng thật theo SP: Khởi đầu -> Tinh anh, khớp 1-1 thanh tiến độ)
+/// 2) Mức xác minh (Tự khai báo / Đã xác thực tài liệu / Đã chứng minh qua ca làm / Tích lũy từ ca làm)
 class DynamicSkillMatrix extends StatelessWidget {
   final List<WorkerSkillItem> mySkills;
   final List<WorkerSkillPointModel> skillPoints;
@@ -121,21 +121,34 @@ class DynamicSkillMatrix extends StatelessWidget {
           ),
         ),
         ...mySkills.map((item) => _buildSkillCard(context, item, _findMatchingPoint(item))),
-        ...unlinkedPoints.map((sp) => _buildExperienceCard(context, sp)),
+        ...unlinkedPoints.map((sp) => _buildSkillCard(context, null, sp)),
       ],
     );
   }
 
-  Widget _buildSkillCard(BuildContext context, WorkerSkillItem skill, WorkerSkillPointModel? sp) {
+  Widget _buildSkillCard(BuildContext context, WorkerSkillItem? skill, WorkerSkillPointModel? sp) {
+    final skillName = skill?.skillName ?? sp?.jobType ?? '';
     final tierCode = sp?.tier ?? 'STARTER';
-    final devLabel = SkillHubColors.getDevelopmentLevelLabel(tierCode);
-    final devColor = SkillHubColors.getDevelopmentLevelColor(tierCode);
-    final devBg = SkillHubColors.getDevelopmentLevelBg(tierCode);
-    final verLabel = skill.tierBadgeLabel;
-    final verColor = SkillHubColors.getVerificationTierColor(skill.verificationTier, isExpired: skill.isExpired);
-    final verBg = SkillHubColors.getVerificationTierBg(skill.verificationTier, isExpired: skill.isExpired);
+    final rankLabel = 'Hạng ${SkillHubColors.getTierTitle(tierCode)}';
+    final rankColor = SkillHubColors.getTierColor(tierCode);
+    final rankBg = SkillHubColors.getTierBgColor(tierCode);
 
-    final totalSp = sp?.totalSp ?? skill.spVerifyAwarded;
+    final verLabel = skill != null ? skill.tierBadgeLabel : 'Tích lũy từ ca làm';
+    final verColor = skill != null
+        ? SkillHubColors.getVerificationTierColor(skill.verificationTier, isExpired: skill.isExpired)
+        : SkillHubColors.ctaHover;
+    final verBg = skill != null
+        ? SkillHubColors.getVerificationTierBg(skill.verificationTier, isExpired: skill.isExpired)
+        : SkillHubColors.infoBg;
+    final verIcon = skill == null
+        ? Icons.work_history_rounded
+        : (skill.isTier3PlatformProven
+            ? Icons.verified_rounded
+            : (skill.isTier2AiVerified && !skill.isExpired
+                ? Icons.fact_check_rounded
+                : Icons.edit_note_rounded));
+
+    final totalSp = sp?.totalSp ?? skill?.spVerifyAwarded ?? 0;
     final nextThreshold = SkillHubColors.getNextTierThreshold(totalSp);
     final progress = (totalSp / nextThreshold).clamp(0.0, 1.0);
     final shiftsCount = sp?.totalShiftsCompleted ?? 0;
@@ -157,25 +170,13 @@ class DynamicSkillMatrix extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      skill.skillName,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: SkillHubColors.textPrimary,
-                      ),
-                    ),
-                    if (skill.isSelfDeclared) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'Tự khai báo · ${skill.proficiencyLabel}',
-                        style: const TextStyle(fontSize: 11, color: SkillHubColors.textSecondary),
-                      ),
-                    ],
-                  ],
+                child: Text(
+                  skillName,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: SkillHubColors.textPrimary,
+                  ),
                 ),
               ),
               TextButton(
@@ -193,24 +194,22 @@ class DynamicSkillMatrix extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          // Hai nhãn tách bạch: Nhóm phát triển vs Mức xác minh
+          // Hai trục trực giao: Hạng năng lực (7 hạng thật) vs Mức xác minh (3 bậc)
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
               _buildChip(
-                label: devLabel,
-                textColor: devColor,
-                bgColor: devBg,
-                icon: Icons.trending_up_rounded,
+                label: rankLabel,
+                textColor: rankColor,
+                bgColor: rankBg,
+                icon: SkillHubColors.getTierIcon(tierCode),
               ),
               _buildChip(
                 label: verLabel,
                 textColor: verColor,
                 bgColor: verBg,
-                icon: skill.isTier3PlatformProven
-                    ? Icons.verified_rounded
-                    : (skill.isTier2AiVerified && !skill.isExpired ? Icons.fact_check_rounded : Icons.edit_note_rounded),
+                icon: verIcon,
               ),
             ],
           ),
@@ -221,7 +220,7 @@ class DynamicSkillMatrix extends StatelessWidget {
               value: progress,
               minHeight: 6,
               backgroundColor: const Color(0xFFF1F5F9),
-              valueColor: AlwaysStoppedAnimation<Color>(devColor),
+              valueColor: AlwaysStoppedAnimation<Color>(rankColor),
             ),
           ),
           const SizedBox(height: 6),
@@ -243,44 +242,6 @@ class DynamicSkillMatrix extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExperienceCard(BuildContext context, WorkerSkillPointModel sp) {
-    final devLabel = SkillHubColors.getDevelopmentLevelLabel(sp.tier);
-    final devColor = SkillHubColors.getDevelopmentLevelColor(sp.tier);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: SkillHubColors.surfaceTint,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: SkillHubColors.borderSoft),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  sp.jobType,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SkillHubColors.textPrimary),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '$devLabel · ${sp.totalSp} điểm kỹ năng · ${sp.totalShiftsCompleted} ca hoàn thành',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: devColor),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: () => _showSkillProgressSheet(context, null, sp),
-            child: const Text('Xem tiến trình', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -315,7 +276,7 @@ class DynamicSkillMatrix extends StatelessWidget {
 
   void _showSkillProgressSheet(BuildContext context, WorkerSkillItem? skill, WorkerSkillPointModel? sp) {
     final tierCode = sp?.tier ?? 'STARTER';
-    final devLabel = SkillHubColors.getDevelopmentAndTierLabel(tierCode);
+    final rankLabel = 'Hạng ${SkillHubColors.getTierTitle(tierCode)}';
     final totalSp = sp?.totalSp ?? skill?.spVerifyAwarded ?? 0;
     final spVerify = sp?.spVerify ?? skill?.spVerifyAwarded ?? 0;
     final spExp = sp?.spExperience ?? 0;
@@ -351,9 +312,9 @@ class DynamicSkillMatrix extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: SkillHubColors.textPrimary),
             ),
             const SizedBox(height: 12),
-            _detailRow('Mức phát triển:', devLabel),
-            _detailRow('Mức xác minh:', skill?.tierBadgeLabel ?? 'Đang tích lũy kinh nghiệm'),
-            if (skill?.isSelfDeclared == true) _detailRow('Tự khai báo:', skill!.proficiencyLabel),
+            _detailRow('Hạng kỹ năng:', rankLabel),
+            _detailRow('Mức xác minh:', skill?.tierBadgeLabel ?? 'Tích lũy từ ca làm'),
+            if (skill?.isSelfDeclared == true) _detailRow('Mức tự đánh giá:', skill!.proficiencyLabel),
             _detailRow('Tổng điểm kỹ năng:', '$totalSp điểm'),
             _detailRow('• Điểm xác minh:', '$spVerify điểm'),
             _detailRow('• Điểm kinh nghiệm:', '$spExp điểm ($completed ca hoàn thành, +20 điểm/ca)'),

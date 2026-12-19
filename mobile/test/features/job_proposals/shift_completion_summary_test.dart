@@ -217,7 +217,7 @@ void main() {
     expect(find.text('250.000 đ'), findsOneWidget);
     expect(find.text('Đã nhận đủ'), findsOneWidget);
 
-    expect(find.text('+20 điểm kỹ năng'), findsOneWidget);
+    expect(find.text('+20 điểm kỹ năng đã được cộng'), findsOneWidget);
     expect(find.text('Kỹ năng thực hiện: Điều phối sự kiện'), findsOneWidget);
     expect(find.text('5/5 sao'), findsNWidgets(2));
     expect(find.text('"Nhân sự nhiệt tình, đúng giờ."'), findsOneWidget);
@@ -266,9 +266,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Chờ đối soát'), findsOneWidget);
+    expect(find.text('Ca phổ thông (không tính điểm kỹ năng chuyên môn)'), findsOneWidget);
     expect(find.text('Đã gửi đánh giá'), findsOneWidget);
     expect(find.text('Chờ Ban tổ chức đánh giá'), findsOneWidget);
     expect(find.text('Phụ cấp / Thưởng khẩn cấp'), findsNothing);
+  });
+
+  testWidgets('ShiftCompletionSummaryScreen shows waiting EO confirmation notice with 24h auto-award when SP not yet awarded', (tester) async {
+    final waitingSpAssignment = _buildAssignment(
+      eoConfirmed: false,
+      spExperienceAwarded: false,
+      performedSkillName: 'Phục vụ bàn',
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: ShiftCompletionSummaryScreen(assignment: waitingSpAssignment),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chờ Ban tổ chức xác nhận công (+20 điểm kỹ năng)'), findsOneWidget);
+    expect(find.textContaining('tự động ghi nhận sau 24 giờ'), findsOneWidget);
   });
 
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {

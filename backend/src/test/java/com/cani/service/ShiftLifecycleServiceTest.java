@@ -1,15 +1,22 @@
 package com.cani.service;
 
+import com.cani.entity.AttendanceLog;
+import com.cani.entity.Dispute;
 import com.cani.entity.Event;
 import com.cani.entity.EventOrganizer;
 import com.cani.entity.Shift;
+import com.cani.entity.ShiftAssignment;
 import com.cani.entity.User;
+import com.cani.entity.Worker;
 import com.cani.entity.enums.AssignmentStatus;
+import com.cani.entity.enums.DisputeStatus;
 import com.cani.entity.enums.EventMode;
 import com.cani.entity.enums.EventStatus;
 import com.cani.entity.enums.NotificationType;
 import com.cani.entity.enums.ShiftStatus;
+import com.cani.repository.AttendanceLogRepository;
 import com.cani.repository.DispatchProposalRepository;
+import com.cani.repository.DisputeRepository;
 import com.cani.repository.EventRepository;
 import com.cani.repository.ShiftAssignmentRepository;
 import com.cani.repository.ShiftRepository;
@@ -446,5 +453,72 @@ class ShiftLifecycleServiceTest {
                 now
         );
         assertEquals(EventStatus.COMPLETED, dto.getStatus());
+    }
+
+    @Test
+    @DisplayName("Auto-Confirm SP sau 24h: Tự động cộng +20 SP khi đã check-in/out hợp lệ không tranh chấp, bỏ qua ca đang tranh chấp hoặc chưa đủ 24h")
+    void autoConfirmPendingSkillPoints_awardsEligibleAndSkipsDisputedOrRecent() {
+        AttendanceLogRepository attendanceRepo = mock(AttendanceLogRepository.class);
+        DisputeRepository disputeRepo = mock(DisputeRepository.class);
+        SkillProgressionService progressionService = mock(SkillProgressionService.class);
+        ReflectionTestUtils.setField(shiftLifecycleService, "attendanceLogRepository", attendanceRepo);
+        ReflectionTestUtils.setField(shiftLifecycleService, "disputeRepository", disputeRepo);
+        ReflectionTestUtils.setField(shiftLifecycleService, "skillProgressionService", progressionService);
+        shiftLifecycleService.setSpAutoConfirmHours(24);
+
+        Instant now = Instant.now();
+        UUID workerUserId = UUID.randomUUID();
+        User workerUser = User.builder().userId(workerUserId).fullName("Worker Test").build();
+        Worker worker = Worker.builder().workerId(UUID.randomUUID()).user(workerUser).fullName("Worker Test").build();
+        Shift shift = Shift.builder().shiftId(UUID.randomUUID()).jobType("Phục vụ bàn").event(activeMatchingEvent).build();
+
+        ShiftAssignment eligible = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID()).worker(worker).shift(shift)
+                .status(AssignmentStatus.COMPLETED).eoConfirmed(false).spExperienceAwarded(false).build();
+        ShiftAssignment disputed = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID()).worker(worker).shift(shift)
+                .status(AssignmentStatus.COMPLETED).eoConfirmed(false).spExperienceAwarded(false).build();
+        ShiftAssignment recent = ShiftAssignment.builder()
+                .assignmentId(UUID.randomUUID()).worker(worker).shift(shift)
+                .status(AssignmentStatus.COMPLETED).eoConfirmed(false).spExperienceAwarded(false).build();
+
+        AttendanceLog logEligible = AttendanceLog.builder()
+                .shiftAssignment(eligible)
+                .checkinTime(now.minus(Duration.ofHours(30)))
+                .checkoutTime(now.minus(Duration.ofHours(25)))
+                .build();
+        AttendanceLog logDisputed = AttendanceLog.builder()
+                .shiftAssignment(disputed)
+                .checkinTime(now.minus(Duration.ofHours(30)))
+                .checkoutTime(now.minus(Duration.ofHours(25)))
+                .build();
+        AttendanceLog logRecent = AttendanceLog.builder()
+                .shiftAssignment(recent)
+                .checkinTime(now.minus(Duration.ofHours(10)))
+                .checkoutTime(now.minus(Duration.ofHours(6)))
+                .build();
+
+        when(shiftAssignmentRepository.findCompletedPendingSpAutoConfirm()).thenReturn(List.of(eligible, disputed, recent));
+        when(attendanceRepo.findByShiftAssignment_AssignmentIdIn(anyCollection()))
+                .thenReturn(List.of(logEligible, logDisputed, logRecent));
+        when(disputeRepo.findByAssignmentIdInAndStatusIn(anyCollection(), anyList()))
+                .thenReturn(List.of(Dispute.builder().assignmentId(disputed.getAssignmentId()).status(DisputeStatus.OPEN).build()));
+        when(progressionService.recordCompletedShiftForAssignment(eq(eligible), isNull())).thenReturn(true);
+
+        int count = shiftLifecycleService.autoConfirmPendingSkillPoints(now);
+
+        assertEquals(1, count);
+        verify(progressionService, times(1)).recordCompletedShiftForAssignment(eq(eligible), isNull());
+        verify(progressionService, never()).recordCompletedShiftForAssignment(eq(disputed), any());
+        verify(progressionService, never()).recordCompletedShiftForAssignment(eq(recent), any());
+        verify(notificationService, times(1)).createAndSend(
+                eq(workerUserId),
+                contains("+20 điểm kỹ năng"),
+                contains("Phục vụ bàn"),
+                eq(NotificationType.ASSIGNMENT),
+                eq("ASSIGNMENT"),
+                eq(eligible.getAssignmentId()),
+                anyMap()
+        );
     }
 }

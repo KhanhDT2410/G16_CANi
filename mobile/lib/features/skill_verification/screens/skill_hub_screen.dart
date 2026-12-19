@@ -49,7 +49,10 @@ class _SkillHubScreenState extends ConsumerState<SkillHubScreen> {
 
     final pointsList = state.skillPoints;
     final totalAllSp = pointsList.fold<int>(0, (sum, p) => sum + p.totalSp);
-    final currentTier = SkillHubColors.resolveHighestTier(pointsList);
+    final topPoint = SkillHubColors.resolveTopSkillPoint(pointsList);
+    final currentTier = topPoint?.tier ?? 'STARTER';
+    final topSkillSp = topPoint?.totalSp ?? 0;
+    final topSkillName = topPoint?.jobType;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final canvasBg = isDark ? Theme.of(context).scaffoldBackgroundColor : SkillHubColors.canvas;
@@ -108,8 +111,9 @@ class _SkillHubScreenState extends ConsumerState<SkillHubScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     HeroTierCard(
-                      totalSp: totalAllSp,
+                      totalSp: topSkillSp,
                       currentTier: currentTier,
+                      topSkillName: topSkillName,
                     ),
                     const SizedBox(height: 12),
                     SkillStatsRow(

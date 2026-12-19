@@ -93,6 +93,9 @@ public class EoEventQueryService {
     @Autowired(required = false)
     private ShiftStaffingPolicy shiftStaffingPolicy;
 
+    @Autowired(required = false)
+    private WageReviewService wageReviewService;
+
     public EoEventQueryService() {
     }
 
@@ -508,6 +511,7 @@ public class EoEventQueryService {
                 .checkedInWorkers(cancelEligibility.checkedInWorkers())
                 .canCancel(cancelEligibility.canCancel())
                 .cancelBlockReason(cancelEligibility.blockReason())
+                .wageReview(wageReviewService != null ? wageReviewService.toSummaryDto(s.getWageReview()) : null)
                 .build();
     }
 

@@ -1,5 +1,6 @@
 package com.cani.dto.event;
 
+import com.cani.dto.wagereview.ShiftWageReviewSummaryDto;
 import com.cani.entity.enums.ShiftStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -80,4 +81,6 @@ public class ShiftResponseDto {
     private Boolean canCancel;
     /** Lý do không thể hủy ca (nếu canCancel = false) */
     private String cancelBlockReason;
+    /** Thông tin kiểm duyệt mức lương bất thường (chỉ trả về cho EO/Admin, null với Worker) */
+    private ShiftWageReviewSummaryDto wageReview;
 }

@@ -51,6 +51,10 @@ const PublishEventModal = ({
   const isOutOfQuota = !isInviteMode && currentSub && currentSub.subscriptionId && (remainingQuota <= 0 || currentSub.status === 'EXPIRED');
   const hasNoPlan = !isInviteMode && (!currentSub || !currentSub.subscriptionId);
   const planName = formatSubscriptionPlanDisplay(currentSub);
+  const wageReviewBlockedShifts = (event.shifts || []).filter(
+    (s) => s?.status !== 'CANCELLED' && s?.status !== 'SUSPENDED' && s?.wageReview && s.wageReview.status !== 'APPROVED'
+  );
+  const isWageReviewBlocked = wageReviewBlockedShifts.length > 0;
 
   return (
     <div className="eo-modal-overlay">
@@ -336,6 +340,39 @@ const PublishEventModal = ({
                 <span>{hasNoPlan ? 'Đăng ký gói ngay' : 'Nâng cấp gói'}</span>
               </button>
             </>
+          ) : isWageReviewBlocked ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px', width: '100%' }}>
+              <div
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  background: '#fffbeb',
+                  border: '1px solid #fde68a',
+                  color: '#92400e',
+                  fontSize: '0.84rem',
+                }}
+              >
+                Sự kiện có ca làm việc đang chờ kiểm duyệt mức lương ({wageReviewBlockedShifts.map((s) => s.jobType).join(', ')}).
+                Vui lòng hoàn tất kiểm duyệt trước khi đăng tuyển.
+              </div>
+              <button
+                type="button"
+                className="eo-btn-primary"
+                disabled
+                style={{
+                  background: '#94a3b8',
+                  color: '#ffffff',
+                  padding: '0.6rem 1.4rem',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  cursor: 'not-allowed',
+                  border: 'none',
+                }}
+              >
+                <span>{isInviteMode ? 'Đăng tuyển (Miễn phí)' : 'Đăng tuyển (Dùng 1 lượt)'}</span>
+              </button>
+            </div>
           ) : (
             <button
               type="button"

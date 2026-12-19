@@ -37,6 +37,29 @@ public class AuditLogService {
         }
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void logMandatory(
+            UUID actor,
+            String action,
+            String entityType,
+            UUID entityId,
+            Object oldValues,
+            Object newValues
+    ) {
+        try {
+            auditLogRepository.save(AuditLog.builder()
+                    .userId(actor)
+                    .action(action)
+                    .entityType(entityType)
+                    .entityId(entityId)
+                    .oldValues(oldValues != null ? objectMapper.writeValueAsString(oldValues) : null)
+                    .newValues(newValues != null ? objectMapper.writeValueAsString(newValues) : null)
+                    .build());
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Cannot serialize audit metadata", e);
+        }
+    }
+
     /**
      * Ghi nhận AuditLog trong một transaction độc lập (REQUIRES_NEW).
      * Đảm bảo nếu việc ghi log gặp sự cố thì không làm rollback luồng nghiệp vụ chính của người dùng.

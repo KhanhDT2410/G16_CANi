@@ -99,6 +99,16 @@ export const NotificationBell = ({ className = '' }) => {
         senderUserId: metaSenderUserId,
         shiftId: metaShiftId || null,
       };
+    } else if (item.referenceType === 'SHIFT_WAGE_REVIEW') {
+      if (user?.role === 'ADMIN') {
+        navigate('/admin?tab=shifts&subtab=wage_reviews');
+        return;
+      }
+      detail = {
+        tab: 'events',
+        shiftId: metaShiftId || item.referenceId || null,
+        eventId: metaEventId || null,
+      };
     } else if (item.referenceType === 'SUPPORT_TICKET') {
       detail = { tab: 'support', ticketId: item.referenceId };
     } else if (item.referenceType === 'DISPUTE') {

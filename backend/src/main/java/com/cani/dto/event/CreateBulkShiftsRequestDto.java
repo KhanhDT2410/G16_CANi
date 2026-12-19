@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -65,6 +66,11 @@ public class CreateBulkShiftsRequestDto {
     @NotEmpty(message = "Danh sách khung giờ không được để trống")
     @Valid
     private List<TimeSlotItem> timeSlots;
+
+    private Boolean confirmAbnormalWage;
+
+    @Size(max = 1000, message = "Giải trình mức lương không được vượt quá 1000 ký tự")
+    private String wageExplanation;
 
     @Data
     @Builder

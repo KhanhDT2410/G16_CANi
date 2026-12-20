@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import DOMPurify from 'dompurify';
 import {
   FAQ_CATEGORY, FAQ_CATEGORY_CONFIG,
@@ -11,6 +11,8 @@ import './Faq.css';
  * Hỗ trợ tham số lockedRole để khóa theo vai trò nội bộ (EO / Worker) ẩn bộ lọc role.
  * Tiêu chuẩn < 200 dòng theo AGENTS.md.
  */
+const FAQ_PUBLIC_PAGE_SIZE = 10;
+
 export const FaqPublicList = ({
   publicFaqs = [],
   onReadFaq,
@@ -23,6 +25,7 @@ export const FaqPublicList = ({
   const [internalTargetRole, setInternalTargetRole] = useState(lockedRole || 'ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [expandedId, setExpandedId] = useState(null);
+  const [currentPage, setCurrentPage] = useState(0);
 
   const activeTargetRole = lockedRole || internalTargetRole;
 
@@ -46,6 +49,17 @@ export const FaqPublicList = ({
       return true;
     });
   }, [publicFaqs, activeCategory, activeTargetRole, searchTerm]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [activeCategory, activeTargetRole, searchTerm]);
+
+  const totalPages = Math.ceil(filteredFaqs.length / FAQ_PUBLIC_PAGE_SIZE);
+  const safePage = totalPages > 0 ? Math.min(currentPage, totalPages - 1) : 0;
+  const paginatedFaqs = useMemo(() => {
+    const start = safePage * FAQ_PUBLIC_PAGE_SIZE;
+    return filteredFaqs.slice(start, start + FAQ_PUBLIC_PAGE_SIZE);
+  }, [filteredFaqs, safePage]);
 
   return (
     <div className="faq-public-container">
@@ -121,7 +135,7 @@ export const FaqPublicList = ({
             <p>Không tìm thấy câu hỏi thường gặp nào phù hợp với tìm kiếm của bạn.</p>
           </div>
         ) : (
-          filteredFaqs.map((faq) => {
+          paginatedFaqs.map((faq) => {
             const isExpanded = expandedId === faq.id;
             const rConfig = FAQ_TARGET_ROLE_CONFIG[faq.targetRole];
             return (
@@ -200,6 +214,35 @@ export const FaqPublicList = ({
           })
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="faq-pagination">
+          <span className="faq-pagination-info">
+            Tổng {filteredFaqs.length} câu hỏi
+          </span>
+          <div className="faq-pagination-controls">
+            <button
+              type="button"
+              className="faq-btn-refresh"
+              disabled={safePage <= 0}
+              onClick={() => setCurrentPage(safePage - 1)}
+            >
+              Trước
+            </button>
+            <span className="faq-pagination-page">
+              Trang {safePage + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="faq-btn-refresh"
+              disabled={safePage + 1 >= totalPages}
+              onClick={() => setCurrentPage(safePage + 1)}
+            >
+              Sau
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

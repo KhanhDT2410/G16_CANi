@@ -85,6 +85,9 @@ public class MatchingDispatchService {
     @Autowired(required = false)
     private ShiftStaffingPolicy shiftStaffingPolicy;
 
+    @Autowired(required = false)
+    private WageReviewService wageReviewService;
+
     private ShiftStaffingPolicy getStaffingPolicy() {
         if (shiftStaffingPolicy != null) {
             return shiftStaffingPolicy;
@@ -210,6 +213,10 @@ public class MatchingDispatchService {
 
         if (!isDispatchAllowedForEvent(shift)) {
             log.info("Bỏ qua dispatch: Sự kiện của ca {} đang ở chế độ INVITE hoặc trạng thái không hợp lệ.", shiftId);
+            return 0;
+        }
+        if (wageReviewService != null && wageReviewService.resolveActivationBlockReason(shift.getEvent(), shift) != null) {
+            log.info("Bỏ qua dispatch: Ca {} chưa hoàn tất kiểm duyệt mức lương.", shiftId);
             return 0;
         }
 

@@ -22,6 +22,10 @@ export const DisputeQueueSidebar = ({
   showScopeSwitcher = true,
   error = null,
   onRetry,
+  page = 0,
+  totalPages = 0,
+  totalElements = 0,
+  onPageChange,
 }) => {
   return (
     <div className="dispute-queue-sidebar">
@@ -159,6 +163,45 @@ export const DisputeQueueSidebar = ({
           ))
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '10px 12px',
+            borderTop: '1px solid #e2e8f0',
+            background: '#f8fafc',
+            fontSize: '0.8rem',
+            gap: '8px',
+          }}
+        >
+          <span style={{ color: '#64748b' }}>
+            {page + 1}/{totalPages} ({totalElements} phiếu)
+          </span>
+          <div style={{ display: 'flex', gap: '6px' }}>
+            <button
+              type="button"
+              className="btn-quick-fill"
+              style={{ margin: 0, padding: '4px 10px' }}
+              disabled={page <= 0}
+              onClick={() => onPageChange?.(page - 1)}
+            >
+              Trước
+            </button>
+            <button
+              type="button"
+              className="btn-quick-fill"
+              style={{ margin: 0, padding: '4px 10px' }}
+              disabled={page + 1 >= totalPages}
+              onClick={() => onPageChange?.(page + 1)}
+            >
+              Sau
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

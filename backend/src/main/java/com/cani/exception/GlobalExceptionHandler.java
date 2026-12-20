@@ -1,6 +1,7 @@
 package com.cani.exception;
 
 import com.cani.dto.response.ApiResponse;
+import com.cani.dto.wagereview.AbnormalWageWarningDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -41,6 +42,22 @@ public class GlobalExceptionHandler {
                                 .success(false)
                                 .message(ex.getMessage())
                                 .data(details)
+                                .timestamp(LocalDateTime.now())
+                                .build()
+                );
+    }
+
+    @ExceptionHandler(AbnormalWageConfirmationException.class)
+    public ResponseEntity<ApiResponse<AbnormalWageWarningDto>> handleAbnormalWageConfirmation(
+            AbnormalWageConfirmationException ex
+    ) {
+        return ResponseEntity
+                .status(ex.getStatus())
+                .body(
+                        ApiResponse.<AbnormalWageWarningDto>builder()
+                                .success(false)
+                                .message(ex.getMessage())
+                                .data(ex.getWarningData())
                                 .timestamp(LocalDateTime.now())
                                 .build()
                 );

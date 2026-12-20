@@ -14,6 +14,10 @@ const DisputeQueueTable = ({
   onViewDetail,
   isArbitrator = true,
   isAdmin = false,
+  page = 0,
+  totalPages = 0,
+  totalElements = 0,
+  onPageChange,
 }) => {
   if (loading && (!queue || queue.length === 0)) {
     return <div className="dispute-empty">Đang tải dữ liệu hàng đợi...</div>;
@@ -207,6 +211,44 @@ const DisputeQueueTable = ({
           })}
         </tbody>
       </table>
+
+      {totalPages > 1 && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 16px',
+            borderTop: '1px solid #e2e8f0',
+            fontSize: '0.85rem',
+          }}
+        >
+          <span style={{ color: '#64748b' }}>Tổng {totalElements} phiếu</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              className="btn-quick-fill"
+              style={{ margin: 0 }}
+              disabled={page <= 0}
+              onClick={() => onPageChange?.(page - 1)}
+            >
+              Trước
+            </button>
+            <span style={{ color: '#334155', fontWeight: 500 }}>
+              Trang {page + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="btn-quick-fill"
+              style={{ margin: 0 }}
+              disabled={page + 1 >= totalPages}
+              onClick={() => onPageChange?.(page + 1)}
+            >
+              Sau
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

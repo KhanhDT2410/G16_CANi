@@ -167,6 +167,9 @@ public class EoEventService {
     @Autowired(required = false)
     private AuditLogRepository auditLogRepository;
 
+    @Autowired(required = false)
+    private WageReviewService wageReviewService;
+
     private ShiftStaffingPolicy getStaffingPolicy() {
         if (shiftStaffingPolicy != null) {
             return shiftStaffingPolicy;
@@ -258,6 +261,10 @@ public class EoEventService {
             validateFutureStartTime(dto.getStartTime(), "Thời gian bắt đầu sự kiện không được nằm trong quá khứ.");
         }
 
+        boolean locationChanged = !Objects.equals(event.getVenueAddress(), dto.getVenueAddress())
+                || !Objects.equals(event.getVenueLat(), dto.getVenueLat())
+                || !Objects.equals(event.getVenueLng(), dto.getVenueLng());
+
         event.setName(dto.getName());
         event.setDescription(dto.getDescription());
         event.setVenueAddress(dto.getVenueAddress());
@@ -291,6 +298,9 @@ public class EoEventService {
         log.info("EO {} đã cập nhật sự kiện: {}", userId, event.getEventId());
 
         List<Shift> shifts = shiftRepository.findByEvent_EventId(eventId);
+        if (locationChanged && wageReviewService != null) {
+            wageReviewService.handleEventLocationChange(userId, event, shifts);
+        }
         return mapToEventResponseDto(event, shifts);
     }
 
@@ -484,9 +494,19 @@ public class EoEventService {
                 .checklist(dto.getChecklist())
                 .build();
 
+        boolean hasPendingWageReview = wageReviewService != null
+                && wageReviewService.prepareNewShiftWageReview(
+                        userId, event, shift, dto.getConfirmAbnormalWage(), dto.getWageExplanation());
+        if (hasPendingWageReview) {
+            shift.setStatus(ShiftStatus.DRAFT);
+        }
+
         shift = shiftRepository.save(shift);
         persistShiftSkillRequirements(shift, skillConfig, false);
         shiftRepository.flush();
+        if (hasPendingWageReview && wageReviewService != null) {
+            wageReviewService.finalizeSubmittedReviewAfterSave(userId, shift, "WAGE_REVIEW_SUBMITTED");
+        }
 
         event.setTotalShifts((event.getTotalShifts() != null ? event.getTotalShifts() : 0) + 1);
         event.setTotalRequiredWorkers(
@@ -496,7 +516,7 @@ public class EoEventService {
         event.setTotalEstimatedCost(currentCost.add(shiftCost));
         eventRepository.save(event);
 
-        if (event.getStatus() == EventStatus.ACTIVE && !isInviteMode(event)) {
+        if (shift.getStatus() == ShiftStatus.ACTIVE && event.getStatus() == EventStatus.ACTIVE && !isInviteMode(event)) {
             try {
                 int n = matchingDispatchService.dispatchForShift(shift.getShiftId());
                 log.info("Đã thêm ca làm việc '{}' (cần {} người) vào sự kiện {} — dispatch {} đề xuất",
@@ -547,6 +567,23 @@ public class EoEventService {
             }
             seenSlots.add(slot);
         }
+        List<WageReviewService.BulkSlotInput> bulkSlotInputs = new ArrayList<>();
+        for (int idx = 0; idx < dto.getTimeSlots().size(); idx++) {
+            CreateBulkShiftsRequestDto.TimeSlotItem sItem = dto.getTimeSlots().get(idx);
+            bulkSlotInputs.add(new WageReviewService.BulkSlotInput(idx, sItem.getStartTime(), sItem.getEndTime()));
+        }
+        Map<Integer, WageReviewService.WageEvaluationResult> abnormalBulk = wageReviewService != null
+                ? wageReviewService.evaluateBulkShifts(
+                        event,
+                        dto.getJobType(),
+                        dto.getLocationAddress() != null ? dto.getLocationAddress() : event.getVenueAddress(),
+                        dto.getLocationLat() != null ? dto.getLocationLat() : event.getVenueLat(),
+                        dto.getLocationLng() != null ? dto.getLocationLng() : event.getVenueLng(),
+                        dto.getHourlyWage(),
+                        bulkSlotInputs,
+                        dto.getConfirmAbnormalWage())
+                : Collections.emptyMap();
+
         PreparedShiftSkillConfig skillConfig = prepareShiftSkillConfig(
                 dto.getJobType(),
                 dto.getPerformedSkillId(),
@@ -554,12 +591,14 @@ public class EoEventService {
                 dto.getRequiredSkills(),
                 dto.getSkillRequirements(),
                 dto.getCustomSkillNotes());
-        for (CreateBulkShiftsRequestDto.TimeSlotItem slot : dto.getTimeSlots()) {
+        for (int idx = 0; idx < dto.getTimeSlots().size(); idx++) {
+            CreateBulkShiftsRequestDto.TimeSlotItem slot = dto.getTimeSlots().get(idx);
             validateFutureStartTime(slot.getStartTime(), "Thời gian bắt đầu ca làm việc không được nằm trong quá khứ.");
             validateShiftWithinEvent(event, slot.getStartTime(), slot.getEndTime());
             BigDecimal shiftCost = calculateShiftTotalCost(slot.getStartTime(), slot.getEndTime(), dto.getHourlyWage(),
                     workers, allowance);
 
+            boolean isAbnormalSlot = abnormalBulk.containsKey(idx);
             Shift shift = Shift.builder()
                     .event(event)
                     .jobType(dto.getJobType())
@@ -573,7 +612,7 @@ public class EoEventService {
                     .hourlyWage(dto.getHourlyWage())
                     .allowance(allowance)
                     .totalCost(shiftCost)
-                    .status(event.getStatus() == EventStatus.ACTIVE ? ShiftStatus.ACTIVE : ShiftStatus.DRAFT)
+                    .status((event.getStatus() == EventStatus.ACTIVE && !isAbnormalSlot) ? ShiftStatus.ACTIVE : ShiftStatus.DRAFT)
                     .locationAddress(
                             dto.getLocationAddress() != null ? dto.getLocationAddress() : event.getVenueAddress())
                     .locationLat(dto.getLocationLat() != null ? dto.getLocationLat() : event.getVenueLat())
@@ -586,9 +625,17 @@ public class EoEventService {
                     .checklist(dto.getChecklist())
                     .build();
 
+            if (isAbnormalSlot && wageReviewService != null) {
+                wageReviewService.prepareNewShiftWageReview(
+                        userId, event, shift, true, dto.getWageExplanation());
+            }
+
             shift = shiftRepository.save(shift);
             persistShiftSkillRequirements(shift, skillConfig, false);
             shiftRepository.flush();
+            if (isAbnormalSlot && wageReviewService != null) {
+                wageReviewService.finalizeSubmittedReviewAfterSave(userId, shift, "WAGE_REVIEW_SUBMITTED");
+            }
 
             event.setTotalShifts((event.getTotalShifts() != null ? event.getTotalShifts() : 0) + 1);
             event.setTotalRequiredWorkers(
@@ -597,7 +644,7 @@ public class EoEventService {
                     : BigDecimal.ZERO;
             event.setTotalEstimatedCost(currentCost.add(shiftCost));
 
-            if (event.getStatus() == EventStatus.ACTIVE && !isInviteMode(event)) {
+            if (shift.getStatus() == ShiftStatus.ACTIVE && event.getStatus() == EventStatus.ACTIVE && !isInviteMode(event)) {
                 try {
                     matchingDispatchService.dispatchForShift(shift.getShiftId());
                 } catch (Exception e) {
@@ -688,7 +735,25 @@ public class EoEventService {
         }
 
         validateShiftHourlyWage(shift.getEvent(), dto.getHourlyWage());
-        BigDecimal newShiftCost = calculateShiftTotalCost(dto.getStartTime(), dto.getEndTime(), dto.getHourlyWage(),
+
+        boolean applyWageToShift = wageReviewService == null
+                || wageReviewService.handleShiftUpdateWageReview(
+                        userId,
+                        shift.getEvent(),
+                        shift,
+                        dto.getJobType(),
+                        dto.getStartTime(),
+                        dto.getEndTime(),
+                        dto.getLocationAddress(),
+                        dto.getLocationLat(),
+                        dto.getLocationLng(),
+                        dto.getHourlyWage(),
+                        dto.getConfirmAbnormalWage(),
+                        dto.getWageExplanation()
+                );
+
+        BigDecimal effectiveHourlyForCost = applyWageToShift ? dto.getHourlyWage() : existingHourly;
+        BigDecimal newShiftCost = calculateShiftTotalCost(dto.getStartTime(), dto.getEndTime(), effectiveHourlyForCost,
                 workers, allowance);
 
         BigDecimal costDiff = newShiftCost
@@ -735,7 +800,9 @@ public class EoEventService {
         } else if (shift.getStatus() == ShiftStatus.FULLY_STAFFED) {
             shift.setStatus(ShiftStatus.ACTIVE);
         }
-        shift.setHourlyWage(dto.getHourlyWage());
+        if (applyWageToShift) {
+            shift.setHourlyWage(dto.getHourlyWage());
+        }
         shift.setAllowance(allowance);
         shift.setTotalCost(newShiftCost);
         if (dto.getMinReliabilityScore() != null) {
@@ -1522,6 +1589,10 @@ public class EoEventService {
                     "Tất cả các ca làm việc của sự kiện đang bị Ban quản trị tạm đình chỉ, không thể đăng tuyển.");
         }
 
+        if (wageReviewService != null) {
+            wageReviewService.validateBeforePublish(event, shifts);
+        }
+
         // BR-08: Chỉ khấu trừ hạn mức Quota từ Gói cước khi sự kiện kích hoạt Matching
         // Engine (MATCHING)
         // Chế độ Mời người (INVITE) hoàn toàn miễn phí, không tiêu hao Quota gói dịch
@@ -1610,6 +1681,10 @@ public class EoEventService {
 
         if (shift.getEndTime() != null && Instant.now().isAfter(shift.getEndTime())) {
             throw new BadRequestException("Thời gian ca làm việc đã trôi qua, không thể đăng tuyển.");
+        }
+
+        if (wageReviewService != null) {
+            wageReviewService.validateShiftCanActivate(shift);
         }
 
         shift.setStatus(ShiftStatus.ACTIVE);

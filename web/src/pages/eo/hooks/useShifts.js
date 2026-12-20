@@ -176,6 +176,7 @@ export function useShifts({ onReloadEvents }) {
   const [editingShift, setEditingShift] = useState(null);
   const [submittingAddShift, setSubmittingAddShift] = useState(false);
   const [submittingEditShift, setSubmittingEditShift] = useState(false);
+  const [abnormalWageState, setAbnormalWageState] = useState(null);
   const addShiftLockRef = useRef(false);
   const editShiftLockRef = useRef(false);
   const [expandedEventId, setExpandedEventId] = useState(null);
@@ -264,8 +265,8 @@ export function useShifts({ onReloadEvents }) {
     }));
   };
 
-  const handleAddShift = async (e) => {
-    e.preventDefault();
+  const handleAddShift = async (e, { confirmAbnormalWage = false, wageExplanation = '' } = {}) => {
+    e?.preventDefault?.();
     if (!selectedEventId || submittingAddShift || addShiftLockRef.current) return;
     const roleErr = validateJobType(newShift.jobType);
     if (roleErr) {
@@ -305,7 +306,7 @@ export function useShifts({ onReloadEvents }) {
         ? serializeChecklistItems(newShift.checklistItems)
         : (newShift.checklist || '[]');
 
-      await eoService.addShiftToEvent(selectedEventId, {
+      const added = await eoService.addShiftToEvent(selectedEventId, {
         ...newShift,
         maxDistanceKm: resolveShiftRecruitmentRadius(newShift.maxDistanceKm),
         requiredWorkers: Math.max(1, Number(newShift.requiredWorkers || 1)),
@@ -320,20 +321,39 @@ export function useShifts({ onReloadEvents }) {
         dressCode: newShift.dressCode || '',
         startTime: new Date(newShift.startTime).toISOString(),
         endTime: new Date(newShift.endTime).toISOString(),
+        ...(confirmAbnormalWage
+          ? { confirmAbnormalWage: true, wageExplanation: wageExplanation || undefined }
+          : {}),
       });
+      setAbnormalWageState(null);
       setShowShiftModal(false);
       setNewShift((prev) => ({ ...prev, jobType: '', maxDistanceKm: DEFAULT_SHIFT_RECRUITMENT_RADIUS_KM }));
       await Promise.resolve(onReloadEvents?.({ silent: true }));
-      showToast('Thêm ca làm việc thành công!', 'success');
+      showToast(
+        added?.wageReview?.status === 'PENDING'
+          ? 'Đã thêm ca làm việc và gửi Admin kiểm duyệt mức lương!'
+          : 'Thêm ca làm việc thành công!',
+        'success'
+      );
+      return true;
     } catch (err) {
+      const warningPayload = err?.response?.data?.data;
+      if (warningPayload?.code === 'ABNORMAL_WAGE_CONFIRMATION_REQUIRED') {
+        setAbnormalWageState({
+          mode: 'ADD',
+          warningData: warningPayload,
+        });
+        return false;
+      }
       showToast('Không thể thêm ca làm việc: ' + (err.response?.data?.message || err.message), 'error');
+      return false;
     } finally {
       addShiftLockRef.current = false;
       setSubmittingAddShift(false);
     }
   };
 
-  const handleUpdateShift = async (shiftId, shiftData) => {
+  const handleUpdateShift = async (shiftId, shiftData, { confirmAbnormalWage = false, wageExplanation = '' } = {}) => {
     if (submittingEditShift || editShiftLockRef.current) return;
     const allowanceErr = validateAllowance(shiftData.allowance);
     if (allowanceErr) {
@@ -352,7 +372,7 @@ export function useShifts({ onReloadEvents }) {
         ? serializeChecklistItems(shiftData.checklistItems)
         : shiftData.checklist;
 
-      await eoService.updateShift(shiftId, {
+      const updated = await eoService.updateShift(shiftId, {
         ...shiftData,
         ...(shiftData.maxDistanceKm != null
           ? { maxDistanceKm: resolveShiftRecruitmentRadius(shiftData.maxDistanceKm) }
@@ -361,15 +381,54 @@ export function useShifts({ onReloadEvents }) {
         hourlyWage: Number(shiftData.hourlyWage || 0),
         allowance: Math.max(0, Number(shiftData.allowance || 0)),
         ...(checklistStr !== undefined ? { checklist: checklistStr } : {}),
+        ...(confirmAbnormalWage
+          ? { confirmAbnormalWage: true, wageExplanation: wageExplanation || undefined }
+          : {}),
       });
-      showToast('Cập nhật ca làm việc thành công!', 'success');
+      setAbnormalWageState(null);
+      showToast(
+        updated?.wageReview?.status === 'PENDING'
+          ? 'Đã gửi yêu cầu kiểm duyệt mức lương mới cho Admin!'
+          : 'Cập nhật ca làm việc thành công!',
+        'success'
+      );
       setEditingShift(null);
       await Promise.resolve(onReloadEvents?.({ silent: true }));
+      return true;
     } catch (err) {
+      const warningPayload = err?.response?.data?.data;
+      if (warningPayload?.code === 'ABNORMAL_WAGE_CONFIRMATION_REQUIRED') {
+        setAbnormalWageState({
+          mode: 'UPDATE',
+          shiftId,
+          shiftData,
+          warningData: warningPayload,
+        });
+        return false;
+      }
       showToast('Lỗi cập nhật ca: ' + (err.response?.data?.message || err.message), 'error');
+      return false;
     } finally {
       editShiftLockRef.current = false;
       setSubmittingEditShift(false);
+    }
+  };
+
+  const handleCloseAbnormalWage = () => {
+    if (!submittingAddShift && !submittingEditShift) {
+      setAbnormalWageState(null);
+    }
+  };
+
+  const handleConfirmAbnormalWage = async (explanation) => {
+    if (!abnormalWageState) return;
+    if (abnormalWageState.mode === 'ADD') {
+      await handleAddShift(null, { confirmAbnormalWage: true, wageExplanation: explanation });
+    } else if (abnormalWageState.mode === 'UPDATE') {
+      await handleUpdateShift(abnormalWageState.shiftId, abnormalWageState.shiftData, {
+        confirmAbnormalWage: true,
+        wageExplanation: explanation,
+      });
     }
   };
 
@@ -425,6 +484,9 @@ export function useShifts({ onReloadEvents }) {
     handleRoleChange,
     handleAddShift,
     handleUpdateShift,
+    abnormalWageWarning: abnormalWageState?.warningData || null,
+    handleCloseAbnormalWage,
+    handleConfirmAbnormalWage,
     handleCancelShift,
     handleOpenShiftQr,
     handleOpenAttendance,

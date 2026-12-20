@@ -14,6 +14,7 @@ const LiveAttendanceModal = lazy(() => import('./LiveAttendanceModal'));
 const EditEventModal = lazy(() => import('./EditEventModal'));
 const EditShiftModal = lazy(() => import('./EditShiftModal'));
 const EmergencyDispatchConfirmModal = lazy(() => import('./EmergencyDispatchConfirmModal'));
+const AbnormalWageModal = lazy(() => import('../../../components/common/AbnormalWageModal'));
 
 export default function EOModals({
   events,
@@ -225,6 +226,17 @@ export default function EOModals({
             isSubmitting={isAutoPromptSubmitting}
             isAutoPrompt={promptTarget.mode !== 'redispatch'}
             isRedispatch={promptTarget.mode === 'redispatch'}
+          />
+        </Suspense>
+      )}
+      {Boolean(shifts?.abnormalWageWarning) && (
+        <Suspense fallback={null}>
+          <AbnormalWageModal
+            isOpen={Boolean(shifts?.abnormalWageWarning)}
+            warningData={shifts.abnormalWageWarning}
+            loading={Boolean(shifts.submittingAddShift || shifts.submittingEditShift)}
+            onEditWage={shifts.handleCloseAbnormalWage}
+            onConfirmSubmit={shifts.handleConfirmAbnormalWage}
           />
         </Suspense>
       )}

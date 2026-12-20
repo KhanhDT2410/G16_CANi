@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import BaseModal from '../../../components/common/BaseModal';
+import AbnormalWageModal from '../../../components/common/AbnormalWageModal';
 import {
   EventStepBasicInfo,
   EventStepReview,
@@ -161,6 +162,14 @@ const EventCreationWizardModal = ({
           onGoToSubscription={wizard.handleGoToSubscription}
         />
       )}
+
+      <AbnormalWageModal
+        isOpen={Boolean(wizard.abnormalWageWarning)}
+        warningData={wizard.abnormalWageWarning}
+        loading={wizard.submitting}
+        onEditWage={wizard.handleCloseAbnormalWage}
+        onConfirmSubmit={wizard.handleConfirmAbnormalWage}
+      />
     </>
   );
 

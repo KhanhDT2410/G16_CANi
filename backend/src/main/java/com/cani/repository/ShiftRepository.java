@@ -177,4 +177,53 @@ public interface ShiftRepository extends JpaRepository<Shift, UUID> {
                 ShiftStatus.FULLY_STAFFED
         );
     }
+
+    @Query(
+            value = "SELECT s.* FROM shifts s "
+                    + "JOIN events e ON e.id = s.event_id "
+                    + "JOIN event_organizers eo ON eo.id = e.eo_id "
+                    + "JOIN users u ON u.id = eo.user_id "
+                    + "WHERE s.wage_review IS NOT NULL "
+                    + "AND e.deleted_at IS NULL "
+                    + "AND s.status <> 'CANCELLED' "
+                    + "AND (:status IS NULL OR s.wage_review ->> 'status' = :status) "
+                    + "AND (:keyword IS NULL OR ("
+                    + "LOWER(e.name) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "OR LOWER(s.job_type) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "OR LOWER(u.full_name) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "OR LOWER(COALESCE(eo.company_name, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))"
+                    + ")) "
+                    + "ORDER BY COALESCE(s.wage_review ->> 'requestedAt', CAST(s.updated_at AS TEXT)) DESC",
+            countQuery = "SELECT COUNT(*) FROM shifts s "
+                    + "JOIN events e ON e.id = s.event_id "
+                    + "JOIN event_organizers eo ON eo.id = e.eo_id "
+                    + "JOIN users u ON u.id = eo.user_id "
+                    + "WHERE s.wage_review IS NOT NULL "
+                    + "AND e.deleted_at IS NULL "
+                    + "AND s.status <> 'CANCELLED' "
+                    + "AND (:status IS NULL OR s.wage_review ->> 'status' = :status) "
+                    + "AND (:keyword IS NULL OR ("
+                    + "LOWER(e.name) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "OR LOWER(s.job_type) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "OR LOWER(u.full_name) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "OR LOWER(COALESCE(eo.company_name, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))"
+                    + "))",
+            nativeQuery = true
+    )
+    Page<Shift> findWageReviewsPage(
+            @Param("status") String status,
+            @Param("keyword") String keyword,
+            Pageable pageable
+    );
+
+    @Query(
+            value = "SELECT COUNT(*) FROM shifts s "
+                    + "JOIN events e ON e.id = s.event_id "
+                    + "WHERE s.wage_review IS NOT NULL "
+                    + "AND s.wage_review ->> 'status' = 'PENDING' "
+                    + "AND e.deleted_at IS NULL "
+                    + "AND s.status <> 'CANCELLED'",
+            nativeQuery = true
+    )
+    long countPendingWageReviews();
 }

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useFaqs } from '../hooks/useFaqs';
 import {
   FAQ_CATEGORY, FAQ_CATEGORY_CONFIG,
@@ -14,6 +14,8 @@ import './Faq.css';
  * Hỗ trợ chuyển đổi giữa danh sách và màn hình soạn thảo dạng card/view trực quan.
  * Tiêu chuẩn < 200 dòng theo AGENTS.md.
  */
+const FAQ_PAGE_SIZE = 10;
+
 export const FaqView = () => {
   const {
     faqs, loading, loadFaqs,
@@ -27,6 +29,7 @@ export const FaqView = () => {
   const [sortBy, setSortBy] = useState('NEWEST');
   const [searchTerm, setSearchTerm] = useState('');
   const [editingFaq, setEditingFaq] = useState(null);
+  const [currentPage, setCurrentPage] = useState(0);
 
   const handleOpenCreate = () => { setEditingFaq(null); setViewMode('editor'); };
   const handleOpenEdit = (faq) => { setEditingFaq(faq); setViewMode('editor'); };
@@ -69,6 +72,17 @@ export const FaqView = () => {
       return (b.question || '').localeCompare(a.question || '', 'vi');
     });
   }, [faqs, activeStatus, activeCategory, activeTargetRole, searchTerm, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [activeStatus, activeCategory, activeTargetRole, searchTerm, sortBy]);
+
+  const totalPages = Math.ceil(filteredAndSortedFaqs.length / FAQ_PAGE_SIZE);
+  const safePage = totalPages > 0 ? Math.min(currentPage, totalPages - 1) : 0;
+  const paginatedFaqs = useMemo(() => {
+    const start = safePage * FAQ_PAGE_SIZE;
+    return filteredAndSortedFaqs.slice(start, start + FAQ_PAGE_SIZE);
+  }, [filteredAndSortedFaqs, safePage]);
 
   if (viewMode === 'editor') {
     return (
@@ -158,7 +172,7 @@ export const FaqView = () => {
             </button>
           </div>
         ) : (
-          filteredAndSortedFaqs.map((faq) => (
+          paginatedFaqs.map((faq) => (
             <FaqCard
               key={faq.id}
               faq={faq}
@@ -170,6 +184,35 @@ export const FaqView = () => {
           ))
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="faq-pagination">
+          <span className="faq-pagination-info">
+            Tổng {filteredAndSortedFaqs.length} câu hỏi
+          </span>
+          <div className="faq-pagination-controls">
+            <button
+              type="button"
+              className="faq-btn-refresh"
+              disabled={safePage <= 0}
+              onClick={() => setCurrentPage(safePage - 1)}
+            >
+              Trước
+            </button>
+            <span className="faq-pagination-page">
+              Trang {safePage + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="faq-btn-refresh"
+              disabled={safePage + 1 >= totalPages}
+              onClick={() => setCurrentPage(safePage + 1)}
+            >
+              Sau
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

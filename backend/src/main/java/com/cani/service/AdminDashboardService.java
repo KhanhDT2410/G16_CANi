@@ -11,6 +11,9 @@ import com.cani.entity.enums.UserStatus;
 import com.cani.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -100,7 +103,20 @@ public class AdminDashboardService {
      */
     public List<AdminRecentActivityResponseDto> getRecentActivities() {
         List<AuditLog> auditLogs = auditLogRepository.findTop10ByOrderByCreatedAtDesc();
-        if (auditLogs.isEmpty()) {
+        return mapAuditLogsToActivityDtos(auditLogs);
+    }
+
+    /**
+     * Lấy danh sách nhật ký quản trị có phân trang (mặc định 10 bản ghi/trang, mới nhất trước).
+     */
+    public Page<AdminRecentActivityResponseDto> getActivitiesPage(Pageable pageable) {
+        Page<AuditLog> pageResult = auditLogRepository.findAllByOrderByCreatedAtDesc(pageable);
+        List<AdminRecentActivityResponseDto> dtos = mapAuditLogsToActivityDtos(pageResult.getContent());
+        return new PageImpl<>(dtos, pageable, pageResult.getTotalElements());
+    }
+
+    private List<AdminRecentActivityResponseDto> mapAuditLogsToActivityDtos(List<AuditLog> auditLogs) {
+        if (auditLogs == null || auditLogs.isEmpty()) {
             return Collections.emptyList();
         }
 

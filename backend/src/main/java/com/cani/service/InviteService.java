@@ -75,6 +75,9 @@ public class InviteService {
     @org.springframework.context.annotation.Lazy
     private MatchingDispatchService matchingDispatchService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private WageReviewService wageReviewService;
+
     @Value("${cani.frontend-base-url:http://localhost:5173}")
     private String frontendBaseUrl;
 
@@ -268,6 +271,9 @@ public class InviteService {
                 || shift.getStatus() == ShiftStatus.COMPLETED
                 || (shift.getEndTime() != null && Instant.now().isAfter(shift.getEndTime()))) {
             throw new BadRequestException("Không thể tạo hoặc lấy mã mời vì ca làm việc đã kết thúc hoặc đã bị hủy");
+        }
+        if (wageReviewService != null) {
+            wageReviewService.validateShiftCanActivate(shift);
         }
     }
 

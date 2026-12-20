@@ -4,6 +4,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -72,4 +73,9 @@ public class CreateShiftRequestDto {
     private String imageUrl;
 
     private String checklist;
+
+    private Boolean confirmAbnormalWage;
+
+    @Size(max = 1000, message = "Giải trình mức lương không được vượt quá 1000 ký tự")
+    private String wageExplanation;
 }

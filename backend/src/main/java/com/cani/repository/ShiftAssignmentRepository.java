@@ -123,8 +123,8 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
 
     @Query(value = "SELECT sa.shift_id AS shiftId, " +
                    "COUNT(*) AS totalCount, " +
-                   "COUNT(CASE WHEN CAST(sa.status AS VARCHAR) IN (:validStatuses) THEN sa.assignment_id END) AS confirmedCount, " +
-                   "COUNT(CASE WHEN CAST(sa.status AS VARCHAR) = 'CHECKED_IN' THEN sa.assignment_id END) AS checkedInCount " +
+                   "COUNT(CASE WHEN CAST(sa.status AS VARCHAR) IN (:validStatuses) THEN sa.id END) AS confirmedCount, " +
+                   "COUNT(CASE WHEN CAST(sa.status AS VARCHAR) = 'CHECKED_IN' THEN sa.id END) AS checkedInCount " +
                    "FROM shift_assignments sa " +
                    "WHERE sa.shift_id IN (:shiftIds) " +
                    "GROUP BY sa.shift_id",

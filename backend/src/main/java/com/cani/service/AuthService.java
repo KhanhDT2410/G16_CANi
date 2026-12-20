@@ -124,6 +124,10 @@ public class AuthService {
             savedUser.setPhone(request.getPhone());
         }
         savedUser.setRole(assignedRole);
+        savedUser.setEmailVerified(true);
+        if (savedUser.getStatus() == null) {
+            savedUser.setStatus(UserStatus.ACTIVE);
+        }
         savedUser = userRepository.save(savedUser);
 
         final User finalUser = savedUser;

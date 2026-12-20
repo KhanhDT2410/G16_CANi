@@ -105,7 +105,7 @@
 
 .dt24-popover {
   position: fixed;
-  z-index: 9999;
+  z-index: 1000000;
   display: grid;
   gap: 0.6rem;
   width: min(15rem, calc(100% - 16px));

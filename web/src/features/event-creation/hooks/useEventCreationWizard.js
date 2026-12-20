@@ -76,6 +76,7 @@ export function useEventCreationWizard({
   };
 
   const [submitting, setSubmitting] = useState(false);
+  const [abnormalWageState, setAbnormalWageState] = useState(null);
   const [subscriptionInfo, setSubscriptionInfo] = useState(null);
   const [loadingSubscription, setLoadingSubscription] = useState(false);
   const [restoringDraft, setRestoringDraft] = useState(false);
@@ -602,7 +603,7 @@ export function useEventCreationWizard({
     }
   };
 
-  const handleSaveShift = async (e, leavingForm = false) => {
+  const handleSaveShift = async (e, leavingForm = false, { confirmAbnormalWage = false, wageExplanation = '' } = {}) => {
     e?.preventDefault();
     if (submitting || submitLockRef.current) return;
 
@@ -685,7 +686,14 @@ export function useEventCreationWizard({
         targetEventId = savedDraft.eventId;
       }
 
-      const { normalizedChecklist, checklistJson, payload } = buildShiftPayload(currentShift);
+      const { normalizedChecklist, checklistJson, payload: basePayload } = buildShiftPayload(currentShift);
+      const payload = confirmAbnormalWage
+        ? {
+            ...basePayload,
+            confirmAbnormalWage: true,
+            wageExplanation: wageExplanation || undefined,
+          }
+        : basePayload;
       const sEnd = new Date(currentShift.endTime);
       const eStart = new Date(createdEvent?.startTime || newEvent.startTime);
       const eEnd = new Date(createdEvent?.endTime || newEvent.endTime);
@@ -754,13 +762,45 @@ export function useEventCreationWizard({
         createDefaultWizardShift(toDateTimeInputVal(nextStart), toDateTimeInputVal(nextEnd), '', nextWage)
       );
       setIsAddingShift(false);
-      showToast(`Đã thêm ca "${addedShift.jobType}" thành công!`, 'success');
+      setAbnormalWageState(null);
+      showToast(
+        addedShift?.wageReview?.status === 'PENDING'
+          ? `Đã thêm ca "${addedShift.jobType}" và gửi Admin kiểm duyệt mức lương.`
+          : `Đã thêm ca "${addedShift.jobType}" thành công!`,
+        'success'
+      );
       return nextShiftsList;
     } catch (err) {
+      const warningPayload = err?.response?.data?.data;
+      if (warningPayload?.code === 'ABNORMAL_WAGE_CONFIRMATION_REQUIRED') {
+        setAbnormalWageState({
+          warningData: warningPayload,
+          leavingForm,
+        });
+        return;
+      }
       showToast(err.response?.data?.message || err.message || 'Lỗi khi lưu ca làm', 'error');
     } finally {
       submitLockRef.current = false;
       setSubmitting(false);
+    }
+  };
+
+  const handleCloseAbnormalWage = () => {
+    if (!submitting) {
+      setAbnormalWageState(null);
+    }
+  };
+
+  const handleConfirmAbnormalWage = async (explanation) => {
+    if (!abnormalWageState) return;
+    const { leavingForm } = abnormalWageState;
+    const res = await handleSaveShift(null, leavingForm, {
+      confirmAbnormalWage: true,
+      wageExplanation: explanation,
+    });
+    if (res) {
+      setAbnormalWageState(null);
     }
   };
 
@@ -1065,6 +1105,9 @@ export function useEventCreationWizard({
     handleShiftTimeChange,
     handleStep1Submit,
     handleSaveShift,
+    abnormalWageWarning: abnormalWageState?.warningData || null,
+    handleCloseAbnormalWage,
+    handleConfirmAbnormalWage,
     handleDeleteShift,
     handleActivateMatching,
     handleSwitchToInviteAndPublish,

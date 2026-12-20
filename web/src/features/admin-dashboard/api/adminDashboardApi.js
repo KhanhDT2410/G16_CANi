@@ -19,5 +19,15 @@ export const adminDashboardApi = {
     const response = await apiClient.get('/v1/admin/dashboard/recent-activities');
     return response.data?.data || [];
   },
+
+  /**
+   * Lấy danh sách nhật ký quản trị có phân trang (10 bản ghi/trang)
+   */
+  getActivities: async ({ page = 0, size = 10 } = {}) => {
+    const response = await apiClient.get('/v1/admin/dashboard/activities', {
+      params: { page, size },
+    });
+    return response.data?.data;
+  },
 };
 

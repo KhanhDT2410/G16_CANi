@@ -1,5 +1,6 @@
 import React from 'react';
 import { Clock, Copy, Pencil, Trash2 } from 'lucide-react';
+import WageReviewBadge from '../../../components/common/WageReviewBadge';
 import { normalizeChecklistItems } from '../../../pages/eo/hooks/useShifts';
 import { computeShiftCost, formatShiftDuration, getShiftDurationMinutes } from '../../../pages/eo/utils/wageCalculationHelpers';
 
@@ -36,7 +37,30 @@ export default function ShiftListCard({
             <span className={`ecw-pill-tag ${parsedTasks.length > 0 ? 'is-success' : 'is-warning'}`}>
               {parsedTasks.length > 0 ? `${parsedTasks.length} đầu việc` : 'Chưa có đầu việc'}
             </span>
+            <WageReviewBadge wageReview={shift.wageReview} compact />
           </div>
+
+          {shift.wageReview?.status === 'REJECTED' && shift.wageReview?.reviewNote && (
+            <div
+              style={{
+                marginTop: '6px',
+                padding: '6px 10px',
+                borderRadius: '8px',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#991b1b',
+                fontSize: '0.8rem',
+              }}
+            >
+              <strong>Lý do từ chối:</strong> {shift.wageReview.reviewNote}
+            </div>
+          )}
+
+          {shift.wageReview?.pendingHourlyWage != null && shift.wageReview?.status !== 'APPROVED' && (
+            <div style={{ marginTop: '4px', fontSize: '0.8rem', color: '#b45309' }}>
+              Mức lương đề xuất chờ duyệt: <strong>{Number(shift.wageReview.pendingHourlyWage).toLocaleString('vi-VN')} đ/h</strong>
+            </div>
+          )}
 
           <div className="ecw-shift-meta-row">
             <span className="ecw-inline-icon-text">

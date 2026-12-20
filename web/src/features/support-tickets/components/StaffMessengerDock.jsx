@@ -20,7 +20,6 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
   const [convStatus, setConvStatus] = useState('ACTIVE');
   const [linkedRefNo, setLinkedRefNo] = useState(null);
   const [linkedTicketId, setLinkedTicketId] = useState(null);
-  const [closingChat, setClosingChat] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showFaqModal, setShowFaqModal] = useState(false);
   const [showEscalateModal, setShowEscalateModal] = useState(false);
@@ -171,26 +170,6 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
     }
   };
 
-  const handleCloseConversation = async () => {
-    if (!convId || closingChat) return;
-    if (!window.confirm('Xác nhận kết thúc và đóng cuộc trò chuyện hỗ trợ này?')) return;
-    setClosingChat(true);
-    try {
-      const finalMsg = inputText.trim() || undefined;
-      const res = await supportChatApi.closeConversation(convId, { finalMessage: finalMsg });
-      setInputText('');
-      setConvStatus('CLOSED');
-      if (res?.messages) setMessages(res.messages.map(formatMessage));
-      if (activeChat) activeChat.status = 'CLOSED';
-      showToast('Đã kết thúc và đóng cuộc trò chuyện hỗ trợ.', 'success');
-      window.dispatchEvent(new CustomEvent('cani_staff_chat_refresh'));
-    } catch (err) {
-      showToast(err.response?.data?.message || 'Không thể đóng cuộc trò chuyện', 'error');
-    } finally {
-      setClosingChat(false);
-    }
-  };
-
   const dockContent = isMinimized ? (
     <div className="staff-messenger-minimized animate-fade-in">
       <div className="minimized-info">
@@ -286,18 +265,6 @@ export const StaffMessengerDock = ({ activeChat, onClose, onOpenTicket, onOpenSh
               style={{ color: '#4f46e5', fontWeight: 700 }}
             >
               Chuyển Cấp
-            </button>
-          )}
-          {convStatus !== 'CLOSED' && convId && (
-            <button
-              type="button"
-              className="dock-text-btn"
-              onClick={handleCloseConversation}
-              disabled={closingChat}
-              title="Kết thúc và đóng cuộc trò chuyện hỗ trợ"
-              style={{ color: '#dc2626', fontWeight: 700 }}
-            >
-              {closingChat ? 'Đang đóng...' : 'Đóng Hội Thoại'}
             </button>
           )}
           <button type="button" className="dock-text-btn" onClick={() => setIsMinimized(true)}>Thu Nhỏ</button>

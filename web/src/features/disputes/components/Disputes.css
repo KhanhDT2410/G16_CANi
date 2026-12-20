@@ -273,6 +273,17 @@
   box-sizing: border-box !important;
 }
 
+.dispute-modal.dispute-modal--decision {
+  width: min(66.67vw, 1080px) !important;
+  max-width: calc(100vw - 2rem) !important;
+}
+
+@media (max-width: 768px) {
+  .dispute-modal.dispute-modal--decision {
+    width: 100% !important;
+  }
+}
+
 .dispute-modal form {
   display: flex !important;
   flex-direction: column !important;
@@ -806,6 +817,15 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.workspace-parties-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
   font-size: 0.8rem;
 }
 

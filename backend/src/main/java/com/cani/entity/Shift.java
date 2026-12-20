@@ -2,6 +2,7 @@ package com.cani.entity;
 
 import com.cani.entity.enums.EmergencySkillRelaxation;
 import com.cani.entity.enums.ShiftStatus;
+import com.cani.entity.json.WageReviewData;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -147,6 +148,10 @@ public class Shift {
 
     @Column(name = "suspended_at")
     private Instant suspendedAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "wage_review", columnDefinition = "jsonb")
+    private WageReviewData wageReview;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

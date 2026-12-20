@@ -3,13 +3,18 @@ package com.cani.controller;
 import com.cani.dto.admin.dashboard.AdminDashboardMetricsResponseDto;
 import com.cani.dto.admin.dashboard.AdminRecentActivityResponseDto;
 import com.cani.dto.response.ApiResponse;
+import com.cani.dto.response.PageResponse;
 import com.cani.service.AdminDashboardService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -62,6 +67,26 @@ public class AdminDashboardController {
                 ApiResponse.ok(
                         activities,
                         "Lấy danh sách hoạt động gần nhất thành công"
+                )
+        );
+    }
+
+    /**
+     * API 3: Lấy danh sách nhật ký quản trị có phân trang (mỗi trang mặc định 10 bản ghi gần nhất).
+     *
+     * GET /api/v1/admin/dashboard/activities?page=0&size=10
+     */
+    @GetMapping("/activities")
+    public ResponseEntity<ApiResponse<PageResponse<AdminRecentActivityResponseDto>>> getActivitiesPage(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(50, Math.max(1, size)));
+        Page<AdminRecentActivityResponseDto> pageResult = adminDashboardService.getActivitiesPage(pageable);
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        PageResponse.from(pageResult),
+                        "Lấy nhật ký quản trị thành công"
                 )
         );
     }

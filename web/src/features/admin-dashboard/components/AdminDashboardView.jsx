@@ -7,7 +7,19 @@ import './AdminDashboard.css';
  * Component chính cho Bảng điều khiển Quản trị & Phân tích số liệu (UC-86)
  */
 const AdminDashboardView = ({ onNavigateTab }) => {
-  const { metrics, activities, loading, refreshing, error, refresh } = useAdminDashboard();
+  const {
+    metrics,
+    activities,
+    activityPage,
+    activityTotalPages,
+    activityTotalElements,
+    activitiesLoading,
+    onActivityPageChange,
+    loading,
+    refreshing,
+    error,
+    refresh,
+  } = useAdminDashboard();
 
   if (loading) {
     return (
@@ -61,8 +73,15 @@ const AdminDashboardView = ({ onNavigateTab }) => {
       {/* Các khối thẻ chỉ số (User, Verifications, Operations) */}
       <MetricsCards metrics={metrics} onNavigateTab={onNavigateTab} />
 
-      {/* Danh sách 10 hoạt động quản trị gần nhất */}
-      <RecentActivitiesList activities={activities} />
+      {/* Danh sách hoạt động quản trị gần nhất (10 nhật ký/trang) */}
+      <RecentActivitiesList
+        activities={activities}
+        page={activityPage}
+        totalPages={activityTotalPages}
+        totalElements={activityTotalElements}
+        loading={activitiesLoading}
+        onPageChange={onActivityPageChange}
+      />
     </div>
   );
 };

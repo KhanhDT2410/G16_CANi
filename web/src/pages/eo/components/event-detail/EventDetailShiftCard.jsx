@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Clock, Pencil, QrCode, Shirt, Sparkles, Trash2, UserPlus } from 'lucide-react';
 import EmergencyTriggerButton from '../EmergencyTriggerButton';
+import WageReviewBadge from '../../../../components/common/WageReviewBadge';
 import {
   canEoCancelShift,
   getDynamicEventStatus,
@@ -70,6 +71,7 @@ export default function EventDetailShiftCard({
       <div className="shift-card-header">
         <div className="shift-card-title-group">
           <span className="shift-job-badge">{shift.jobType}</span>
+          <WageReviewBadge wageReview={shift.wageReview} compact />
           <span className="shift-time-badge">
             <Clock size={12} aria-hidden="true" />
             <span>
@@ -95,6 +97,11 @@ export default function EventDetailShiftCard({
 
         <div className="shift-wage-tag">
           {new Intl.NumberFormat('vi-VN').format(shift.hourlyWage || 50000)} đ/h
+          {shift.wageReview?.pendingHourlyWage != null && shift.wageReview?.status !== 'APPROVED' && (
+            <span style={{ display: 'block', fontSize: '0.75rem', color: '#b45309', fontWeight: 600 }}>
+              Đề xuất mới: {new Intl.NumberFormat('vi-VN').format(shift.wageReview.pendingHourlyWage)} đ/h ({shift.wageReview.status === 'PENDING' ? 'Chờ duyệt' : 'Từ chối'})
+            </span>
+          )}
           {shift.allowance > 0 && (
             <span className="ed-shift-allowance">
               +{new Intl.NumberFormat('vi-VN').format(shift.allowance)}đ phụ cấp
@@ -102,6 +109,23 @@ export default function EventDetailShiftCard({
           )}
         </div>
       </div>
+
+      {shift.wageReview?.status === 'REJECTED' && shift.wageReview?.reviewNote && (
+        <div
+          style={{
+            marginTop: '8px',
+            marginBottom: '6px',
+            padding: '8px 12px',
+            borderRadius: '8px',
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#991b1b',
+            fontSize: '0.82rem',
+          }}
+        >
+          <strong>Lý do từ chối kiểm duyệt lương:</strong> {shift.wageReview.reviewNote}
+        </div>
+      )}
 
       {/* Nhãn kỹ năng, đồng phục & ảnh minh họa gọn */}
       <div className="ed-shift-tags-row">

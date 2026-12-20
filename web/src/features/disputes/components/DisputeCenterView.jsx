@@ -14,6 +14,8 @@ import EscalateModal from './EscalateModal';
 import TransferDisputeModal from './TransferDisputeModal';
 import './Disputes.css';
 
+const DISPUTE_PAGE_SIZE = 10;
+
 export const DisputeCenterView = ({ initialDisputeId = null }) => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
@@ -32,6 +34,7 @@ export const DisputeCenterView = ({ initialDisputeId = null }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [queueFilter, setQueueFilter] = useState('ALL');
   const [queueScope, setQueueScope] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(0);
 
   const scopedList = !isArbitrator ? myDisputes : queueScope === 'MINE' ? myQueue : queueScope === 'RESOLVED' ? resolvedQueue : queue;
   const riskCount = useMemo(() => scopedList.filter((item) => item.slaAtRisk).length, [scopedList]);
@@ -53,12 +56,27 @@ export const DisputeCenterView = ({ initialDisputeId = null }) => {
     [scopedList, queueFilter, searchTerm, isArbitrator]
   );
 
+  const totalPages = Math.max(1, Math.ceil(filteredQueue.length / DISPUTE_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages - 1);
+  const paginatedQueue = useMemo(
+    () => filteredQueue.slice(safePage * DISPUTE_PAGE_SIZE, (safePage + 1) * DISPUTE_PAGE_SIZE),
+    [filteredQueue, safePage]
+  );
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [queueScope, queueFilter, searchTerm]);
+
   useEffect(() => {
     if (initialDisputeId) {
       setActiveDisputeId(initialDisputeId);
       setViewMode('SPLIT');
+      const idx = filteredQueue.findIndex((i) => i.id === initialDisputeId);
+      if (idx >= 0) {
+        setCurrentPage(Math.floor(idx / DISPUTE_PAGE_SIZE));
+      }
     }
-  }, [initialDisputeId]);
+  }, [initialDisputeId, filteredQueue]);
 
   useEffect(() => {
     if (modalType === 'create') return undefined;
@@ -74,14 +92,14 @@ export const DisputeCenterView = ({ initialDisputeId = null }) => {
   }, [isArbitrator, queueScope, modalType, loadQueue, loadMyQueue, loadResolvedQueue, loadMyDisputes]);
 
   useEffect(() => {
-    if (filteredQueue.length === 0) {
+    if (paginatedQueue.length === 0) {
       if (activeDisputeId && !initialDisputeId) setActiveDisputeId(null);
       return;
     }
-    if (!activeDisputeId || !filteredQueue.some((i) => i.id === activeDisputeId)) {
-      setActiveDisputeId(filteredQueue[0].id);
+    if (!activeDisputeId || !paginatedQueue.some((i) => i.id === activeDisputeId)) {
+      setActiveDisputeId(paginatedQueue[0].id);
     }
-  }, [filteredQueue, activeDisputeId, initialDisputeId]);
+  }, [paginatedQueue, activeDisputeId, initialDisputeId]);
 
   useEffect(() => {
     if (viewMode === 'SPLIT' && activeDisputeId) {
@@ -124,13 +142,13 @@ export const DisputeCenterView = ({ initialDisputeId = null }) => {
       {viewMode === 'SPLIT' ? (
         <div className="dispute-split-layout">
           <DisputeQueueSidebar
-            queue={filteredQueue}
+            queue={paginatedQueue}
             selectedId={currentDispute?.id}
             onSelect={setActiveDisputeId}
             queueFilter={queueFilter}
             setQueueFilter={setQueueFilter}
             queueScope={queueScope}
-            setQueueScope={(scope) => { setQueueScope(scope); setQueueFilter('ALL'); }}
+            setQueueScope={(scope) => { setQueueScope(scope); setQueueFilter('ALL'); setCurrentPage(0); }}
             totalCount={queue.length}
             resolvedCount={resolvedQueue.length}
             myCount={isArbitrator ? myQueue.length : myDisputes.length}
@@ -141,6 +159,10 @@ export const DisputeCenterView = ({ initialDisputeId = null }) => {
             showScopeSwitcher={isArbitrator}
             error={listError}
             onRetry={handleRefreshDisputes}
+            page={safePage}
+            totalPages={filteredQueue.length > 0 ? totalPages : 0}
+            totalElements={filteredQueue.length}
+            onPageChange={setCurrentPage}
           />
           <div className="dispute-split-workspace">
             {currentDispute ? (
@@ -165,12 +187,16 @@ export const DisputeCenterView = ({ initialDisputeId = null }) => {
         </div>
       ) : (
         <DisputeQueueTable
-          queue={filteredQueue}
+          queue={paginatedQueue}
           loading={loading}
           error={listError}
           onRetry={handleRefreshDisputes}
           isArbitrator={isArbitrator}
           isAdmin={isAdmin}
+          page={safePage}
+          totalPages={filteredQueue.length > 0 ? totalPages : 0}
+          totalElements={filteredQueue.length}
+          onPageChange={setCurrentPage}
           onSelect={(id) => { setActiveDisputeId(id); setViewMode('SPLIT'); }}
           onAssign={assignDispute}
           onDecide={(d) => openModal('decision', d)}

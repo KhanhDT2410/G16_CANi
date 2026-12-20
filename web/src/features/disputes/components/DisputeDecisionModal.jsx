@@ -5,7 +5,6 @@ import {
   DISPUTE_OUTCOMES,
   DISPUTE_OUTCOME_LABELS,
   DISPUTE_STATUS_CONFIG,
-  DISPUTE_RULES,
 } from '../types/dispute.constants';
 import { disputeApi } from '../api/disputeApi';
 import { disputeRuleApi } from '../../admin-dispute-rules/api/disputeRuleApi';
@@ -35,28 +34,25 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
     };
   }, []);
 
-  // Tải danh mục quy tắc từ API (với fallback DISPUTE_RULES)
+  // Tải danh mục quy tắc từ API
   useEffect(() => {
     let isMounted = true;
     disputeRuleApi
       .getRules({ enabled: true })
       .then((data) => {
-        if (isMounted && Array.isArray(data) && data.length > 0) {
+        if (isMounted && Array.isArray(data)) {
           setDbRules(data);
         }
       })
       .catch(() => {
-        // Sử dụng DISPUTE_RULES dự phòng
+        if (isMounted) setDbRules([]);
       });
     return () => {
       isMounted = false;
     };
   }, []);
 
-  const allRules = useMemo(
-    () => (dbRules.length > 0 ? dbRules : DISPUTE_RULES),
-    [dbRules]
-  );
+  const allRules = dbRules;
 
   const resolveLoserUserId = () => {
     if (!dispute) return null;
@@ -123,12 +119,13 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
   const availableBehaviors = useMemo(() => {
     const map = new Map();
     allRules.forEach((r) => {
+      if (r.faultOutcome && r.faultOutcome !== outcome) return;
       if (!map.has(r.code)) {
         map.set(r.code, r);
       }
     });
     return Array.from(map.values());
-  }, [allRules]);
+  }, [allRules, outcome]);
 
     // Đồng bộ hành vi vi phạm khi danh sách thay đổi hoặc ban đầu
     useEffect(() => {
@@ -180,41 +177,22 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
   // Khi người dùng chủ động chọn hành vi vi phạm
   const handleSelectBehavior = (code) => {
     setSelectedBehaviorCode(code);
-    const rule = allRules.find((r) => r.code === code);
-    if (rule && rule.faultOutcome && rule.faultOutcome !== outcome) {
-      setOutcome(rule.faultOutcome);
-    }
   };
-
-  const handleApplySanction = (rule) => {
-    if (!rule) return;
-      let text = `Căn cứ Quy chế xử lý đối với hành vi: "${rule.behavior}".\n- Mức áp dụng: ${rule.sanctionText}`;
-      if (rule.adminActionText && !rule.adminActionText.includes('Không cần can thiệp')) {
-        text += `\n- Đề xuất Quản trị viên: ${rule.adminActionText}`;
-      }
-
-      setRationale((prev) => {
-        const trimmed = prev.trim();
-        if (!trimmed || trimmed.length < 50) {
-          return text;
-        }
-          if (!trimmed.includes(rule.behavior)) {
-            return trimmed + '\n\n' + text;
-          }
-          return prev;
-        });
-
-      if (rule.defaultWaiverReason && !penaltyWaiverReason) {
-        setPenaltyWaiverReason(rule.defaultWaiverReason);
-      }
-      showToast('Đã điền nội dung chế tài chuẩn vào lý do phán quyết', 'info');
-    };
 
     const rationaleLen = rationale.trim().length;
     const isRationaleValid = rationaleLen >= 100 && rationaleLen <= 5000;
 
     const handleSubmit = async (e) => {
       e.preventDefault();
+      if (
+        availableBehaviors.length > 0 &&
+        (!selectedBehaviorCode ||
+          !activeRule ||
+          (activeRule.faultOutcome && activeRule.faultOutcome !== outcome))
+      ) {
+        showToast('Vui lòng chọn căn cứ hành vi vi phạm phù hợp với kết quả phán quyết.', 'warning');
+        return;
+      }
       if (!isRationaleValid) {
         showToast('Lý do quyết định phải từ 100 đến 5000 ký tự.', 'warning');
         return;
@@ -245,7 +223,7 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
 
     return createPortal(
       <div className="dispute-modal-overlay" onClick={onClose}>
-        <div className="dispute-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="dispute-modal dispute-modal--decision" onClick={(e) => e.stopPropagation()}>
           <div className="dispute-modal-header">
             <div>
               <h3>
@@ -333,13 +311,6 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
                     <span className="dispute-rule-banner-tag">
                       {activeRule.sanctionForm || 'Quy tắc xử lý'}
                     </span>
-                    <button
-                      type="button"
-                      className="btn-apply-sanction"
-                      onClick={() => handleApplySanction(activeRule)}
-                    >
-                      Áp dụng vào lý do quyết định
-                    </button>
                   </div>
 
                   <div className="dispute-rule-banner-content">

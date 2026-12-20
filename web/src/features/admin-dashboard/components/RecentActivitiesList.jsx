@@ -15,6 +15,7 @@ const ENTITY_LABELS = {
   FAQ: 'Câu hỏi thường gặp',
   SYSTEM_CONFIG: 'Cấu hình tham số',
   NO_SHOW: 'Vi phạm vắng mặt',
+  SHIFT_WAGE_REVIEW: 'Kiểm duyệt mức lương',
 };
 
 const formatTime = (dateStr) => {
@@ -87,13 +88,19 @@ const parseActivity = (item) => {
   };
 };
 
-const RecentActivitiesList = ({ activities = [] }) => {
+const RecentActivitiesList = ({
+  activities = [],
+  page = 0,
+  totalPages = 0,
+  totalElements = 0,
+  loading = false,
+  onPageChange,
+}) => {
   return (
     <div className="recent-activities-card">
       <div className="activities-header">
         <div className="activities-title-group">
           <h3 className="activities-title">Nhật Ký Quản Trị Gần Nhất</h3>
-          <p className="activities-subtitle">Giám sát 10 hoạt động vận hành và kiểm toán mới nhất của hệ thống</p>
         </div>
       </div>
 
@@ -155,6 +162,43 @@ const RecentActivitiesList = ({ activities = [] }) => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: '16px',
+            paddingTop: '12px',
+            borderTop: '1px solid #e2e8f0',
+            fontSize: '0.85rem',
+          }}
+        >
+          <span style={{ color: '#64748b' }}>Tổng {totalElements} nhật ký</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={loading || page <= 0}
+              onClick={() => onPageChange?.(page - 1)}
+            >
+              Trước
+            </button>
+            <span style={{ color: '#334155', fontWeight: 500 }}>
+              Trang {page + 1} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={loading || page + 1 >= totalPages}
+              onClick={() => onPageChange?.(page + 1)}
+            >
+              Sau
+            </button>
+          </div>
         </div>
       )}
     </div>

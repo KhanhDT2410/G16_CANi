@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, ArrowLeft, Bookmark, CreditCard, Pencil, Rocket, ShieldCheck, UserPlus } from 'lucide-react';
+import WageReviewBadge from '../../../components/common/WageReviewBadge';
 import { computeShiftCost } from '../../../pages/eo/utils/wageCalculationHelpers';
 import { formatDateTimeDisplay } from '../utils/shiftFormHelpers';
 
@@ -32,6 +33,10 @@ export default function EventStepReview({
   const isInviteMode = String(eventMode || 'INVITE').toUpperCase() === 'INVITE';
   const isMatchingBlocked = !isInviteMode && !loadingSubscription && !hasMatchingQuota;
   const remainingEvents = Number(subscriptionInfo?.remainingEvents ?? 0);
+  const wageReviewBlockedShifts = (shiftsList || []).filter(
+    (s) => s?.wageReview && s.wageReview.status !== 'APPROVED'
+  );
+  const isWageReviewBlocked = wageReviewBlockedShifts.length > 0;
 
   return (
     <div className="animate-fade-in-up">
@@ -118,6 +123,7 @@ export default function EventStepReview({
                 </span>
               </div>
               <div className="ecw-review-shift-right">
+                <WageReviewBadge wageReview={shift.wageReview} compact />
                 <span className="ecw-review-highlight">{shift.requiredWorkers} nhân sự</span>
                 <strong className="ecw-text-ink">{computeShiftCost(shift).toLocaleString('vi-VN')} đ</strong>
                 <button
@@ -131,6 +137,18 @@ export default function EventStepReview({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {isWageReviewBlocked && (
+        <div className="ecw-policy-banner is-warning" style={{ marginBottom: '12px' }}>
+          <div className="ecw-policy-title">
+            <AlertTriangle size={15} aria-hidden="true" />
+            <span>
+              Sự kiện có ca làm việc đang chờ kiểm duyệt mức lương. Vui lòng hoàn tất kiểm duyệt trước khi đăng tuyển:{' '}
+              <strong>{wageReviewBlockedShifts.map((s) => s.jobType).join(', ')}</strong>
+            </span>
+          </div>
         </div>
       )}
 
@@ -174,8 +192,13 @@ export default function EventStepReview({
                 <button
                   type="button"
                   className="ecw-btn-secondary"
-                  disabled={submitting}
+                  disabled={submitting || isWageReviewBlocked}
                   onClick={onSwitchToInviteAndPublish}
+                  title={
+                    isWageReviewBlocked
+                      ? 'Sự kiện có ca làm việc chưa hoàn tất kiểm duyệt mức lương'
+                      : undefined
+                  }
                 >
                   <UserPlus size={15} aria-hidden="true" />
                   <span>{submitting ? 'Đang chuyển...' : 'Mời trực tiếp (Miễn phí)'}</span>
@@ -194,7 +217,17 @@ export default function EventStepReview({
               )}
             </>
           ) : (
-            <button type="button" className="ecw-btn-primary" disabled={submitting} onClick={onActivateMatching}>
+            <button
+              type="button"
+              className="ecw-btn-primary"
+              disabled={submitting || isWageReviewBlocked}
+              onClick={onActivateMatching}
+              title={
+                isWageReviewBlocked
+                  ? 'Sự kiện có ca làm việc chưa hoàn tất kiểm duyệt mức lương'
+                  : undefined
+              }
+            >
               <Rocket size={15} aria-hidden="true" />
               <span>
                 {submitting

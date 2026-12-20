@@ -314,6 +314,44 @@ class AuthServiceTest {
             assertEquals("Email này đã tồn tại trên hệ thống xác thực. Vui lòng đăng nhập hoặc sử dụng email khác.", ex.getMessage());
             verify(userRepository, never()).save(any());
         }
+
+        @Test
+        @DisplayName("UTC008c: register - Trigger tạo sẵn user với emailVerified=false vẫn được đánh dấu emailVerified=true sau OTP")
+        void UTC008c_register_TriggerProvisionedUserWithUnverifiedFlag_MarksEmailVerifiedTrue() {
+            RegisterRequest request = RegisterRequest.builder()
+                    .email("trigger@cani.vn")
+                    .password("Pass12345")
+                    .fullName("Trigger User")
+                    .phone("0912345678")
+                    .accountType(AccountType.WORKER)
+                    .otpCode("123456")
+                    .build();
+
+            UUID supabaseUserId = UUID.randomUUID();
+            User triggerUser = User.builder()
+                    .userId(supabaseUserId)
+                    .email("trigger@cani.vn")
+                    .fullName("Trigger User")
+                    .role(UserRole.WORKER)
+                    .status(UserStatus.ACTIVE)
+                    .emailVerified(false)
+                    .build();
+
+            doNothing().when(emailOtpService).verifyOtp(request.getEmail(), request.getOtpCode(), "REGISTER");
+            when(userRepository.existsByEmail("trigger@cani.vn")).thenReturn(false);
+            when(userRepository.existsByPhone("0912345678")).thenReturn(false);
+            when(supabaseAuthClient.createUser(any(), any(), any(), any(), any(), any()))
+                    .thenReturn(SupabaseUser.builder().id(supabaseUserId).email("trigger@cani.vn").build());
+            when(userRepository.findById(supabaseUserId)).thenReturn(Optional.of(triggerUser));
+            when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+            when(workerRepository.findByUser_UserId(supabaseUserId)).thenReturn(Optional.empty());
+            when(workerRepository.save(any(Worker.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            UserDto result = authService.register(request);
+
+            assertTrue(Boolean.TRUE.equals(result.getEmailVerified()));
+            assertTrue(Boolean.TRUE.equals(triggerUser.getEmailVerified()));
+        }
     }
 
     // =========================================================================

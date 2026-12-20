@@ -71,30 +71,51 @@ export const AdminShiftView = () => {
 
   return (
     <div className="tickets-container">
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #e2e8f0', marginBottom: '16px', paddingBottom: '8px' }}>
+      <div style={{ display: 'flex', gap: '12px', borderBottom: '1px solid #e2e8f0', marginBottom: '16px', paddingBottom: '10px', paddingTop: '4px' }}>
         <button
           type="button"
-          className={activeSubTab === 'shifts' ? 'btn-primary' : 'btn-secondary'}
+          className="ticket-btn ticket-btn-primary"
           onClick={() => handleSwitchSubTab('shifts')}
+          style={{
+            background: activeSubTab === 'shifts' ? '#1d4ed8' : '#2563eb',
+            borderColor: activeSubTab === 'shifts' ? '#1d4ed8' : '#2563eb',
+            color: '#ffffff',
+          }}
         >
           Danh sách ca làm việc
         </button>
         <button
           type="button"
-          className={activeSubTab === 'wage_reviews' ? 'btn-primary' : 'btn-secondary'}
+          className="ticket-btn ticket-btn-primary"
           onClick={() => handleSwitchSubTab('wage_reviews')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          style={{
+            position: 'relative',
+            overflow: 'visible',
+            background: activeSubTab === 'wage_reviews' ? '#1d4ed8' : '#2563eb',
+            borderColor: activeSubTab === 'wage_reviews' ? '#1d4ed8' : '#2563eb',
+            color: '#ffffff',
+          }}
         >
           <span>Kiểm duyệt mức lương</span>
           {wageReviews.pendingCount > 0 && (
             <span
               style={{
+                position: 'absolute',
+                top: '-7px',
+                right: '-7px',
+                minWidth: '18px',
+                height: '18px',
+                padding: '0 5px',
                 background: '#ef4444',
-                color: '#fff',
+                color: '#ffffff',
                 borderRadius: '999px',
-                padding: '1px 7px',
-                fontSize: '0.72rem',
+                fontSize: '0.7rem',
                 fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
               }}
             >
               {wageReviews.pendingCount}

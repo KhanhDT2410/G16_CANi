@@ -145,6 +145,7 @@ export const DisputeConversationWorkspace = ({
       <div className={`dispute-workspace-layout ${showCaseInfo ? '' : 'sidebar-hidden'}`}>
         <div className="dispute-workspace-chat">
           <DisputeChatThread
+            key={dispute.id}
             dispute={dispute}
             chatData={chatData}
             onSendMessage={sendMessage}

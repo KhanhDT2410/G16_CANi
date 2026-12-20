@@ -46,7 +46,7 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect, isArbitrator = tr
           {!isExpanded && (
             item.resolvedAt ? (
               <span className="item-card-sla-compact resolved">
-                Xong: {new Date(item.resolvedAt).toLocaleDateString('vi-VN')}
+                Đã xử lý: {new Date(item.resolvedAt).toLocaleDateString('vi-VN')}
               </span>
             ) : (
               <span className={`item-card-sla-compact ${item.slaAtRisk || isOverdue ? 'at-risk' : ''}`}>
@@ -116,7 +116,7 @@ export const DisputeQueueCard = ({ item, isSelected, onSelect, isArbitrator = tr
             </span>
             {item.resolvedAt ? (
               <span className="item-card-sla resolved">
-                Xong: {new Date(item.resolvedAt).toLocaleDateString('vi-VN')}
+                Đã xử lý: {new Date(item.resolvedAt).toLocaleDateString('vi-VN')}
               </span>
             ) : (
               <span className={`item-card-sla ${item.slaAtRisk || isOverdue ? 'at-risk' : ''}`}>

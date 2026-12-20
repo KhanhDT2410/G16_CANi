@@ -9,6 +9,7 @@ import DisputeChatBubble from './DisputeChatBubble';
  * Tuân thủ < 200 dòng theo AGENTS.md.
  */
 export const DisputeSingleChatPane = ({
+  disputeId,
   partyChat,
   targetParty,
   partyRolePrefix,
@@ -29,6 +30,14 @@ export const DisputeSingleChatPane = ({
   const bodyRef = useRef(null);
   const isAtBottomRef = useRef(true);
   const prevCountRef = useRef(0);
+  const effectiveDisputeId = disputeId || partyChat?.disputeId;
+
+  useEffect(() => {
+    setText('');
+    setSelectedFile(null);
+    setAttachmentUrl('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }, [effectiveDisputeId, targetParty]);
 
   const displayPrefix = partyRolePrefix || (partyTitle?.includes(':') ? partyTitle.split(':')[0].trim() : null);
   const displayName = partyName || (partyTitle?.includes(':') ? partyTitle.split(':').slice(1).join(':').trim() : partyTitle || 'Hội thoại');
@@ -70,9 +79,13 @@ export const DisputeSingleChatPane = ({
 
     let finalAttachmentUrl = attachmentUrl.trim() || null;
     if (selectedFile) {
+      if (!effectiveDisputeId) {
+        showToast('Không xác định được mã đơn khiếu nại để tải tệp đính kèm.', 'error');
+        return;
+      }
       setIsUploading(true);
       try {
-        finalAttachmentUrl = await disputeApi.uploadDisputeAttachment(partyChat?.disputeId || 'evidence', selectedFile);
+        finalAttachmentUrl = await disputeApi.uploadDisputeAttachment(effectiveDisputeId, selectedFile);
       } catch (err) {
         showToast(err?.response?.data?.message || err?.userMessage || 'Không thể tải tệp đính kèm lên máy chủ.', 'error');
         setIsUploading(false);

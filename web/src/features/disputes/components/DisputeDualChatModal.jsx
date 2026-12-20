@@ -85,6 +85,7 @@ export const DisputeDualChatModal = ({
         <div className="dispute-dual-fullscreen-body">
           <div className="dual-pane-column left-pane">
             <DisputeSingleChatPane
+              disputeId={dispute?.id || chatData?.disputeId}
               partyChat={workerChat}
               targetParty="WORKER"
               partyTitle={`Nhân sự: ${workerName}`}
@@ -99,6 +100,7 @@ export const DisputeDualChatModal = ({
 
           <div className="dual-pane-column right-pane">
             <DisputeSingleChatPane
+              disputeId={dispute?.id || chatData?.disputeId}
               partyChat={eoChat}
               targetParty="EO"
               partyTitle={`Ban tổ chức: ${eoName}`}

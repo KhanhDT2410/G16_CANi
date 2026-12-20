@@ -27,10 +27,12 @@ export default function WageReviewDetailModal({
 }) {
   const [note, setNote] = useState('');
   const [validationError, setValidationError] = useState('');
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     setNote('');
     setValidationError('');
+    setConfirming(false);
   }, [review?.shiftId, review?.requestId]);
 
   if (!review) return null;
@@ -39,14 +41,19 @@ export default function WageReviewDetailModal({
 
   const handleApproveClick = async () => {
     setValidationError('');
-    const confirmed = await showConfirm({
-      title: 'Phê duyệt mức lương ca làm việc',
-      description: `Xác nhận phê duyệt mức lương ${formatVnd(review.offeredHourlyWage)}/giờ cho ca "${review.jobTitle}"?`,
-      confirmText: 'Phê duyệt',
-      type: 'info',
-    });
-    if (!confirmed) return;
-    await onApprove?.(review.shiftId, review.requestId, note);
+    setConfirming(true);
+    try {
+      const confirmed = await showConfirm({
+        title: 'Phê duyệt mức lương ca làm việc',
+        description: `Xác nhận phê duyệt mức lương ${formatVnd(review.offeredHourlyWage)}/giờ cho ca "${review.jobTitle}"?`,
+        confirmText: 'Phê duyệt',
+        type: 'info',
+      });
+      if (!confirmed) return;
+      await onApprove?.(review.shiftId, review.requestId, note);
+    } finally {
+      setConfirming(false);
+    }
   };
 
   const handleRejectClick = async () => {
@@ -56,19 +63,24 @@ export default function WageReviewDetailModal({
       return;
     }
     setValidationError('');
-    const confirmed = await showConfirm({
-      title: 'Từ chối yêu cầu kiểm duyệt lương',
-      description: `Xác nhận từ chối yêu cầu mức lương cho ca "${review.jobTitle}"?`,
-      confirmText: 'Từ chối',
-      type: 'danger',
-    });
-    if (!confirmed) return;
-    await onReject?.(review.shiftId, review.requestId, trimmed);
+    setConfirming(true);
+    try {
+      const confirmed = await showConfirm({
+        title: 'Từ chối yêu cầu kiểm duyệt lương',
+        description: `Xác nhận từ chối yêu cầu mức lương cho ca "${review.jobTitle}"?`,
+        confirmText: 'Từ chối',
+        type: 'danger',
+      });
+      if (!confirmed) return;
+      await onReject?.(review.shiftId, review.requestId, trimmed);
+    } finally {
+      setConfirming(false);
+    }
   };
 
   return (
     <BaseModal
-      isOpen={Boolean(review)}
+      isOpen={Boolean(review) && !confirming}
       onClose={actionLoading ? undefined : onClose}
       disableClose={actionLoading}
       size="lg"
@@ -77,32 +89,22 @@ export default function WageReviewDetailModal({
       footer={
         isPending && !loading ? (
           <>
-            <button type="button" className="btn-secondary" onClick={onClose} disabled={actionLoading}>
+            <button type="button" className="cani-modal-btn-cancel" onClick={onClose} disabled={actionLoading}>
               Đóng
             </button>
             <button
               type="button"
+              className="cani-modal-btn-confirm danger"
               onClick={handleRejectClick}
               disabled={actionLoading}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                border: '1px solid #fecaca',
-                background: '#fee2e2',
-                color: '#b91c1c',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <XCircle size={15} />
               <span>Từ chối</span>
             </button>
             <button
               type="button"
-              className="btn-primary"
+              className="cani-modal-btn-confirm primary"
               onClick={handleApproveClick}
               disabled={actionLoading}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
@@ -112,7 +114,7 @@ export default function WageReviewDetailModal({
             </button>
           </>
         ) : (
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={actionLoading}>
+          <button type="button" className="cani-modal-btn-cancel" onClick={onClose} disabled={actionLoading}>
             Đóng
           </button>
         )
@@ -195,7 +197,7 @@ export default function WageReviewDetailModal({
                     setNote(e.target.value);
                     if (validationError) setValidationError('');
                   }}
-                  placeholder="Nhập ghi chú (tùy chọn khi phê duyệt, bắt buộc tối thiểu 5 ký tự khi từ chối)..."
+                  placeholder="Nhập quyết định..."
                   style={{
                     width: '100%',
                     padding: '10px 12px',

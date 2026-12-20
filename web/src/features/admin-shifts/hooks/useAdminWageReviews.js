@@ -88,8 +88,8 @@ export function useAdminWageReviews({ enabled = true } = {}) {
     async (shiftId, requestId, note) => {
       setActionLoading(true);
       try {
-        const updated = await adminWageReviewApi.approveWageReview(shiftId, { requestId, note });
-        setSelectedReview(updated);
+        await adminWageReviewApi.approveWageReview(shiftId, { requestId, note });
+        setSelectedReview(null);
         showToast('Đã phê duyệt mức lương ca làm việc.', 'success');
         await Promise.all([fetchReviews(), fetchPendingCount()]);
         return true;
@@ -112,8 +112,8 @@ export function useAdminWageReviews({ enabled = true } = {}) {
     async (shiftId, requestId, reason) => {
       setActionLoading(true);
       try {
-        const updated = await adminWageReviewApi.rejectWageReview(shiftId, { requestId, reason });
-        setSelectedReview(updated);
+        await adminWageReviewApi.rejectWageReview(shiftId, { requestId, reason });
+        setSelectedReview(null);
         showToast('Đã từ chối yêu cầu kiểm duyệt mức lương.', 'success');
         await Promise.all([fetchReviews(), fetchPendingCount()]);
         return true;

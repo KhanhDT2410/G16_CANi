@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw, Search, Eye } from 'lucide-react';
+import { RefreshCw, Search } from 'lucide-react';
 import WageReviewBadge from '../../../components/common/WageReviewBadge';
 import SkeletonLoader from '../../../components/common/SkeletonLoader';
 
@@ -124,7 +124,7 @@ export default function WageReviewTable({
                 <th style={{ padding: '10px 12px' }}>Ca làm việc</th>
                 <th style={{ padding: '10px 12px' }}>Nhà tổ chức</th>
                 <th style={{ padding: '10px 12px' }}>Lương đề xuất</th>
-                <th style={{ padding: '10px 12px' }}>Trần tham khảo</th>
+                <th style={{ padding: '10px 12px' }}>Mức lương tham khảo</th>
                 <th style={{ padding: '10px 12px' }}>Chênh lệch</th>
                 <th style={{ padding: '10px 12px' }}>Thời điểm gửi</th>
                 <th style={{ padding: '10px 12px' }}>Trạng thái</th>
@@ -155,15 +155,18 @@ export default function WageReviewTable({
                   <td style={{ padding: '10px 12px' }}>
                     <WageReviewBadge wageReview={{ status: item.status, reviewNote: item.reviewNote }} compact />
                   </td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right' }}>
+                  <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className={
+                        item.status === 'PENDING'
+                          ? 'ticket-btn ticket-btn-danger ticket-btn-sm'
+                          : 'ticket-btn ticket-btn-secondary ticket-btn-sm'
+                      }
                       onClick={() => onViewDetail(item.shiftId)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', fontSize: '0.8rem' }}
+                      style={{ whiteSpace: 'nowrap' }}
                     >
-                      <Eye size={13} />
-                      <span>{item.status === 'PENDING' ? 'Kiểm duyệt' : 'Chi tiết'}</span>
+                      {item.status === 'PENDING' ? 'Kiểm duyệt' : 'Chi tiết'}
                     </button>
                   </td>
                 </tr>

@@ -83,6 +83,7 @@ export const DisputeChatThread = ({
         </div>
         <div className="dispute-thread-active-content">
           <DisputeSingleChatPane
+            disputeId={dispute.id}
             partyChat={singleChat}
             partyTitle="CSKH & Quản trị viên"
             partyRoleLabel="Trọng tài"
@@ -177,6 +178,7 @@ export const DisputeChatThread = ({
       <div className="dispute-thread-active-content">
         {activeTab === 'WORKER' ? (
           <DisputeSingleChatPane
+            disputeId={dispute.id}
             partyChat={workerChat}
             targetParty="WORKER"
             partyRolePrefix="Nhân sự"
@@ -190,6 +192,7 @@ export const DisputeChatThread = ({
           />
         ) : (
           <DisputeSingleChatPane
+            disputeId={dispute.id}
             partyChat={eoChat}
             targetParty="EO"
             partyRolePrefix="Ban tổ chức"

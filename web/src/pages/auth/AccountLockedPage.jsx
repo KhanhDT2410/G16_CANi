@@ -169,7 +169,7 @@ export default function AccountLockedPage() {
                     </div>
                   </div>
                 </div>
-              ) : appeal && !showForm ? (
+              ) : appeal && appeal.status !== 'APPROVED' && !showForm ? (
                 <AppealTimelineStatus
                   appeal={appeal}
                   onReappeal={() => setShowForm(true)}

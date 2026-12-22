@@ -209,6 +209,7 @@ const DisputeDecisionModal = ({ dispute, onClose, onSubmit }) => {
           rationale: rationale.trim(),
           penaltyWaiverReason: penaltyWaiverReason.trim() || null,
           adjustedAmount: parsedAdjusted,
+          ruleId: activeRule?.id || null,
         });
         onClose();
       } catch {

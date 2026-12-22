@@ -1235,6 +1235,107 @@ class DisputeServiceTest {
         assertThat(evCaptor.getValue().getFileUrl()).isEqualTo("priv:evidence/disputes/report.pdf");
     }
 
+    @Test
+    @DisplayName("Admin chọn điều khoản tạm khóa 14 ngày trong Dispute -> tự động SUSPENDED + set lockUntil")
+    void shouldAutoSuspendTargetUserWhenAdminSelectsTempLockRule() {
+        UUID adminId = UUID.randomUUID();
+        UUID ruleId = UUID.randomUUID();
+        DisputeRuleRepository ruleRepo = mock(DisputeRuleRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(disputeService, "disputeRuleRepository", ruleRepo);
+
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.INVESTIGATING);
+
+        User targetWorkerUser = User.builder()
+                .userId(workerUserId)
+                .role(UserRole.WORKER)
+                .status(UserStatus.ACTIVE)
+                .build();
+
+        DisputeRule tempLockRule = DisputeRule.builder()
+                .id(ruleId)
+                .code("RULE_ATTENDANCE_FRAUD")
+                .violatingParty("WORKER")
+                .sanctionForm("Hủy công ca + Khấu trừ điểm + Tạm khóa tài khoản")
+                .specificPenalty("Hủy công ca, khấu trừ 25 điểm uy tín và tạm khóa tài khoản 14 ngày")
+                .sanctionText("Lần 1: Hủy công ca, khấu trừ 25 điểm uy tín và tạm khóa tài khoản 14 ngày.")
+                .faultOutcome(DisputeOutcome.WORKER_FAULT)
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(adminId)).thenReturn(
+                Optional.of(User.builder().userId(adminId).role(UserRole.ADMIN).build()));
+        when(userRepository.findById(workerUserId)).thenReturn(Optional.of(targetWorkerUser));
+        when(workerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.of(worker));
+        when(ruleRepo.findById(ruleId)).thenReturn(Optional.of(tempLockRule));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.empty());
+
+        IssueDecisionRequestDto request = IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.WORKER_FAULT)
+                .ruleId(ruleId)
+                .rationale("Đối chiếu nhật ký GPS và ảnh check-in cho thấy nhân sự gian lận chấm công từ xa, áp dụng chế tài tạm khóa 14 ngày theo quy định.")
+                .build();
+
+        disputeService.issueDecision(adminId, dispute.getDisputeId(), request);
+
+        assertThat(targetWorkerUser.getStatus()).isEqualTo(UserStatus.SUSPENDED);
+        assertThat(targetWorkerUser.getLockUntil()).isAfter(Instant.now().plus(13, ChronoUnit.DAYS));
+        verify(userRepository).save(targetWorkerUser);
+    }
+
+    @Test
+    @DisplayName("Admin chọn điều khoản khóa vĩnh viễn trong Dispute -> tự động LOCKED với lockUntil=null")
+    void shouldAutoLockPermanentlyWhenAdminSelectsPermanentLockRule() {
+        UUID adminId = UUID.randomUUID();
+        UUID ruleId = UUID.randomUUID();
+        DisputeRuleRepository ruleRepo = mock(DisputeRuleRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(disputeService, "disputeRuleRepository", ruleRepo);
+
+        Dispute dispute = openDispute();
+        dispute.setStatus(DisputeStatus.ESCALATED);
+        dispute.setOutcome(DisputeOutcome.EO_FAULT);
+
+        User targetEoUser = User.builder()
+                .userId(eoUserId)
+                .role(UserRole.EVENT_ORGANIZER)
+                .status(UserStatus.ACTIVE)
+                .lockUntil(Instant.now().plus(3, ChronoUnit.DAYS))
+                .build();
+
+        DisputeRule permLockRule = DisputeRule.builder()
+                .id(ruleId)
+                .code("RULE_FORGED_EVIDENCE")
+                .violatingParty("BOTH")
+                .sanctionForm("Khóa tài khoản vĩnh viễn + Đưa vào Danh sách đen")
+                .specificPenalty("Khóa vĩnh viễn tài khoản ngay lập tức và đưa thông tin định danh vào Danh sách đen")
+                .sanctionText("Làm giả chứng cứ, tài liệu: Khóa vĩnh viễn tài khoản.")
+                .faultOutcome(DisputeOutcome.UPHOLD)
+                .build();
+
+        when(disputeRepository.findByIdForUpdate(dispute.getDisputeId())).thenReturn(Optional.of(dispute));
+        when(userRepository.findById(adminId)).thenReturn(
+                Optional.of(User.builder().userId(adminId).role(UserRole.ADMIN).build()));
+        when(userRepository.findById(eoUserId)).thenReturn(Optional.of(targetEoUser));
+        when(eventOrganizerRepository.findByUser_UserId(workerUserId)).thenReturn(Optional.empty());
+        when(eventOrganizerRepository.findByUser_UserId(eoUserId)).thenReturn(Optional.of(eo));
+        when(ruleRepo.findById(ruleId)).thenReturn(Optional.of(permLockRule));
+        when(disputeRepository.save(any(Dispute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.findByAssignmentIdForUpdate(assignment.getAssignmentId())).thenReturn(Optional.empty());
+
+        IssueDecisionRequestDto request = IssueDecisionRequestDto.builder()
+                .outcome(DisputeOutcome.UPHOLD)
+                .ruleId(ruleId)
+                .rationale("Xác minh hồ sơ cho thấy Ban tổ chức đã làm giả chứng từ chuyển khoản để đối phó trong quá trình giải quyết tranh chấp.")
+                .build();
+
+        disputeService.issueDecision(adminId, dispute.getDisputeId(), request);
+
+        assertThat(targetEoUser.getStatus()).isEqualTo(UserStatus.LOCKED);
+        assertThat(targetEoUser.getLockUntil()).isNull();
+        verify(userRepository).save(targetEoUser);
+    }
+
     private Dispute openDispute() {
         return Dispute.builder()
                 .disputeId(UUID.randomUUID())

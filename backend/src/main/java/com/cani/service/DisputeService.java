@@ -16,7 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -48,6 +51,9 @@ public class DisputeService {
     /** BR-60/61: RS floor/ceiling. */
     private static final int RS_FLOOR = 0;
     private static final int RS_CEILING = 100;
+    private static final Pattern TEMP_LOCK_DAYS_PATTERN = Pattern.compile(
+            "tạm khóa(?: tài khoản)?(?:\\s+nhà tổ chức)?\\s+(\\d+)\\s+ngày",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private final DisputeRepository disputeRepository;
     private final DisputeEvidenceRepository evidenceRepository;
@@ -75,6 +81,9 @@ public class DisputeService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AttendanceLogRepository attendanceLogRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DisputeRuleRepository disputeRuleRepository;
 
     private static final List<DisputeStatus> OPEN_STATUSES =
             List.of(DisputeStatus.OPEN, DisputeStatus.INVESTIGATING);
@@ -741,6 +750,8 @@ public class DisputeService {
         }
         dispute = disputeRepository.save(dispute);
 
+        applyRuleAccountLockIfApplicable(dispute, actor, request, effectiveOutcome);
+
         // SRS FE-09 ↔ FE-11 (UC-87 / UC-100 / UC-102): Đồng bộ kết quả phân xử về bản ghi Payment
         boolean preserveLevel1Payment = isAdminFinal
                 && request.getOutcome() == DisputeOutcome.UPHOLD
@@ -924,6 +935,157 @@ public class DisputeService {
                 .build();
         eoStrikeRepository.save(strike);
         log.info("Ghi nhận Strike cho EO {} từ tranh chấp {}", eo.getEoId(), dispute.getDisputeId());
+    }
+
+    /**
+     * Tự động khóa tài khoản bên vi phạm nếu Admin chọn điều khoản chế tài có hình thức khóa trong Dispute.
+     * Tái sử dụng trực tiếp cột users.status và users.lock_until (không cần thêm bảng/cột DB).
+     */
+    private void applyRuleAccountLockIfApplicable(
+            Dispute dispute,
+            User actor,
+            IssueDecisionRequestDto request,
+            DisputeOutcome effectiveOutcome) {
+        if (actor.getRole() != UserRole.ADMIN
+                || request.getRuleId() == null
+                || disputeRuleRepository == null
+                || request.getOutcome() == DisputeOutcome.UNVERIFIED) {
+            return;
+        }
+        DisputeRule rule = disputeRuleRepository.findById(request.getRuleId()).orElse(null);
+        if (rule == null) {
+            log.warn("Dispute {}: không tìm thấy DisputeRule id={}, bỏ qua tự động khóa",
+                    dispute.getDisputeId(), request.getRuleId());
+            return;
+        }
+        RuleLockPolicy policy = parseRuleLockPolicy(rule);
+        if (policy == null) {
+            return;
+        }
+        UUID targetUserId = resolveSanctionTargetUserId(dispute, rule, request.getOutcome(), effectiveOutcome);
+        if (targetUserId == null || targetUserId.equals(actor.getUserId())) {
+            return;
+        }
+        User targetUser = userRepository.findById(targetUserId).orElse(null);
+        if (targetUser == null || targetUser.getRole() == UserRole.ADMIN) {
+            return;
+        }
+
+        UserStatus oldStatus = targetUser.getStatus();
+        Instant lockUntil = policy.lockDays() != null
+                ? Instant.now().plus(policy.lockDays(), ChronoUnit.DAYS)
+                : null;
+        targetUser.setStatus(policy.status());
+        targetUser.setLockUntil(lockUntil);
+        userRepository.save(targetUser);
+
+        String lockReason = (request.getRationale() != null && !request.getRationale().isBlank())
+                ? request.getRationale().trim()
+                : String.format("Khóa theo phán quyết tranh chấp (%s): %s",
+                        rule.getCode(),
+                        rule.getSanctionText() != null && !rule.getSanctionText().isBlank()
+                                ? rule.getSanctionText()
+                                : rule.getBehavior());
+        recordUserStatusAuditForLock(actor.getUserId(), targetUserId, oldStatus, policy.status(), lockUntil, lockReason);
+
+        recordAudit(
+                actor.getUserId(),
+                "DISPUTE_AUTO_LOCK_ACCOUNT",
+                dispute,
+                Map.of("targetUserId", targetUserId.toString(), "status", oldStatus != null ? oldStatus.name() : "NONE"),
+                Map.of(
+                        "targetUserId", targetUserId.toString(),
+                        "status", policy.status().name(),
+                        "lockUntil", lockUntil != null ? lockUntil.toString() : "PERMANENT_OR_MANUAL",
+                        "ruleCode", rule.getCode()
+                )
+        );
+        log.info("Dispute {}: Admin {} tự động khóa tài khoản {} ({} -> {}, lockUntil={}) theo điều khoản {}",
+                dispute.getDisputeId(), actor.getUserId(), targetUserId, oldStatus, policy.status(), lockUntil, rule.getCode());
+    }
+
+    private RuleLockPolicy parseRuleLockPolicy(DisputeRule rule) {
+        String combined = String.join(" ",
+                rule.getSanctionForm() != null ? rule.getSanctionForm() : "",
+                rule.getSpecificPenalty() != null ? rule.getSpecificPenalty() : "",
+                rule.getSanctionText() != null ? rule.getSanctionText() : ""
+        ).toLowerCase(Locale.ROOT);
+
+        if (combined.contains("khóa tài khoản vĩnh viễn") || combined.contains("khóa vĩnh viễn")) {
+            return new RuleLockPolicy(UserStatus.LOCKED, null);
+        }
+        Matcher daysMatcher = TEMP_LOCK_DAYS_PATTERN.matcher(combined);
+        if (daysMatcher.find()) {
+            int days = Integer.parseInt(daysMatcher.group(1));
+            return new RuleLockPolicy(UserStatus.SUSPENDED, days > 0 ? days : null);
+        }
+        if (combined.contains("tạm khóa tài khoản")) {
+            return new RuleLockPolicy(UserStatus.SUSPENDED, null);
+        }
+        return null;
+    }
+
+    private UUID resolveSanctionTargetUserId(
+            Dispute dispute,
+            DisputeRule rule,
+            DisputeOutcome requestOutcome,
+            DisputeOutcome effectiveOutcome) {
+        String party = rule.getViolatingParty() != null
+                ? rule.getViolatingParty().trim().toUpperCase(Locale.ROOT)
+                : "";
+        if ("WORKER".equals(party)) {
+            return resolveWorkerPartyId(dispute.getComplainantId(), dispute.getRespondentId());
+        }
+        if ("EO".equals(party)) {
+            return resolveEoPartyId(dispute.getComplainantId(), dispute.getRespondentId());
+        }
+        if (effectiveOutcome == DisputeOutcome.WORKER_FAULT) {
+            return resolveWorkerPartyId(dispute.getComplainantId(), dispute.getRespondentId());
+        }
+        if (effectiveOutcome == DisputeOutcome.EO_FAULT) {
+            return resolveEoPartyId(dispute.getComplainantId(), dispute.getRespondentId());
+        }
+        if (requestOutcome == DisputeOutcome.UPHOLD) {
+            return dispute.getComplainantId();
+        }
+        return null;
+    }
+
+    private record RuleLockPolicy(UserStatus status, Integer lockDays) {}
+
+    private void recordUserStatusAuditForLock(
+            UUID adminUserId,
+            UUID targetUserId,
+            UserStatus oldStatus,
+            UserStatus newStatus,
+            Instant lockUntil,
+            String reason) {
+        if (auditLogService == null) {
+            return;
+        }
+        try {
+            Map<String, Object> oldVal = new HashMap<>();
+            oldVal.put("status", oldStatus != null ? oldStatus.name() : "NONE");
+
+            Map<String, Object> newVal = new HashMap<>();
+            newVal.put("status", newStatus.name());
+            newVal.put("reason", reason);
+            if (lockUntil != null) {
+                newVal.put("lockUntil", lockUntil.toString());
+            }
+
+            auditLogService.logAction(AuditLog.builder()
+                    .userId(adminUserId)
+                    .entityType("USER")
+                    .entityId(targetUserId)
+                    .action("UPDATE_USER_STATUS")
+                    .oldValues(objectMapper.writeValueAsString(oldVal))
+                    .newValues(objectMapper.writeValueAsString(newVal))
+                    .ipAddress("INTERNAL")
+                    .build());
+        } catch (Exception e) {
+            log.warn("Không thể ghi AuditLog UPDATE_USER_STATUS cho user {}: {}", targetUserId, e.getMessage());
+        }
     }
 
     public EoStrikeSummaryDto getEoStrikesForDispute(UUID disputeId) {

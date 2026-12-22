@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 /**
  * Request CC/Admin ra quyết định xử lý tranh chấp
@@ -40,4 +41,9 @@ public class IssueDecisionRequestDto {
      */
     @DecimalMin(value = "0.0", inclusive = true, message = "Số tiền chốt lại không được âm")
     private BigDecimal adjustedAmount;
+
+    /**
+     * Tùy chọn: ID điều khoản chế tài từ bảng dispute_rule được chọn khi ra phán quyết.
+     */
+    private UUID ruleId;
 }
